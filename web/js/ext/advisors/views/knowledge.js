@@ -36,9 +36,9 @@ function science(K) {
     + `Cities of ${count3(CITY_MIN)}+ people for the share ranking.` });
   const host = el("div");
   segmented(body, { label: "Rank by", value: "share", options: [{ value: "share",
-    label: "Share of workers" }, { value: "abs", label: "Most workers" }],
+    label: "Share of labour force" }, { value: "abs", label: "Largest labour force" }],
   onChange: (v) => drawScience(K, host, v) });
-  const b = el("button", "csl-mini", "Colour the map by science workers");
+  const b = el("button", "csl-mini", "Colour the map by science labour force");
   b.type = "button";
   b.addEventListener("click", () => K.picker.set("science"));
   body.append(b, host);
@@ -68,7 +68,7 @@ export async function mount(ctx) {
   const won = await ctx.app.loadData("wonders");
   const n = ctx.data.nat, deg = files.citizens?.national?.education?.bachelors_plus;
   K.el.insertAdjacentHTML("beforeend", tiles([
-    { label: "Science workers", value: count3(n.yields?.science), color: K.sci?.color,
+    { label: "Science labour force", value: count3(n.yields?.science), color: K.sci?.color,
       sub: `${pct(ratio(n.yields?.science, labourForce(n)))} of the labour force` },
     { label: "Degree holders", value: fin(deg) ? pct(deg) : "–", sub: "adults 25+, bachelor's or "
       + "higher" },
@@ -79,7 +79,7 @@ export async function mount(ctx) {
   K.el.appendChild(row);
   K.picker = mapPicker(K, row, { value: "bachelors", options: [
     { value: "bachelors", label: "Degrees", lens: () => "bachelors" },
-    { value: "science", label: "Science workers", lens: () => scienceLens(ctx.data) },
+    { value: "science", label: "Science labour force", lens: () => scienceLens(ctx.data) },
     { value: "terrain", label: "Terrain", lens: () => null }] });
   science(K);
   const scatter = degreeScatter(K);
@@ -87,7 +87,7 @@ export async function mount(ctx) {
   K.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, ["census_profile",
     "education_divisions", "education_metros", ...(won?.sources || []).filter((s) =>
       /award|postsecondary|psis/.test(s))], [
-    "Science workers are counted where they live (2021 Census) and cover whole industries "
+    "The science labour force is counted where it lives (2021 Census) and covers whole industries "
       + "(professional, scientific and technical services and the information and cultural "
       + "industries).",
     "Universities are ranked by the federal research council awards they received (NSERC, "

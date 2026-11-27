@@ -24,7 +24,7 @@ function specColumns(E, maxLq) {
       text: (r) => pct(shareOf(r.ref, k)) },
     { key: "lq", label: "LQ", value: (r) => lq(r), text: (r) => (fin(lq(r))
       ? `×${lq(r).toFixed(2)}` : "–"), bar: { max: maxLq, color: "rgba(74,134,214,.45)" } },
-    { key: "workers", label: "Workers", value: (r) => r.ref.jobs?.[k],
+    { key: "workers", label: "Labour force", value: (r) => r.ref.jobs?.[k],
       text: (r) => count3(r.ref.jobs?.[k]) },
   ];
 }

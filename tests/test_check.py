@@ -143,7 +143,7 @@ def dataset():
               "industries": {"agriculture": "Agriculture"}, "rules": RULES,
               "specialty": {"min_share": 0.02, "min_lq": 1.15},
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f",
-                          "unit": "cad" if k == "gold" else "workers", "description": "d"}
+                          "unit": "cad" if k == "gold" else "labour_force", "description": "d"}
                          for k in YIELD_KEYS]}
     samples = [[owner_of(i)] * 7 if owner_of(i) >= 0 else [] for i in range(N)]
     interim = {

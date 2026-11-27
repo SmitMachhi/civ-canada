@@ -58,17 +58,17 @@ export function growthLens(data, by = "cities") {
   });
 }
 
-/** Science-yield workers as a share of the labour force, by city (other hexes grey). */
+/** The science yield's labour force as a share of the labour force, by city (other hexes grey). */
 export function scienceLens(data) {
   return memo(data, "science", () => {
     const share = (c) => (fin(c.yields?.science) && labourForce(c) > 0
       ? c.yields.science / labourForce(c) : null);
     const sci = data.nation.yields?.find((y) => y.key === "science");
-    return lens({ id: "csl-science-share", group: "knowledge", name: "Science workers",
+    return lens({ id: "csl-science-share", group: "knowledge", name: "Science labour force",
       icon: "l-degrees", unit: "of the labour force", format: "pct",
       domain: robust(data.levels.cities.rows.map((r) => share(r.ref))), ramp: SCIENCE_RAMP,
-      source: "census_profile", description: `${sci?.label || "Science"} workers as a share of `
-        + "the labour force with an industry, by city (where they live). Grey hexes lie "
+      source: "census_profile", description: `${sci?.label || "Science"} labour force as a share `
+        + "of the labour force with an industry, by city (where they live). Grey hexes lie "
         + "outside the cities.",
       values: cityValues(data, share) });
   });

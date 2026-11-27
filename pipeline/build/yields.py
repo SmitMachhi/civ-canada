@@ -35,8 +35,8 @@ INDUSTRIES = {
 POPULATION, POPULATION_2016 = "1", "2"
 INCOME, HOME_VALUE, RENT = "229", "1474", "1480"
 LABOUR_FORCE, EMPLOYED, UNEMPLOYED = "2224", "2225", "2226"
-WHERE = ("labour force aged 15+ by industry, counted where they live (2021 Census Profile, "
-         "NAICS 2017 sectors)")
+WHERE = ("people aged 15+ in the labour force by industry (employed, or unemployed with a "
+         "last job in it), counted where they live (2021 Census Profile, NAICS 2017 sectors)")
 
 
 def _yield(key, icon, emoji, label, color, unit, industries, description):
@@ -45,21 +45,21 @@ def _yield(key, icon, emoji, label, color, unit, industries, description):
 
 
 YIELDS = [
-    _yield("food", "y-food", "🌾", "Food", "#7fbf3f", "workers", ["agriculture"],
-           f"Workers in agriculture, forestry, fishing & hunting: {WHERE}."),
-    _yield("production", "y-production", "⚙️", "Production", "#d9823b", "workers",
+    _yield("food", "y-food", "🌾", "Food", "#7fbf3f", "labour_force", ["agriculture"],
+           f"Labour force in agriculture, forestry, fishing & hunting: {WHERE}."),
+    _yield("production", "y-production", "⚙️", "Production", "#d9823b", "labour_force",
            ["manufacturing", "construction", "mining"],
-           f"Workers in manufacturing, construction and mining (incl. oil & gas): {WHERE}."),
+           f"Labour force in manufacturing, construction and mining (incl. oil & gas): {WHERE}."),
     _yield("gold", "y-gold", "💰", "Gold", "#f2c94c", "cad", [],
            "Gross domestic product at basic prices in current Canadian dollars, counted where the "
            "work is done (Statistics Canada Table 36-10-0468). Published for Canada, the provinces "
            "and territories and the 41 CMAs only: census agglomerations have no GDP (null)."),
-    _yield("science", "y-science", "🔬", "Science", "#4fa3e0", "workers",
+    _yield("science", "y-science", "🔬", "Science", "#4fa3e0", "labour_force",
            ["professional", "information"],
-           f"Workers in professional, scientific & technical services and the information and "
+           f"Labour force in professional, scientific & technical services and the information and "
            f"cultural industries: {WHERE}."),
-    _yield("culture", "y-culture", "🎭", "Culture", "#b07ce0", "workers", ["arts"],
-           f"Workers in arts, entertainment & recreation: {WHERE}."),
+    _yield("culture", "y-culture", "🎭", "Culture", "#b07ce0", "labour_force", ["arts"],
+           f"Labour force in arts, entertainment & recreation: {WHERE}."),
 ]
 
 

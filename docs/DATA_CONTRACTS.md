@@ -374,7 +374,7 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
                       "sector": "mining" | null}],   // 32 rows, the table's order
   "nation": { /* same economic shape as a city: Canada, plus the GDP-by-industry fields */ },
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
-              "unit": "workers|cad", "description": "..."}],
+              "unit": "labour_force|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
   "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "...",
             "fill": "...", "centre": "...", "specialty": "..."},

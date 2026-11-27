@@ -25,8 +25,8 @@ const CP = "census_profile";
 export function econFields(nation) {
   const v = nation.vintage || "2021 Census";
   const g = nation.nation?.growth_years || [];
-  const yields = (nation.yields || []).filter((y) => y.unit === "workers").map((y) =>
-    F(`y_${y.key}`, `${y.label} workers`, "int", { unit: "workers", source: CP,
+  const yields = (nation.yields || []).filter((y) => y.unit === "labour_force").map((y) =>
+    F(`y_${y.key}`, `${y.label}: labour force`, "int", { unit: "people", source: CP,
       group: "Yields", description: y.description }));
   return [
     F("population", "Population", "int", { unit: "people", source: CP, group: "People",

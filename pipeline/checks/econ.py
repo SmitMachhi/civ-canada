@@ -5,7 +5,7 @@ from __future__ import annotations
 from .report import COLOR, Report, is_int, is_num, need_keys
 
 YIELD_KEYS = ["food", "production", "gold", "science", "culture"]
-YIELD_UNITS = ("workers", "cad")
+YIELD_UNITS = ("labour_force", "cad")
 ECON_NUMBERS = ["population", "employed", "median_income", "median_rent", "home_value",
                 "unemployment", "rent_burden", "gdp"]
 ECON_KEYS = ["population", "employed", "yields", "jobs", "median_income", "median_rent",

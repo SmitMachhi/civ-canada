@@ -1,5 +1,5 @@
-// Reports on money and jobs: GDP by industry with per-person rankings, and the workers behind a
-// yield with specialisation rankings (location quotients).
+// Reports on money and jobs: GDP by industry with per-person rankings, and the labour force
+// behind a yield with specialisation rankings (location quotients).
 import { compact, dollars, money, pct } from "../../format.js";
 import { DISTRICT_ICON, labourForce } from "../infoPanel.js";
 import { rank } from "./rank.js";
@@ -62,7 +62,7 @@ function jobsContext(rep, inds, nation, n) {
   // is done: credit both.
   const gdpSource = nation.gdp_vintage && nation.gdp_vintage !== rep.source;
   if (inds.some((k) => fin(n.gdp_by_industry?.[k])) && gdpSource) {
-    rep.source = `${rep.source ? `${rep.source} (workers); ` : ""}${nation.gdp_vintage} (GDP)`;
+    rep.source = `${rep.source ? `${rep.source} (labour force); ` : ""}${nation.gdp_vintage} (GDP)`;
   }
   return nShare;
 }
@@ -105,7 +105,7 @@ export function reportJobs(rep, def, nation, n, st, metros) {
   const o = { fmt: (v) => `×${v.toFixed(2)}`, exact: (v) => `×${v.toFixed(3)}`, subOf: shareSub };
   const what = def.label.toLowerCase();
   rep.boards.modes = [
-    { id: "abs", label: "Most workers", provinces: rank(st, y), metros: rank(metros, y) },
+    { id: "abs", label: "Largest labour force", provinces: rank(st, y), metros: rank(metros, y) },
     {
       id: "rel", label: "Specialisation",
       hint: `Share of the area's labour force in ${what} ÷ Canada's share (${pct(nShare)}); `

@@ -80,9 +80,9 @@ function drawFood(L, host, level) {
   const src = (r) => (level === "cities" ? r.ref : L.app.data.provinces[r.ref]);
   const share = (r) => ratio(r.v.y_food, labourForce(src(r)));
   const list = topBy(lv.rows, share, { n: 10, min: level === "cities" ? 100000 : 0 });
-  barList(host, { rank: true, ariaLabel: "Farm, forestry and fishing workers",
+  barList(host, { rank: true, ariaLabel: "Farm, forestry and fishing labour force",
     rows: list.map((x) => ({ key: x.r.key, label: x.r.name,
-      sub: `${count3(x.r.v.y_food)} workers`,
+      sub: `${count3(x.r.v.y_food)} in the labour force`,
       value: x.v, text: pct(x.v), color: L.food?.color, row: x.r })),
     onHover: (r) => L.link.hover(r ? rowsHighlight(lv, [r.row]) : null),
     onClick: (r) => lv.focus(r.row) });
@@ -118,7 +118,7 @@ export function mount(ctx) {
       + "surroundings.",
     "Cropland is annual crops only; pasture and hay count as grassland. Built-up is the "
       + "urban class.",
-    "Farm, forestry and fishing workers are counted where they live (2021 Census).",
+    "The farm, forestry and fishing labour force is counted where it lives (2021 Census).",
   ]));
   return {
     onMapHover(h) {

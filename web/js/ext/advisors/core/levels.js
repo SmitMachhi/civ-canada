@@ -23,7 +23,7 @@ export function makeLevel(def) {
 }
 
 export function econValues(o, nation) {
-  const workers = (nation.yields || []).filter((y) => y.unit === "workers");
+  const workers = (nation.yields || []).filter((y) => y.unit === "labour_force");
   return {
     population: o.population ?? null, growth: o.growth ?? null, gdp: o.gdp ?? null,
     gdp_pc: ratio(o.gdp, o.population), median_income: o.median_income ?? null,

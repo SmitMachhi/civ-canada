@@ -32,8 +32,8 @@ members, veterans, Defence civilians, value added and the largest Defence proper
 - **Cities.** 153 cities: the 41 census metropolitan areas, the 111 census agglomerations of 2021
   and Iqaluit, so that Nunavut has one. Each city grows from a village to a skyline over its own
   hexes.
-- **Yields.** Food, Production, Gold, Science, Culture. Gold is GDP; the others are workers by
-  industry from the 2021 Census. Click a yield for a report with leaderboards.
+- **Yields.** Food, Production, Gold, Science, Culture. Gold is GDP; the others are the labour
+  force by industry from the 2021 Census (employed, or unemployed with a last job in it). Click a yield for a report with leaderboards.
 - **Resources.** 198 power plants of 100 MW or more, wind farms by hex, 183 producing mines and 275
   oil and gas fields from NRCan Map 900A.
 - **Tile improvements.** 460 road links (National Highway System and freeways; other multi-lane
@@ -176,7 +176,7 @@ file's URL, size and retrieval date.
 | [SSHRC's Expenditures File](https://open.canada.ca/data/en/dataset/b4e2b302-9bc6-4b33-b880-6496f8cef0f1) | Social Sciences and Humanities Research Council of Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Wonders: research awards per university | Contains information licensed under the Open Government Licence – Canada. SSHRC's Expenditures File, Social Sciences and Humanities Research Council of Canada. |
 | [2021 Census Cartographic Boundary Files](https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/MapServer) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Map: land vs. water; Province borders; Census division lookup; City footprints; City points | Adapted from Statistics Canada, 2021 Census Cartographic Boundary Files, 2022-09-21. This does not constitute an endorsement by Statistics Canada of this product. |
 | [Age (in single years), average age and median age and gender: CMAs and CAs, 2021 Census (Table 98-10-0020-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810002001) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City View citizens (age) | Adapted from Statistics Canada, Table 98-10-0020-01 Age (in single years), average age and median age and gender: Canada, provinces and territories, census metropolitan areas and census agglomerations with parts, 2021 Census. This does not constitute an endorsement by Statistics Canada of this product. |
-| [Census Profile, 2021 Census of Population](https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City, province and nation figures; Yields (workers by industry); Growth | Adapted from Statistics Canada, Census Profile, 2021 Census of Population, 2021. This does not constitute an endorsement by Statistics Canada of this product. |
+| [Census Profile, 2021 Census of Population](https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City, province and nation figures; Yields (labour force by industry); Growth | Adapted from Statistics Canada, Census Profile, 2021 Census of Population, 2021. This does not constitute an endorsement by Statistics Canada of this product. |
 | [Census Profile, 2021 Census of Population: CMAs and CAs (work at home, immigrant and generation status)](https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City View citizens (work from home, nativity) | Adapted from Statistics Canada, Census Profile, 2021 Census of Population, 2021. This does not constitute an endorsement by Statistics Canada of this product. |
 | [Census Profile, 2021 Census of Population: census divisions](https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Division lenses; Divisions table | Adapted from Statistics Canada, Census Profile, 2021 Census of Population, 2021. This does not constitute an endorsement by Statistics Canada of this product. |
 | [Class of worker by industry groups, labour force status, age and gender: census divisions, 2021 Census (Table 98-10-0592-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810059201) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Districts and city types (location quotients) by census division | Adapted from Statistics Canada, Table 98-10-0592-01 Class of worker by industry groups, labour force status, age and gender: Canada, provinces and territories and census divisions, 2021 Census. This does not constitute an endorsement by Statistics Canada of this product. |
@@ -212,7 +212,9 @@ The map is drawn to be fun, but the numbers are real. Here is where it differs f
 and where the game metaphor stops.
 
 - **Yields are names for real figures.** Gold is GDP; Food, Production, Science and Culture are
-  workers by industry from the 2021 Census, counted where they live, not where they work.
+  the labour force by industry from the 2021 Census, counted where they live, not where they
+  work. That includes unemployed people whose last job was in the industry, and it exists for
+  every city.
 - **GDP only for the 41 census metropolitan areas**, and not by industry for any city. Census
   agglomerations and Iqaluit have no GDP; it shows as no data.
 - **No ports.** No public source with an open licence gives Canadian port locations or tonnage.
