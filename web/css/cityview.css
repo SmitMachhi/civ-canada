@@ -1,5 +1,5 @@
 /* City View (web/js/ext/cityView): the city screen dock, the map legend and the quick panel's
-   "Open City View" button. Uses the palette in style.css (--gold, --gold-bright, --ink, --panel,
+   "Open City View" button. Uses the palette in base.css (--gold, --gold-bright, --ink, --panel,
    --serif …). --sc = province colour. The rules live in the files below, in this order. */
 @import url("cityview-dock.css");
 @import url("cityview-economy.css");
