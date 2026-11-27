@@ -71,6 +71,20 @@ class CrudeOilProductionTest(unittest.TestCase):
         text = TEXT + "1/1/2025,Barrels per day,SK,heavy,1\n"
         self.assertEqual(co.production(text)["year"], 2024)
 
+    def test_definitions_quote_the_workbook_or_fail(self):
+        # texts as the workbook's shared strings hold them (2026 file)
+        strings = ["Raw Mined Bitumen", "Raw In Situ Bitumen", "Canada Total",
+                   "1 As per AER -ST3, includes in situ bitumen that is upgraded to SCO",
+                   "2 As per AER -ST3,  excludes in situ produced bitumen that is upgraded "
+                   "to SCO ", "1 Comprend la production de pétrole brut synthétique et de "
+                   "distillats."]
+        d = co.definitions(strings)
+        self.assertEqual(d["non_upgraded"], "2 As per AER -ST3, excludes in situ produced "
+                                            "bitumen that is upgraded to SCO")
+        self.assertEqual(d["mined"], "Raw Mined Bitumen")
+        with self.assertRaises(AssertionError):
+            co.definitions(strings[1:])
+
 
 if __name__ == "__main__":
     unittest.main()

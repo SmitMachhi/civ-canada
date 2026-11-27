@@ -23,10 +23,13 @@ export function resourceOutput(A) {
     ? `${m.year}${m.preliminary ? ", preliminary" : ""}` : "", note: esc(m?.note || "") });
   bars(body, A, ps, (p) => p.minerals?.total_cad, (p) => money(p.minerals.total_cad),
     "Mineral shipments by province");
-  const out = ps.filter((p) => p.minerals?.total_cad == null).map((p) => p.name);
-  if (out.length) {
-    body.insertAdjacentHTML("beforeend", `<p class="csl-note">Total withheld: ${esc(
-      out.join(", "))}.</p>`);
+  const out = (st) => ps.filter((p) => p.minerals && p.minerals.total_cad == null
+    && (p.minerals.total_status === "..") === (st === "..")).map((p) => p.name);
+  for (const [st, word] of [["x", "withheld"], ["..", "not available"]]) {
+    if (out(st).length) {
+      body.insertAdjacentHTML("beforeend", `<p class="csl-note">Total ${word}: ${esc(
+        out(st).join(", "))}.</p>`);
+    }
   }
   const o = ps.find((p) => p.crude_oil)?.crude_oil;
   const oil = section(A.el, { title: "Crude oil by province", kicker: o ? String(o.year) : "",

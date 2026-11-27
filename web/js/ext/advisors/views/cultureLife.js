@@ -66,7 +66,8 @@ export function disasters(C, dis) {
     color: ["#4f9a86", "#c9a43a", "#c2463d"][i] || "#999" }));
   const rows = provs.rows.map((r) => ({ key: r.key, label: r.name, row: r,
     parts: dis.provinces?.[r.key]?.by_group || {}, total: dis.provinces?.[r.key]?.events,
-    text: `${int(dis.provinces?.[r.key]?.events)} · ${int(dis.provinces?.[r.key]?.dead)} dead` }))
+    text: `${int(dis.provinces?.[r.key]?.events)} · ${int(dis.provinces?.[r.key]?.dead)} `
+      + (dis.labels?.dead || "") }))
     .filter((r) => fin(r.total)).sort((a, b) => b.total - a.total);
   C.disStacks = stackedBars(body, { rows, keys: groups, fmt: (v) => `${int(v)} events`,
     ariaLabel: "Disaster database events by province",
