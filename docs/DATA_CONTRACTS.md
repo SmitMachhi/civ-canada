@@ -1194,7 +1194,10 @@ map switch is first turned on.
 
 * **Events**: every row of the extract with its published category, group, subgroup, type, dates, place, counts and
   cost columns. A count or cost the file leaves empty is null; the file also writes 0 and does not say whether 0
-  means none or not recorded, so 0 is kept as published. Costs are **dollars as published**: the file has no price
+  means none or not recorded, so 0 is kept as published, except `total_cost`: it equals the sum of the payment
+  columns wherever it is above 0, and is 0 only where no payment column is above 0 (240 events, some whose comment
+  describes damage), so a total of 0 is not reported and left out; `check` FAILs on a `total_cost` of 0 or less.
+  Costs are **dollars as published**: the file has no price
   year and does not say they are inflation-adjusted, so costs of different years are not comparable; the app says so
   next to every cost.
 * **Map**: an event with a published point (`GEOG_OBJ` POINT) inside the map frame has `x`, `y` and `cell` (the hex at

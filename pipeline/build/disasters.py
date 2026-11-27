@@ -3,7 +3,10 @@ published type, dates, place, counts and costs, on the map at its published poin
 by province or territory. The database ends in December 2022.
 
 Costs are dollars as published: the file does not say they are inflation-adjusted, so they are
-not comparable across years. No event is placed by guess or assigned to census divisions.
+not comparable across years. TOTAL_COST is the sum of the payment columns wherever it is above 0;
+it is 0 only where no payment column is above 0, including events whose comment describes damage,
+so a total of 0 means not reported and is left out (null). No event is placed by guess or
+assigned to census divisions.
 """
 
 from __future__ import annotations
@@ -23,13 +26,20 @@ NOTES = {
     "end": "The Canadian Disaster Database ends in December 2022 (last event {last}): nothing "
            "later is in it.",
     "costs": "Costs are in dollars as published. The file does not say they are adjusted for "
-             "inflation, so costs of different years are not comparable.",
+             "inflation, so costs of different years are not comparable. A total cost the file "
+             "gives as 0 reads not reported: it is 0 only where no payment is recorded.",
     "map": "Events are drawn at the point the database publishes; events published as an area "
            "or with no location are counted but not drawn.",
     "provinces": "A province or territory counts every event whose province list names it, so "
                  "an event in several is counted in each. Deaths are summed only over events "
                  "that name that province alone, as published (a lower bound).",
 }
+
+
+def published_costs(costs: dict) -> dict:
+    """The cost columns the file fills; a total of 0 is not reported (see the module doc)."""
+    return {k: v for k, v in costs.items()
+            if v is not None and not (k == "total_cost" and v == 0)}
 
 
 def event_row(e: dict, proj, grid) -> dict:
@@ -42,7 +52,7 @@ def event_row(e: dict, proj, grid) -> dict:
             "subgroup": e["subgroup"], "type": e["type"], "type_name": e["type_name"],
             "start": e["start"], "end": e["end"], "place": e["place"], "dead": e["dead"],
             "injured": e["injured"], "evacuated": e["evacuated"],
-            "costs": {k: v for k, v in e["costs"].items() if v is not None},
+            "costs": published_costs(e["costs"]),
             "provinces": e["provinces"], "international": e["international"],
             "x": x, "y": y, "cell": cell}
 

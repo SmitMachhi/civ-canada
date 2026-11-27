@@ -28,6 +28,8 @@ def event_error(e, groups: set, pruids: set, n_cells: int) -> str | None:
         return "counts must be whole numbers or null"
     if not all(is_num(v) for v in e["costs"].values()):
         return "costs must be numbers (absent when not published)"
+    if e["costs"].get("total_cost", 1) <= 0:
+        return "a total cost of 0 or less is not reported: leave it out"
     point = (e["x"], e["y"], e["cell"])
     if any(v is None for v in point) != all(v is None for v in point):
         return "x, y and cell are all set or all null"

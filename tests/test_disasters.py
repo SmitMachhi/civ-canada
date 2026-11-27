@@ -28,6 +28,11 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(e["costs"], {"total_cost": 5.0})
         self.assertEqual(e["evacuated"], 0)
 
+    def test_total_cost_of_zero_is_not_reported(self):
+        r = raw(1)
+        r["costs"] = {"total_cost": 0.0, "fed_dfaa_payments": 0.0}
+        self.assertEqual(disasters.event_row(r, PROJ, GRID)["costs"], {"fed_dfaa_payments": 0.0})
+
     def test_area_or_far_events_are_not_drawn(self):
         for point in (None, (-60.0, 80.0)):
             e = disasters.event_row(raw(2, point=point), PROJ, GRID)
@@ -65,6 +70,6 @@ class CheckTest(unittest.TestCase):
     def test_valid_passes_and_violations_fail(self):
         self.assertEqual(run_check(dataset()), {"PASS", "NOTE"})
         for edit in ({"group": "Other"}, {"cell": None}, {"dead": -1}, {"provinces": ["99"]},
-                     {"costs": {"total_cost": None}}):
+                     {"costs": {"total_cost": None}}, {"costs": {"total_cost": 0.0}}):
             self.assertIn("FAIL", run_check(dataset(edit)), edit)
         self.assertIn("FAIL", run_check(dataset(rows={"24": {"events": 0}})))
