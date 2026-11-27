@@ -39,7 +39,7 @@ def by_area(rows: list[dict]) -> tuple[list, dict]:
     for level, areas in raw.items():
         out[level] = {}
         for code, a in sorted(areas.items()):
-            assert modes[0] in a["commuters"], f"area {code} has no total commuters row"
+            assert modes[0] in a.get("commuters", {}), f"area {code} has no total commuters"
             out[level][code] = {
                 "commuters": {m: a["commuters"].get(m, 0) for m in modes},
                 "average_minutes": {m: a.get("average_minutes", {}).get(m) for m in modes}}
