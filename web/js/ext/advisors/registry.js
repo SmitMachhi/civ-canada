@@ -3,6 +3,9 @@
 // destroy?}.
 
 export const ADVISORS = [
+  { id: "energy", name: "Energy and Resources", role: "Minister of Power", color: "#d98a2b",
+    dark: "#3a1f08", blurb: "Where the power comes from, and what lies underground.",
+    load: () => import("./views/energy.js") },
   { id: "economy", name: "Economy", role: "Treasurer", color: "#c9a43a", dark: "#3a2c08",
     blurb: "Who makes what: GDP by industry and the cities that lead it.",
     load: () => import("./views/economy.js") },
