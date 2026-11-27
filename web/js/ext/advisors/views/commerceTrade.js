@@ -61,11 +61,16 @@ export function routes(T) {
   body.appendChild(T.detail);
   body.insertAdjacentHTML("beforeend", swatchLegend(keys, "Mode") + `<p class="csl-note">`
     + `${esc(t.scope || "")}</p>`);
-  if ((t.listed || []).length) {
-    body.insertAdjacentHTML("beforeend", `<p class="csl-note">Not drawn (${esc(t.listed[0]
-      .reason)}): ${t.listed.map((r) => `${esc(T.zone(r.a)?.short)} – ${esc(T.zone(r.b)
-      ?.short)} ${value(r)}`).join(" · ")}.</p>`);
-  }
+  body.insertAdjacentHTML("beforeend", notDrawn(T));
+}
+
+/** The listed flows, one line per reason (each flow's own `reason` from trade.json). */
+function notDrawn(T) {
+  const by = new Map();
+  for (const r of T.trade.listed || []) by.set(r.reason, [...(by.get(r.reason) || []), r]);
+  return [...by].map(([why, list]) => `<p class="csl-note">Not drawn (${esc(why)}): ${list
+    .map((r) => `${esc(T.zone(r.a)?.short)} – ${esc(T.zone(r.b)?.short)} ${value(r)}`)
+    .join(" · ")}.</p>`).join("");
 }
 
 export function zones(T) {
@@ -74,7 +79,7 @@ export function zones(T) {
     + "zones, and crosses the border (2017)." });
   const tot = (z, k) => (fin(z.totals_mcad?.[k]) ? z.totals_mcad[k] * MCAD : null);
   createTable(body, { caption: "Freight zones", rank: true, maxHeight: 280, rows: T.trade.zones,
-    rowKey: (z) => z.id, sort: { key: "other", dir: "desc" }, search: "Search zones",
+    rowKey: (z) => z.id, sort: { key: "within", dir: "desc" }, search: "Search zones",
     searchText: (z) => z.name, columns: [
       { key: "name", label: "Zone", align: "l", width: "minmax(0,1.6fr)", value: (z) => z.short,
         text: (z) => z.short },
