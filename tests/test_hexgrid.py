@@ -32,7 +32,8 @@ class HexGridTest(unittest.TestCase):
             self.assertEqual(len(set(ns)), len(ns))
             for j in ns:
                 self.assertIn(i, g.neighbours(j))
-                self.assertAlmostEqual(math.dist(g.center(*g.col_row(i)), g.center(*g.col_row(j))), step, places=6)
+                dist = math.dist(g.center(*g.col_row(i)), g.center(*g.col_row(j)))
+                self.assertAlmostEqual(dist, step, places=6)
         interior = g.index(5, 5)
         self.assertEqual(len(g.neighbours(interior)), 6)
 
@@ -56,11 +57,12 @@ class HexGridTest(unittest.TestCase):
     def test_js_rounding_on_ties(self):
         """Exact .5 ties round up like JS Math.round, not to even like Python's round()."""
         g = HexGrid(25.0, 12, 9)
-        x, y = -math.sqrt(3) * 25 / 2, 75.0  # the left edge of cell (0, 2): round() would say "outside"
+        # the left edge of cell (0, 2): round() would say "outside"
+        x, y = -math.sqrt(3) * 25 / 2, 75.0
         self.assertEqual(g.cell_at(x, y), g.index(0, 2))
 
     def test_golden_fixture(self):
-        data = json.loads(FIXTURE.read_text())
+        data = json.loads(FIXTURE.read_text(encoding="utf-8"))
         g = HexGrid(**data["grid"])
         ties = 0
         for case in data["cell_at"]:

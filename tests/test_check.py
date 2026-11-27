@@ -41,8 +41,10 @@ def world():
         "cover": [1 if g else 0 for g in land],
         "pct": {k: [50 if k == "forest" and g else 0 for g in land] for k in PCT_KEYS},
         "tables": {
-            "water": [{"id": i, "name": n} for i, n in enumerate(["Land", "Ocean", "Coast", "Lake"])],
-            "relief": [{"id": i, "name": n} for i, n in enumerate(["Flat", "Hills", "Mtns", "Peaks"])],
+            "water": [{"id": i, "name": n}
+                      for i, n in enumerate(["Land", "Ocean", "Coast", "Lake"])],
+            "relief": [{"id": i, "name": n}
+                       for i, n in enumerate(["Flat", "Hills", "Mtns", "Peaks"])],
             "cover": [{"id": i, "key": k, "name": k, **({"color": "#123456"} if i else {})}
                       for i, k in COVER_KEYS.items()]},
         "provinces": [{"pruid": p, "abbr": f"P{p}", "name": f"Province {p}", "territory": p >= "60"}
@@ -53,8 +55,9 @@ def world():
 
 
 def city(cid, name, cell, pop, ranks, peers):
+    principal = {"csduid": "1001519", "name": name, "cgndb": "ABCDE"}
     return {"id": cid, "name": name, "full": name, "provinces": ["10"], "metro": cid == "001",
-            "capital": cid == "001", "principal": {"csduid": "1001519", "name": name, "cgndb": "ABCDE"},
+            "capital": cid == "001", "principal": principal,
             "x": 1.0, "y": 1.0, "cell": cell, "csds": ["1001519", "1001542"], **ECON,
             "population": pop, "footprint": sorted({cell, 13}), "ranks": ranks, "peers": peers,
             "pop_series": {"2016": 990, "2021": pop}}
@@ -64,8 +67,10 @@ def cities():
     # Equal values keep population order; Small has the higher GDP per person.
     ranks = {"population": 1, "gdp": 1, "gdp_per_capita": 2, "growth": 1,
              **{k: (None if v is None else 1) for k, v in YIELDS.items()}}
-    small = {k: (None if v is None else (1 if k == "gdp_per_capita" else 2)) for k, v in ranks.items()}
-    big, lone = city("001", "Big", 0, 1000, ranks, ["011"]), city("011", "Small", 14, 10, small, ["001"])
+    small = {k: (None if v is None else (1 if k == "gdp_per_capita" else 2))
+             for k, v in ranks.items()}
+    big = city("001", "Big", 0, 1000, ranks, ["011"])
+    lone = city("011", "Small", 14, 10, small, ["001"])
     lone["provinces"] = list(PRUIDS)  # so every province and territory has a city
     return [big, lone]
 
@@ -80,8 +85,9 @@ def provinces():
     rows = []
     for k, p in enumerate(PRUIDS):
         y = {key: (None if v is None else v + 12 - k) for key, v in YIELDS.items()}
+        ranks = {key: (None if v is None else k + 1) for key, v in y.items()}
         rows.append({"pruid": p, "abbr": f"P{p}", "name": f"Province {p}", "territory": p >= "60",
-                     **ECON, **gdp_ind(), "yields": y, "ranks": {key: (None if v is None else k + 1) for key, v in y.items()},
+                     **ECON, **gdp_ind(), "yields": y, "ranks": ranks,
                      "label": {"x": 10, "y": 10, "angle": 0, "size": 14},
                      "land": {key: (0.5 if key == "forest" else 0.0) for key in PCT_KEYS},
                      "energy": {"unit": "MW", "total": 4 * k, "by_type": {"hydro": 4 * k},
@@ -98,17 +104,19 @@ def lenses():
         dens[i] = 100 / HEX_AREA
     land = [0.5 if owner_of(i) >= 0 else None for i in range(N)]
     base = {"group": "land", "icon": "l", "emoji": "*", "unit": "share of land", "format": "pct",
-            "scale": "linear", "domain": [0, 1], "ramp": ["#000000", "#ffffff"], "higher_is": "neutral",
-            "source": "landcover_2020", "description": "d", "note": "n"}
-    return {"vintage": "2021 Census", "groups": [{"id": "people", "name": "People"}, {"id": "land", "name": "Land"}],
-            "lenses": [{**base, "id": "density", "group": "people", "name": "Population", "unit": "people / km²",
-                        "format": "float", "scale": "log", "domain": [0.01, 2000], "source": "census_population",
-                        "values": dens}]
+            "scale": "linear", "domain": [0, 1], "ramp": ["#000000", "#ffffff"],
+            "higher_is": "neutral", "source": "landcover_2020", "description": "d", "note": "n"}
+    density = {**base, "id": "density", "group": "people", "name": "Population",
+               "unit": "people / km²", "format": "float", "scale": "log", "domain": [0.01, 2000],
+               "source": "census_population", "values": dens}
+    groups = [{"id": "people", "name": "People"}, {"id": "land", "name": "Land"}]
+    return {"vintage": "2021 Census", "groups": groups,
+            "lenses": [density]
             + [{**base, "id": i, "name": i, "values": list(land)}
                for i in ("forest", "farmland", "developed")]
             + [{**base, "id": i, "name": i, "values": list(land)} for i in DIVISION_LENSES]
-            + [{**base, "id": "faith_tradition", "name": "t", "format": "category", "domain": [0, 1],
-                "categories": [{"id": "a", "name": "A", "color": "#000000"},
+            + [{**base, "id": "faith_tradition", "name": "t", "format": "category",
+                "domain": [0, 1], "categories": [{"id": "a", "name": "A", "color": "#000000"},
                                {"id": "b", "name": "B", "color": "#ffffff"}],
                 "values": [0 if v is not None else None for v in land]}]}
 
@@ -120,8 +128,9 @@ DIVISION_LENSES = ("income", "home", "low_income", "age", "immigrants", "french"
 def sources():
     files = [{"file": "a", "url": "u", "retrieved": "t", "sha256": "s", "bytes": 1}]
     return [{"id": i, "title": "T", "publisher": "StatCan", "homepage": "h", "license": "OL",
-             "license_url": "https://example.org/licence", "attribution": "Adapted from Statistics Canada.",
-             "description": "d", "used_for": ["lenses"], "vintage": "2021", "files": files}
+             "license_url": "https://example.org/licence",
+             "attribution": "Adapted from Statistics Canada.", "description": "d",
+             "used_for": ["lenses"], "vintage": "2021", "files": files}
             for i in ("census_population", "landcover_2020")]
 
 
@@ -132,11 +141,13 @@ def dataset():
                                  {"code": "GS620", "name": "Government health", "sector": None}],
               "industries": {"agriculture": "Agriculture"}, "rules": RULES,
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f",
-                          "unit": "cad" if k == "gold" else "workers", "description": "d"} for k in YIELD_KEYS]}
+                          "unit": "cad" if k == "gold" else "workers", "description": "d"}
+                         for k in YIELD_KEYS]}
     samples = [[owner_of(i)] * 7 if owner_of(i) >= 0 else [] for i in range(N)]
     interim = {
         "_world": {"data": {"divisions": [f"{p}01" for p in PRUIDS], "division_samples": samples}},
-        "census_population": {"data": {"divisions": {f"{p}01": (3000 if p == "10" else 100) for p in PRUIDS}}},
+        "census_population": {"data": {"divisions": {
+            f"{p}01": (3000 if p == "10" else 100) for p in PRUIDS}}},
     }
     web = {"world.json": world(), "cities.json": cities(), "provinces.json": provinces(),
            "nation.json": nation, "lenses.json": lenses(), "sources.json": sources()}
@@ -194,7 +205,8 @@ def setp(path, key, value):
     return change
 
 
-W, C, P, NAT, L, S = "world.json", "cities.json", "provinces.json", "nation.json", "lenses.json", "sources.json"
+W, C, P, NAT = "world.json", "cities.json", "provinces.json", "nation.json"
+L, S = "lenses.json", "sources.json"
 CASES = {
     # world.json
     "v2 world": setp([W], "version", 2),
@@ -281,7 +293,8 @@ CASES = {
         "unit": "MW", "total": 0, "by_type": {"hydro": 0}, "plants": {"hydro": 0}, "note": "n"}),
     # nation.json
     "string population": setp([NAT, "nation"], "population", "1000"),
-    "nation missing econ fields": lambda w: [w[NAT]["nation"].pop(k) for k in ("population", "gdp")],
+    "nation missing econ fields":
+        lambda w: [w[NAT]["nation"].pop(k) for k in ("population", "gdp")],
     "growth without years": setp([NAT, "nation"], "growth_years", None),
     "nation growth null within a window": setp([NAT, "nation"], "growth", None),
     "growth window ends before nation year": lambda w: [
@@ -305,7 +318,8 @@ class CheckTest(unittest.TestCase):
         rep = run_check(*dataset())
         self.assertEqual(levels(rep, "FAIL"), [])
         self.assertEqual(levels(rep, "WARN"), [])
-        self.assertTrue(any("density conservation" in m and "100.00%" in m for m in levels(rep, "PASS")))
+        passes = levels(rep, "PASS")
+        self.assertTrue(any("density conservation" in m and "100.00%" in m for m in passes))
         self.assertTrue(any("13 provinces and territories" in m for m in levels(rep, "PASS")))
 
     def test_a_missing_province_fails(self):
@@ -350,11 +364,13 @@ class CheckTest(unittest.TestCase):
         web, interim = dataset()
         web["cities.json"][1] = {**web["cities.json"][1], "growth": None}
         web["cities.json"][1]["ranks"] = {**web["cities.json"][1]["ranks"], "growth": None}
-        web["provinces.json"][1] = {**web["provinces.json"][1], "growth": None, "growth_years": None}
+        web["provinces.json"][1] = {
+            **web["provinces.json"][1], "growth": None, "growth_years": None}
         rep = run_check(web, interim)
         self.assertFalse(rep.failed)
         self.assertTrue(any("cities growth 2016→2021: 1 of 2" in m for m in levels(rep, "NOTE")))
-        self.assertTrue(any(m.startswith("growth: one window 2016→2021") for m in levels(rep, "PASS")))
+        passes = levels(rep, "PASS")
+        self.assertTrue(any(m.startswith("growth: one window 2016→2021") for m in passes))
 
     def test_quality_warnings(self):
         web, interim = dataset()
@@ -393,10 +409,12 @@ class CheckTest(unittest.TestCase):
         """Division 1002 (Newfoundland and Labrador), with people but hit by no sample."""
         divs = web["world.json"]["divisions"]
         divs.insert(1, {"cduid": "1002", "name": "Division 1002"})
-        web["world.json"]["division"] = [d + 1 if d >= 1 else d for d in web["world.json"]["division"]]
+        wj = web["world.json"]
+        wj["division"] = [d + 1 if d >= 1 else d for d in wj["division"]]
         wi = interim["_world"]["data"]
         wi["divisions"] = [d["cduid"] for d in divs]
-        wi["division_samples"] = [[k + 1 if k >= 1 else k for k in s] for s in wi["division_samples"]]
+        wi["division_samples"] = [
+            [k + 1 if k >= 1 else k for k in s] for s in wi["division_samples"]]
         interim["census_population"]["data"]["divisions"]["1002"] = pop
 
     def test_unsampled_division_placed_is_noted(self):
@@ -406,12 +424,14 @@ class CheckTest(unittest.TestCase):
         for i in (0, 13, 14):
             web["lenses.json"]["lenses"][0]["values"][i] *= 2  # now 6000 = divisions 1001 + 1002
         rep = run_check(web, interim)
-        self.assertTrue(any("hit by no sample" in m and "consistent" in m for m in levels(rep, "NOTE")))
+        notes = levels(rep, "NOTE")
+        self.assertTrue(any("hit by no sample" in m and "consistent" in m for m in notes))
 
     def test_dropped_unsampled_division_warns(self):
         """A division the builders dropped: the ratio is short by exactly its share."""
         web, interim = dataset()
-        self.add_unsampled_division(web, interim, 5)  # 0.1%: inside the tolerance, only this line tells
+        # 0.1%: inside the tolerance, only this line tells
+        self.add_unsampled_division(web, interim, 5)
         rep = run_check(web, interim)
         self.assertTrue(any("density conservation" in m for m in levels(rep, "PASS")))
         self.assertTrue(any("hit by no sample" in m for m in levels(rep, "WARN")))

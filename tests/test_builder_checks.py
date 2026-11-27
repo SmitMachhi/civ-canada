@@ -1,4 +1,5 @@
-"""Builder-level checks (check(web_dir) in pipeline/build modules) and categorical lenses in pipeline.check."""
+"""Builder-level checks (check(web_dir) in pipeline/build modules) and categorical lenses in
+pipeline.check."""
 
 import copy
 import json
@@ -57,8 +58,13 @@ class BuilderChecksTest(unittest.TestCase):
         def boom(wd):
             raise ValueError("bad file")
 
-        rep = self.run_with([("a", boom), ("b", lambda wd: ["not a pair"]), ("c", lambda wd: [("MAYBE", "x")]),
-                             ("d", lambda wd: [("PASS", "still runs")]), ("e", lambda wd: None)])
+        rep = self.run_with([
+            ("a", boom),
+            ("b", lambda wd: ["not a pair"]),
+            ("c", lambda wd: [("MAYBE", "x")]),
+            ("d", lambda wd: [("PASS", "still runs")]),
+            ("e", lambda wd: None),
+        ])
         fails = [m for lv, m in rep.lines if lv == "FAIL"]
         self.assertTrue(any(m.startswith("a: check() raised ValueError") for m in fails))
         self.assertTrue(any(m.startswith("b:") for m in fails))
@@ -77,13 +83,17 @@ class BuilderChecksTest(unittest.TestCase):
         import pipeline.build as b
 
         for name, _ in found:
-            self.assertTrue(callable(getattr(__import__(f"{b.__name__}.{name}", fromlist=["check"]), "check")))
+            mod = __import__(f"{b.__name__}.{name}", fromlist=["check"])
+            self.assertTrue(callable(getattr(mod, "check")))
 
     def test_real_builder_checks_do_not_fail_on_a_dataset_without_their_files(self):
-        # A builder's check() must report its missing output as a NOTE, never a FAIL or WARN (see check.py).
+        # A builder's check() must report its missing output as a NOTE, never a FAIL or WARN
+        # (see check.py).
         rep = self.run_with(None)
         names = {n for n, _ in check.builder_checks()}
-        bad = [(lv, m) for lv, m in rep.lines if lv in ("FAIL", "WARN") and m.split(":")[0] in names]
+        bad = [
+            (lv, m) for lv, m in rep.lines
+            if lv in ("FAIL", "WARN") and m.split(":")[0] in names]
         self.assertEqual(bad, [])
 
 

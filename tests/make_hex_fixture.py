@@ -22,7 +22,8 @@ GRID = HexGrid(25.0, 12, 9)
 
 
 def _python_round_cell(grid: HexGrid, x: float, y: float) -> int:
-    """cell_at with Python's banker's round(), to find the ties where it differs from JS Math.round."""
+    """cell_at with Python's banker's round(), to find the ties where it differs from JS
+    Math.round."""
     q = (math.sqrt(3) / 3 * x - y / 3) / grid.radius
     r = (2 / 3 * y) / grid.radius
     cy = -q - r
@@ -44,9 +45,11 @@ def cases() -> dict:
         points.append(("center", cx, cy))
         for k in range(6):  # just inside each corner
             a = math.radians(60 * k - 30)
-            points.append(("near_corner", cx + 0.9 * g.radius * math.cos(a), cy + 0.9 * g.radius * math.sin(a)))
-    # exact rounding ties (cube coordinate exactly n + 0.5), where Python's round() would disagree with JS
-    # (they occur on shared edges and corners: a lattice of quarter-width / quarter-radius steps finds them)
+            d = 0.9 * g.radius
+            points.append(("near_corner", cx + d * math.cos(a), cy + d * math.sin(a)))
+    # exact rounding ties (cube coordinate exactly n + 0.5), where Python's round() would disagree
+    # with JS (they occur on shared edges and corners: a lattice of quarter-width / quarter-radius
+    # steps finds them)
     w = math.sqrt(3) * g.radius
     ties = []
     for j in range(-2, 6 * g.rows + 2):
@@ -55,12 +58,15 @@ def cases() -> dict:
             if g.cell_at(x, y) != _python_round_cell(g, x, y) and ("tie", x, y) not in ties:
                 ties.append(("tie", x, y))
     points += ties[::max(1, len(ties) // 60)]
-    points += [("outside", -100.0, -100.0), ("outside", 1e4, 50.0), ("outside", 50.0, 1e4), ("outside", -30.0, 0.0)]
+    outside = [(-100.0, -100.0), (1e4, 50.0), (50.0, 1e4), (-30.0, 0.0)]
+    points += [("outside", x, y) for x, y in outside]
+    centers = [g.center(*g.col_row(i)) for i in range(g.size)]
     return {
-        "description": "Golden cases for pipeline/core/hexgrid.py and web/js/hex.js (cellAt uses Math.round = floor(x + 0.5)).",
+        "description": ("Golden cases for pipeline/core/hexgrid.py and web/js/hex.js "
+                        "(cellAt uses Math.round = floor(x + 0.5))."),
         "grid": g.to_dict(),
         "cell_at": [{"kind": k, "x": x, "y": y, "cell": g.cell_at(x, y)} for k, x, y in points],
-        "center": [{"cell": i, "x": g.center(*g.col_row(i))[0], "y": g.center(*g.col_row(i))[1]} for i in range(g.size)],
+        "center": [{"cell": i, "x": x, "y": y} for i, (x, y) in enumerate(centers)],
         "neighbours": [{"cell": i, "neighbours": g.neighbours(i)} for i in range(g.size)],
     }
 
@@ -68,6 +74,6 @@ def cases() -> dict:
 if __name__ == "__main__":
     FIXTURE.parent.mkdir(parents=True, exist_ok=True)
     data = cases()
-    FIXTURE.write_text(json.dumps(data, indent=1) + "\n")
+    FIXTURE.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     n_ties = sum(c["kind"] == "tie" for c in data["cell_at"])
     print(f"wrote {FIXTURE} ({len(data['cell_at'])} cell_at cases, {n_ties} ties)")

@@ -14,7 +14,11 @@ class StoreTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
-        for p in (mock.patch.object(store, "INTERIM", root / "interim"), mock.patch.object(store, "WEB_DATA", root / "web")):
+        patches = (
+            mock.patch.object(store, "INTERIM", root / "interim"),
+            mock.patch.object(store, "WEB_DATA", root / "web"),
+        )
+        for p in patches:
             p.start()
             self.addCleanup(p.stop)
         self.addCleanup(self.tmp.cleanup)
@@ -41,7 +45,8 @@ class StoreTest(unittest.TestCase):
     def test_write_web_and_no_temp_left(self):
         with mock.patch("builtins.print"):
             store.write_web("x.json", {"a": [1, None]})
-        self.assertEqual(json.loads((self.root / "web" / "x.json").read_text()), {"a": [1, None]})
+        text = (self.root / "web" / "x.json").read_text(encoding="utf-8")
+        self.assertEqual(json.loads(text), {"a": [1, None]})
         self.assertEqual([p.name for p in (self.root / "web").iterdir()], ["x.json"])
 
     def test_write_web_rejects_nan(self):
@@ -55,7 +60,7 @@ class StoreTest(unittest.TestCase):
         with mock.patch.object(os, "replace", side_effect=OSError("disk full")):
             with self.assertRaises(OSError):
                 store.atomic_write_text(target, '{"new": true}')
-        self.assertEqual(target.read_text(), '{"old": true}')
+        self.assertEqual(target.read_text(encoding="utf-8"), '{"old": true}')
         self.assertEqual([p.name for p in self.root.iterdir()], ["keep.json"])
 
 
