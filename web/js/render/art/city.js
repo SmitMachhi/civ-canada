@@ -110,7 +110,10 @@ export function drawCityTile(ctx, city, x, y, R, opts = {}) {
   blitSprite(ctx, m, sp, x, y, R);
 }
 
-/** Snap a cached sprite's corner to a device pixel, then blit it at its own resolution. */
+/**
+ * Snap the sprite's corner to a device pixel; it is drawn at its own resolution or a hair
+ * smaller.
+ */
 function blitSprite(ctx, m, sp, x, y, R) {
   const x0 = x - SX * R, y0 = y - SY0 * R;
   const dx = (Math.round(m.a * x0 + m.e) - m.e) / m.a;

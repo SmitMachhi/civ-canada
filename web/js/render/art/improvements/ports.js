@@ -49,6 +49,7 @@ function paintPort(g, upx, tier, river) {
   } else {
     containers(g, upx, tier);
   }
+  // crane
   crane(g, upx, tier);
   // bollards
   g.fillStyle = "#2a2520";
