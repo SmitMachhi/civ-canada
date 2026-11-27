@@ -8,8 +8,9 @@
 // protected land 57 and restricted ground 58 (hatching on hexes), ports & airports 65, forts 66,
 // wonders 67 (above city tiles, under the fog), name plates 82 (above resource pins; forts and
 // wonders laid out together, clear of city banners and City View district plaques: plates.js),
-// trade routes 85 (above resources, under province names). Everything is drawn into the cached static map;
-// nothing animates. Each layer names its data file in `data`: the share image credits its sources.
+// trade routes 85 (above resources, under province names). Everything is drawn into the cached
+// static map; nothing animates. Each layer names its data file in `data`: the share image credits
+// its sources.
 import {
   drawRoads, drawRail, drawPort, drawAirport, drawTradeRoutes, hitRoute, ROAD_MIN_RPX,
 } from "../../render/art/improvements.js";
