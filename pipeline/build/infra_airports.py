@@ -95,7 +95,8 @@ def by_parts(name: str, local: list[dict], claimed: set) -> dict | None:
     found = list({key(a): a for a in found}.values())
     exact = [a for a in found if any(words(a["name"]) == words(p) for p in name.split("/"))]
     top = min((RANK.get(a["cls"], 9) for a in found), default=9)
-    best = exact or [a for a in found if top < 9 and RANK.get(a["cls"]) == top]
+    ranked = [a for a in found if top < 9 and RANK.get(a["cls"]) == top]
+    best = found if len(found) == 1 else exact or ranked
     return best[0] if len(best) == 1 else None
 
 

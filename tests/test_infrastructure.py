@@ -116,6 +116,13 @@ class AirportTest(unittest.TestCase):
         hit = hits[("Halifax/Robert L Stanfield International", "35")]
         self.assertEqual((hit["icao"], hit["placed_by"]), ("A", "name part"))
 
+    def test_lone_small_airport_candidate_is_taken(self):
+        aeros = [aero("Aeroport de St-Hubert", "Montreal", "Small Airport", "CYHU"),
+                 aero("Heliport de St-Hubert", "Montreal", "Heliport", "CTG2")]
+        name = "Montreal (St-Hubert)/Montreal Metropolitan"
+        hits = infra_airports.match(traffic((name, "Ontario", 9)), aeros, ["35"] * 2, self.pruid)
+        self.assertEqual(hits[(name, "35")]["icao"], "CYHU")
+
     def test_two_airports_wanting_one_aerodrome_get_neither(self):
         aeros = [aero("Springs International Airport", "Springs", icao="A")]
         hits = infra_airports.match(traffic(("Springs/North", "Ontario", 2),
