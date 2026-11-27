@@ -31,6 +31,9 @@ export const ADVISORS = [
   { id: "culture", name: "Culture", role: "Keeper of Wonders", color: "#c25b9a",
     dark: "#2e0c22", blurb: "Wonders of the land, faith and wellbeing, and the disasters "
       + "places endure.", load: () => import("./views/culture.js") },
+  { id: "explorer", name: "Explorer", role: "Cartographer", color: "#9a7bc9", dark: "#1e1236",
+    blurb: "Any column of the provinces, cities or census divisions, as a table and a chart.",
+    load: () => import("./views/explorer.js") },
 ];
 
 // The council picker groups its advisors (an advisor not listed here joins the last group).
