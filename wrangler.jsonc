@@ -1,0 +1,9 @@
+// Cloudflare Worker that serves the static site; there is no Worker script.
+// Deploy: `uv run python -m pipeline package`, then `wrangler deploy`.
+{
+  "name": "civ-canada",
+  "compatibility_date": "2026-10-26",
+  "assets": {
+    "directory": "./dist/civ-canada"
+  }
+}

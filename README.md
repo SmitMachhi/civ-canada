@@ -104,9 +104,17 @@ uv run python -m unittest discover -s tests           # tests
 ```
 
 `--offline` never touches the network: it uses the newest complete cached file of each source.
-`package` writes `civ-canada.zip`, which unzips to a `civ-canada/` folder: `web/` without the dev
-pages, plus `civ-canada-source.zip`. The app does not link to the source zip until there is a host.
-Once there is one, set the address in `web/index.html` (the social-card tags) and in `SITE_URL` in
+`package` writes `dist/civ-canada/`: `web/` without the dev pages, plus `civ-canada-source.zip`
+(and the same folder zipped as `civ-canada.zip`). The site is hosted as an assets-only Cloudflare
+Worker named `civ-canada`; `wrangler.jsonc` points it at `dist/civ-canada/`. To deploy:
+
+```bash
+uv run python -m pipeline package
+wrangler deploy
+```
+
+The public address is still to be set, and the app does not link to the source zip until it is.
+Once it is, set the address in `web/index.html` (the social-card tags) and in `SITE_URL` in
 `web/js/app/shareImage.js`; until then share images print no address.
 
 ## How it works

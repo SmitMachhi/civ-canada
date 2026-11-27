@@ -1,11 +1,10 @@
-"""Build the deploy package: one file, civ-canada.zip in the project root. It unzips to a
-civ-canada/ folder holding the static site, ready to upload as /civ-canada/. (dist/civ-canada/ is
-the same folder unzipped, kept for local testing.)
+"""Build the deploy package. dist/civ-canada/ is the static site that `wrangler deploy` publishes
+as a Cloudflare Worker (see wrangler.jsonc). civ-canada.zip in the project root is the same folder
+zipped, for hosts that take an upload.
 
 The site folder also holds a copy of the source code as civ-canada-source.zip. The app does not
-link to it: there is no host yet, and a link to a file that is not served would be dead. Both
-zips are deterministic (sorted entries, fixed timestamps), so rebuilding from unchanged files
-gives byte-identical archives.
+link to it yet: the public address is still to be set. Both zips are deterministic (sorted
+entries, fixed timestamps), so rebuilding from unchanged files gives byte-identical archives.
 """
 
 from __future__ import annotations
@@ -79,7 +78,7 @@ def cmd_package() -> None:
         shutil.copy2(f, dst)
         n_site += 1
 
-    # 2. The source code, beside the site (not linked from the app until there is a host).
+    # 2. The source code, beside the site (not linked from the app until the address is set).
     src_files = list(_files(ROOT, SOURCE_ITEMS))
     src_size = _zip(SITE / SOURCE_ZIP, src_files, ROOT, NAME)
 
