@@ -711,6 +711,11 @@ only draws icons. About 290 kB: load on demand.
   "rows": {"workforce": "Employed residents 15+ by occupation (NOC 2021)", "age": "…", "commute": "…",
            "education": "…", "origin": "…", "birthplace": "…"},
   "notes": {"commute": "…", "origin": "…", "birthplace": "…"},     // caveats the UI shows under the row
+  "missing": {"workforce": "No figure for this place in Statistics Canada table …", "…": "…"},
+                                        // why a row is empty for a place, one per row
+  "missing_csd": {"commute": "This place is a census subdivision, …", "…": "…"},
+                                        // the same for a fill city (7-digit id): workforce, age,
+                                        // commute, education (birthplace keeps its `missing` reason)
   "groups": {   // the categories of each row, in display order; every entry has "label", "lines" and "icon"
     "workforce": [{"key": "executive", "label": "Managers", "icon": "c-executive",
                    "lines": "NOC 00 + 10 + 20 + 30 + 40 + 50 + 60 + 70 + 80 + 90"}, "…"],
