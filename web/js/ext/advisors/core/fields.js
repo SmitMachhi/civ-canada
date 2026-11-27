@@ -19,7 +19,7 @@ export const LAND_COLOR = {
   forest: "#3f7a3a", crop: "#d2c457", grass: "#b9b06a", shrub: "#c9a874", wetland: "#4f9a86",
   tundra: "#a3a58c", developed: "#9a8f9e",
 };
-const LAND_LENS = { forest: "forest", crop: "farmland", developed: "developed" };
+export const LAND_LENS = { forest: "forest", crop: "farmland", developed: "developed" };
 
 const CP = "census_profile";
 

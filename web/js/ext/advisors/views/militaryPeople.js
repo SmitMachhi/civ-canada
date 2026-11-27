@@ -55,10 +55,12 @@ export function veterans(M) {
     note: `${esc(M.mil.rules?.veterans || "")} A city row is the whole CMA or CA; a town that `
       + "is neither has no row." });
   let level = "provinces";
+  M.vLevel = level;
   const rows = () => M.data.levels[level].rows.filter((r) => fin(r.v.veterans));
   segmented(row(body), { label: "Places", value: level, options: Object.entries(LEVELS)
     .map(([value, label]) => ({ value, label })), onChange: (v) => {
     level = v;
+    M.vLevel = v;
     table.setRows(rows());
   } });
   const table = createTable(body, { caption: "Veterans", rank: true, maxHeight: 260,
@@ -75,6 +77,8 @@ export function veterans(M) {
         text: (r) => pct(r.v.serving_share, 2), title: "Serving members ÷ residents 17+" }],
     onHover: (r) => M.link.hover(r ? rowsHighlight(M.data.levels[level], [r]) : null),
     onClick: (r) => M.data.levels[level].focus(r) });
+  M.vTable = table;
   body.appendChild(el("p", "csl-note", "Shares are of the table's own persons 17+ in private "
-    + "households. Census divisions are not published, so there is no veterans lens."));
+    + "households. Census divisions are not published, so the veterans map colours whole "
+    + "provinces and territories."));
 }
