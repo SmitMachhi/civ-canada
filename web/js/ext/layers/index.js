@@ -1,14 +1,14 @@
 // Map-art extension: tile improvements (the National Highway System and other highways, railways,
 // airports), National Defence properties as forts and freight trade routes, each as a static
 // layer drawn into the cached map (nothing animates; an idle map draws no frames), with a switch
-// in the "Map" menu; wonders (L4) add theirs when they return. There is no port switch: no
+// in the "Map" menu, and wonders with their protected land. There is no port switch: no
 // licensed public source gives Canadian port locations or tonnage. The province panel gains a
 // section per loaded file (provinceExtras.js).
 //
-// Data: infrastructure.json, military.json and trade.json (loaded eagerly by main.js right after
+// Data: infrastructure, military, wonders and trade .json (loaded eagerly by main.js right after
 // the first frame; app.loadData returns the same promise). A missing file (null) leaves its
-// layers off. Defaults: roads, rail, airports and military on (from the region view in: see each
-// layer's minRpx), trade routes off.
+// layers off. Defaults: roads, rail, airports, military and wonders on (from the region view in:
+// see each layer's minRpx), trade routes off.
 import { createModel } from "./model.js";
 import { makeLayers } from "./layers.js";
 import { tips } from "./tips.js";
@@ -26,12 +26,16 @@ const TOGGLES = [
   { id: "military", label: "Military", icon: "m-army", def: true, layers: ["forts", "restricted"],
     title: "National Defence properties (Directory of Federal Real Property) as forts, sized by "
       + "land area; properties of 200 km² or more hatch their own hex" },
+  { id: "wonders", label: "Wonders", icon: "w-landmark", def: true,
+    layers: ["protected", "wonders", "plates"],
+    title: "The most-visited national parks and Parks Canada places, and the universities with "
+      + "the most federal research awards; each picked by a rule shown in its tooltip" },
   { id: "trade", label: "Trade routes", icon: "t-trade", def: false, layers: ["trade"],
     title: "The 30 largest 2017 freight flows between metro and whole-province zones at "
       + "least 150 km apart (air, rail and for-hire truck only, Statistics Canada CFAF). "
       + "Flows with a rest-of-province zone are not drawn; route tooltips name them." },
 ];
-const DATA = ["infrastructure", "military", "trade"];
+const DATA = ["infrastructure", "military", "wonders", "trade"];
 
 export function install(app) {
   const model = createModel(app.w);

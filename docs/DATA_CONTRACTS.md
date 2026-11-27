@@ -551,7 +551,7 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
   or a `suppressed` count).
 * Rules that pick things (districts, wonders, routes) are published inside the file as text (`rule` / `rules`) so the UI
   and the Almanac can quote them.
-* **Loading** (browser): `infrastructure`, `military` and `trade` (and `wonders` once L4 returns) load eagerly right after the first frame (keep
+* **Loading** (browser): `infrastructure`, `military`, `wonders` and `trade` load eagerly right after the first frame (keep
   each **under ~300 kB**); `citizens`, `districts`, `disasters` load on demand with `app.loadData(name)`.
 
 ### citizens.json (lazy) (US contract, pending L9)
@@ -1003,17 +1003,17 @@ saved by `download_prefix()` has a `partial` note in the manifest, and its `sha2
 ## Browser extension API (window.__app; main.js "extension API", app/api.js)
 
 Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/index.js` loads `cityView`, `advisors` and
-`layers` (roads, rail, airports, Defence forts and trade routes; wonders return with L4; no ports). The API:
+`layers` (roads, rail, airports, Defence forts, wonders and trade routes; no ports). The API:
 
 **Data.**
 * `app.data.<name>`: the core files (`world`, `cities`, `provinces`, `nation`, `lenses`, `sources`) are loaded before
   anything runs (`resources` with them, or null when missing). Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
 * `app.loadData(name) → Promise<data | null>`: loads `data/<name>.json` once (cached promise; later calls return the same
-  promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military` and
-  `trade` (`wonders` with L4) are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and
+  promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military`,
+  `wonders` and `trade` are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and
   `divisions`) only when something calls `loadData`. `app.loadDivisions()` = `app.loadData("divisions")`.
 * `ext/index.js` installs `layers` (back with L2 and L5); `advisors` (A1) and `cityView` (L9) wait for their items.
-  `main.js` `EAGER_DATA` is `["infrastructure", "military", "trade"]`; wonders join it with L4. `ext/layers`
+  `main.js` `EAGER_DATA` is `["infrastructure", "military", "wonders", "trade"]`. `ext/layers`
   wraps `app.panels.province` to add a section per loaded layer file (`provinceExtras.js`).
 
 **Static map layers** (art that belongs in the cached map, drawn once per cache render):

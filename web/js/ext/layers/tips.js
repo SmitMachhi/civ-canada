@@ -1,8 +1,7 @@
 // Hover tooltips for the map-art layers (HTML strings; every data value is escaped). Each says where the number comes
 // from and the caveat that matters for it (suppressed counts are withheld; CFAF covers three modes
 // and understates air; the trade arc is a drawing aid).
-import { esc, compact, int, pct } from "../../format.js";
-import { WONDER_KINDS } from "../../render/art/sites.js";
+import { esc, compact, int } from "../../format.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
 const num = (n, d = 1) => (n == null || !Number.isFinite(n) ? "–" : compact(n));
@@ -11,15 +10,6 @@ const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "±");
 function cad(n) {
   if (n == null || !Number.isFinite(n)) return "–";
   const a = Math.abs(n);
-  if (a >= 1e9) return `$${(n / 1e9).toFixed(a >= 1e10 ? 1 : 2)} billion`;
-  if (a >= 1e6) return `$${(n / 1e6).toFixed(1)} million`;
-  return `$${int(n)}`;
-}
-
-function usd(n) {
-  if (n == null || !Number.isFinite(n)) return "–";
-  const a = Math.abs(n);
-  if (a >= 1e12) return `$${(n / 1e12).toFixed(2)} trillion`;
   if (a >= 1e9) return `$${(n / 1e9).toFixed(a >= 1e10 ? 1 : 2)} billion`;
   if (a >= 1e6) return `$${(n / 1e6).toFixed(1)} million`;
   return `$${int(n)}`;
@@ -76,21 +66,21 @@ export const tips = {
       muted(esc(rule(m, "large_ground")))].join("<br>");
   },
   wonder(x, m) {
-    const k = WONDER_KINDS[x.kind]?.name || "Wonder";
-    const rule = m.data.wonders?.rules?.find((r) => r.id === x.rule);
+    const rules = m.data.wonders?.rules || [];
+    const rule = rules.find((r) => r.id === x.rule);
     const mt = x.metrics || {};
-    const lines = [`<b>${esc(x.name)}</b> ${muted(esc([x.state].filter(Boolean).join("")))}`];
-    if (x.kind === "university") {
-      lines.push(`${esc(k)} · #${esc(x.rank)} by research spending`);
-      if (mt.rd_usd != null) lines.push(`R&amp;D ${usd(mt.rd_usd)} (FY${esc(mt.year)})${mt.federal_usd != null ? `, ${pct(mt.federal_usd / mt.rd_usd, 0)} federal` : ""}`);
-      if (mt.enrollment != null) lines.push(`${int(mt.enrollment)} students (12-month headcount, ${esc(mt.enrollment_year)})`);
-    } else if (x.curated) {
-      lines.push(`${esc(k)} · hand-picked (curated, not ranked by data)`);
-      if (mt.visits != null) lines.push(`${num(mt.visits)} recreation visits (${esc(mt.year)})`);
-      if (mt.designated) lines.push(`National Historic Landmark since ${esc(mt.designated)}`);
+    const lines = [`<b>${esc(x.name)}</b> ${muted(esc(abbrOf(m, x.province)))}`];
+    if (x.rule === "research_university") {
+      lines.push(`Research university · #${esc(x.rank)} by federal research awards`);
+      lines.push(`<b>${cad(mt.awards_cad)}</b> from the research councils: NSERC `
+        + `${cad(mt.nserc_cad)}, SSHRC ${cad(mt.sshrc_cad)}, CIHR ${cad(mt.cihr_cad)}`);
+      if (mt.enrolment != null) {
+        lines.push(`${int(mt.enrolment)} students enrolled (${esc(mt.enrolment_year)})`);
+      }
     } else {
-      lines.push(`${esc(k)} · #${esc(x.rank)} by visits${mt.unit_type ? ` among ${esc(mt.unit_type === "National Park" ? "National Parks" : "other park units")}` : ""}`);
-      if (mt.visits != null) lines.push(`<b>${num(mt.visits)}</b> recreation visits (${esc(mt.year)})${mt.visits_of ? ` ${muted(`(${esc(mt.visits_of)})`)}` : ""}`);
+      const what = x.rule === "national_park" ? "National park" : esc(mt.type || "Parks Canada place");
+      lines.push(`${what} · #${esc(x.rank)} by visits`);
+      lines.push(`<b>${num(mt.visits)}</b> visits in fiscal year ${esc(mt.year)}`);
       if (mt.area_km2 != null) lines.push(`${int(mt.area_km2)} km²`);
     }
     if (rule?.text) lines.push(muted(esc(rule.text)));

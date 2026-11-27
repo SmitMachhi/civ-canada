@@ -6,7 +6,7 @@
 //   model fields: net, ports, airports, installations, ranges (cell sets), parks (cell sets), wonders, routes, data
 //   each site item: {kind, data, cell, x, y (km, where it is drawn), size(Rpx) → css px, minRpx, prio}
 //   visibleSites(model, layerId, Rpx) → items drawn at this zoom (decluttered, cached per zoom bucket)
-//   wonderMotif(wonder) → the sprite motif for a wonders.json row (WONDER_MOTIF_BY_ID, else a generic one by kind)
+//   wonderMotif(w, wonder) → the sprite motif for a wonders.json row, from its kind and hex
 //
 // Sites whose true hex is a city tile (or a big metro's spill tile, or the hexes its banner covers) are drawn on the
 // nearest free hex one ring out, leaning toward their true point; item.cell stays the true hex and item.drawCell is
@@ -17,33 +17,16 @@ import { metroSpill } from "../../render/art/city.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/**
- * What each wonder looks like, by wonders.json id: the motif names a sprite in render/art/sites.js WONDER_MOTIFS.
- * Picked by hand from what the site is (a canyon, a forest, a statue, …); ids not listed get a generic motif for
- * their kind (see sites.js drawWonder).
- */
-export const WONDER_MOTIF_BY_ID = {
-  // national parks and park units
-  "nps-GRCA": "canyon", "nps-ZION": "canyon",
-  "nps-ROMO": "peak", "nps-GLAC": "peak", "nps-GRTE": "peak", "nps-YOSE": "peak",
-  "nps-GRSM": "forest", "nps-OLYM": "forest", "nps-ACAD": "forest", "nps-CUVA": "forest", "nps-INDU": "forest",
-  "nps-JOTR": "desert",
-  "nps-YELL": "geyser", "nps-HOSP": "geyser",
-  "nps-JEFF": "arch", "nps-MALL": "obelisk",
-  "nps-GOGA": "bridge", "nps-GATE": "coast", "nps-GUIS": "coast",
-  "nps-LAKE": "dam",
-  // landmarks
-  "nps-STLI": "statue", "nhl-66000808": "mission", "nhl-84003872": "gantry", "nhl-66000899": "mound",
-  "nhl-66000496": "adobe", "nhl-87002652": "ballpark", "nps-INDE": "brickhall", "nhl-66000826": "rotunda",
-  "nps-MORU": "carved", "nhl-66000377": "quarter", "nps-WRBR": "flight", "nps-GOSP": "spike",
-};
 const UNI_MOTIFS = ["hall", "redhall", "spire"];
 
-export function wonderMotif(x) {
-  const m = WONDER_MOTIF_BY_ID[x?.id];
-  if (m) return m;
+// The motif from what the data says the site is (its kind, its hex's relief and water); no
+// hand-kept table. Null: drawWonder picks a generic motif for the kind by variant.
+export function wonderMotif(w, x) {
   if (x?.kind === "university") return UNI_MOTIFS[hashStr(x.id) % 3];
-  return null; // drawWonder falls back to a generic motif by kind and variant
+  if (x?.kind === "coastal") return "coast";
+  if (x?.kind !== "natural") return null;
+  if (w.raw.relief?.[x.cell] >= 2) return "peak";
+  return nearWater(w, x.cell) ? "coast" : "forest";
 }
 
 // Slots inside a hex, in hex radii from the centre: the centre (only when the hex has no city and no resource), then
@@ -100,10 +83,10 @@ export function createModel(w) {
       m.rangeById = new Map(m.ranges.map((r) => [r.range.id, r]));
     } else if (name === "wonders") {
       m.wonders = (data?.wonders || []).filter(okCell(w)).map((x, k) => ({
-        kind: "wonder", data: x, cell: x.cell, wkind: x.kind, prio: (x.rank || 99) * 4 + k * 0.01, minRpx: SITE_RULES.wonder.minRpx(),
-        pref: 90, variant: hashStr(x.id) % 3, motif: wonderMotif(x),
+        kind: "wonder", data: x, cell: x.cell, wkind: ART_KIND[x.kind] || "landmark", prio: (x.rank || 99) * 4 + k * 0.01, minRpx: SITE_RULES.wonder.minRpx(),
+        pref: 90, variant: hashStr(x.id) % 3, motif: wonderMotif(w, x),
       }));
-      m.parks = (data?.wonders || []).filter((x) => x.kind === "natural" && Array.isArray(x.cells) && x.cells.length > 1)
+      m.parks = (data?.wonders || []).filter((x) => x.rule === "national_park" && x.cells?.length > 1)
         .map((x) => ({ wonder: x, ...prepareCellSet(w, x.cells) }));
     } else if (name === "trade") {
       m.routes = data ? prepareRoutes(w, data) : [];
@@ -115,6 +98,7 @@ export function createModel(w) {
   return m;
 }
 
+const ART_KIND = { natural: "natural", university: "university" }; // the rest draw as landmarks
 const okCell = (w) => (x) => x && Number.isInteger(x.cell) && x.cell >= 0 && x.cell < w.grid.size;
 
 function hashStr(s) {

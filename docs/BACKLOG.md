@@ -52,7 +52,7 @@ Goal: roads, rail, ports, airports. Owns: `pipeline/build/infrastructure.py`, it
 Goal: bases, ranges, personnel and spending by province. Owns: `pipeline/build/military.py`, its sources, `military.json`, `tests/test_military.py`. Done: L* rule. Status: done (580 of 614 DFRP Defence properties placed, tiered by land area, 13 of 200 km² or more hatched; census serving members, DND civilians, Defence services value added by province; no branch, outlines, contracts or grants)
 
 ## L4 Wonders
-Goal: parks, universities, landmarks, each picked by a rule stored in the file. Owns: `pipeline/build/wonders.py`, its sources, `wonders.json`, `tests/test_wonders.py`. Done: L* rule; the rule shows in the app. Status: todo
+Goal: parks, universities, landmarks, each picked by a rule stored in the file. Owns: `pipeline/build/wonders.py`, its sources, `wonders.json`, `tests/test_wonders.py`. Done: L* rule; the rule shows in the app. Status: done (15 national parks and 15 other Parks Canada places by 2025-26 visits, 20 universities by NSERC, SSHRC and CIHR awards; new source `bc_postsecondary` places UBC; 7 high-visit rows unplaced and listed)
 
 ## L5 Trade routes
 Goal: largest freight flows as arcs. Owns: `pipeline/build/trade.py`, its sources, `trade.json`, `tests/test_trade.py`. Done: L* rule. Status: done (CFAF 2017, 30 routes between CMA and whole-province zones; rest-of-province flows listed)
