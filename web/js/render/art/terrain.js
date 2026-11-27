@@ -1,6 +1,6 @@
 // Land-tile art: a painterly texture over the flat tile colours, then per-cell "stamps" for land
-// cover (forests, farmland patchwork, pasture, prairie grass, desert scrub, marsh, suburbs, barren
-// rock, ice) and relief (rolling hills, mountain ranges, snowy peaks, desert mesas), combined
+// cover (forests, farmland patchwork, prairie grass, desert scrub, marsh, suburbs, barren rock,
+// ice) and relief (rolling hills, mountain ranges, snowy peaks, desert mesas), combined
 // sensibly (forested hills, desert mountains...).
 //
 // Interface (used by render/map.js and web/dev/gallery.js):
@@ -34,7 +34,7 @@
 //      irregular direction.
 //   3. Stamps: every piece of art is a sprite (render/art/sprites.js) painted once per (kind,
 //      variant, zoom bucket) in "R units" (1 unit = the hex radius) and blitted with drawImage.
-//      Ground-level stamps (pastures, marsh pools, centre pivots) go first; upright stamps (trees,
+//      Ground-level stamps (meadows, marsh pools, centre pivots) go first; upright stamps (trees,
 //      hills, mountains, houses) are then sorted by their base line so nearer things overlap
 //      farther ones, also across cells.
 //   Relief is composed per cell, not stamped once: 1–3 jittered, rescaled massifs or mounds, plus

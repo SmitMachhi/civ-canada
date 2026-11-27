@@ -7,7 +7,6 @@ import { paintHill } from "./hills.js";
 import { paintMeadow } from "./meadow.js";
 import { paintMesa } from "./mesas.js";
 import { paintMountain } from "./mountains.js";
-import { paintPasture } from "./pasture.js";
 import { paintRidge } from "./ridge.js";
 import { paintCactus, paintDune, paintRocks, paintSage, paintTuft } from "./scrub.js";
 import { paintClump, paintTree } from "./trees.js";
@@ -30,7 +29,6 @@ const SPRITES = {
   dune: { box: { x0: -0.46, y0: -0.2, x1: 0.6, y1: 0.12 }, paint: paintDune },
   barn: { box: { x0: -0.3, y0: -0.36, x1: 0.42, y1: 0.09 }, paint: paintBarn },
   pivot: { box: { x0: -0.38, y0: -0.38, x1: 0.42, y1: 0.4 }, paint: paintPivot },
-  pasture: { box: HEX_BOX, paint: paintPasture },
   meadow: { box: HEX_BOX, paint: paintMeadow },
   marsh: { box: HEX_BOX, paint: paintMarsh },
   suburbGround: SUBURB_ART.ground,

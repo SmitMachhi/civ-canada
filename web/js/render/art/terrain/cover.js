@@ -1,5 +1,5 @@
-// Ground-cover planning for a land cell that is not forest: farmland, pasture, marsh, suburbs, ice,
-// barren rock, desert scrub and grassland, then scattered trees.
+// Ground-cover planning for a land cell that is not forest: farmland, marsh, suburbs, ice, barren
+// rock, desert scrub and grassland, then scattered trees.
 import { COVER } from "../../../terrain.js";
 import { pivotCountry } from "./geo.js";
 
@@ -9,13 +9,6 @@ export function planCover(c) {
   switch (cv) {
     case COVER.CROP:
       planCrop(c);
-      break;
-    case COVER.PASTURE:
-      if (onHill) break;
-      flat("pasture", "", vary(110, 8));
-      if (near && c.h(111) < 0.22) {
-        up("barn", "", vary(112, 4), (c.h(113) - 0.5) * 0.7, 0.1 + (c.h(114) - 0.5) * 0.5, 0.9);
-      }
       break;
     case COVER.WETLAND:
       if (!onHill) flat("marsh", "", vary(120, 8));

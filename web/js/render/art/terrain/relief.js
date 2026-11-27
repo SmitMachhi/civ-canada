@@ -76,8 +76,7 @@ function planFoothills({ h, vary, up, cv, desert, isForest, snowy }) {
 function mtnStyle({ alpine, cv, desert, snowy, isForest }, plateau) {
   if (alpine) return snowy ? "peak" : "arid";
   if (desert) return snowy ? "rocksnow" : plateau ? "desert" : "arid";
-  const green = isForest || cv === COVER.GRASS || cv === COVER.PASTURE || cv === COVER.CROP
-    || cv === COVER.WETLAND;
+  const green = isForest || cv === COVER.GRASS || cv === COVER.CROP || cv === COVER.WETLAND;
   if (green) return snowy ? "greensnow" : "green";
   return snowy ? "rocksnow" : "rock";
 }

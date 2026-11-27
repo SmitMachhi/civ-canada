@@ -75,7 +75,7 @@
   "web/js/render/map.js": {"file_lines_over": 522, "long_functions": 3, "long_lines": 67},
   "web/js/render/overlays.js": {"long_functions": 1, "long_lines": 11},
   "web/js/render/snapshot.js": {"long_lines": 11},
-  "web/js/terrain.js": {"long_lines": 9},
+  "web/js/terrain.js": {"long_lines": 8},
   "web/js/ui/cityPanel.js": {"long_lines": 5},
   "web/js/ui/icon.js": {"long_lines": 2},
   "web/js/ui/infoPanel.js": {"long_lines": 24},
