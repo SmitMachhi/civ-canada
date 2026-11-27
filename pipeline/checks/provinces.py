@@ -9,6 +9,20 @@ from .world import PCT_KEYS
 KEYS = ["pruid", "abbr", "name", "territory", "ranks", "label", "land", "energy"] + ECON_KEYS
 
 
+def energy_ok(e) -> bool:
+    """null, or MW per mapped power type of resources.json with matching site counts."""
+    if e is None:
+        return True
+    if not (isinstance(e, dict) and set(e) == {"unit", "total", "by_type", "sites", "note"}):
+        return False
+    by_type, sites = e["by_type"], e["sites"]
+    return (e["unit"] == "MW" and isinstance(e["note"], str) and e["note"]
+            and isinstance(by_type, dict) and isinstance(sites, dict) and set(by_type) == set(sites)
+            and all(is_int(v) and v >= 0 for v in [*by_type.values(), *sites.values()])
+            and all((by_type[k] > 0) == (sites[k] > 0) for k in by_type)
+            and e["total"] == sum(by_type.values()))
+
+
 def check_row(r: Report, what: str, p: dict, n: int, yield_keys) -> None:
     check_econ(r, what, p, yield_keys)
     ranks = p["ranks"]
@@ -25,8 +39,9 @@ def check_row(r: Report, what: str, p: dict, n: int, yield_keys) -> None:
                                  and sum(land.values()) <= 1 + 0.01 * len(PCT_KEYS)):
         keys = ", ".join(PCT_KEYS)
         r.fail(f"{what}: land must be null or {{{keys}}} 0..1 fractions, got {land!r}"[:240])
-    if p["energy"] is not None:
-        r.fail(f"{what}: energy must be null until L1 decides its Canadian shape")
+    if not energy_ok(p["energy"]):
+        r.fail(f"{what}: energy must be null or {{unit: MW, total, by_type, sites, note}} with "
+               f"total = the sum of by_type, got {p['energy']!r}"[:240])
     if not isinstance(p["territory"], bool):
         r.fail(f"{what}: territory must be true/false")
 

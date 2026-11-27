@@ -1,19 +1,25 @@
 """Provinces and territories: the same economic profile as a city (2021 Census Profile + GDP),
 growth, ranks, land-cover shares and a label anchor (see labels.py).
 
-Ranks are among the 13 (1 = largest). `energy` stays null until L1 brings the energy layer back.
+Ranks are among the 13 (1 = largest). `energy` sums the MW of the mapped power sites of
+resources.json in each province (resource_place.energy_by_province).
 """
 
 from __future__ import annotations
 
+import json
+
 from ..core.hexgrid import HexGrid
+from ..core.paths import WEB_DATA
 from ..core.store import load_interim, write_web
 from .growth import growth
 from .labels import label_anchor
 from .landcover import PCT
+from .resource_place import energy_by_province
 from .yields import YIELDS, economy
 
-REQUIRES = ["_world", "statcan_boundaries", "sgc_2021", "census_profile", "metro_gdp"]
+REQUIRES = ["_world", "statcan_boundaries", "sgc_2021", "census_profile", "metro_gdp",
+            "resources.json"]
 PRODUCES = ["provinces.json"]
 
 
@@ -45,6 +51,8 @@ def build() -> None:
     grid = HexGrid(**world["grid"])
     meta = {p["pruid"]: p for p in load_interim("statcan_boundaries")["provinces"]}
     territory = {p["pruid"]: p["territory"] for p in load_interim("sgc_2021")["provinces"]}
+    resources = json.loads((WEB_DATA / "resources.json").read_text(encoding="utf-8"))
+    energy = energy_by_province(resources, world["provinces"])
     rows = []
     for i, pruid in enumerate(world["provinces"]):
         rec = profile["2021A0002" + pruid]
@@ -53,7 +61,7 @@ def build() -> None:
             "pruid": pruid, "abbr": m["abbr"], "name": m["name"], "territory": territory[pruid],
             **economy(rec, gdp["provinces"].get(pruid), gdp["year"]), **growth(rec),
             "label": label_anchor(grid, world["owner"], i, m["name"]),
-            "land": land_shares(world, i), "energy": None,
+            "land": land_shares(world, i), "energy": energy[pruid],
         })
     add_ranks(rows)
     write_web("provinces.json", rows)

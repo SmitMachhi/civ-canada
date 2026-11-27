@@ -346,11 +346,17 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
 
 ```jsonc
 "land": {"forest": 0.31, "crop": 0.05, "grass": 0.02, "shrub": 0.04, "wetland": 0.12, "developed": 0.004, "tundra": 0.0},
-"energy": null   // US contract, pending L1: the shape of upstream's states.json `energy`, keyed by pruid
+"energy": {"unit": "MW", "total": 34794, "by_type": {"nuclear": 10350, "hydro": 8000, "...": 0},
+           "sites": {"nuclear": 3, "hydro": 20, "...": 0}, "note": "Totals of the mapped sites only ..."}
 ```
 
 * **`land`**: the mean of world.json `pct` over the province's cells (`owner == index`) with `cover > 0`, as 0..1
   fractions, keys as world.json `pct`.
+* **`energy`**: MW summed from resources.json items filed under the province (`province == pruid`), for every type
+  with unit `MW` (all appear; `0` = no mapped site, a real zero for the map, not for the province), with the site
+  counts and resources.json's summary note. It counts only the mapped sites (plants of 100 MW or more, hexes with at
+  least 100 MW of wind or solar) and mixes vintages: wind to 2025, other plants NACEI's 2017 snapshot. `check` FAILs
+  unless `total` is the sum of `by_type` and a type has MW exactly when it has sites. `null` only before L1 runs.
 
 ## nation.json
 
@@ -439,37 +445,56 @@ the other county lenses, and the county formulas are shared with counties.json):
   `l-disasters` 🌪️, `l-veterans` 🎖️. Groups `faith` and `hazards` sit between `life` and `land`.
 * `lenses.py` defines `check(web_dir)` (presence, required notes, faith domain, a short coverage summary).
 
-## resources.json (US contract, pending L1)
+## resources.json
+
+Built by `pipeline/build/resources.py` (helpers `resource_*.py`) from `nacei_plants`, `wind_turbines` and `nrcan_900a`.
+Loaded with the core files (the first frame draws it). About 170 kB.
 
 ```jsonc
 {
-  "types": [{"id": "nuclear", "name": "Nuclear plant", "category": "energy|mineral|agri",
-             "emoji": "☢️", "icon": "r-nuclear", "color": "#e8d44d",
-             "unit": "MW", "description": "...", "source": "eia_860m"}],
-  "items": [{"type": "nuclear", "name": "Palo Verde", "x": 1234.5, "y": 2345.6, "cell": 4321,
-             "value": 3937, "detail": "3 units, Arizona Public Service"}]
+  "version": 1,
+  "vintage": {"plants": "NACEI 2017 release (reference periods 2000 to 2017-08)",
+              "wind": "Canadian Wind Turbine Database, saved 2026-02-05", "mines": "75th edition, 2025"},
+  "sources": ["nacei_plants", "wind_turbines", "nrcan_900a"],
+  "rules": {"plants": "…", "wind": "…", "solar": "…", "mines": "…", "fields": "…", "placement": "…"},  // quoted in the app
+  "inputs": {"mines": 183, "fields": 275},     // Map 900A rows; check FAILs unless every one is an item
+  "types": [{"id": "nuclear", "name": "Nuclear plant", "category": "energy|mineral", "emoji": "☢️",
+             "icon": "r-nuclear", "color": "#e8d44d", "unit": "MW" | null, "description": "…", "source": "nacei_plants"}],
+  "items": [{"type": "nuclear", "name": "Darlington", "x": 1234.5, "y": 2345.6, "cell": 4321,
+             "value": 3740 | null, "detail": "Ontario Power Generation Inc, Hampton",
+             "province": "35", "cma": "527" | null, "vintage": "NACEI 2017 file, reference period 2017-08"}],
+  "summary": {
+    "note": "Totals of the mapped sites only …",
+    "national":  {"nuclear": {"count": 6, "value": 14254, "unit": "MW"}, "iron": {"count": 8, "value": null, "unit": null}},
+    "provinces": {"35": {"nuclear": {"count": 3, "value": 10350, "unit": "MW"}}}   // only types present
+  }
 }
 ```
 
-Each item also has `"state": "AZ"` (the state the source files the site under, e.g. EIA's plant state; for oil/gas
-play hexes, or when that state is not on the map, the state owning its `cell`; a border site such as Vogtle, GA, can sit
-in a hex another state owns) and `"cbsa": "38060"` (the id of the
-cities.json city whose member counties contain the county at the cell's centre, `world.county[cell]`, or `null`).
-
-Items are the meaningful sites only (thresholds are documented in each type's `description`). The frontend draws at most
-one icon per cell at low zoom (the highest-ranked type wins) and may show more when zoomed in.
-
-```jsonc
-"summary": {
-  "note": "Totals of the mapped sites only (each type's threshold applies) ...",
-  "national": {"nuclear": {"count": 54, "value": 96952, "unit": "MW"}, "oil": {"count": 120, "value": null, "unit": "km² play area"}},
-  "states":   {"AZ": {"nuclear": {"count": 1, "value": 3937, "unit": "MW"}, "...": {}}}   // only types present
-}
-```
-
-`summary.national` has every type in `types`; `summary.states` has, per state abbr with at least one item, the types
-present there. `value` is the sum of the items' `value` (nulls skipped), or `null` for a type whose values are not
-additive: oil and gas items each carry their whole play's area, so summing them is meaningless.
+* **Types** (rank order; the frontend uses it when one icon fits a cell): power plants by NACEI's primary energy
+  source (nuclear, hydro, pumped storage, coal, gas, oil, biomass), wind, solar; mines by Map 900A's own product class
+  (uranium, diamonds, precious metals, base metals, iron ore, other metals, coal, industrial minerals, oil sands mine;
+  a mixed class such as "Base metals and precious metals" goes to the group named first); oil and gas fields by Map
+  900A's product type (bitumen, oil, oil and gas, gas).
+* **Plants**: every NACEI plant of 100 MW or more (the publisher's own file A cut), one per plant; `value` = its total
+  capacity without any wind MW. The file is a 2017 snapshot: plants closed or converted since (most coal) still show,
+  and each item's `vintage` names its reference period.
+* **Wind**: only from `wind_turbines` (current to 2025). NACEI's wind plants and the wind MW of every NACEI plant are
+  dropped, so nothing is counted twice. Projects (taken once each, at their turbines' centroid) are summed per hex and
+  shown where a hex holds at least 100 MW. **Solar**: NACEI solar MW of every plant, summed per hex, at least 100 MW.
+* **Mines and fields**: every point of Map 900A, unranked: no public Canadian file gives a mine's size, output or
+  staff, nor coal tonnes per mine, so `value` and the type's `unit` are `null` (absent, not zero) and there is no
+  size filter. Fields are points, not play outlines (no open national play layer).
+* **Placement**: `cell` is the Canadian land cell at the point, else the nearest land cell within 3 rings preferring
+  the site's province (island mines, coastal plants). An oil or gas field farther offshore keeps the **water** cell
+  at its point (the one exception to "a site's cell is land"); one beyond the map frame (the Grand Banks) goes to its
+  province's land cell nearest the point and its `detail` says so. `x`/`y` are the true position, moved to the cell's
+  centre only when they do not fall in the cell. `province` = the `pruid` the source files the site under (names
+  matched accent-folded); `cma` = the most populous cities.json city whose `footprint` holds the cell, else null.
+* **Summary**: `value` is the MW sum for a type with a unit and `null` for an unranked one; `summary.provinces` has, per
+  `pruid` with an item, the types present there.
+* `resources.py` defines `check(web_dir)`: shape, cells, nulls, province and cma references, that the summary matches
+  the items and that every Map 900A mine and field is mapped; it prints counts by type and by province.
 
 ## counties.json (US contract, pending L6; becomes `divisions.json`)
 
@@ -946,7 +971,7 @@ Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/
 
 **Data.**
 * `app.data.<name>`: the core files (`world`, `cities`, `provinces`, `nation`, `lenses`, `sources`) are loaded before
-  anything runs; `resources` is null until L1. Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
+  anything runs (`resources` with them, or null when missing). Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
 * `app.loadData(name) → Promise<data | null>`: loads `data/<name>.json` once (cached promise; later calls return the same
   promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military`,
   `wonders`, `trade` are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and

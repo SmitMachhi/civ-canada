@@ -76,7 +76,9 @@ def provinces():
         rows.append({"pruid": p, "abbr": f"P{p}", "name": f"Province {p}", "territory": p >= "60",
                      **ECON, "yields": y, "ranks": {key: (None if v is None else k + 1) for key, v in y.items()},
                      "label": {"x": 10, "y": 10, "angle": 0, "size": 14},
-                     "land": {key: (0.5 if key == "forest" else 0.0) for key in PCT_KEYS}, "energy": None})
+                     "land": {key: (0.5 if key == "forest" else 0.0) for key in PCT_KEYS},
+                     "energy": {"unit": "MW", "total": 4 * k, "by_type": {"hydro": 4 * k},
+                                "sites": {"hydro": min(k, 1)}, "note": "Mapped sites only."}})
     return rows
 
 
@@ -247,7 +249,11 @@ CASES = {
     "label null": setp([P, 0], "label", None),
     "land as percent": setp([P, 0, "land"], "forest", 50),
     "land missing key": lambda w: w[P][0]["land"].pop("tundra"),
-    "energy before L1": setp([P, 0], "energy", {"unit": "MW"}),
+    "energy missing fields": setp([P, 0], "energy", {"unit": "MW"}),
+    "energy total not the sum": setp([P, 0], "energy", {
+        "unit": "MW", "total": 5, "by_type": {"hydro": 4}, "sites": {"hydro": 1}, "note": "n"}),
+    "energy MW without a site": setp([P, 0], "energy", {
+        "unit": "MW", "total": 4, "by_type": {"hydro": 4}, "sites": {"hydro": 0}, "note": "n"}),
     # nation.json
     "string population": setp([NAT, "nation"], "population", "1000"),
     "nation missing econ fields": lambda w: [w[NAT]["nation"].pop(k) for k in ("population", "gdp")],
