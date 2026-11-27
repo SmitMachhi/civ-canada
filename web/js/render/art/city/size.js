@@ -16,16 +16,24 @@ const spills = new WeakMap(); // world → Map(cell → pseudo-city)
  */
 export function metroSpill(w) {
   let out = spills.get(w);
-  if (out) return out;
+  if (out) {
+    return out;
+  }
   out = new Map();
   const { grid } = w, dev = w.pct?.developed;
   for (const [cell, city] of w.cityByCell) {
-    if (!(city.population >= SPILL_MIN_POP)) continue;
+    if (!(city.population >= SPILL_MIN_POP)) {
+      continue;
+    }
     const cand = [];
     for (let d = 0; d < 6; d++) {
       const j = grid.neighbour(cell, d);
-      if (j < 0 || w.water[j] || w.cityByCell.has(j) || out.has(j)) continue;
-      if (w.cover[j] !== COVER.URBAN) continue;
+      if (j < 0 || w.water[j] || w.cityByCell.has(j) || out.has(j)) {
+        continue;
+      }
+      if (w.cover[j] !== COVER.URBAN) {
+        continue;
+      }
       cand.push([j, dev ? dev[j] || 0 : 50]);
     }
     cand.sort((a, b) => b[1] - a[1]);
@@ -78,6 +86,10 @@ export const LOT_MIN_PX = 5.5;
 
 export function cityClass(population) {
   let c = CITY_CLASSES[0];
-  for (const k of CITY_CLASSES) if (population >= k.min) c = k;
+  for (const k of CITY_CLASSES) {
+    if (population >= k.min) {
+      c = k;
+    }
+  }
   return c;
 }

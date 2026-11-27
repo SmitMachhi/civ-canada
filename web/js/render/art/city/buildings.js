@@ -50,7 +50,9 @@ function drawTower(p, x, y, a, b, h, r, tallest, z0 = 0) {
   // on the tallest
   const [, E, S, W] = top.F.map((q) => up(q, top.z));
   const ins = foot(x, y - top.z, top.a * 0.72, top.b * 0.72);
-  if (p.detail >= 1) fillPoly(g, ins, css(shade(base, -0.05)));
+  if (p.detail >= 1) {
+    fillPoly(g, ins, css(shade(base, -0.05)));
+  }
   if (r(206) < 0.4 || tallest) {
     const band = Math.max(p.px(1), h * 0.035);
     fillPoly(g, [W, S, up(S, -band), up(W, -band)], css(p.accent));
