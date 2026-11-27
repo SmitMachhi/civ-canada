@@ -67,9 +67,12 @@ export async function mount(ctx) {
   const T = { ...ctx, trade, infra, zone: (id) => zoneById.get(id),
     provIdx: new Map(ctx.app.data.provinces.map((p, i) => [p.pruid, i])) };
   const top = trade.routes?.[0];
+  // a withheld total (a suppressed cell) shows what its published cells add up to
+  const topValue = (r) => (r.value_mcad == null ? `at least $${count3(r.published_mcad * 1e6)}`
+    : `$${count3(r.value_mcad * 1e6)}`);
   T.el.insertAdjacentHTML("beforeend", tiles([
     { label: "Largest flow", value: top ? `${T.zone(top.a)?.short} – ${T.zone(top.b)?.short}`
-      : "–", sub: top ? `$${count3(top.value_mcad * 1e6)} in 2017` : "" },
+      : "–", sub: top ? `${topValue(top)} in 2017` : "" },
     { label: "Airports", value: int(infra.airports.length), sub: "with 2025 traffic" },
     { label: "Ports", value: "–", sub: "no licensed source" },
   ]));

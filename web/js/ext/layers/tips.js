@@ -27,7 +27,37 @@ function undrawn(zone, t) {
   const drawn = new Set((t.routes || []).flatMap((r) => [`${r.a}|${r.b}`, `${r.b}|${r.a}`]));
   const p = (zone?.partners || []).find(([other]) => !drawn.has(`${zone.id}|${other}`));
   const other = p && (t.zones || []).find((z) => z.id === p[0]);
-  return other ? `${esc(zone.short)} ⇄ ${esc(other.short)} ${cad(p[1] * 1e6)}` : null;
+  const value = p?.[1] == null ? withheld : cad(p[1] * 1e6);
+  return other ? `${esc(zone.short)} ⇄ ${esc(other.short)} ${value}` : null;
+}
+
+/**
+ * A route's value, weight and modes. A withheld total (a suppressed cell) is said so, with what
+ * its published cells add up to as "at least" (trade.json `published_mcad`, which also ranks it),
+ * and the modes then show their published values, not shares.
+ */
+function routeValue(r, t) {
+  const name = Object.fromEntries((t.modes || []).map((x) => [x.id, x.name]));
+  const year = esc(t.year ?? "");
+  if (r.value_mcad != null) {
+    const modes = Object.entries(r.modes || {}).filter(([, v]) => v >= 0.05)
+      .sort((p, q) => q[1] - p[1])
+      .map(([k, v]) => `${esc(name[k] || k)} ${Math.round(v * 100)}%`).join(" · ");
+    const tonnes = r.tonnes_k == null ? withheld : `${num(r.tonnes_k * 1e3)} tonnes`;
+    return [`<b>${cad(r.value_mcad * 1e6)}</b> of freight in ${year}, ${tonnes}`, modes]
+      .filter(Boolean);
+  }
+  const modeValue = ([k, v]) => {
+    const amount = v == null ? "withheld" : cad(v * 1e6);
+    return `${esc(name[k] || k)} ${amount}`;
+  };
+  const parts = Object.entries(r.mode_mcad || {}).map(modeValue).join(" · ");
+  const least = cad(r.published_mcad * 1e6);
+  return [
+    `Total ${withheld}; its published cells add up to at least <b>${least}</b> of freight `
+      + `in ${year}. Weight withheld.`,
+    `By mode: ${parts}`,
+  ];
 }
 
 export const tips = {
@@ -92,18 +122,9 @@ export const tips = {
     const r = rt.route;
     const t = m.data.trade || {};
     const a = rt.a?.short || r.a, b = rt.b?.short || r.b;
-    const name = Object.fromEntries((t.modes || []).map((x) => [x.id, x.name]));
-    const modes = Object.entries(r.modes || {}).filter(([, v]) => v >= 0.05)
-      .sort((p, q) => q[1] - p[1])
-      .map(([k, v]) => `${esc(name[k] || k)} ${Math.round(v * 100)}%`).join(" · ");
     const com = t.commodities?.[r.top_commodity];
-    const least = r.lower_bound ? "at least " : "";
-    const lines = [
-      `<b>${esc(a)} ⇄ ${esc(b)}</b> ${muted(`trade route #${esc(r.rank)}`)}`,
-      `${least}<b>${cad(r.value_mcad * 1e6)}</b> of freight in ${esc(t.year ?? "")}, `
-        + `${num(r.tonnes_k * 1e3)} tonnes`,
-    ];
-    if (modes) lines.push(modes);
+    const head = `<b>${esc(a)} ⇄ ${esc(b)}</b> ${muted(`trade route #${esc(r.rank)}`)}`;
+    const lines = [head].concat(routeValue(r, t));
     if (com) lines.push(`Top commodity group: ${esc(com)}`);
     const off = [undrawn(rt.a, t), undrawn(rt.b, t)].filter(Boolean);
     if (off.length) lines.push(`Largest flows not drawn: ${off.join(" · ")}`);

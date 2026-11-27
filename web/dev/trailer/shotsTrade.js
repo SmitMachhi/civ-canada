@@ -48,7 +48,8 @@ function tradeShot(B) {
         kicker: "Trade routes",
         title: `${trade.routes.length} largest freight flows`,
         sub: `#1: ${za.short} – ${zb.short} (${int(top.dist_km)} km), `
-          + `${money(top.value_mcad * 1e6)} in ${trade.year}`,
+          + `${top.value_mcad == null ? "at least " : ""}`
+          + `${money((top.value_mcad ?? top.published_mcad) * 1e6)} in ${trade.year}`,
         source: `Metro and province zones${minKm ? ` ${minKm} km+ apart` : ""} · Canadian Freight `
           + "Analysis Framework",
       }, win(t, 0.45, TRADE_T - 0.05, 0.45, 0.3), clamp01((t - 0.45) / 0.6));

@@ -36,6 +36,10 @@ function infrastructure({ at, walk, links, site }) {
     site(cell, { id, name, class: cls, passengers, cargo_t: cargo, year: 2025 });
   return {
     roads, rail,
+    // as infrastructure.json: each airport class's zoom (hex radius css px) and name
+    zoom: { nas: 10, regional: 15, arctic: 22, other: 36 },
+    airport_classes: { nas: "National Airports System", regional: "Regional or local airport",
+      arctic: "Arctic airport", other: "Other airport" },
     ports: [
       port(at(11, 5), "p1", "Harbour City Port", "coastal", 1, 1.6e8),
       port(at(8, 10), "p2", "Lake Port", "great_lakes", 30, 9e6),
@@ -93,7 +97,9 @@ function trade({ at }) {
   const anchors = { 1: [11, 8], 2: [12, 19], 3: [4, 9], 4: [8, 14], 5: [3, 12], 6: [14, 22] };
   const zones = Object.entries(anchors)
     .map(([id, rc]) => ({ id, name: `Zone ${id}`, anchor: { cell: at(...rc) } }));
-  const route = (a, b, rank, value, mode) => ({ a, b, rank, value_mcad: value, top_mode: mode });
+  const route = (a, b, rank, value, mode) => ({
+    a, b, rank, value_mcad: value, published_mcad: value, top_mode: mode,
+  });
   return {
     zones, routes: [
       route("1", "2", 1, 60000, "truck"), route("3", "2", 2, 30000, "pipeline"),

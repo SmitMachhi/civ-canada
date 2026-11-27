@@ -75,9 +75,10 @@ function abroad(w, pts) {
 export function prepareRoutes(w, trade) {
   const { grid } = w;
   const zones = new Map((trade?.zones || []).map((z) => [z.id, z]));
-  const list = [...(trade?.routes || [])]
-    .sort((p, q) => (q.value_mcad || 0) - (p.value_mcad || 0));
-  const vmax = Math.max(1, ...list.map((r) => r.value_mcad || 0));
+  // rank and width by the value of the published cells (trade.json rule): a withheld total
+  // (value_mcad null) still has published_mcad
+  const list = [...(trade?.routes || [])].sort((p, q) => q.published_mcad - p.published_mcad);
+  const vmax = Math.max(1, ...list.map((r) => r.published_mcad));
   const seen = new Map(); // anchor cell → routes so far
   const routes = [];
   for (const r of list) {
@@ -95,7 +96,7 @@ export function prepareRoutes(w, trade) {
     if (abroad(w, flip.pts) < abroad(w, arc.pts)) [arc, bow] = [flip, -bow];
     routes.push({
       route: r, a: za || null, b: zb || null, ...arc, bow,
-      weight: Math.sqrt((r.value_mcad || 0) / vmax), top: routes.length < TOP_ROUTES,
+      weight: Math.sqrt(r.published_mcad / vmax), top: routes.length < TOP_ROUTES,
       style: MODE_STYLE[r.top_mode] || MODE_STYLE.other,
     });
   }
