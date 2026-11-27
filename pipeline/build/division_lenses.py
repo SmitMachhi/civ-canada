@@ -91,7 +91,7 @@ def division_lenses(world: dict, pops: list, small: dict) -> tuple[list, list]:
         if lens["id"] == "wellbeing":
             period = load_interim("cchs_health")["period"]
             lens["description"] = wellbeing_description(stats, period)
-            lens["estimate"] = ["health_regions", "division_spread"]
+            lens["estimate"] = ["health_regions"]
         out.append(lens)
     assert set(INDICATORS) <= set(figs[cduids[0]])
     return out, OMITTED

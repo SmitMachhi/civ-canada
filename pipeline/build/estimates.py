@@ -19,10 +19,8 @@ PRODUCES = ["estimates.json"]
 SPREAD_INPUTS = ["census_population", "statcan_boundaries"]
 
 # (file, where, key): "lens" = a lenses.json lens id, "field" = a divisions.json fields[j] key
-MODELLED = [("lenses.json", "lens", "density")]
-MODELLED += [("lenses.json", "lens", k) for k in (
-    "income", "home", "low_income", "age", "immigrants", "french", "indigenous", "bachelors",
-    "commute", "homeownership", "wellbeing", "faith", "faith_tradition")]
+# A published census division figure shown on its own division's hexes is real, not modelled.
+MODELLED = [("lenses.json", "lens", "density"), ("lenses.json", "lens", "wellbeing")]
 MODELLED += [("divisions.json", "field", k) for k in (
     "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder")]
 
@@ -34,13 +32,6 @@ def methods(period: str) -> dict:
             "method": "Each census division's 2021 Census population is spread evenly over its "
             "area: a hex gets the share of the division it covers. Density is those people ÷ "
             "the hex's land area; where people really live inside the division is not known.",
-            "inputs": SPREAD_INPUTS, "vintage": "2021 Census"},
-        "division_spread": {
-            "label": "A census division figure",
-            "method": "No figure is published for a hex: it shows the figure of the census "
-            "division it lies in. A hex on a division border takes the mean of its divisions "
-            "weighted by the people of each in the hex (a division's people spread evenly over "
-            "its area); for a category, the group with the most people after that split.",
             "inputs": SPREAD_INPUTS, "vintage": "2021 Census"},
         "health_regions": {
             "label": "Converted from health regions",

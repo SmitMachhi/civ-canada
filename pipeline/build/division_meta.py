@@ -7,16 +7,17 @@ Helper module (no build()): used by division_lenses.py. `column` names the per-d
 
 from __future__ import annotations
 
-SPREAD = (" Each hex shows the mean of its census divisions weighted by the people of each in "
-          "the hex.")
-SPREAD_CATEGORY = (" Each hex shows the group with the most people after splitting its census "
-                   "divisions' counts by the people of each in the hex.")
+SPREAD = (" A hex shows its census division's published figure; a hex on a division border "
+          "shows the mean of its divisions' figures weighted by the people of each in the hex.")
+SPREAD_CATEGORY = (" A hex shows its census division's largest group; a hex on a division border "
+                   "shows the group with the most people after splitting its divisions' counts by "
+                   "the people of each in the hex.")
 
 
 def lens(lid, column, group, name, icon, emoji, unit, fmt, higher, source, ramp, desc, note):
     return {"id": lid, "column": column, "group": group, "name": name, "icon": icon,
             "emoji": emoji, "unit": unit, "format": fmt, "scale": "linear", "higher_is": higher,
-            "source": source, "ramp": ramp, "note": note, "estimate": ["division_spread"],
+            "source": source, "ramp": ramp, "note": note,
             "description": desc + (SPREAD_CATEGORY if fmt == "category" else SPREAD)}
 
 

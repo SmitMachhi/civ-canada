@@ -303,8 +303,7 @@ value and no text label; its tooltip text comes from `estimates.json`.
 | method id | used by |
 |---|---|
 | `even_spread` | `density` lens (`values`, and `residents` in `lenses/density.json`); City View residents per hex |
-| `division_spread` | every division lens (L6) at hex level |
-| `health_regions` | `wellbeing` lens (then `division_spread`); divisions.json `wellbeing`, `health_fair_poor`, `mental_fair_poor`, `mood_disorder` |
+| `health_regions` | `wellbeing` lens; divisions.json `wellbeing`, `health_fair_poor`, `mental_fair_poor`, `mood_disorder` |
 | `division_weighted` | advisors' figures for a whole level taken as the population-weighted mean of its divisions' rates |
 
 ## world.json
@@ -544,7 +543,9 @@ lens and its divisions.json column hold the same value. Appended after the four 
 the hex (the density lens's split: the division's 2021 population × its samples in the hex ÷ all its samples; a
 division no sample hits counts whole in its placed hex). Divisions with a null value are left out of the mean; a hex
 whose divisions are all null is null. A categorical lens takes, per hex, the category with the most people after the
-same split of each division's counts.
+same split of each division's counts. A hex inside one division shows that division's published figure, so division
+lenses carry no estimate flag; each description says how a hex reads, border hexes included. `wellbeing` is flagged
+`health_regions` (its division figures are converted, not published).
 
 | id | group | format, unit | value per division | source | note (legend caveat) |
 |---|---|---|---|---|---|
