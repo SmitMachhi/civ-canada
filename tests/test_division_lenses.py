@@ -110,6 +110,18 @@ class HexTest(unittest.TestCase):
             division_lenses.mismatches(self.WORLD, divisions, cat, "faith_tradition"), [])
 
 
+class RuleTextTest(unittest.TestCase):
+    def test_only_unflagged_lenses_claim_a_published_figure(self):
+        from pipeline.build.division_meta import LENSES, wellbeing_description
+        stats = {"mood_disorder": (0.1, 0.02)}
+        for meta in LENSES:
+            desc = (wellbeing_description(stats, "2023/2024") if meta["id"] == "wellbeing"
+                    else meta["description"])
+            flagged = bool(meta.get("estimate")) or meta["id"] == "wellbeing"
+            self.assertEqual("published figure" in desc, not flagged, meta["id"])
+            self.assertEqual("carries the estimate mark" in desc, flagged, meta["id"])
+
+
 class ColumnsTest(unittest.TestCase):
     def test_city_holds_more_than_half(self):
         csd_city = {"1001001": "x", "1001002": "y", "1002001": "x"}

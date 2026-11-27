@@ -577,7 +577,9 @@ categorical lens shows the index of its division's category. A division that has
 on no hex; divisions.json and the advisors still list it, and `check` NOTEs them with their combined population.
 The choice of division rests on the `even_spread` estimate, but the figure shown is published, so division lenses
 carry no estimate flag; each description states the rule and says so in one sentence. `wellbeing` is flagged
-`health_regions` (its division figures are converted, not published). `division_lenses.py` `check` FAILs on any
+`health_regions` and `provider` `provider_regions` (their division figures are converted, not published): their
+rule text names a converted figure and closes instead with a sentence saying that figure is itself an estimate and
+carries the mark (`division_meta.CLOSING`, chosen by the `estimate` key of `LENSES`). `division_lenses.py` `check` FAILs on any
 hex whose lens value differs from its division's divisions.json column. The `density` lens and City View residents
 keep the `even_spread` estimate.
 

@@ -8,26 +8,34 @@ Helper module (no build()): used by division_lenses.py. `column` names the per-d
 from __future__ import annotations
 
 
-def hex_rule(what: str, published: bool) -> str:
+CLOSING = {  # the last sentence of the rule, by what the shown figure is
+    "published figure": " Which division a hex shows rests on that estimate, but the figure shown "
+    "is published, so it carries no estimate mark.",
+    "converted figure": " The figure shown is itself an estimate (survey figures by health region "
+    "converted to the division by its population in each), so it carries the estimate mark.",
+}
+
+
+def hex_rule(what: str) -> str:
     """How a hex reads a division lens (the assignment rule of world.json `division`, see
-    ownership.pick_division)."""
-    rule = (f" A hex shows the {what} of one census division, the one its tooltip names: of the "
+    ownership.pick_division), closed by what its figure is (a CLOSING key)."""
+    return (f" A hex shows the {what} of one census division, the one its tooltip names: of the "
             "divisions in the hex's province, the one where most of the hex's residents live, by "
             "the Population lens's even spread (each division's 2021 Census population spread "
             "evenly over its area); on a tie, or in a hex without residents, the one covering most "
             "of the hex's land (most of its 7 sample points, then the one at its centre). A "
-            "division that has most of no hex's residents shows on no hex.")
-    if published:
-        rule += (" Which division a hex shows rests on that estimate, but the figure shown is "
-                 "published, so it carries no estimate mark.")
-    return rule
+            "division that has most of no hex's residents shows on no hex." + CLOSING[what])
 
 
-def lens(lid, column, group, name, icon, emoji, unit, fmt, higher, source, ramp, desc, note):
+def lens(lid, column, group, name, icon, emoji, unit, fmt, higher, source, ramp, desc, note,
+         estimate=None):
+    """A division lens; `estimate` (estimates.json ids) marks a converted, not published, figure."""
+    what = "converted figure" if estimate else "published figure"
     return {"id": lid, "column": column, "group": group, "name": name, "icon": icon,
             "emoji": emoji, "unit": unit, "format": fmt, "scale": "linear", "higher_is": higher,
-            "source": source, "ramp": ramp, "note": note,
-            "description": desc + hex_rule("published figure", True)}
+            "source": source, "ramp": ramp, "note": note, **({"estimate": estimate} if estimate
+                                                             else {}),
+            "description": desc + hex_rule(what)}
 
 
 P = "profile_divisions"
@@ -92,7 +100,8 @@ LENSES = [
     lens("wellbeing", "wellbeing", "life", "Wellbeing", "l-wellbeing", "🎭",
          "index (100 = average division)", "float", "good", "cchs_health",
          ["#3b0a1e", "#7a1f3d", "#b9534f", "#e3a35c", "#c9d97a", "#7ecf8e"], "",
-         "Canadian Community Health Survey estimates. Not a happiness measure."),
+         "Canadian Community Health Survey estimates. Not a happiness measure.",
+         ["health_regions"]),
     lens("provider", "provider", "life", "Health care provider", "l-provider", "🩺",
          "share of people 12+", "pct", "good", "health_provider",
          ["#2a0d12", "#5c1f2a", "#94404a", "#c97a6c", "#e9b99a", "#f8ecd8"],
@@ -100,7 +109,8 @@ LENSES = [
          "Health Survey 2021/2022, Table 13-10-0113), converted from health regions to census "
          "divisions. Where a region's code does not match the 2023 health regions, its "
          "divisions have no value.",
-         "Survey estimates by health region, 2021/2022; a hole is a region not matched."),
+         "Survey estimates by health region, 2021/2022; a hole is a region not matched.",
+         ["provider_regions"]),
     lens("faith", "faith", "faith", "Religion", "l-faith", "🕍", "share of residents", "pct",
          "neutral", "census_religion",
          ["#1a1033", "#3d2466", "#6b3d8f", "#a5649c", "#d99a8f", "#f7dca0"],
@@ -124,7 +134,7 @@ def wellbeing_description(stats: dict, period: str) -> str:
     return ("100 − 10 × the mean z-score of three Canadian Community Health Survey shares of "
             f"adults 18+, {period}: perceived health fair or poor, perceived mental health fair or "
             f"poor, and mood disorder (mean ± SD over divisions: {parts}). The table has no "
-            "physical-activity indicator." + hex_rule("converted figure", False))
+            "physical-activity indicator." + hex_rule("converted figure"))
 
 
 OMITTED = [

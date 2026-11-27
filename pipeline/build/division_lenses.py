@@ -59,9 +59,6 @@ def division_lenses(world: dict) -> tuple[list, list]:
         if lens["id"] == "wellbeing":
             period = load_interim("cchs_health")["period"]
             lens["description"] = wellbeing_description(stats, period)
-            lens["estimate"] = ["health_regions"]
-        if lens["id"] == "provider":
-            lens["estimate"] = ["provider_regions"]
         if lens["id"] == "broadband":
             lens["note"] += f" Reference date: {load_interim('broadband')['reference']}."
         out.append(lens)
