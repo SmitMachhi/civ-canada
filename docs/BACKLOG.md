@@ -29,7 +29,15 @@ Owns: `docs/DATA_CONTRACTS.md`, `docs/BACKLOG.md`. Done: each choice written wit
 ## C2 Core slice
 Goal: the core slice exactly as `docs/DATA_CONTRACTS.md` "Canadian world model (C1)" and the six core sections say; all US-only layers removed.
 Owns: `pipeline/build/{world,provinces (from states),cities,yields,growth,lenses,catalog}.py`; sources `statcan_boundaries`, `sac_2021`, `sgc_2021`, `census_population`, `cgndb`, `etopo`, `natural_earth`, `landcover_2020` and the economic sources it picks from `docs/sources/people-economy.md`; `pipeline/check.py`; `pipeline/core/geo.py`; the six data files; the US data files, builders, sources and tests it deletes; in the browser, identifiers and data keys only (C1 naming table; text stays U1's) in `web/js/{world,main,terrain,format}.js`, `web/js/render/{map,overlays,banners}.js`, `web/js/ui/{tooltip,cityPanel,pedia,yieldReport,lenses}.js`, `web/js/ui/statePanel.js` (becomes `provincePanel.js`), `web/js/app/search.js`, and `web/js/ext/index.js` (stops installing advisors, cityView and layers until A1, L9, L2-L5). Not `web/js/render/art/`.
-Done: `pipeline check` passes with a 135 x 132 grid, all 13 PRUIDs in order each owning land cells, 293 divisions, 152 cities whose principal CSD and CGNDB point resolve by the rules stored in `nation.json`, the four C2 lenses, and an `attribution` on every source; it FAILS on a fixture missing one province (test); `ls web/data` shows only the six core files; at serve the home view shows all of Canada with no console errors. Status: todo
+Done: `pipeline check` passes with a 135 x 132 grid, all 13 PRUIDs in order each owning land cells, 293 divisions, 152 cities whose principal CSD and CGNDB point resolve by the rules stored in `nation.json`, the four C2 lenses, and an `attribution` on every source; it FAILS on a fixture missing one province (test); `ls web/data` shows only the six core files; at serve the home view shows all of Canada with no console errors. Status: doing
+
+## C3 A city for Nunavut
+Goal: decide a rule from a real file (for example territorial capitals from a published list) so every province and territory has at least one city; Iqaluit is not a CMA or CA.
+Owns: `pipeline/build/cities.py`, its sources, `cities.json`. Done: every PRUID has a city by a rule stored in `nation.json`. Status: todo
+
+## C4 Wood Buffalo banner
+Goal: Wood Buffalo's banner sits about 110 km from Fort McMurray under the CGNDB rule: find a rule from a real file that places it correctly without breaking the other 151.
+Owns: `pipeline/build/cities.py`, its sources, `cities.json`. Done: the banner is at Fort McMurray by a rule stored in `nation.json`; the other 151 points unchanged. Status: todo
 
 ## L1 Resources
 Goal: power plants, mines, oil and gas. Owns: `pipeline/build/resources.py`, its sources, `resources.json`, energy fields of `provinces.json`. Done: L* rule. Status: todo
