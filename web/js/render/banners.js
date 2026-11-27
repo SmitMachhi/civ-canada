@@ -111,9 +111,6 @@ function paintPlaced(F, city, m, p, focused) {
     + `|${width}|${ptr ?? ""}|${badge ? `${badge.label}|${badge.color}` : ""}`;
   const sp = bannerSprite(key, m, L, col, width, height, scale, flags);
   if (alpha < 1) ctx.globalAlpha = alpha;
-  if (p.lift) {
-    leader(ctx, p);
-  }
   if (sp) {
     let dx = x - PAD, dy = y - PAD - tab;
     if (t && t.b === 0 && t.c === 0 && t.a > 0 && t.d > 0) {
@@ -148,7 +145,7 @@ function paintPlaced(F, city, m, p, focused) {
 export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const F = bannerFrame(ctx, cam, w, state, yields, nation);
   const { grid } = w, { sel, hov, focus } = F, cities = state.cities;
-  const hits = [];
+  const todo = []; // placed plates, painted after all leaders so plates cover leader lines
   // the selected city, then the national capital, go first whatever their size
   const cap = cities.find(isCapital);
   const lead = [sel, cap === sel ? null : cap].filter(Boolean);
@@ -187,7 +184,10 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
         F.tiers++;
       }
     }
-    hits.push(paintPlaced(F, city, m, p, focused));
+    todo.push([city, m, p, focused]);
   }
-  return hits;
+  for (const [, , p] of todo.filter(([, , q]) => q.lift)) {
+    leader(ctx, p);
+  }
+  return todo.map(([city, m, p, focused]) => paintPlaced(F, city, m, p, focused));
 }

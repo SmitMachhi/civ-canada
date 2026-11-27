@@ -1,7 +1,7 @@
 // Banner placement: the plate's box beside the screen edges, and a free spot for it among the
 // plates already placed (F.placed, see banners.js bannerFrame).
 import { cityIsDot } from "../art/city.js";
-import { LAYOUTS, POINTER, TAB_H } from "./style.js";
+import { POINTER, TAB_H } from "./style.js";
 
 const GAP_X = 5, GAP_Y = 4; // collision margin on each side: placed plates stay 10px / 8px apart
 const EDGE = 8; // plates of on-screen cities stay this far inside the screen edges
@@ -54,13 +54,16 @@ export function placeBanner(F, city, sx, sy, m, tiered, badge0) {
   return blocked(F, p.rect) ? lifted(F, city, sx, sy, m, badge0, p) : p;
 }
 
-// National views (the compact plate): a plate with no room beside its city may rise up to three
-// plate rows, joined to the city by a leader line (banners.js), so the crowded south still reads.
+// Zoomed out (no yield rows yet): a plate with no room beside its city may rise up to three plate
+// rows, joined to the city by a leader line, so the crowded south (Toronto, Ottawa, Montréal)
+// still reads.
 const LIFTS = [1, 2, 3];
 
-/** A free lifted place for a blocked compact plate, or null. */
+const leaderStart = (p) => [p.x + (p.ptr ?? p.width / 2), p.y + p.height + POINTER];
+
+/** A free lifted place for a blocked plate, or null. */
 function lifted(F, city, sx, sy, m, badge0, p) {
-  if (F.L !== LAYOUTS.compact) {
+  if (F.showYields) {
     return null;
   }
   const row = p.rect.h;
@@ -75,13 +78,13 @@ function lifted(F, city, sx, sy, m, badge0, p) {
   return null;
 }
 
-/** The thin line from a lifted plate's pointer down to its city. */
+/** The thin line from a lifted plate's pointer down to its city (drawn under every plate). */
 export function leader(ctx, p) {
   ctx.save();
   ctx.strokeStyle = "rgba(236, 208, 138, 0.85)";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(p.x + (p.ptr ?? p.width / 2), p.y + p.height + POINTER);
+  ctx.moveTo(...leaderStart(p));
   ctx.lineTo(p.sx, p.sy);
   ctx.stroke();
   ctx.restore();
