@@ -5,8 +5,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from pipeline.build import trade, trade_check, trade_flows, trade_zones
+from pipeline.build import trade, trade_check, trade_flows, trade_withheld, trade_zones
 
 ZONES = [{"id": 1, "name": "Prince Edward Island", "kind": "province",
           "province": "Prince Edward Island", "code": "11"},
@@ -36,7 +37,7 @@ def cfaf(flows):
 
 
 FLOWS = [cell(2017, 2, 1, 2, 0, 300e6), cell(2017, 1, 2, 1, 1, 100e6),
-         cell(2017, 1, 2, 0, 0, None), cell(2016, 1, 2, 2, 0, 999e6),
+         cell(2017, 1, 2, 0, 0, None, None), cell(2016, 1, 2, 2, 0, 999e6),
          cell(2017, 2, 3, 2, 0, 900e6), cell(2017, 2, 4, 2, 0, 800e6),
          cell(2017, 2, 26, 2, 0, 50e6), cell(2017, 2, 2, 2, 0, 70e6)]
 
@@ -54,16 +55,25 @@ class FlowsTest(unittest.TestCase):
     def test_both_directions_one_year_and_suppression(self):
         pairs, totals = trade_flows.aggregate(cfaf(FLOWS), 2017)
         f = trade_flows.route_fields(pairs[(1, 2)])
-        self.assertEqual(f["value_mcad"], 400.0)
+        self.assertEqual((f["value_mcad"], f["published_mcad"], f["tonnes_k"]), (None, 400.0, None))
         self.assertEqual((f["suppressed"], f["lower_bound"]), (1, True))
-        self.assertEqual(f["modes"], {"air": 0.0, "rail": 0.25, "truck": 0.75})
+        self.assertEqual(f["mode_mcad"], {"air": None, "rail": 100.0, "truck": 300.0})
+        self.assertEqual(f["modes"], {"air": None, "rail": None, "truck": None})
         self.assertEqual((f["top_mode"], f["top_commodity"]), ("truck", 0))
         self.assertEqual(totals[(2, "within")], 70e6)
         self.assertEqual(totals[(2, 26)], 50e6)
+        self.assertIsNone(totals[(1, 2)])
+
+    def test_published_pair_has_shares_and_no_row_is_null(self):
+        pairs, _ = trade_flows.aggregate(cfaf(FLOWS), 2017)
+        f = trade_flows.route_fields(pairs[(2, 4)])
+        self.assertEqual((f["value_mcad"], f["tonnes_k"]), (800.0, 1.0))
+        self.assertEqual(f["modes"], {"air": None, "rail": None, "truck": 1.0})
 
     def test_all_suppressed_is_null_not_zero(self):
         pairs, _ = trade_flows.aggregate(cfaf([cell(2017, 1, 2, 0, 0, None)]), 2017)
-        self.assertIsNone(trade_flows.route_fields(pairs[(1, 2)])["value_mcad"])
+        f = trade_flows.route_fields(pairs[(1, 2)])
+        self.assertEqual((f["value_mcad"], f["published_mcad"]), (None, None))
 
 
 class RuleTest(unittest.TestCase):
@@ -94,7 +104,9 @@ def levels(d):
         (Path(tmp) / "cities.json").write_text(json.dumps(CITIES), encoding="utf-8")
         if d is not None:
             (Path(tmp) / "trade.json").write_text(json.dumps(d), encoding="utf-8")
-        return [lv for lv, _ in trade_check.check_trade(tmp)]
+        with mock.patch.object(trade_withheld, "load_interim_payload",
+                               return_value={"data": cfaf(FLOWS)}):
+            return [lv for lv, _ in trade_check.check_trade(tmp)]
 
 
 class CheckTest(unittest.TestCase):
@@ -105,7 +117,11 @@ class CheckTest(unittest.TestCase):
     def test_bad_files_fail(self):
         cases = {
             "route to an unanchored zone": lambda d: d["routes"][0].update(b="3"),
-            "zero value": lambda d: d["routes"][0].update(value_mcad=0),
+            "withheld value as 0": lambda d: d["routes"][0].update(value_mcad=0),
+            "withheld tonnes as 0": lambda d: d["routes"][0].update(tonnes_k=0.0),
+            "withheld mode as 0": lambda d: d["routes"][0]["mode_mcad"].update(air=0.0),
+            "withheld zone total as 0": lambda d: d["zones"][0]["totals_mcad"].update(
+                other_zones=0.0),
             "lower bound hidden": lambda d: d["routes"][0].update(lower_bound=False),
             "shares not summing": lambda d: d["routes"][0]["modes"].update(air=0.5),
             "rest-of zone anchored": lambda d: d["zones"][2].update(

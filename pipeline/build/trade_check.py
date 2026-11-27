@@ -9,11 +9,12 @@ import json
 from pathlib import Path
 
 from ..checks.report import is_int, is_num
+from .trade_withheld import withheld_errors
 
 KEYS = ["version", "vintage", "year", "sources", "rule", "path_note", "scope", "units", "modes",
         "commodities", "zones", "routes", "listed"]
-FLOW_KEYS = {"a", "b", "value_mcad", "tonnes_k", "tkm_m", "modes", "top_mode", "top_commodity",
-             "suppressed", "lower_bound"}
+FLOW_KEYS = {"a", "b", "value_mcad", "published_mcad", "tonnes_k", "tkm_m", "mode_mcad", "modes",
+             "top_mode", "top_commodity", "suppressed", "lower_bound"}
 KINDS = {"cma", "province", "rest_of_province"}
 
 
@@ -22,15 +23,21 @@ def flow_error(r, zones: dict, modes: set, commodities: dict) -> str | None:
         return "keys"
     if r["a"] not in zones or r["b"] not in zones or r["a"] == r["b"]:
         return "zones"
-    if not (is_num(r["value_mcad"]) and r["value_mcad"] > 0):
-        return "value_mcad must be a positive number"
-    shares = r["modes"]
-    if set(shares) != modes or abs(sum(shares.values()) - 1) > 0.01 or r["top_mode"] not in modes:
-        return "mode shares must cover the file's modes and sum to 1"
-    if r["top_commodity"] is not None and str(r["top_commodity"]) not in commodities:
-        return "top_commodity"
+    if not (is_num(r["published_mcad"]) and r["published_mcad"] > 0):
+        return "published_mcad must be a positive number"
     if not is_int(r["suppressed"]) or r["lower_bound"] != (r["suppressed"] > 0):
         return "lower_bound must say whether any cell was suppressed"
+    whole = r["suppressed"] == 0
+    if whole != is_num(r["value_mcad"]) or (whole and r["value_mcad"] != r["published_mcad"]):
+        return "value_mcad must equal published_mcad when no cell is suppressed, else be null"
+    shares = r["modes"]
+    known = [v for v in shares.values() if v is not None]
+    if set(shares) != modes or set(r["mode_mcad"]) != modes or r["top_mode"] not in modes:
+        return "modes and mode_mcad must cover the file's modes"
+    if (whole and abs(sum(known) - 1) > 0.01) or (not whole and known):
+        return "mode shares must sum to 1 when no cell is suppressed, else be null"
+    if r["top_commodity"] is not None and str(r["top_commodity"]) not in commodities:
+        return "top_commodity"
     return None
 
 
@@ -71,15 +78,16 @@ def check_trade(web_dir) -> list[tuple[str, str]]:
     if any(zones[r["a"]]["anchor"] is None or zones[r["b"]]["anchor"] is None for r in routes
            if r["a"] in zones and r["b"] in zones):
         out.append(("FAIL", "trade.json: a route touches a zone with no anchor"))
-    values = [r["value_mcad"] for r in routes]
+    values = [r["published_mcad"] for r in routes]
     if values != sorted(values, reverse=True) or [r.get("rank") for r in routes] != list(
             range(1, len(routes) + 1)):
-        out.append(("FAIL", "trade.json routes: must be ranked 1..n by value, desc"))
+        out.append(("FAIL", "trade.json routes: must be ranked 1..n by published value, desc"))
+    out += withheld_errors(doc)
     if out:
         return out
-    low = sum(r["lower_bound"] for r in routes)
+    low = sum(r["value_mcad"] is None for r in routes)
     return [("PASS", f"trade.json: {len(zones)} zones, {len(routes)} routes, {len(doc['listed'])} "
-                     f"listed flows ({doc['vintage']})"),
-            ("NOTE", f"trade.json: {low} routes are lower bounds (suppressed air cells); top "
-                     f"{zones[routes[0]['a']]['short']} - {zones[routes[0]['b']]['short']} "
-                     f"{routes[0]['value_mcad']:,.0f} M$")]
+                     f"listed flows ({doc['vintage']}); every suppressed source cell is null"),
+            ("NOTE", f"trade.json: {low} of {len(routes)} routes have their total withheld "
+                     f"(suppressed cells, mostly air); top {zones[routes[0]['a']]['short']} - "
+                     f"{zones[routes[0]['b']]['short']} {routes[0]['published_mcad']:,.0f} M$")]

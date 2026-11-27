@@ -837,12 +837,14 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   "zones": [{"id": "7", "name": "Montréal, Quebec", "short": "Montréal", "kind": "cma|province|rest_of_province",
              "province": "24", "city": "462" | null,
              "anchor": {"cell": 3845, "x": …, "y": …, "city": "462"} | null,      // null for rest_of_province
-             "partners": [["8", 94208.3, "truck"]],                           // top 5 zones, any kind: [zone, value_mcad, top mode]
-             "totals_mcad": {"within": …, "other_zones": …, "foreign": …}}],  // sorted by id
-  "routes": [{"a": "7", "b": "10", "rank": 1, "value_mcad": 57699.7, "tonnes_k": …, "tkm_m": …,
-              "modes": {"air": 0.01, "rail": 0.1, "truck": 0.89}, "top_mode": "truck", "top_commodity": 0,
-              "suppressed": 0, "lower_bound": false, "dist_km": 506}],              // rank order (value, desc)
-  "listed": [{"a": "18", "b": "20", "value_mcad": 117867.2, "…": "as a route without rank and dist_km",
+             "partners": [["8", 94208.3 | null, "truck"]],                    // top 5 zones by published value: [zone, value_mcad, top mode]
+             "totals_mcad": {"within": … | null, "other_zones": … | null, "foreign": … | null}}],  // sorted by id
+  "routes": [{"a": "7", "b": "10", "rank": 1, "value_mcad": 57699.7 | null, "published_mcad": 57699.7,
+              "tonnes_k": … | null, "tkm_m": … | null,
+              "mode_mcad": {"air": 6550.5 | null, "rail": …, "truck": …},
+              "modes": {"air": 0.1135 | null, "rail": …, "truck": …}, "top_mode": "truck", "top_commodity": 0,
+              "suppressed": 0, "lower_bound": false, "dist_km": 506}],   // rank order (published_mcad, desc)
+  "listed": [{"a": "18", "b": "20", "published_mcad": 117867.2, "…": "as a route without rank and dist_km",
               "reason": "a rest-of-province zone has no single point"}]           // the 12 largest flows not drawn
 }
 ```
@@ -856,19 +858,27 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   **never drawn**; its flows are listed.
 * **Routes**: CFAF cells of the year summed over modes and commodity groups, both directions together, between two
   drawable zones whose anchors are at least **150 km** apart (closer anchors, such as Toronto and Oshawa, 46 km, make an
-  arc hidden under the city banners); the 30 largest by value. **Listed**: the 12 largest flows that are not routes,
+  arc hidden under the city banners); the 30 largest by published value (`published_mcad`). **Listed**: the 12 largest flows that are not routes,
   with the reason (a rest-of-province end, or anchors under the cut). Five of the eight largest 2017 flows are listed,
   not drawn; the app names each end's largest undrawn partner in the route tooltip.
-* **Suppression**: a suppressed value cell (`x`, mostly air) is skipped; `suppressed` counts them and `lower_bound` is
-  true when any was skipped. A pair whose value cells are all suppressed has no value and is neither a route nor
-  listed. `modes` are shares of the published value (sum to 1), so air is understated; the UI says so.
+* **Suppression**: a suppressed cell (`x`, mostly air) is **null, never 0 and never part of a partial sum**. Any figure
+  that would include one is null: `value_mcad`, `tonnes_k`, `tkm_m` of a pair (each by its own characteristic), the
+  mode's `mode_mcad`, every share in `modes`, a partner's value and a zone's `totals_mcad` entry. `suppressed` counts
+  the pair's suppressed value cells and `lower_bound` is true when there is any. `published_mcad` is the sum of the
+  published value cells only: equal to `value_mcad` when nothing is suppressed, else a lower bound used only to rank
+  routes and size arcs. A mode with no row in the table has `mode_mcad` and share null. `modes` sum to 1 when nothing
+  is suppressed. A pair with no published value cell is neither a route nor listed. In 2017, 22 of the 30 routes
+  have their total withheld (two suppressed air cells each).
 * Values are CFAF's published survey and administrative figures in **million current Canadian dollars**
   (`value_mcad`), **thousand tonnes** (`tonnes_k`, from kilograms) and **million tonne-kilometres** (`tkm_m`).
-  `top_commodity` is the commodity group with the largest published value for the pair.
+  `top_mode` and `top_commodity` are the mode and commodity group with the largest published value for the pair.
 * The app draws each route as an arc between the two anchor cells (`render/art/improvements/routes.js`); there is no
   `path`: CFAF assigns no route.
-* `trade.py` defines `check(web_dir)`: keys, zone kinds and anchors, flows between known zones with positive values,
-  mode shares summing to 1, `lower_bound` matching `suppressed`, ranks in value order, no route on an unanchored zone.
+* `trade.py` defines `check(web_dir)`: keys, zone kinds and anchors, flows between known zones with a positive
+  `published_mcad`, `value_mcad` equal to it exactly when nothing is suppressed (else null), mode shares summing to 1
+  exactly when nothing is suppressed (else null), `lower_bound` matching `suppressed`, ranks in published value order,
+  no route on an unanchored zone. It also re-reads the cfaf interim (`trade_withheld.py`) and FAILs when any route,
+  listed flow, mode value or zone total that includes a suppressed source cell is not null.
 
 ### military.json (eager)
 

@@ -7,6 +7,10 @@ import { section } from "../core/view.js";
 import { swatchLegend } from "../core/legends.js";
 
 const MCAD = 1e6;
+// A figure that includes a suppressed cell is null in trade.json: say "withheld", never $0.
+const cad = (mcad) => (fin(mcad) ? money(mcad * MCAD) : "withheld");
+const value = (r) => (fin(r.value_mcad) ? cad(r.value_mcad)
+  : `${cad(r.published_mcad)} + withheld`);
 export const MODE_COLOR = { truck: "#ee8a1e", rail: "#d2402f", air: "#18a99a" };
 
 /** The cities of one or two zones as a highlight (a whole-province zone lights its province). */
@@ -24,8 +28,9 @@ export function zoneHighlight(T, zones, label) {
 function routeDetail(T, row) {
   const r = row.r, t = T.trade;
   const mode = (t.modes || []).find((m) => m.id === r.top_mode)?.name || r.top_mode;
-  return `<b>${esc(row.label)}</b>: ${money(r.value_mcad * MCAD)}${r.lower_bound ? " (at least)"
-    : ""}, ${count3(r.tonnes_k * 1000)} tonnes, ${count3(r.tkm_m * 1e6)} tonne-km, `
+  const n = (v, k) => (fin(v) ? count3(v * k) : "withheld");
+  return `<b>${esc(row.label)}</b>: ${value(r)}, ${n(r.tonnes_k, 1000)} tonnes, `
+    + `${n(r.tkm_m, 1e6)} tonne-km, `
     + `${count3(r.dist_km)} km apart. Mostly ${esc(mode)}; largest commodity group: `
     + `${esc(t.commodities?.[r.top_commodity] || "–")}.`;
 }
@@ -33,14 +38,15 @@ function routeDetail(T, row) {
 export function routes(T) {
   const t = T.trade, modes = t.modes || [];
   const body = section(T.el, { title: "Trade routes", kicker: t.vintage, note: `${esc(t.rule
-    || "")} ${esc(t.path_note || "")} Bars split each flow's value by mode.` });
+    || "")} ${esc(t.path_note || "")} Bars split each flow's published value by mode; a `
+    + "withheld mode has no bar." });
   const keys = modes.map((m) => ({ key: m.id, label: m.name,
     color: MODE_COLOR[m.id] || "#999" }));
-  const v = (r) => r.value_mcad * MCAD;
+  const v = (r) => r.published_mcad * MCAD;
   const rows = (t.routes || []).map((r) => ({ key: `${r.a}-${r.b}`, label: `${T.zone(r.a)?.short}`
     + ` – ${T.zone(r.b)?.short}`, total: v(r), r,
-  parts: Object.fromEntries(keys.map((k) => [k.key, (r.modes?.[k.key] || 0) * v(r)])),
-  text: `${money(r.value_mcad * MCAD)}${r.lower_bound ? "+" : ""}` }));
+  parts: Object.fromEntries(keys.map((k) => [k.key, (r.mode_mcad?.[k.key] || 0) * MCAD])),
+  text: value(r) }));
   T.routeBars = stackedBars(body, { rows, keys, fmt: (v) => money(v),
     ariaLabel: "Largest freight flows",
     onHover: (x) => T.link.hover(x ? zoneHighlight(T, [T.zone(x.row.r.a), T.zone(x.row.r.b)],
@@ -54,11 +60,11 @@ export function routes(T) {
   T.detail.className = "csl-note";
   body.appendChild(T.detail);
   body.insertAdjacentHTML("beforeend", swatchLegend(keys, "Mode") + `<p class="csl-note">`
-    + `${esc(t.scope || "")} A + marks a lower bound (some cells suppressed).</p>`);
+    + `${esc(t.scope || "")}</p>`);
   if ((t.listed || []).length) {
     body.insertAdjacentHTML("beforeend", `<p class="csl-note">Not drawn (${esc(t.listed[0]
       .reason)}): ${t.listed.map((r) => `${esc(T.zone(r.a)?.short)} – ${esc(T.zone(r.b)
-      ?.short)} ${money(r.value_mcad * MCAD)}`).join(" · ")}.</p>`);
+      ?.short)} ${value(r)}`).join(" · ")}.</p>`);
   }
 }
 
@@ -73,11 +79,11 @@ export function zones(T) {
       { key: "name", label: "Zone", align: "l", width: "minmax(0,1.6fr)", value: (z) => z.short,
         text: (z) => z.short },
       { key: "within", label: "Within", value: (z) => tot(z, "within"),
-        text: (z) => money(tot(z, "within")) },
+        text: (z) => cad(z.totals_mcad?.within) },
       { key: "other", label: "To zones", value: (z) => tot(z, "other_zones"),
-        text: (z) => money(tot(z, "other_zones")) },
+        text: (z) => cad(z.totals_mcad?.other_zones) },
       { key: "foreign", label: "Abroad", value: (z) => tot(z, "foreign"),
-        text: (z) => money(tot(z, "foreign")) }],
+        text: (z) => cad(z.totals_mcad?.foreign) }],
     onHover: (z) => T.link.hover(z ? zoneHighlight(T, [z], z.name) : null),
     onClick: (z) => T.link.base(zoneHighlight(T, [z], z.name), { frame: true }) });
 }

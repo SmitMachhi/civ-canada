@@ -17,7 +17,7 @@ from ..core.paths import WEB_DATA
 from ..core.store import load_interim, load_interim_payload, write_web
 from .resource_place import fold
 from .trade_check import check_trade
-from .trade_flows import MODES, aggregate, route_fields
+from .trade_flows import MODES, aggregate, plus, route_fields, scaled
 from .trade_zones import WHY_NOT_DRAWN, build_zones
 
 REQUIRES = ["statcan_boundaries", "cfaf", "cities.json"]
@@ -25,23 +25,27 @@ PRODUCES = ["trade.json"]
 
 TOP_N, LISTED, PARTNERS = 30, 12, 5
 MIN_KM = 150  # anchors closer than ~3.5 hex steps make an arc hidden under the city banners
-RULE = (f"The {TOP_N} largest freight flows by value in 2017 among drawable pairs: two CFAF zones "
-        "that are each a CMA (drawn at its city) or a whole province or territory (drawn at its "
-        f"most populous city), with anchors at least {MIN_KM} km apart. Both directions are "
-        "summed; air, rail and for-hire truck only. " + WHY_NOT_DRAWN + " Flows touching one, "
-        "and pairs closer than the cut, are listed, not drawn.")
+RULE = (f"The {TOP_N} largest freight flows in 2017 among drawable pairs, by the value of their "
+        "published cells: two CFAF zones that are each a CMA (drawn at its city) or a whole "
+        "province or territory (drawn at its most populous city), with anchors at least "
+        f"{MIN_KM} km apart. Both directions are summed; air, rail and for-hire truck only. "
+        + WHY_NOT_DRAWN + " Flows touching one, and pairs closer than the cut, are listed, not "
+        "drawn. Where Statistics Canada suppresses a cell (mostly air), the flow's total, "
+        "weight, tonne-km and mode shares are withheld, its rank uses the published cells only, "
+        "and its largest mode and commodity group are those of the published cells.")
 PATH_NOTE = ("CFAF gives a shipment's start and end zones, not its route: the arc between the two "
              "cities is a drawing aid, not the way the goods travel.")
 SCOPE = ("Statistics Canada's Canadian Freight Analysis Framework, 2017: air, rail and for-hire "
          "truck only (no marine, pipeline or own-account trucking). Most air cells are "
-         "suppressed, so air is understated and sums with suppressed cells are lower bounds.")
+         "suppressed: a total that would include a suppressed cell is withheld, never a partial "
+         "sum.")
 
 
 def candidates(pairs: dict, zones: dict) -> tuple[list, list]:
     """(drawable [(value, dist, a, b)], listed [(value, a, b, reason)]) by value, desc."""
     drawn, listed = [], []
     for (a, b), acc in pairs.items():
-        value = acc["value"]
+        value = acc["published"]
         if a not in zones or b not in zones or value is None:
             continue
         za, zb = zones[a]["anchor"], zones[b]["anchor"]
@@ -58,18 +62,29 @@ def candidates(pairs: dict, zones: dict) -> tuple[list, list]:
     return drawn, listed
 
 
+def total(values) -> float | None:
+    """Million CAD of a sum, or null when any part is withheld."""
+    out = 0.0
+    for v in values:
+        out = plus(out, v)
+    return scaled(out, 1e6)
+
+
 def add_partners(zones: dict, pairs: dict, totals: dict) -> None:
+    """Each zone's PARTNERS largest domestic partners by published value ([zone, value_mcad or
+    null when a cell is suppressed, top mode]) and its totals (null when one includes a
+    suppressed cell)."""
+    foreign = [k for k in {o for _, o in totals} if k != "within" and k not in zones]
     for zid, z in zones.items():
-        ps = [[str(b if a == zid else a), round(acc["value"] / 1e6, 1),
-               route_fields(acc)["top_mode"]]
+        ps = [(-acc["published"], str(b if a == zid else a), route_fields(acc))
               for (a, b), acc in pairs.items()
-              if zid in (a, b) and a in zones and b in zones and acc["value"]]
-        z["partners"] = sorted(ps, key=lambda p: (-p[1], p[0]))[:PARTNERS]
-        foreign = [k for k in {o for _, o in totals} if k != "within" and k not in zones]
-        z["totals_mcad"] = {"within": round(totals[(zid, "within")] / 1e6, 1),
-                            "other_zones": round(sum(v for (o, d), v in totals.items()
-                                                     if o == zid and d in zones) / 1e6, 1),
-                            "foreign": round(sum(totals[(zid, f)] for f in foreign) / 1e6, 1)}
+              if zid in (a, b) and a in zones and b in zones and acc["published"]]
+        z["partners"] = [[other, f["value_mcad"], f["top_mode"]]
+                         for _, other, f in sorted(ps, key=lambda p: p[:2])[:PARTNERS]]
+        z["totals_mcad"] = {
+            "within": total([totals.get((zid, "within"), 0.0)]),
+            "other_zones": total(v for (o, d), v in totals.items() if o == zid and d in zones),
+            "foreign": total(totals.get((zid, f), 0.0) for f in foreign)}
 
 
 def build() -> None:
@@ -99,8 +114,9 @@ def build() -> None:
     top = routes[0]
     print(f"    {len(zones)} zones, {len(drawn)} drawable pairs, {len(routes)} routes; top "
           f"{zones[int(top['a'])]['short']} - {zones[int(top['b'])]['short']} "
-          f"{top['value_mcad'] / 1e3:.1f} B$; largest listed "
-          f"{listed[0]['value_mcad'] / 1e3:.1f} B$")
+          f"{top['published_mcad'] / 1e3:.1f} B$ published; largest listed "
+          f"{listed[0]['published_mcad'] / 1e3:.1f} B$; "
+          f"{sum(r['value_mcad'] is None for r in routes)} routes with a withheld total")
 
 
 def check(web_dir) -> list[tuple[str, str]]:
