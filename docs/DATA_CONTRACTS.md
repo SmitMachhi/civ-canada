@@ -497,7 +497,7 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   "gdp_vintage": "GDP at basic prices, 2022",
   "gdp_industry_vintage": "GDP at basic prices by industry, 2023",
   "gdp_industries": [{"code": "BS210", "name": "Mining, quarrying, and oil and gas extraction",
-                      "sector": "mining" | null}],   // 32 rows, the table's order
+                      "sector": "mining" | null, "no_sector": null | "why"}],   // 32 rows, the table's order
   "nation": { /* same economic shape as a city: Canada, plus the GDP-by-industry fields and
               "low_income": 0.111, Census Profile characteristic 331 (LIM-AT prevalence) for Canada */ },
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
@@ -533,9 +533,12 @@ industries" (metadata parent member, not terminated), with its codes and names, 
 industries, owner-occupied dwellings, non-profit institutions serving households and five government services.
 They add up to the total (rounding to $0.1 million per row); shares are taken of `gdp_industry_total`, never of `gdp`
 (that is 36-10-0468, 2022). `sector` is the nation.json `industries` key whose census jobs the row counts exactly (a
-business-sector row that is one whole NAICS 2017 sector), else null. Cities keep `gdp_by_industry: null` (no GDP by
+business-sector row that is one whole NAICS 2017 sector), else null, and then `no_sector` is the reason (part of one
+sector, several sectors, no workers, or non-profits across sectors; `build/gdp_industries.py` `NO_SECTOR`), which
+the Economy advisor shows on the row. Cities keep `gdp_by_industry: null` (no GDP by
 industry for any CMA or CA). `check` FAILs on a missing code, a non-number, parts that do not add up, an unknown
-`sector` or a city with industry GDP.
+`sector`, a `no_sector` reason missing when `sector` is null (or present when it is not), or a city with
+industry GDP.
 
 ## lenses.json
 

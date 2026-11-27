@@ -21,20 +21,18 @@ SECTOR = {
 
 # Why a row has no sector (the Economy advisor shows it on the row): -> its codes
 NO_SECTOR = {
-    "The 2021 Census counts the labour force by whole NAICS sector; this row is only part of "
-    "one, so no census figure counts its jobs and no city ranking can follow it.":
+    "The city ranking uses the 2021 Census Profile's labour force by whole NAICS sector; this "
+    "row is only part of one sector, so the ranking cannot follow it.":
         ["BS11A", "BS113", "BS114", "BS115", "BS23A", "BS23B", "BS23C", "BS23D", "BS23E",
-         "BS610", "BS620"],
+         "BS610", "BS620", "GS610", "GS620", "GS911", "GS912", "GS913", "GS914"],
     "This row joins several NAICS sectors (finance and insurance, real estate, holding "
-    "companies), which the 2021 Census counts apart, so no one census figure counts its jobs.":
-        ["BS5B0"],
+    "companies), which the 2021 Census Profile counts apart, so the city ranking, which takes "
+    "one sector, cannot follow it.": ["BS5B0"],
     "Owner-occupied dwellings are the rent homeowners would pay themselves: an output with no "
-    "workers, so no census figure counts its jobs.": ["BS53C"],
-    "Non-profit institutions work in many NAICS sectors; the 2021 Census counts their staff in "
-    "each sector with everyone else, so no census figure counts their jobs alone.": ["NP000"],
-    "The 2021 Census counts government employees in the sector of their work (schools, "
-    "hospitals, public administration) together with private ones, so no census figure counts "
-    "this row's jobs alone.": ["GS610", "GS620", "GS911", "GS912", "GS913", "GS914"],
+    "workers, so no labour force figure goes with it.": ["BS53C"],
+    "Non-profit institutions work in many NAICS sectors; the 2021 Census Profile counts their "
+    "staff in each sector with everyone else, so the city ranking cannot follow them.":
+        ["NP000"],
 }
 NO_SECTOR_BY_CODE = {c: why for why, codes in NO_SECTOR.items() for c in codes}
 

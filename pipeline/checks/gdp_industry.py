@@ -8,7 +8,7 @@ SHARE_TOLERANCE = 0.001  # published rows are rounded to $0.1 million each
 
 
 def check_list(r: Report, nat: dict) -> list[str] | None:
-    """nation.json gdp_industries: [{code, name, sector}]; returns the codes."""
+    """nation.json gdp_industries: [{code, name, sector, no_sector}]; returns the codes."""
     rows = nat.get("gdp_industries")
     sectors = nat.get("industries") if isinstance(nat.get("industries"), dict) else {}
     if not isinstance(rows, list) or not rows or not isinstance(nat.get("gdp_industry_vintage"),
