@@ -35,8 +35,8 @@ WATER_NOTE = (
     "exactly. A sea hex whose ETOPO1 mean is above sea level (and under half of its samples below "
     "it) becomes land when at least 4 of its 6 neighbours are land, or when it touches both "
     "Canadian and foreign land; it takes the neighbours' majority owner. Tidal bays stay water "
-    "when the hex centre is sea and its ETOPO1 mean is at or below sea level or at least half of its ETOPO1 "
-    "samples are. A sea hex's elevation is the mean of its ETOPO1 samples below sea level (its "
+    "when the hex centre is sea and its ETOPO1 mean is at or below sea level or at least half of "
+    "its ETOPO1 samples are. A sea hex's elevation is the mean of its ETOPO1 samples below sea level (its "
     "water depth). There is no sea ice: the sea is drawn by depth only."
 )
 

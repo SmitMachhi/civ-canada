@@ -2,7 +2,8 @@
 
 A builder is any module in this package that defines:
 
-    REQUIRES: list[str]   # interim names it reads (sources, or "_name" interims made by other builders)
+    REQUIRES: list[str]   # interim names it reads (sources, or "_name" interims made by
+                          # other builders)
     PRODUCES: list[str]   # "_name" interims and/or web/data file names it writes
     def build() -> None
 
@@ -28,7 +29,10 @@ def _discover() -> dict[str, ModuleType]:
 
 def _order(mods: dict[str, ModuleType]) -> list[str]:
     producer = {out: name for name, mod in mods.items() for out in mod.PRODUCES}
-    deps = {name: {producer[r] for r in getattr(mod, "REQUIRES", []) if r in producer and producer[r] != name} for name, mod in mods.items()}
+    deps = {}
+    for name, mod in mods.items():
+        made = (producer[r] for r in getattr(mod, "REQUIRES", []) if r in producer)
+        deps[name] = {p for p in made if p != name}
     ordered, seen, active = [], set(), set()
 
     def visit(n):

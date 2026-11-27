@@ -27,7 +27,8 @@ class HexGrid:
 
     @classmethod
     def covering(cls, width: float, height: float, radius: float) -> "HexGrid":
-        return cls(radius, math.ceil(width / (SQRT3 * radius)) + 1, math.ceil(height / (1.5 * radius)) + 1)
+        cols = math.ceil(width / (SQRT3 * radius)) + 1
+        return cls(radius, cols, math.ceil(height / (1.5 * radius)) + 1)
 
     @property
     def size(self) -> int:
@@ -48,7 +49,8 @@ class HexGrid:
         r = (2 / 3 * y) / self.radius
         cx, cz = q, r
         cy = -cx - cz
-        # floor(v + 0.5) is JS Math.round: Python's round() rounds half to even, which disagrees on ties.
+        # floor(v + 0.5) is JS Math.round: Python's round() rounds half to even, which
+        # disagrees on ties.
         rx, ry, rz = math.floor(cx + 0.5), math.floor(cy + 0.5), math.floor(cz + 0.5)
         dx, dy, dz = abs(rx - cx), abs(ry - cy), abs(rz - cz)
         if dx > dy and dx > dz:

@@ -1,9 +1,4 @@
 {
-  "pipeline/build/__init__.py": {"long_lines": 2},
-  "pipeline/build/world.py": {"long_lines": 1},
-  "pipeline/core/hexgrid.py": {"long_lines": 2},
-  "pipeline/core/source.py": {"long_lines": 4},
-  "pipeline/core/store.py": {"long_lines": 2},
   "tests/make_hex_fixture.py": {"long_lines": 7, "open_no_encoding": 1},
   "tests/test_builder_checks.py": {"long_lines": 5},
   "tests/test_check.py": {"long_lines": 23},

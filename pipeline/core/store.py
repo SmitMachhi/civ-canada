@@ -28,7 +28,8 @@ def atomic_write_text(path: Path, text: str) -> None:
 
 
 def save_interim(name: str, data: dict, *, vintage: str | None = None) -> None:
-    """Save data/interim/<name>.json. A "_files" key (raw files used) is stored as payload["files"]."""
+    """Save data/interim/<name>.json. A "_files" key (raw files used) is stored as
+    payload["files"]."""
     data = dict(data)
     files = data.pop("_files", None)
     payload = {
@@ -45,7 +46,8 @@ def save_interim(name: str, data: dict, *, vintage: str | None = None) -> None:
 def load_interim_payload(name: str) -> dict:
     path = INTERIM / f"{name}.json"
     if not path.exists():
-        raise FileNotFoundError(f"interim '{name}' missing – run: uv run python -m pipeline process {name}")
+        raise FileNotFoundError(
+            f"interim '{name}' missing – run: uv run python -m pipeline process {name}")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
