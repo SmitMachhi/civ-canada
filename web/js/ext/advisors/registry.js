@@ -22,6 +22,9 @@ export const ADVISORS = [
   { id: "land", name: "Land", role: "Surveyor General", color: "#6e9a3c", dark: "#18280a",
     blurb: "Forest, tundra, farmland and city: what covers the country.",
     load: () => import("./views/land.js") },
+  { id: "military", name: "Military", role: "General", color: "#8796ab", dark: "#141b26",
+    blurb: "Defence properties, serving members, civilians and value added by province.",
+    load: () => import("./views/military.js") },
 ];
 
 // The council picker groups its advisors (an advisor not listed here joins the last group).
