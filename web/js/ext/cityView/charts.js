@@ -66,16 +66,16 @@ export function sparkline(series, { fmt, color = "#ecd08e", height = 92, title =
  * A comparison meter: the city's value as a bar on a 0..max scale, with a tick at Canada's value.
  * better: "high" | "low" | null decides the bar colour against Canada's value.
  */
-export function meter(v, us, max, better = null) {
+export function meter(v, nat, max, better = null) {
   if (v == null || !(max > 0)) return `<div class="cv-meter"><i style="width:0"></i></div>`;
   const f = Math.max(0, Math.min(1, v / max));
-  const u = us != null ? Math.max(0, Math.min(1, us / max)) : null;
+  const u = nat != null ? Math.max(0, Math.min(1, nat / max)) : null;
   let cls = "";
-  if (better && us != null && Math.abs(v / us - 1) >= 0.03) {
-    cls = (better === "high" ? v > us : v < us) ? "good" : "bad";
+  if (better && nat != null && Math.abs(v / nat - 1) >= 0.03) {
+    cls = (better === "high" ? v > nat : v < nat) ? "good" : "bad";
   }
   const tick = u != null
-    ? `<b class="us" style="left:${(u * 100).toFixed(1)}%" title="Canada"></b>` : "";
+    ? `<b class="ca" style="left:${(u * 100).toFixed(1)}%" title="Canada"></b>` : "";
   return `<div class="cv-meter ${cls}"><i style="width:${(f * 100).toFixed(1)}%"></i>${tick}</div>`;
 }
 

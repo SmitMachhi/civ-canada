@@ -62,7 +62,7 @@ function natBar(keys, natRow) {
     return s > 0 ? `<i style="flex:${s};background:${color(k)}" title="${esc(short(k))}: `
       + `${pct(s, 1)} in Canada"></i>` : "";
   }).join("");
-  return `<div class="cv-cz-us" title="Canada's mix, same order"><span>CA</span>`
+  return `<div class="cv-cz-ca" title="Canada's mix, same order"><span>CA</span>`
     + `<div>${parts}</div></div>`;
 }
 

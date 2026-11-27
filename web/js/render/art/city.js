@@ -12,14 +12,14 @@
 //   metroSpill(w) → Map(cell → pseudo-city)
 //     urban neighbours of 1.5M+ metros drawn as smaller city tiles (map.js); terrain.js leaves
 //     them bare like real city cells
-//   drawCityTile(ctx, city, x, y, R, {Rpx, s, lod, selected, stateColor, seed})
+//   drawCityTile(ctx, city, x, y, R, {Rpx, s, lod, selected, provinceColor, seed})
 //     ctx        2D context in WORLD transform (km; s css px per km applied)
 //     city       a cities.json record (uses population, capital/id via world.js isCapital)
 //     x, y, R    hex centre and radius in km
 //     Rpx        hex radius in css px; s css px per km; lod "far"|"mid"|"near"|"close" (optional)
 //     selected   true for the selected city; the selection ring itself is drawn by render/map.js
 //                drawOverlay
-//     stateColor [r, g, b] of the owning province (rim, accent roofs, crowns, steeples, water
+//     provinceColor [r, g, b] of the owning province (rim, accent roofs, crowns, steeples, water
 //                towers, dot)
 //     seed       per-city integer for deterministic variation (map.js passes city.cell)
 //   Draws a dot or a tile according to cityIsDot(); the caller checks cityTileVisible() first.
@@ -64,12 +64,12 @@ export { clearCitySprites } from "./city/spriteCache.js";
 export { SUBURB_ART } from "./city/suburb.js";
 
 export function drawCityTile(ctx, city, x, y, R, opts = {}) {
-  const { Rpx = R, s = 1, stateColor = [200, 200, 200] } = opts;
+  const { Rpx = R, s = 1, provinceColor = [200, 200, 200] } = opts;
   const seed = opts.seed ?? city.cell ?? 0;
-  const col = stateColor;
+  const col = provinceColor;
   if (cityIsDot(city, Rpx)) {
     const capital = isCapital(city), population = city.population;
-    drawCityDot(ctx, x, y, R, { Rpx, s, stateColor: col, capital, population });
+    drawCityDot(ctx, x, y, R, { Rpx, s, capital, population });
     return;
   }
   const lod = opts.lod ?? lodFor(Rpx);

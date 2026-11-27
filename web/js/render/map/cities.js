@@ -14,7 +14,7 @@ export function drawCityTiles(ctx, w, Rpx, s, lod, selectedCity, vp) {
     if (vp && off(grid.cx(cell), grid.cy(cell))) continue;
     const provinceColor = w.provinceColor[w.raw.owner[cell]] || [200, 200, 200];
     drawCityTile(ctx, city, grid.cx(cell), grid.cy(cell), R, {
-      Rpx, s, lod, stateColor: provinceColor, seed: cell, selected: city === selectedCity,
+      Rpx, s, lod, provinceColor, seed: cell, selected: city === selectedCity,
     });
   }
   // Big metros spill their mid-rise blocks into the most built-up neighbouring hexes, so a skyline
@@ -26,6 +26,6 @@ export function drawCityTiles(ctx, w, Rpx, s, lod, selectedCity, vp) {
     const x = grid.cx(cell), y = grid.cy(cell);
     if (vp && off(x, y)) continue;
     const provinceColor = w.provinceColor[w.raw.owner[cell]] || [200, 200, 200];
-    drawCityTile(ctx, spill, x, y, R, { Rpx, s, lod, stateColor: provinceColor, seed: cell });
+    drawCityTile(ctx, spill, x, y, R, { Rpx, s, lod, provinceColor, seed: cell });
   }
 }

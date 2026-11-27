@@ -160,7 +160,7 @@
   background: linear-gradient(90deg, #8a6d34, #ecd08e); }
 .cv-meter.good > i { background: linear-gradient(90deg, #4f7a2a, #9fd76a); }
 .cv-meter.bad > i { background: linear-gradient(90deg, #8a3a2a, #f08a6a); }
-.cv-meter .us { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px;
+.cv-meter .ca { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px;
   background: #f8f0d8; box-shadow: 0 0 0 1px rgba(0,0,0,.6); border-radius: 1px; }
 
 .cv-legend-tiles { margin-top: 12px; padding: 8px 10px; border-radius: 6px;

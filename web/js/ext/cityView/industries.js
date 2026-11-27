@@ -28,11 +28,15 @@ export const industryIcon = (k) => `i-${k === "government" ? "public_admin" : k}
 
 const sum = (o) => Object.values(o || {}).reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0);
 
-/** Industries of the labour force (2021 Census, by residence) with location quotients vs Canada. */
+/**
+ * Industries of the labour force (2021 Census, by residence) with location quotients vs Canada.
+ * `jobs` counts the labour force by industry sector (unemployed people by their last job), so a
+ * share is of the labour force with an industry (the sum of `jobs`), not of employed residents.
+ */
 export function jobIndustries(city, nation) {
   const n = nation.nation;
-  const total = city.employed || sum(city.jobs) || 1;
-  const nTotal = n.employed || sum(n.jobs) || 1;
+  const total = sum(city.jobs) || 1;
+  const nTotal = sum(n.jobs) || 1;
   return Object.entries(city.jobs || {})
     .filter(([, v]) => Number.isFinite(v) && v > 0)
     .map(([key, jobs]) => {

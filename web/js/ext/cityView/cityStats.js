@@ -101,7 +101,7 @@ export function citizensSection(m) {
     ${stats(c, n)}
     ${tileLegend(m)}
     <h4 class="cv-h4">Census divisions <span class="muted">(${cityDivisions(c).length})</span></h4>
-    <div class="cv-counties" data-divisions><p class="muted cv-note">Loading census
+    <div class="cv-divisions" data-divisions><p class="muted cv-note">Loading census
       divisions…</p></div>
   </section>`;
 }

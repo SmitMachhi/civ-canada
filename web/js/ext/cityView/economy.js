@@ -60,7 +60,8 @@ function medallion(id, fallback, bg, size = 18) {
 export function workforceSection(m) {
   const cards = m.inds.map((d) => {
     const spec = d.lq != null && d.lq >= 1.25;
-    const tip = `${d.label}: ${int(d.jobs)} residents (${pct(d.share)}; Canada ${pct(d.natShare)})`;
+    const tip = `${d.label}: ${int(d.jobs)} in the labour force (${pct(d.share)}; Canada `
+      + `${pct(d.natShare)})`;
     return `<div class="cv-bld${spec ? " spec" : ""}" title="${esc(tip)}">
       ${medallion(d.icon, "•", d.color, 17)}
       <div class="cv-bld-t"><span class="cv-bld-n">${esc(d.short)}</span>

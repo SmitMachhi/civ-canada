@@ -40,8 +40,9 @@ function drawTier(sec, specs, Rpx) {
       return;
     }
     worldAt(ctx, px, py, 0, 0, s);
-    const stateColor = PROVINCE_PALETTE[k % PROVINCE_PALETTE.length];
-    drawCityTile(ctx, city, 0, 0, R, { Rpx, s, lod: lodFor(Rpx), stateColor, seed: 1000 + k * 37 });
+    const provinceColor = PROVINCE_PALETTE[k % PROVINCE_PALETTE.length];
+    drawCityTile(ctx, city, 0, 0, R,
+      { Rpx, s, lod: lodFor(Rpx), provinceColor, seed: 1000 + k * 37 });
     if (opts.lodLabels) {
       const label = cityIsDot(city, Rpx) ? "dot" : "tile";
       text(ctx, label, px, py + rowH / 2 - 2, { color: dimColor(), font: SMALL });

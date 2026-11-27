@@ -57,11 +57,11 @@
 .cv-fig.down::after { content: "▼"; color: #ff9a8a; }
 .cv-cz-row.focus .cv-fig:not(.lit) { opacity: .32; filter: grayscale(.7); }
 .cv-cz-row.focus .cv-fig.lit { transform: translateY(-2px); }
-.cv-cz-us { display: flex; align-items: center; gap: 5px; max-width: calc(var(--n, 10) * 24px);
+.cv-cz-ca { display: flex; align-items: center; gap: 5px; max-width: calc(var(--n, 10) * 24px);
   margin-top: 3px; font-size: 8.5px; letter-spacing: .1em; color: var(--ink-dim); }
-.cv-cz-us > div { flex: 1; display: flex; height: 4px; border-radius: 2px; overflow: hidden;
+.cv-cz-ca > div { flex: 1; display: flex; height: 4px; border-radius: 2px; overflow: hidden;
   opacity: .8; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
-.cv-cz-us i { display: block; height: 100%; }
+.cv-cz-ca i { display: block; height: 100%; }
 .cv-cz-out { min-height: 30px; margin-top: 4px; font-size: 11px; color: var(--ink-dim);
   line-height: 1.35; }
 .cv-cz-out.on { color: var(--ink); }
