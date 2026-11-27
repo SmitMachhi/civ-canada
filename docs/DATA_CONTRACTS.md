@@ -986,7 +986,8 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
               "tonnes_k": … | null, "tkm_m": … | null,
               "mode_mcad": {"air": 6550.5 | null, "rail": …, "truck": …},
               "modes": {"air": 0.1135 | null, "rail": …, "truck": …}, "top_mode": "truck", "top_commodity": 0,
-              "suppressed": 0, "lower_bound": false, "dist_km": 506}],   // rank order (published_mcad, desc)
+              "suppressed": 0, "lower_bound": false, "withheld_modes": ["air"] | [],
+              "dist_km": 506}],   // rank order (published_mcad, desc)
   "listed": [{"a": "18", "b": "20", "published_mcad": 117867.2, "…": "as a route without rank and dist_km",
               "reason": "a rest-of-province zone has no single point"}]           // the 12 largest flows not drawn
 }
@@ -1009,7 +1010,9 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   mode's `mode_mcad`, every share in `modes`, a partner's value and a zone's `totals_mcad` entry. `suppressed` counts
   the pair's suppressed value cells and `lower_bound` is true when there is any. `published_mcad` is the sum of the
   published value cells only: equal to `value_mcad` when nothing is suppressed, else a lower bound used only to rank
-  routes and size arcs. A mode with no row in the table has `mode_mcad` and share null. `modes` sum to 1 when nothing
+  routes and size arcs. A mode with no row in the table has `mode_mcad` and share null too, but is not withheld:
+  `withheld_modes` lists exactly the modes with a suppressed value cell (`check` FAILs otherwise, against the cfaf
+  interim), and the app says "withheld" only for those. `modes` sum to 1 when nothing
   is suppressed. A pair with no published value cell is neither a route nor listed. In 2017, 22 of the 30 routes
   have their total withheld (two suppressed air cells each).
 * Values are CFAF's published survey and administrative figures in **million current Canadian dollars**

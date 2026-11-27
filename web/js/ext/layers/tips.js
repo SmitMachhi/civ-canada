@@ -62,7 +62,9 @@ function routeValue(r, t) {
       .filter(Boolean);
   }
   const modeValue = ([k, v]) => {
-    const amount = v == null ? "withheld" : cad(v * 1e6);
+    // null: withheld only for a mode with a suppressed cell; else the table has no row for it
+    const held = (r.withheld_modes || []).includes(k);
+    const amount = v != null ? cad(v * 1e6) : held ? "withheld" : "no row in the table";
     return `${esc(name[k] || k)} ${amount}`;
   };
   const parts = Object.entries(r.mode_mcad || {}).map(modeValue).join(" · ");
