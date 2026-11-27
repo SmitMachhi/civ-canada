@@ -17,8 +17,6 @@
   "web/css/advisors.css": {"file_lines_over": 202, "long_lines": 109},
   "web/css/cityview.css": {"file_lines_over": 230, "long_lines": 127},
   "web/css/style.css": {"file_lines_over": 349, "long_lines": 168},
-  "web/dev/art.html": {"long_lines": 11},
-  "web/dev/gallery.js": {"file_lines_over": 508, "long_functions": 4, "long_lines": 129},
   "web/dev/trailer.html": {"long_lines": 10},
   "web/dev/trailer/main.js": {"file_lines_over": 238, "long_functions": 1, "long_lines": 43},
   "web/dev/trailer/mp4.js": {"file_lines_over": 215, "long_functions": 2, "long_lines": 46},

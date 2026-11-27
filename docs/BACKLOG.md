@@ -86,7 +86,7 @@ Goal: top bar, search, emblem, help, Almanac and all remaining US text. Owns: `w
 Goal: share images, `web/og-image.png`, README with usaciv credit and the Canadian source table. Owns: `web/js/app/share.js`, `web/js/render/snapshot.js`, `web/og-image.png`, `README.md`, `docs/images/`. Done: share image and og-image show Canada; README table matches `sources.json`. Status: todo
 
 ## D1 Dev art gallery
-Owns: `web/dev/art.html`, `web/dev/gallery.js`. Done: `/dev/art.html` renders every specimen with Canadian data. Status: todo
+Owns: `web/dev/art.html`, `web/dev/gallery.js`. Done: `/dev/art.html` renders every specimen with Canadian data. Status: done
 
 ## D2 Trailer
 Owns: `web/dev/trailer.html`, `web/dev/trailer/`. Done: `/dev/trailer.html` renders a Canadian 30 s MP4. Status: todo
