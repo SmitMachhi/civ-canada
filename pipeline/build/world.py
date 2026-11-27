@@ -258,7 +258,7 @@ def build() -> None:
     counties.sort(key=lambda c: c["geoid"])
 
     # Projection: fit the lower-48 with a margin.
-    probe = MapProjection(0, 0, 0)
+    probe = MapProjection(0, 0, 0, 29.5, 45.5, 37.5, -96.0)
     xs, ys = [], []
     for s in states:
         for ring in s["rings"]:
@@ -266,7 +266,7 @@ def build() -> None:
                 x, y = probe._albers(lon, lat)
                 xs.append(x)
                 ys.append(y)
-    proj = MapProjection(min(xs), max(ys), MARGIN_KM)
+    proj = MapProjection(min(xs), max(ys), MARGIN_KM, 29.5, 45.5, 37.5, -96.0)
     width = max(xs) - min(xs) + 2 * MARGIN_KM
     height = max(ys) - min(ys) + 2 * MARGIN_KM
     grid = HexGrid.covering(width, height, HEX_RADIUS_KM)

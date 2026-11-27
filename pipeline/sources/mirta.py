@@ -26,7 +26,7 @@ POINTS_Q = POINTS + "/query?where=1%3D1&outFields=*&outSR=4326&f=geojson"
 POLY_Q = POLYGONS + "/query?where=1%3D1&outFields=*&geometryPrecision=4&outSR=4326&f=geojson"
 SIMPLIFY_DEG = 0.004  # ~400 m: far finer than a 25 km hex
 
-_ALBERS = Albers()
+_ALBERS = Albers(29.5, 45.5, 37.5, -96.0)
 
 
 # --- geometry helpers (also used by nps.py) ---------------------------------------

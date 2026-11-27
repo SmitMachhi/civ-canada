@@ -185,6 +185,13 @@ class FetchTest(unittest.TestCase):
     def test_extra_headers_are_sent(self):
         self._dl("/ok", headers={"X-Test": "yes"})
         self.assertEqual(Handler.seen_headers["/ok"].get("X-Test"), "yes")
+        self.assertNotIn("partial", fetch.read_manifest("src")["f.csv"])
+        self.assertTrue(Handler.seen_headers["/ok"].get("User-Agent").startswith("civ-canada/"))
+
+    def test_range_request_is_noted_as_partial(self):
+        self._dl("/nohead", "head.bin", headers={"Range": "bytes=0-0"})
+        self.assertEqual(Handler.seen_headers["/nohead"].get("Range"), "bytes=0-0")
+        self.assertIn("bytes=0-0", fetch.read_manifest("src")["head.bin"]["partial"])
 
     def test_manifest_write_is_atomic_json(self):
         self._dl("/ok", "a.csv")

@@ -1,10 +1,29 @@
+import xml.etree.ElementTree as ET
 import zipfile
+from typing import IO, Iterator
 
-from ..core.geo import read_kml_placemarks
 from ..core.source import Source, SourceInfo
 
 YEAR = 2023
 BASE = f"https://www2.census.gov/geo/tiger/GENZ{YEAR}/kml"
+KML_NS = "{http://www.opengis.net/kml/2.2}"
+
+
+def read_kml_placemarks(fileobj: IO[bytes]) -> Iterator[tuple[dict, list]]:
+    """Yield (properties, rings) for each Placemark in a Census cartographic KML."""
+    for _, el in ET.iterparse(fileobj):
+        if el.tag != KML_NS + "Placemark":
+            continue
+        props = {sd.get("name"): (sd.text or "") for sd in el.iter(KML_NS + "SimpleData")}
+        rings = []
+        for coords in el.iter(KML_NS + "coordinates"):
+            pts = []
+            for tok in (coords.text or "").split():
+                lon, lat = tok.split(",")[:2]
+                pts.append((round(float(lon), 5), round(float(lat), 5)))
+            rings.append(pts)
+        yield props, rings
+        el.clear()
 
 
 class CensusBoundaries(Source):

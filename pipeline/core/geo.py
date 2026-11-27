@@ -1,7 +1,7 @@
 """Small, dependency-free geometry helpers.
 
-Everything on the map lives in "map km": an Albers equal-area projection of the
-contiguous US, shifted so the top-left of the map is (0, 0) and y points *down*
+Everything on the map lives in "map km": a spherical Albers equal-area projection
+(CANADA_ALBERS), shifted so the top-left of the map is (0, 0) and y points *down*
 (like screen coordinates). Both the hex grid and the browser use this space.
 """
 
@@ -9,18 +9,19 @@ from __future__ import annotations
 
 import json
 import math
-import xml.etree.ElementTree as ET
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import IO, Iterable, Iterator
+from typing import Iterable
 
 R_EARTH_KM = 6371.0088
+# ESRI:102001 "Canada Albers Equal Area Conic" parameters, on the sphere.
+CANADA_ALBERS = {"lat1": 50, "lat2": 70, "lat0": 40, "lon0": -96}
 
 
 class Albers:
-    """Albers equal-area conic, standard USGS parameters for the lower 48."""
+    """Spherical Albers equal-area conic."""
 
-    def __init__(self, lat1=29.5, lat2=45.5, lat0=37.5, lon0=-96.0):
+    def __init__(self, lat1, lat2, lat0, lon0):
         p1, p2, p0 = map(math.radians, (lat1, lat2, lat0))
         self.lon0 = math.radians(lon0)
         self.n = (math.sin(p1) + math.sin(p2)) / 2
@@ -82,9 +83,13 @@ class MapProjection:
     min_x: float
     max_y: float
     margin: float
+    lat1: float
+    lat2: float
+    lat0: float
+    lon0: float
 
     def __post_init__(self):
-        self._albers = Albers()
+        self._albers = Albers(self.lat1, self.lat2, self.lat0, self.lon0)
 
     def __call__(self, lon: float, lat: float) -> tuple[float, float]:
         x, y = self._albers(lon, lat)
@@ -95,7 +100,10 @@ class MapProjection:
         return self._albers.inverse(x + self.min_x - self.margin, self.max_y + self.margin - y)
 
     def to_dict(self) -> dict:
-        return {"min_x": self.min_x, "max_y": self.max_y, "margin": self.margin}
+        return {
+            "min_x": self.min_x, "max_y": self.max_y, "margin": self.margin,
+            "lat1": self.lat1, "lat2": self.lat2, "lat0": self.lat0, "lon0": self.lon0,
+        }
 
 
 def ring_contains(ring: list[tuple[float, float]], x: float, y: float) -> bool:
@@ -148,28 +156,6 @@ class ShapeIndex:
             if self.shapes[k].contains(x, y):
                 return k
         return -1
-
-
-# --- file formats -----------------------------------------------------------
-
-KML_NS = "{http://www.opengis.net/kml/2.2}"
-
-
-def read_kml_placemarks(fileobj: IO[bytes]) -> Iterator[tuple[dict, list[list[tuple[float, float]]]]]:
-    """Yield (properties, rings) for each Placemark in a Census cartographic KML."""
-    for _, el in ET.iterparse(fileobj):
-        if el.tag != KML_NS + "Placemark":
-            continue
-        props = {sd.get("name"): (sd.text or "") for sd in el.iter(KML_NS + "SimpleData")}
-        rings = []
-        for coords in el.iter(KML_NS + "coordinates"):
-            pts = []
-            for tok in (coords.text or "").split():
-                lon, lat = tok.split(",")[:2]
-                pts.append((round(float(lon), 5), round(float(lat), 5)))
-            rings.append(pts)
-        yield props, rings
-        el.clear()
 
 
 def geojson_rings(geom: dict) -> list[list[tuple[float, float]]]:
