@@ -9,35 +9,59 @@ published ones with spaces stripped and the first letter capitalised (the file s
 Saskatchewan heavy oil "heavy" in barrels and "Heavy" in cubic metres). Published zeros stay 0.
 Provinces and territories with no rows (PE, QC, YT, NU) are absent, not 0.
 
-The types overlap and must not be summed blindly: Alberta "Mined bitumen" and "In situ
-bitumen" are raw bitumen as produced (CER's workbook calls them "Raw Mined Bitumen" and
-"Raw In Situ Bitumen"). "Upgraded" includes in situ bitumen upgraded to synthetic crude (SCO)
-and "Non-upgraded" excludes it (the workbook's footnotes, after AER ST3). The raw series
-counts the same oil again, so the Canada "Total" leaves it out (checked on the 2024 file to
-within 1 b/d). Workbook URL: https://www.cer-rec.gc.ca/en/data-analysis/energy-commodities/\
-crude-oil-petroleum-products/statistics/\
-estimated-production-canadian-crude-oil-equivalent.html
+The types overlap and must not be summed blindly. The definitions come from CER's own workbook
+of the same estimates (BOOK, fetched beside the CSV); process() asserts each quoted phrase is
+in it and keeps them as `definitions`. Its monthly sheet heads Alberta's "Mined bitumen" and
+"In situ bitumen" as "Raw Mined Bitumen" and "Raw In Situ Bitumen": raw bitumen as produced.
+Its footnotes (after AER ST3) say "Upgraded" includes in situ bitumen upgraded to synthetic
+crude (SCO) and "Non-upgraded" excludes it; the French footnote adds that upgraded production
+is synthetic crude and distillates. The raw series counts the same oil again, so the Canada
+"Total" leaves it out (checked on the 2024 CSV to within 1 b/d).
 
 Interim:
-    {"year": 2024, "unit": "Barrels per day", "rule": str,
+    {"year": 2024, "unit": "Barrels per day", "rule": str, "definitions": {key: str},
      "nation": {"Total": cell}, "provinces": {pruid: {type: cell}}}
 where cell = {"bpd": float, "months": 12}.
 """
 
 import csv
 import io
+import zipfile
 
 from ..core.source import Source, SourceInfo
+from .cdd import shared_strings
 
 URL = ("https://www.cer-rec.gc.ca/open/energy/"
        "estimated-monthly-production-of-crude-oil-by-province.csv")
 FILE = "estimated-monthly-production-of-crude-oil-by-province.csv"
+BOOK_URL = ("https://www.cer-rec.gc.ca/en/data-analysis/energy-commodities/"
+            "crude-oil-petroleum-products/statistics/"
+            "estimated-production-canadian-crude-oil-equivalent.xlsx")
+BOOK = "estimated-production-canadian-crude-oil-equivalent.xlsx"
+# the workbook's own phrases behind the labels and the note (each must be in the file)
+DEFINITIONS = {"mined": "Raw Mined Bitumen", "in_situ": "Raw In Situ Bitumen",
+               "total": "Canada Total",
+               "upgraded": "includes in situ bitumen that is upgraded to SCO",
+               "non_upgraded": "excludes in situ produced bitumen that is upgraded to SCO",
+               "upgraded_fr": "et de distillats"}
 UNIT = "Barrels per day"
 PRUID = {"NL": "10", "PE": "11", "NS": "12", "NB": "13", "QC": "24", "ON": "35", "MB": "46",
          "SK": "47", "AB": "48", "BC": "59", "YT": "60", "NWT": "61", "NU": "62"}
 RULE = ("Mean of the 12 monthly estimates rounded to 0.1 b/d; Alberta mined and in situ "
         "bitumen are raw bitumen before upgrading, counted again in upgraded and non-upgraded "
         "bitumen, and left out of CER's Canada total.")
+
+
+def definitions(strings: list[str]) -> dict:
+    """{key: the workbook's first text holding DEFINITIONS[key]}, whitespace collapsed; a
+    phrase missing from the workbook fails the run (the note would no longer be sourced)."""
+    texts = [" ".join(s.split()) for s in strings]
+    out = {}
+    for key, phrase in DEFINITIONS.items():
+        hits = [t for t in texts if phrase in t]
+        assert hits, f"CER workbook no longer says {phrase!r}"
+        out[key] = hits[0]
+    return out
 
 
 def label(kind: str) -> str:
@@ -97,8 +121,12 @@ class CrudeOilProduction(Source):
 
     def fetch(self, force=False):
         self.download(URL, FILE, force=force)
+        self.download(BOOK_URL, BOOK, force=force)
 
     def process(self):
         out = production((self.raw_dir / FILE).read_text(encoding="utf-8-sig"))
         assert out["nation"] and out["provinces"], "no rows in the latest full year"
-        return {"vintage": f"CER crude oil production {out['year']}", "_files": [FILE], **out}
+        with zipfile.ZipFile(self.raw_dir / BOOK) as z:
+            words = definitions(shared_strings(z))
+        return {"vintage": f"CER crude oil production {out['year']}", "_files": [FILE, BOOK],
+                **out, "definitions": words}
