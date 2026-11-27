@@ -3,7 +3,7 @@
 // method's label, what the number is and how it was made, its inputs' publishers and vintage, all
 // from estimates.json. No text label is ever printed beside the value.
 import { esc } from "../format.js";
-import { svgIcon } from "../icons.js";
+import { drawIcon, svgIcon } from "../icons.js";
 import { hideTooltip, showTooltipAt } from "./tooltip.js";
 
 let methods = {};
@@ -68,6 +68,17 @@ function showFor(mark) {
   open = mark;
 }
 
+/** The methods' labels (estimates.json), joined; "" for no ids. */
+export const estLabel = (ids) => (ids == null ? [] : list(ids)).map((id) => methods[id].label)
+  .join("; ");
+
+/** The mark's icon on a canvas, centred at (x, y), in the mark's colour; false for no ids. */
+export function drawEstIcon(ctx, ids, x, y, size = 12) {
+  if (!estLabel(ids)) return false;
+  return drawIcon(ctx, "estimate", x, y, size, { medallion: false, shadow: false,
+    color: "#b9a6e8" });
+}
+
 /**
  * The mark after a value: ids = one method id or a list (a lens's or field's `estimate`). Empty
  * for no ids, so estMark(lens.estimate) is safe on any lens.
@@ -75,7 +86,7 @@ function showFor(mark) {
 export function estMark(ids, size = 12) {
   const ok = ids == null ? [] : list(ids);
   if (!ok.length) return "";
-  const label = ok.map((id) => methods[id].label).join("; ");
+  const label = estLabel(ok);
   return `<span class="est" tabindex="0" role="img" data-est="${esc(ok.join(" "))}" `
     + `aria-label="${esc(`Estimate: ${label}`)}">${svgIcon("estimate", { size })}</span>`;
 }

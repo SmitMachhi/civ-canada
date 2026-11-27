@@ -1,7 +1,7 @@
 // Drawing for scatter.js: frame, axes, reference lines, points, labels, the brush.
 // S = scatter state {o, W, H, sx, sy, pts: [{p, px, py, r}], hot, sel, brush, kept}.
 import { logTicks, ticks } from "./util.js";
-import { M, SANS, labels } from "./scatterLabels.js";
+import { M, SANS, axisTitles, labels } from "./scatterLabels.js";
 
 export { M };
 
@@ -37,15 +37,7 @@ function axes(c, S) {
     c.textAlign = "right";
     c.fillText((o.y?.fmt || String)(v), M.l - 5, p);
   }
-  c.fillStyle = "rgba(236,208,142,.9)";
-  c.font = "11px 'Palatino Linotype', Palatino, Georgia, serif";
-  c.textAlign = "center";
-  c.fillText(`${o.x?.label || ""}${sx.log ? " (log)" : ""}`, (M.l + W - M.r) / 2, H - 9);
-  c.save();
-  c.translate(11, (M.t + H - M.b) / 2);
-  c.rotate(-Math.PI / 2);
-  c.fillText(`${o.y?.label || ""}${sy.log ? " (log)" : ""}`, 0, 0);
-  c.restore();
+  axisTitles(c, S);
 }
 
 function line(c, x0, y0, x1, y1) {

@@ -2,10 +2,11 @@
 //
 // createScatter(host, opts) → {update(opts), setHot(key), setSelected(Set|null), selected,
 //   destroy()}
-// opts: points: [{key, x, y, s?, c?, label, sub?, row?, hollow?}] (a null x or y is left out;
-//   hollow: an estimate, drawn as a ring), x / y:
-//   {label, fmt(v), log, domain?}, size: {label, fmt, max = 13, min = 2} | null, color: (c, p)
-//   → css, colorLabel, colorFmt, refLines: [{k, label}], refX / refY: [{v, label}], labels:
+// opts: points: [{key, x, y, s?, c?, label, sub?, row?, hollow?, est?}] (a null x or y is left
+//   out; hollow: an estimate, drawn as a ring; est: {x, y, s, c} estimates.json ids of this
+//   point's own estimated values), x / y: {label, fmt(v), log, domain?, est?}, size: {label, fmt,
+//   max = 13, min = 2, est?} | null, color: (c, p) → css, colorLabel, colorFmt, colorEst (est:
+//   a whole column's ids), refLines: [{k, label}], refX / refY: [{v, label}], labels:
 //   [key], height = 300, ariaLabel, onHover(point|null), onClick(point), onBrush(Set|null)
 import { clamp } from "./util.js";
 import { onWidth } from "./dom.js";
@@ -98,6 +99,7 @@ function build(host) {
   const tip = document.createElement("div");
   tip.className = "csl-ptip";
   tip.hidden = true;
+  tip.inert = true; // its estimate marks are a copy; focus stays on the canvas
   const hint = document.createElement("div");
   hint.className = "csl-shint";
   root.append(cv, tip, hint);

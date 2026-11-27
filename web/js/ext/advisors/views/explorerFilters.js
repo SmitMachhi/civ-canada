@@ -4,6 +4,7 @@ import { esc, fin } from "../core/util.js";
 import { fmtShort, parseNum } from "../core/fmt.js";
 import { selectBox } from "../core/controls.js";
 import { closeSvg, el } from "../core/dom.js";
+import { estMark } from "../../../ui/estimate.js";
 
 const OPS = { num: [">", "≥", "<", "≤", "="], text: ["=", "contains", "≠"] };
 const numeric = (f) => f && f.format !== "text";
@@ -93,7 +94,8 @@ export function chips(X) {
     const fd = lv.field(f.key);
     const txt = `${fd?.label || f.key} ${f.op} ${numeric(fd) ? fmtShort(fd.format, f.value)
       : f.value}`;
-    return `<span class="csl-fchip">${esc(txt)}<button type="button" data-rm="${i}"
+    return `<span class="csl-fchip">${esc(txt)}${estMark(fd?.estimate, 11)}<button
+      type="button" data-rm="${i}"
       aria-label="Remove filter ${esc(txt)}">${closeSvg()}</button></span>`;
   }).join("") + (X.filters.length > 1 ? `<button type="button" class="csl-mini" data-rm="all">`
     + "Clear all</button>" : "");

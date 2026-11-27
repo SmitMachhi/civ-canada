@@ -2,6 +2,7 @@
 import { clamp, esc, extent, fin, pad, scale } from "./util.js";
 import { onWidth, sizeCanvas } from "./dom.js";
 import { M, drawScatter } from "./scatterDraw.js";
+import { estMark } from "../../../ui/estimate.js";
 
 function axisScales(S, valid) {
   const o = S.o, xl = !!o.x?.log, yl = !!o.y?.log;
@@ -52,16 +53,22 @@ function hitAt(S, mx, my) {
   return best;
 }
 
+// The estimate mark of one value: the point's own (p.est[k]) or its whole column's.
+const mark = (p, k, colIds) => estMark(p.est?.[k] ?? colIds, 11);
+
 function tipHtml(o, p) {
   const f = (a) => esc((a?.fmt || String)(p[a === o.x ? "x" : "y"]));
   const rows = [`<b>${esc(p.title || p.row?.full || p.label || p.key)}</b>${p.sub
     ? ` <span class="sub">${esc(p.sub)}</span>` : ""}`,
-  `${esc(o.x?.label || "x")}: <b>${f(o.x)}</b>`, `${esc(o.y?.label || "y")}: <b>${f(o.y)}</b>`];
+  `${esc(o.x?.label || "x")}: <b>${f(o.x)}</b>${mark(p, "x", o.x?.est)}`,
+  `${esc(o.y?.label || "y")}: <b>${f(o.y)}</b>${mark(p, "y", o.y?.est)}`];
   if (o.size && fin(p.s)) {
-    rows.push(`${esc(o.size.label || "size")}: <b>${esc((o.size.fmt || String)(p.s))}</b>`);
+    rows.push(`${esc(o.size.label || "size")}: <b>${esc((o.size.fmt || String)(p.s))}</b>`
+      + mark(p, "s", o.size.est));
   }
   if (o.colorLabel && p.c != null) {
-    rows.push(`${esc(o.colorLabel)}: <b>${esc((o.colorFmt || String)(p.c))}</b>`);
+    rows.push(`${esc(o.colorLabel)}: <b>${esc((o.colorFmt || String)(p.c))}</b>`
+      + mark(p, "c", o.colorEst));
   }
   return rows.join("<br>");
 }

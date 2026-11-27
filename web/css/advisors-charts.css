@@ -11,6 +11,9 @@
   background: rgba(201,164,92,.12); border-color: rgba(201,164,92,.35);
 }
 .csl-bar.sel { background: rgba(201,164,92,.18); border-color: var(--gold); }
+.csl-bar.plain { cursor: default; font-size: inherit; }
+.csl-why > summary { cursor: pointer; margin: 4px 0 0; }
+.csl-lensitem { display: inline-flex; align-items: center; gap: 2px; }
 .csl-bar .rk {
   grid-column: 1; margin-right: 6px; color: var(--ink-dim); font-size: 11px; min-width: 14px;
   text-align: right; font-variant-numeric: tabular-nums;

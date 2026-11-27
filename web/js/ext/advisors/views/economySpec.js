@@ -45,12 +45,23 @@ function setIndustry(E, k) {
   const ca = shareOf(E.nat, k);
   E.specInfo.innerHTML = `Canada: <b>${pct(ca)}</b> of the labour force with an industry `
     + `(${count3(E.nat.jobs?.[k])} people) is in ${esc(E.nation.industries[k].toLowerCase())}.`;
-  if (!E.scatter.selected) E.link.base(specHighlight(E));
+  E.indBars?.setSelected(E.nation.gdp_industries.find((i) => i.sector === k)?.code ?? null);
+  refreshBase(E);
   drawScatter(E);
 }
 
 const specHighlight = (E) => (E.specTop.length
   ? rowsHighlight(E.cities, E.specTop, { ringMax: 15 }) : null);
+
+/** The map's standing outline: the brushed cities, else the "For" province, else the top 15. */
+function refreshBase(E) {
+  const sel = E.brushSel || [];
+  if (sel.length) {
+    E.link.base(rowsHighlight(E.cities, sel, { dim: true }), { frame: sel.length > 1 });
+  } else if (E.forProvince != null) {
+    E.link.base({ provinces: new Set([E.forProvince]), dimOthers: true });
+  } else E.link.base(specHighlight(E));
+}
 
 function colorSpec(E, list, cv) {
   if (E.colorBy === "none") return null;
@@ -111,6 +122,7 @@ function scatterSection(E) {
     onHover: (p) => {
       E.link.hover(p ? rowsHighlight(E.cities, [p.row]) : null);
       E.circles?.setHot(p ? p.key : null);
+      E.table?.setHot(p ? p.key : null, false);
     },
     onClick: (p) => E.app.selectCity(p.row.ref),
     onBrush: (set) => brushed(E, set) });
@@ -122,8 +134,8 @@ function scatterSection(E) {
 
 function brushed(E, set) {
   const sel = set ? E.cities.rows.filter((r) => set.has(r.key)) : [];
-  E.link.base(sel.length ? rowsHighlight(E.cities, sel, { dim: true }) : specHighlight(E),
-    { frame: sel.length > 1 });
+  E.brushSel = sel;
+  refreshBase(E);
   E.circles?.setSelected(set);
   const pop = sel.reduce((a, r) => a + (r.v.population || 0), 0);
   const gdp = sel.reduce((a, r) => a + (r.v.gdp || 0), 0);
@@ -148,11 +160,16 @@ export function specialisation(E) {
   E.specBody.appendChild(E.specInfo);
   E.specTable = createTable(E.specBody, { caption: "Most specialised cities", rank: true,
     maxHeight: 260, rows: [], columns: [], sort: { key: "lq", dir: "desc" },
-    onHover: (r) => E.link.hover(r ? rowsHighlight(E.cities, [r]) : null),
+    onHover: (r) => {
+      E.link.hover(r ? rowsHighlight(E.cities, [r]) : null);
+      E.scatter.setHot(r ? r.key : null);
+      E.circles?.setHot(r ? r.key : null);
+    },
     onClick: (r) => E.app.selectCity(r.ref) });
   E.colorBy = "lq";
   scatterSection(E);
   E.setIndustry = (k) => setIndustry(E, k);
+  E.refreshBase = () => refreshBase(E);
   E.clearBrush = () => {
     if (!E.scatter.selected) return false;
     E.scatter.setSelected(null);

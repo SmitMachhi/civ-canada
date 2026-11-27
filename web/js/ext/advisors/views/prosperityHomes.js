@@ -58,28 +58,14 @@ export function afford(H) {
     const b = lensButton(H.app, id, label);
     if (b) ctl.appendChild(b);
   }
-  H.scatter = createScatter(body, { height: 310, points: [],
-    x: { label: "Median household income", fmt: money, log: true },
-    y: { label: "Median dwelling value", fmt: money, log: true },
-    size: { label: "Population", fmt: count3, max: 14, min: 1.4 },
-    refLines: [{ k: 3, label: "3×" }, { k: 5, label: "5×" }, { k: 8, label: "8×" }],
-    color: (c) => ratioColor(c), colorLabel: "Home ÷ income",
-    colorFmt: (v) => `×${(+v).toFixed(1)}`,
-    onHover: (p) => H.link.hover(p ? rowsHighlight(H.lv(), [p.row]) : null),
-    onClick: (p) => H.lv().focus(p.row),
-    onBrush: (set) => {
-      const sel = set ? H.lv().rows.filter((r) => set.has(r.key)) : [];
-      H.link.base(sel.length ? rowsHighlight(H.lv(), sel, { dim: true }) : null,
-        { frame: sel.length > 1 });
-      H.line.set(sel.length ? `<b>${int(sel.length)}</b> places · `
-        + `${count3(sel.reduce((a, r) => a + (r.v.population || 0), 0))} people` : "");
-    } });
+  H.scatter = affScatter(H, body);
   body.insertAdjacentHTML("beforeend", rampLegend({ ramp: RAMPS.heat, domain: RATIO_DOM,
     fmt: (v) => `×${v}`, label: "Home value ÷ income" }));
   H.line = selLine(body, () => H.clearSel());
   H.clearSel = () => {
     const had = !!H.scatter.selected;
     H.scatter.setSelected(null);
+    H.table?.setSelected(null);
     H.link.base(null);
     H.line.set("");
     return had;
@@ -87,6 +73,29 @@ export function afford(H) {
   body.insertAdjacentHTML("beforeend", h4("Affordability table"));
   H.table = affTable(H, body);
   drawAfford(H);
+}
+
+function affScatter(H, body) {
+  return createScatter(body, { height: 310, points: [],
+    x: { label: "Median household income", fmt: money, log: true },
+    y: { label: "Median dwelling value", fmt: money, log: true },
+    size: { label: "Population", fmt: count3, max: 14, min: 1.4 },
+    refLines: [{ k: 3, label: "3×" }, { k: 5, label: "5×" }, { k: 8, label: "8×" }],
+    color: (c) => ratioColor(c), colorLabel: "Home ÷ income",
+    colorFmt: (v) => `×${(+v).toFixed(1)}`,
+    onHover: (p) => {
+      H.link.hover(p ? rowsHighlight(H.lv(), [p.row]) : null);
+      H.table.setHot(p ? p.key : null, false);
+    },
+    onClick: (p) => H.lv().focus(p.row),
+    onBrush: (set) => {
+      const sel = set ? H.lv().rows.filter((r) => set.has(r.key)) : [];
+      H.link.base(sel.length ? rowsHighlight(H.lv(), sel, { dim: true }) : null,
+        { frame: sel.length > 1 });
+      H.table.setSelected(set);
+      H.line.set(sel.length ? `<b>${int(sel.length)}</b> places · `
+        + `${count3(sel.reduce((a, r) => a + (r.v.population || 0), 0))} people` : "");
+    } });
 }
 
 export function lowIncome(H) {
