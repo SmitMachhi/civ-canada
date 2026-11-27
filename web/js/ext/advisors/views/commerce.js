@@ -4,7 +4,10 @@
 import { esc } from "../core/util.js";
 import { count3, int } from "../core/fmt.js";
 import { missing, section, sourcesHtml, tiles } from "../core/view.js";
-import { routes, zones } from "./commerceTrade.js";
+import { routes } from "./commerceTrade.js";
+import { zoneAt, zones } from "./commerceZones.js";
+import { apply, clearOne, createState, selectRoute, setZone } from "./commerceState.js";
+import { routeKey } from "./commerceFmt.js";
 import { createTable } from "../core/table.js";
 import { focusPoint, siteScale } from "../core/frame.js";
 import { airports } from "./commerceAir.js";
@@ -70,8 +73,10 @@ export async function mount(ctx) {
     { label: "Ports", value: int(infra.ports.length), sub: "Natural Earth, no tonnage" },
   ]));
   showLayers(T);
+  createState(T);
   routes(T);
   zones(T);
+  apply(T);
   airports(T);
   ports(T);
   network(T);
@@ -79,12 +84,37 @@ export async function mount(ctx) {
     ...infra.sources], [esc(trade.path_note || ""), "Freight values are 2017 (the framework "
     + "is archived); airport counts are 2025."], ["Port tonnage: no openly licensed source "
     + "gives it, so every port is drawn at one size."]));
+  return handlers(T);
+}
+
+const fly = (T, p) => focusPoint(T.app, p.x, p.y, siteScale(T.app, 3));
+
+function handlers(T) {
   return {
     onMapHover(h) {
       if (h.item?.kind === "airport") T.airTable.setHot(h.item.data?.id);
       T.portTable.setHot(h.item?.kind === "port" ? h.item.data?.id : null);
       const r = h.item?.kind === "route" ? h.item.data?.route : null;
-      T.routeBars.setHot(r ? `${r.a}-${r.b}` : null);
+      T.routeBars.setHot(r ? routeKey(r) : null);
+      T.setHotRoute?.(r ? routeKey(r) : null);
+      const z = h.cell >= 0 ? zoneAt(T, h.cell, h.city) : null;
+      T.zoneTable.setHot(z, false);
     },
+    onMapClick(ev) {
+      const kind = ev.item?.kind, data = ev.item?.data;
+      if ((kind === "airport" || kind === "port") && data) {
+        fly(T, data);
+        return true;
+      }
+      if (kind === "route" && T.routeByKey.has(routeKey(data.route))) {
+        selectRoute(T, routeKey(data.route));
+        return true;
+      }
+      const z = ev.cell >= 0 ? zoneAt(T, ev.cell, ev.city) : null;
+      if (z == null) return false;
+      setZone(T, z);
+      return true;
+    },
+    onEscape: () => clearOne(T),
   };
 }
