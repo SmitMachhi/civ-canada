@@ -10,6 +10,7 @@ import { extendData } from "../core/extend.js";
 import { rowsHighlight } from "../core/data.js";
 import { scienceLens } from "../core/lenses.js";
 import { degreeScatter } from "./knowledgeDegrees.js";
+import { broadband } from "./knowledgeBroadband.js";
 import { researchOutput } from "./provinceOutput.js";
 
 const CITY_MIN = 100000;
@@ -85,6 +86,7 @@ export async function mount(ctx) {
     { value: "terrain", label: "Terrain", lens: () => null }] });
   science(K);
   const scatter = degreeScatter(K);
+  const bbHist = broadband(K);
   universities(K, won);
   researchOutput(K);
   K.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, ["census_profile", "research_revenue",
@@ -103,6 +105,8 @@ export async function mount(ctx) {
     onMapHover(h) {
       const r = h.cell >= 0 ? K.lv().rowAtCell(h.cell) : null;
       scatter.setHot(r ? r.key : null);
+      const d = h.cell >= 0 ? K.data.levels.divisions.rowAtCell(h.cell) : null;
+      bbHist.setHot(d ? bbHist.binOf(d.v.broadband)?.i ?? null : null);
     },
     onEscape: () => K.clearSel() === true,
   };

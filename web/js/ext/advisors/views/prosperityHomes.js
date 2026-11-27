@@ -65,12 +65,16 @@ export function afford(H) {
     refLines: [{ k: 3, label: "3×" }, { k: 5, label: "5×" }, { k: 8, label: "8×" }],
     color: (c) => ratioColor(c), colorLabel: "Home ÷ income",
     colorFmt: (v) => `×${(+v).toFixed(1)}`,
-    onHover: (p) => H.link.hover(p ? rowsHighlight(H.lv(), [p.row]) : null),
+    onHover: (p) => {
+      H.link.hover(p ? rowsHighlight(H.lv(), [p.row]) : null);
+      H.table.setHot(p ? p.key : null, false);
+    },
     onClick: (p) => H.lv().focus(p.row),
     onBrush: (set) => {
       const sel = set ? H.lv().rows.filter((r) => set.has(r.key)) : [];
       H.link.base(sel.length ? rowsHighlight(H.lv(), sel, { dim: true }) : null,
         { frame: sel.length > 1 });
+      H.table.setSelected(set);
       H.line.set(sel.length ? `<b>${int(sel.length)}</b> places · `
         + `${count3(sel.reduce((a, r) => a + (r.v.population || 0), 0))} people` : "");
     } });
@@ -80,6 +84,7 @@ export function afford(H) {
   H.clearSel = () => {
     const had = !!H.scatter.selected;
     H.scatter.setSelected(null);
+    H.table?.setSelected(null);
     H.link.base(null);
     H.line.set("");
     return had;
