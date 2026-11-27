@@ -953,7 +953,9 @@ country test). About 200 kB.
   true point (`infra_where.py`). `division` = the 2021 census division of the site's own province or territory whose
   boundary (`statcan_boundaries`) is nearest the point, 0 km inside (the generalised boundaries leave some shore
   points just outside every division), so it is never null and always of the site's province. `cma` = the
-  cities.json city whose 2021 CMA/CA boundary holds the point, else null; a city with no such boundary (Iqaluit, one
+  cities.json city whose 2021 CMA/CA boundary holds the point or lies within 1 km of it (the boundaries' generalisation;
+  airports such as Camrose and Cranbrook, and harbour points such as Vancouver's, sit just outside), else null; a
+  city with no such boundary (Iqaluit, one
   census subdivision) is matched instead when its footprint holds the site's `cell`. `check` FAILs on an airport or
   port whose `division` is null, unknown or not of its province.
 * `infrastructure.py` defines `check(web_dir)`: link shape and ends, duplicates, airport keys, land cells, counts

@@ -213,6 +213,10 @@ class WhereTest(unittest.TestCase):
     def test_outside_every_division_takes_the_nearest_of_its_province(self):
         self.assertEqual(self.locate(5, 10.8), ("3501", None))  # 2401 is nearer, wrong province
 
+    def test_city_within_a_kilometre_of_its_boundary(self):
+        self.assertEqual(self.locate(4.5, 2)[1], "505")  # generalised boundary, 0.5 km off
+        self.assertIsNone(self.locate(5.5, 2)[1])
+
     def test_city_without_a_boundary_by_its_hex(self):
         self.assertEqual(self.locate(6, 6, cell=7), ("3501", "6204003"))
         self.assertEqual(self.locate(6, 6, cell=1), ("3501", None))  # 505's hex, not its shape
