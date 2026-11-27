@@ -6,15 +6,11 @@
 //          └─ 🌾 12K · ⚙ 310K · 💰 420B · … ─┘           name in small caps, the most specialised industry as a medallion
 //                        ▾                               lower tier (zoomed in, big cities only): the yield row
 //
-//        ╭──────────╮
-//        │TECH CITY │                                      city-type tab (only on banners that show the yield row,
-//                                                         when state.cityBadges has one: the City View extension
-//                                                         fills it from districts.json once the map is zoomed in)
-//
-// De-cluttering: the selected and hovered cities go first, then cities by population, down to a population floor
-// that falls with zoom and a count budget that scales with the screen area. Only the biggest few cities in view
-// (plus the selected and hovered ones) get the yield tier. Plates keep a margin from each other, so they never sit
-// edge to edge. state.bannerFocus fades every other banner (see drawBanners).
+// De-cluttering: the selected and hovered cities go first, then cities by population, down to a
+// population floor that falls with zoom and a count budget that scales with the screen area. A plate
+// that would touch a placed one is dropped; the capital's first slides sideways. Only the biggest few
+// cities in view (plus the selected and hovered ones) get the yield tier, and with it the city-type
+// tab from state.cityBadges (filled by the City View extension). state.bannerFocus fades the rest.
 //
 // Each banner is painted once into an offscreen sprite (per city, layout, selection and device scale) and then
 // blitted, so panning costs one drawImage per banner.
@@ -616,12 +612,12 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     let tiered = showYields && m.parts.length > 0 && tierOk;
     const badge0 = badges && showYields ? badgeFor(badges, city) : null;
     let width, height, x, y, rect, ptr, tab;
-    const layout = () => {
+    const layout = (shift = 0) => {
       width = Math.ceil(tiered ? Math.max(m.plateW, m.tierW + 12) : m.plateW);
       height = L.h + (tiered ? L.yieldH - 2 : 0);
-      x = Math.round(sx - width / 2);
+      x = Math.round(sx - width / 2 + shift);
       // A city near the screen edge keeps its whole plate on screen; the pointer still aims at the city.
-      ptr = null;
+      ptr = shift ? Math.round(Math.max(9, Math.min(width - 9, sx - x))) : null;
       if (sx >= bx0 - 24 && sx <= bx1 + 24 && bx1 - bx0 > width + 16) {
         const cx = Math.max(bx0 + EDGE, Math.min(bx1 - EDGE - width, x));
         if (cx !== x) {
@@ -638,6 +634,9 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     if (blocked(rect) && tiered) {
       tiered = false; // no room for the yield row: try the one-line plate
       layout();
+    }
+    for (const f of isCapital(city) && blocked(rect) ? [-0.5, 0.5] : []) {
+      if (blocked(rect)) layout(f * width);
     }
     if (blocked(rect)) continue;
     placed.push(rect);
