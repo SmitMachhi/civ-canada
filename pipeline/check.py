@@ -30,6 +30,7 @@ from .checks.provinces import check_provinces
 from .checks.report import Report
 from .checks.sources import check_sources
 from .checks.world import check_world
+from .core import lensfiles
 from .core.paths import INTERIM, WEB_DATA
 
 REQUIRED = ["world.json", "cities.json", "provinces.json", "nation.json", "lenses.json",
@@ -153,6 +154,10 @@ def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = Fal
     r = Report(quiet)
     r.section("contracts (docs/DATA_CONTRACTS.md v3)")
     docs = {name: _load(r, web_dir, name) for name in REQUIRED}
+    if isinstance(docs["lenses.json"], dict):
+        docs["lenses.json"], errors = lensfiles.join(web_dir, docs["lenses.json"])
+        for e in errors:
+            r.fail(f"lenses.json: {e}")
     ctx = contracts(r, docs)
     r.section("data quality")
     if ctx is None:

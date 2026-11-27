@@ -84,7 +84,8 @@ function onKeyDown(c, e) {
   else if (k === "l") {
     const all = [null, ...c.lensFile.lenses];
     const step = e.shiftKey ? -1 : 1;
-    setLens(c, all[(all.indexOf(c.state.lens) + step + all.length) % all.length]);
+    const at = all.indexOf(c.pendingLens === undefined ? c.state.lens : c.pendingLens);
+    setLens(c, all[(at + step + all.length) % all.length]);
   } else if (k === "r" && c.w.resources) c.resBtn?.click();
 }
 

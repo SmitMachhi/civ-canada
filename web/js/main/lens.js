@@ -1,4 +1,6 @@
 // The active lens and its value band: the lens dock, the colours (applyLens) and the minimap.
+// A lens's per-cell values live in data/lenses/<id>.json and load the first time it is shown;
+// until they arrive the map keeps the lens it has (c.pendingLens names the one on its way).
 import { applyLens } from "../world.js";
 import { initLensDock } from "../ui/lenses.js";
 import { describeCanvas } from "./selection.js";
@@ -10,6 +12,11 @@ export function initLens(c) {
     onBand: (band) => setBand(c, band),
   });
   c.minimapQueued = false;
+  // Values loaded by anyone (app.loadData("lenses/<id>"), the eager list) join their lens.
+  c.events.on("data", ({ name, data }) => {
+    const lens = name.startsWith("lenses/") && c.lensById.get(name.slice(7));
+    if (lens && data?.id === lens.id && Array.isArray(data.values)) lens.values = data.values;
+  });
 }
 
 function rebuildMinimap(c) {
@@ -21,7 +28,23 @@ function rebuildMinimap(c) {
   });
 }
 
+/** Promise<lens>: the lens with its `values` attached (loaded once, through app.loadData). */
+export function ensureLensValues(c, lens) {
+  if (lens.values) return Promise.resolve(lens);
+  return c.loadData(`lenses/${lens.id}`).then(() => {
+    if (!lens.values) throw new Error(`data/lenses/${lens.id}.json: missing or malformed`);
+    return lens;
+  });
+}
+
 export function setLens(c, lens) {
+  c.pendingLens = lens;
+  if (lens && !lens.values) {
+    ensureLensValues(c, lens).then(() => {
+      if (c.pendingLens === lens) setLens(c, lens);
+    }, (err) => console.error(err));
+    return;
+  }
   const { state } = c;
   const changed = lens !== state.lens;
   state.lens = lens;

@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from pipeline import check
+from pipeline.core import lensfiles
 
 from test_check import N, dataset
 
@@ -16,7 +17,9 @@ def write(web, interim, tmp):
     wd.mkdir()
     idir.mkdir()
     for name, doc in web.items():
-        if doc is not None:
+        if name == "lenses.json" and isinstance(doc, dict) and "lenses" in doc:
+            lensfiles.write_split(wd, doc)
+        elif doc is not None:
             (wd / name).write_text(json.dumps(doc), encoding="utf-8")
     for name, doc in interim.items():
         (idir / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")

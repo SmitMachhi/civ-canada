@@ -18,7 +18,7 @@ import { createWarm } from "./main/warm.js";
 import { requestDraw } from "./main/frame.js";
 import { landBox, resize } from "./main/home.js";
 import { NO_DOCKS } from "./main/framing.js";
-import { initLens, setLens } from "./main/lens.js";
+import { ensureLensValues, initLens, setLens } from "./main/lens.js";
 import { clearSelection } from "./main/selection.js";
 import { createUrl } from "./main/url.js";
 import { initTopbar, initReports } from "./main/topbar.js";
@@ -117,6 +117,9 @@ async function main() {
   resize(c);
   setLens(c, null);
   c.dock.render(null, null);
+  // A lens named in the link is drawn in the first frame, so its values load before it.
+  const linked = c.lensById.get(new URLSearchParams(location.hash.slice(1)).get("lens"));
+  if (linked) await ensureLensValues(c, linked).catch((err) => console.error(err));
   c.url.applyCurrent(true); // after the home fit, so "at" zoom is relative to it
   document.getElementById("loading").remove();
   kickEagerData(c.loadData);

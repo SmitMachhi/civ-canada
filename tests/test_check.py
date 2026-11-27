@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from pipeline import check
+from pipeline.core import lensfiles
 from pipeline.checks.econ import YIELD_KEYS
 from pipeline.checks.world import COVER_KEYS, GRID, PCT_KEYS, PRUIDS
 
@@ -148,7 +149,9 @@ def run_check(web, interim, **kw):
         wd.mkdir()
         idir.mkdir()
         for name, doc in web.items():
-            if doc is not None:
+            if name == "lenses.json" and isinstance(doc, dict) and "lenses" in doc:
+                lensfiles.write_split(wd, doc)
+            elif doc is not None:
                 (wd / name).write_text(json.dumps(doc), encoding="utf-8")
         for name, doc in interim.items():
             (idir / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")
@@ -315,6 +318,19 @@ class CheckTest(unittest.TestCase):
         web, interim = dataset()
         web["provinces.json"] = None
         self.assertTrue(run_check(web, interim).failed)
+
+    def test_split_lens_files_are_enforced(self):
+        web, interim = dataset()
+        with tempfile.TemporaryDirectory() as tmp:
+            wd = Path(tmp)
+            for name, doc in web.items():
+                (wd / name).write_text(json.dumps(doc), encoding="utf-8")  # values in the index
+            fails = check.run(wd, Path(tmp) / "none", quiet=True, builder_checks_=[])
+            self.assertTrue(any("belong in lenses/" in m for m in levels(fails, "FAIL")))
+            lensfiles.write_split(wd, web["lenses.json"])
+            (wd / "lenses" / "density.json").unlink()
+            fails = check.run(wd, Path(tmp) / "none", quiet=True, builder_checks_=[])
+            self.assertTrue(any("density.json is missing" in m for m in levels(fails, "FAIL")))
 
     def test_contract_violations(self):
         for label, change in CASES.items():

@@ -397,7 +397,12 @@ industry for any CMA or CA). `check` FAILs on a missing code, a non-number, part
 
 ## lenses.json
 
-Produced by `pipeline/build/lenses.py`.
+Produced by `pipeline/build/lenses.py`. **Split for the first frame**: `lenses.json` is the index (every key below
+except `values`), loaded with the core files; each lens's `values` live in `web/data/lenses/<id>.json` as
+`{"id": "<id>", "values": [...]}` and load through `app.loadData("lenses/<id>")` when the lens is first shown (or before
+the first frame when the URL names it). A lens object never exposes `values` until its file has arrived; consumers
+that need values (`ensureLensValues` in `web/js/main/lens.js`) await it. `check` FAILs on `values` inside the index,
+on a missing or mismatched values file, and runs every value check below on the joined lens.
 
 ```jsonc
 {
@@ -409,7 +414,7 @@ Produced by `pipeline/build/lenses.py`.
     "scale": "log|linear", "domain": [0.01, 2000],   // 2nd-98th percentile of the hex values, computed at build time
     "ramp": ["#..", "..."], "higher_is": "good|bad|neutral",
     "source": "census_population", "description": "...",
-    "values": [number|null],       // per cell; null on non-Canadian cells
+    "values": [number|null],       // per cell; null on non-Canadian cells (in lenses/<id>.json, not the index)
     "note": "..."                  // optional: a short caveat the legend always shows
   }],
   "omitted": [{"id": "broadband", "name": "Broadband", "reason": "..."}]   // upstream lenses with no source
@@ -577,7 +582,7 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
 * Rules that pick things (districts, wonders, routes) are published inside the file as text (`rule` / `rules`) so the UI
   and the Almanac can quote them.
 * **Loading** (browser): `infrastructure`, `military`, `wonders` and `trade` load eagerly right after the first frame (keep
-  each **under ~300 kB**); `citizens`, `districts`, `disasters` load on demand with `app.loadData(name)`.
+  each **under ~300 kB**); `citizens`, `districts`, `disasters` and each `lenses/<id>` load on demand with `app.loadData(name)`.
 
 ### citizens.json (lazy)
 

@@ -14,6 +14,8 @@ from collections import Counter
 
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
+from ..core import lensfiles
+from ..core.paths import WEB_DATA
 from ..core.store import load_interim, load_interim_payload, write_web
 from .division_lenses import SOURCES as DIVISION_SOURCES, division_lenses
 from .placement import nearest_land
@@ -152,5 +154,11 @@ def build() -> None:
             continue
         lens["domain"] = percentile_domain(lens["values"], lens["scale"] == "log")
         lens["description"] += DOMAIN_NOTE
-    write_web("lenses.json", {"vintage": pop_payload["vintage"], "groups": GROUPS,
-                              "lenses": lenses, "omitted": omitted})
+    files = lensfiles.split({"vintage": pop_payload["vintage"], "groups": GROUPS,
+                             "lenses": lenses, "omitted": omitted})
+    (WEB_DATA / lensfiles.DIR).mkdir(exist_ok=True)
+    for old in (WEB_DATA / lensfiles.DIR).glob("*.json"):
+        if f"{lensfiles.DIR}/{old.name}" not in files:
+            old.unlink()
+    for rel, part in files.items():
+        write_web(rel, part)
