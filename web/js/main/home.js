@@ -6,7 +6,6 @@ import { dockState, visibleArea } from "./framing.js";
 const HOME_M = 190; // fallback frame if the world has no owned cells: world.json margin is 200 km
 const HOME_PAD_X = 92;
 const HOME_PAD_Y = 26;
-const PORTRAIT_ZOOM = 1.3; // the country fills the width (banners stay on screen)
 
 export function landBox(w, world) {
   const g = w.grid, own = w.raw.owner;
@@ -25,8 +24,7 @@ export function landBox(w, world) {
   return { x0: x0 - g.R, y0: y0 - g.R, x1: x1 + g.R, y1: y1 + g.R };
 }
 
-// Portrait phones: the whole country would be a thin strip between big bands of fog, so start
-// closer in.
+// Portrait phones: the whole country is a strip between bands of fog, so zooming out stops sooner.
 const isPortraitPhone = (cam) => cam.w <= 700 && cam.h > cam.w * 1.15;
 
 // The scale that frames the whole land in area a.
@@ -54,13 +52,12 @@ export function updateMinScale(c, fs = fitScale(c)) {
 export function homeView(c) {
   const { cam, landBox: lb } = c;
   const fs = fitScale(c);
-  const s = isPortraitPhone(cam) ? fs * PORTRAIT_ZOOM : fs;
   const a = visibleArea(c, false, false);
   const cx = (lb.x0 + lb.x1) / 2, cy = (lb.y0 + lb.y1) / 2;
   // Put the land's centre in the middle of the visible area, not of the whole canvas.
   return {
-    x: cx - ((a.x0 + a.x1) / 2 - cam.w / 2) / s, y: cy - ((a.y0 + a.y1) / 2 - cam.h / 2) / s,
-    s, fs,
+    x: cx - ((a.x0 + a.x1) / 2 - cam.w / 2) / fs, y: cy - ((a.y0 + a.y1) / 2 - cam.h / 2) / fs,
+    s: fs, fs,
   };
 }
 

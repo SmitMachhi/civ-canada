@@ -10,19 +10,20 @@
 // (▲, ▲▲, ▼, ▼▼ or ◆ flat), the name in small caps, the most specialised industry as a medallion.
 // The lower tier shows when zoomed in, for big cities only.
 //
-// De-cluttering: the selected and hovered cities go first, then cities by population, down to a
-// population floor that falls with zoom and a count budget that scales with the screen area. A
-// plate that would touch a placed one is dropped; the capital's first slides sideways. Only the
-// biggest few cities in view (plus the selected and hovered ones) get the yield tier, and with it
-// the city-type tab from state.cityBadges (filled by the City View extension). state.bannerFocus
-// fades the rest.
+// De-cluttering: the selected city and the national capital go first, then the most populous
+// cities in view, down to a rank that grows with zoom (BANNER_RANKS) and a count budget that scales
+// with the screen area. A plate that would touch a placed one first slides sideways, then (zoomed
+// out) rises up to three rows on a leader line, else it is dropped. Only the biggest few cities in
+// view (plus the selected and hovered ones) get the yield tier, and with it the city-type tab from
+// state.cityBadges (filled by the City View extension). state.bannerFocus fades the rest.
 //
 // Each banner is painted once into an offscreen sprite (banner/sprites.js) and then blitted.
 import { measure } from "./banner/measure.js";
-import { placeBanner } from "./banner/place.js";
+import { leader, placeBanner } from "./banner/place.js";
 import { paintBanner } from "./banner/plate.js";
 import { bannerSprite } from "./banner/sprites.js";
 import { LAYOUTS, PAD } from "./banner/style.js";
+import { isCapital } from "../world.js";
 
 export { specialty } from "./banner/specialty.js";
 
@@ -58,10 +59,16 @@ function badgeFor(badges, city) {
   return { label: b.label, color: b.color, rgb };
 }
 
-/** Population floor for a hex radius in screen px: national view the big metros, close all. */
-function popFloor(Rpx) {
-  return Rpx < 5 ? 2e6 : Rpx < 8 ? 7e5 : Rpx < 14 ? 2.5e5 : Rpx < 24 ? 1.5e5 : Rpx < 40 ? 1e5
-    : Rpx < 70 ? 4e4 : 0;
+// [hex radius in css px below which, the most populous cities in view that may get a banner].
+// Canada has few big metros, so a population floor would leave the national view with three
+// names; a rank in view gives about eight at home zoom, as upstream shows. Closer than the last
+// step every city in view may show.
+const BANNER_RANKS = [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]];
+
+/** How many of the most populous cities in view may get a banner at hex radius Rpx. */
+function rankLimit(Rpx) {
+  const step = BANNER_RANKS.find(([below]) => Rpx < below);
+  return step ? step[1] : Infinity;
 }
 
 /** Everything one drawBanners call shares: zoom, layout, budgets, the placed rects and counts. */
@@ -74,7 +81,7 @@ function bannerFrame(ctx, cam, w, state, yields, nation) {
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   return {
     ctx, cam, w, yields, nation, Rpx, L, t,
-    minPop: popFloor(Rpx), showYields: Rpx > 24,
+    maxRank: rankLimit(Rpx), showYields: Rpx > 24,
     budget: Math.max(6, Math.round(((cam.w * cam.h) / unit) * 0.3)),
     tierMax: Math.max(3, Math.min(TIER_MAX, Math.round((cam.w * cam.h) / TIER_AREA))),
     scale: t ? Math.max(0.5, Math.round(Math.hypot(t.a, t.b) * 4) / 4) : 1,
@@ -86,7 +93,7 @@ function bannerFrame(ctx, cam, w, state, yields, nation) {
     bx0: state.bannerBounds?.x0 ?? 0, bx1: state.bannerBounds?.x1 ?? cam.w,
     // Map id → {label, color}: the city-type tab on tiered banners
     badges: state.cityBadges || null,
-    placed: [], shown: 0, tiers: 0,
+    placed: [], shown: 0, tiers: 0, ranked: 0,
   };
 }
 
@@ -104,6 +111,9 @@ function paintPlaced(F, city, m, p, focused) {
     + `|${width}|${ptr ?? ""}|${badge ? `${badge.label}|${badge.color}` : ""}`;
   const sp = bannerSprite(key, m, L, col, width, height, scale, flags);
   if (alpha < 1) ctx.globalAlpha = alpha;
+  if (p.lift) {
+    leader(ctx, p);
+  }
   if (sp) {
     let dx = x - PAD, dy = y - PAD - tab;
     if (t && t.b === 0 && t.c === 0 && t.a > 0 && t.d > 0) {
@@ -139,17 +149,24 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const F = bannerFrame(ctx, cam, w, state, yields, nation);
   const { grid } = w, { sel, hov, focus } = F, cities = state.cities;
   const hits = [];
-  for (let k = sel ? -1 : 0; k < cities.length; k++) {
-    const pinned = k < 0; // the selected city goes first, whatever its size
-    const city = pinned ? sel : cities[k];
-    if (!pinned) {
-      if (city === sel) continue; // already placed
-      // cities are sorted by population
-      if (city.population < F.minPop || F.shown >= F.budget) break;
+  // the selected city, then the national capital, go first whatever their size
+  const cap = cities.find(isCapital);
+  const lead = [sel, cap === sel ? null : cap].filter(Boolean);
+  for (let k = -lead.length; k < cities.length; k++) {
+    const led = k < 0;
+    const city = led ? lead[k + lead.length] : cities[k];
+    const pinned = led && city === sel;
+    if (city.cell == null || (!led && lead.includes(city))) {
+      continue; // a lead city is already placed
     }
-    if (city.cell == null) continue;
     const [sx, sy] = cam.toScreen(grid.cx(city.cell), grid.cy(city.cell));
-    if (sx < -200 || sy < -80 || sx > cam.w + 200 || sy > cam.h + 100) continue;
+    if (sx < -200 || sy < -80 || sx > cam.w + 200 || sy > cam.h + 100) {
+      continue;
+    }
+    // cities are sorted by population: stop at the rank limit in view or the count budget
+    if (!led && (F.ranked++ >= F.maxRank || F.shown >= F.budget)) {
+      break;
+    }
     const focused = focus == null || inFocus(focus, city, sel);
     const m = measure(ctx, city, yields, nation, F.L);
     // the yield tier: the selected and hovered cities, then the biggest few in view (or the focus
@@ -158,13 +175,17 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
     const tiered = F.showYields && m.parts.length > 0 && tierOk;
     const badge0 = F.badges && F.showYields ? badgeFor(F.badges, city) : null;
     const p = placeBanner(F, city, sx, sy, m, tiered, badge0);
-    if (!p) continue;
+    if (!p) {
+      continue;
+    }
     p.badge0 = badge0;
     F.placed.push(p.rect);
     const onScreen = p.x + p.width > 0 && p.x < cam.w && p.y + p.height > 0 && p.y < cam.h;
-    if (!pinned && onScreen) {
+    if (!led && onScreen) {
       F.shown++;
-      if (p.tiered && city !== hov) F.tiers++;
+      if (p.tiered && city !== hov) {
+        F.tiers++;
+      }
     }
     hits.push(paintPlaced(F, city, m, p, focused));
   }
