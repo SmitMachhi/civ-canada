@@ -18,7 +18,7 @@ Every choice below names its public source. Source ids are the `sources.json` id
 | id | product (publisher) | fetch | used for |
 |---|---|---|---|
 | `statcan_boundaries` | 2021 Census Cartographic Boundary Files (Statistics Canada) | ArcGIS REST `https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/MapServer/{layer}/query?where=1%3D1&outFields=<fields>&outSR=4326&maxAllowableOffset=0.01&geometryPrecision=5&f=geojson`; layer 0 PR (`PRUID, PRENAME, PREABBR, LANDAREA`), 4 CD (`CDUID, CDNAME, CDTYPE, LANDAREA, PRUID`), 6 CMA/CA (`CMAUID, CMAPUID, CMANAME, PRUID`), 7 population centre (`PCUID, PCNAME, PCCLASS, LANDAREA, PRUID`; 1,030 parts of 1,026 centres). FAIL on `exceededTransferLimit` | provinces, divisions, CMA/CA and population-centre polygons, map frame |
-| `sac_2021` | SGC 2021, Statistical Area Classification variant (Statistics Canada) | the two IMDB structure pages in `docs/sources/world.md` (`CPV=A` CMAs, `CPV=B` CAs), HTML, `html.unescape` | which areas are cities, CMA vs CA, titles, member CSDs |
+| `sac_2021` | SGC 2021, Statistical Area Classification variant (Statistics Canada) | the two IMDB structure pages in `pipeline/sources/sac_2021.py` (`CPV=A` CMAs, `CPV=B` CAs), HTML, `html.unescape` | which areas are cities, CMA vs CA, titles, member CSDs |
 | `sgc_2021` | SGC 2021 structure CSV (Statistics Canada) | `https://www.statcan.gc.ca/en/statistical-programs/document/sgc-cgt-2021-structure-eng.csv`; cp1252, not UTF-8 (byte 0xE9 = é); columns `Level, Hierarchical structure, Code, Class title`, no parent column | `territory` flag |
 | `census_population` | Table 98-10-0002-01, Population and dwelling counts, 2021 Census (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/98100002-eng.zip`; C1 fetch: 200, application/zip, 551,875 B, Last-Modified 2022-02-09. Wide CSV, 5,470 rows: Canada, PR (`2021A0002`), CD (`2021A0003`), CSD (`2021A0005`); column "Population, 2021"; 63 CSDs are `..` (null) | principal CSD, density lens |
 | `cgndb` | Canadian Geographical Names Database (Natural Resources Canada) | `cgn_canada_csv_eng.zip` (URL in `world.md`) | city points |
@@ -26,7 +26,7 @@ Every choice below names its public source. Source ids are the `sources.json` id
 | `natural_earth` | Natural Earth v5.1.2 (pinned URLs as upstream) | 50m admin-0 countries, 50m lakes, 50m rivers; the source keeps features with a vertex in lon -180..0, lat 25..90; `world.py` keeps those that reach the projected frame | foreign land, lakes, rivers |
 | `landcover_2020` | 2020 Land Cover of Canada (NRCan, Canada Centre for Remote Sensing) | `landcover-2020-classification.tif` bytes 0-4787668 through `core.fetch.download(headers={"Range": ...})` (holds the IFD headers and the 960 m and coarser overviews); read IFD6 (1,920 m) | cover, pct |
 
-City economic fields come from three sources chosen from `docs/sources/people-economy.md` (C2):
+City economic fields come from three sources (C2):
 
 | id | product (publisher) | fetch | used for |
 |---|---|---|---|

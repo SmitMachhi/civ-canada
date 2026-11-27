@@ -13,6 +13,11 @@ groups}], characteristics: [...], units: {characteristic: unit}, flows: [[year, 
 destination id, mode index, commodity index, value per characteristic in `characteristics`
 order]]}. Zone kind is "cma", "province", "rest_of_province" or "foreign"; code is the member's
 classification code (CMA code or province code), null for the others.
+
+Known gaps: no freight origin-destination flows after 2017, none by marine or pipeline or for
+own-account trucking, and none finer than CMA and rest-of-province zones. Port tonnage: the
+Transport Canada table of Canada Port Authority tonnage states no licence, has no coordinates
+and covers only the port authorities, so the map has no ports.
 """
 
 import csv

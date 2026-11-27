@@ -16,6 +16,10 @@ file: "A"|"B"}]} sorted by mw, desc; periods are "YYYY-MM" or "YYYY". `fuels` li
 non-zero fuel columns (a 0 in the file is a real zero); an empty cell is null.
 
 Also holds the small xlsx reader the other NRCan spreadsheet sources import.
+
+Known gaps: no current (post-2017) national generator inventory with status and capacity for
+fuels other than wind (wind_turbines covers wind to 2025), and no battery storage plants with
+capacity.
 """
 
 import re

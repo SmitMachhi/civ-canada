@@ -11,6 +11,8 @@ never 0; many small airports and some large ones (Whitehorse, Charlottetown) are
 Interim: {year, cargo_year, rule, generic, airports: [{name, province, enplaned, enplaned_prev,
 deplaned, passengers, cargo_t, icao, aerodrome, cls, lat, lon, placed_by}] sorted by enplaned,
 desc; unplaced: [{name, province, reason}]; provinces: {province: {enplaned, cargo_t}}}.
+
+The StatCan tables carry no airport codes: the join to CanVec aerodromes is by name.
 """
 
 import csv

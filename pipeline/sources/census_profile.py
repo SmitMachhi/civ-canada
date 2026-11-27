@@ -5,6 +5,11 @@ CMAs and CAs and their provincial parts), DF_CSD (every census subdivision) and 
 population centre), each for the characteristics in CHARACTERISTICS. Values are kept per DGUID
 and characteristic; an empty value or a "not available", "not applicable" or "too unreliable" flag
 is null.
+
+The comprehensive Census Profile download on www12.statcan.gc.ca (GetFile.cfm, every GEONO) answers
+403 behind a Cloudflare JavaScript challenge, for any User-Agent: it is bot detection and is not
+bypassed. The keyless SDMX API above replaces it; 98-10 tables remain the source for 4-digit
+NAICS and cross-tabulations.
 """
 
 import csv

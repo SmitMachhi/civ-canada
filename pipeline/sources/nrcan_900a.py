@@ -13,6 +13,11 @@ the free-text list split on commas and "and" ("Nickel, copper, cobalt" -> 3 item
 Product_Ty (OIL, GAS, OILGAS, BITUMEN). Empty text is null.
 
 Also holds the dbf reader the other NRCan shapefile sources import.
+
+Known gaps (no open national source found): mine size (employees, tonnes or capacity) for any
+mine or field, and mine-level coal production (Alberta publishes it only as a PDF, AER ST26, with
+no stated licence). Shale and tight-oil play outlines outside Alberta are not under an open
+licence (B.C. layers are access-only; Alberta's oil sands areas forbid redistribution).
 """
 
 import re

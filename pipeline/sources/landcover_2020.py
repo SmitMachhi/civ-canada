@@ -2,6 +2,10 @@
 
 The 2.1 GB GeoTIFF keeps every IFD header and its 960 m and coarser overviews in its first 4.8 MB,
 so one HTTP Range request fetches them. process() decodes overview IFD6 (2,968 x 2,500 px).
+
+Known gaps of the legend against upstream's NLCD: no pasture or hay class (AAFC's Annual Crop
+Inventory has one for the provinces and Yukon only), one developed class with no intensity
+levels, and one wetland class with no woody and emergent split.
 """
 
 from ..core import tiff
