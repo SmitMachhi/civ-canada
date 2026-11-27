@@ -1,235 +1,261 @@
-# usaciv: the United States as a strategy game, built from real data
+# civ-canada: Canada as a strategy-game map, built from real public data
 
-**Live: [karpathy.ai/usaciv](https://karpathy.ai/usaciv)** · Source code:
-[usaciv-source.zip](https://karpathy.ai/usaciv/usaciv-source.zip) (also linked from the in-app help, `?`)
+A port of [usaciv](https://karpathy.ai/usaciv) by Andrej Karpathy (MIT) to Canada.
 
-![The lower 48 drawn as a 4X strategy map: painted hex terrain, rivers, state names and bronze city banners](docs/images/hero.jpg)
+![Canada drawn as a hex strategy map: painted terrain, the Arctic islands, province names and city banners](docs/images/hero.jpg)
 
-A visualizer (not a game) that draws the **real** United States like a turn-based strategy map. Hex terrain comes
-from elevation and land-cover data. Cities have yield banners built from GDP and job counts. Resources are real
-power plants, mines and shale plays. Roads, railroads, ports, forts and wonders sit on the tiles. There are lenses,
-a City View with citizens and districts, and a council of Advisors for slicing the data. Every number traces back
-to a public source in the in-app **Almanac**.
+civ-canada draws the real Canada like a turn-based strategy map. It is a visualizer, not a game. The
+terrain comes from elevation and land-cover data, the 153 cities carry yield banners built from
+census job counts and GDP, and the resources, roads, railways, forts and wonders are real places
+from public files. Every number traces back to a published table, listed in the in-app **Almanac**.
 
-It is a static site: plain ES modules and Canvas 2D, with no framework, no npm and no build step. The data is built
-by a small Python pipeline that uses only the standard library, from public downloads that need no API keys.
+It is a static site: plain ES modules and Canvas 2D, with no framework, no npm and no build step. A
+small Python pipeline that uses only the standard library builds the data from public downloads that
+need no API keys. There is no public copy online yet.
 
 <table>
-  <tr>
-    <td><img src="docs/images/east-coast.jpg" alt="The Northeast at mid zoom: Interstates and railroads between city tiles, ports, universities and the city banners of New York, Philadelphia, Baltimore and Washington"></td>
-    <td><img src="docs/images/california.jpg" alt="Central California up close: the snowy Sierra, Central Valley farmland and the coast from San Luis Obispo to Los Angeles"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/rockies.jpg" alt="The Rockies and the Colorado Plateau: snow-capped ranges, mesas, the Great Basin, Denver and Salt Lake City"></td>
-    <td><img src="docs/images/lens-income.jpg" alt="The income lens: every county coloured by median household income"></td>
-  </tr>
+<tr> <td><img src="docs/images/corridor.jpg" alt="Southern Ontario and Quebec at mid zoom: highways
+and railways from Windsor to Quebec City, with the banners of Toronto, Ottawa and Montreal"></td>
+<td><img src="docs/images/west.jpg" alt="British Columbia and the Prairies: the mountains,
+Vancouver, Kelowna, Calgary, Edmonton and the farm belt of Saskatchewan"></td> </tr> <tr> <td><img
+src="docs/images/lens-income.jpg" alt="The income lens: every hex coloured by the median household
+income of its census divisions, with the legend histogram"></td> <td><img
+src="docs/images/advisor-military.jpg" alt="The Military advisor with the Nova Scotia card: serving
+members, veterans, Defence civilians, value added and the largest Defence properties"></td> </tr>
 </table>
 
 ## What's in it
 
-- **The map.** Painted hex terrain: forests, crop patchwork, wooded hills, snowy ranges, Great Basin ranges and
-  playas, Colorado Plateau mesas, marsh and suburbs. Coasts and lakes are smoothed. There are rivers and state
-  colours. Cities grow from villages into skylines across several hexes. All art is drawn in code.
-- **Yields.** The top bar and the city banners show Food, Production, Gold, Science and Culture. Gold is GDP from BEA.
-  The others are job counts by industry from the ACS. Click a yield for a report with leaderboards.
-- **Tile improvements.** Interstates and major highways, railroads, the principal ports (ranked by tonnage) and the
-  busiest airports. Turn them on and off from the **Map** menu.
-- **Military.** DoD installations are drawn as forts, one glyph per service, and the largest ranges as restricted
-  ground. The Military advisor has troops and defense dollars by state.
-- **Wonders.** 52 wonders, each chosen by a published rule: the most-visited national parks, the R1 universities
-  with the most R&D, and a set of landmarks.
-- **Trade routes.** The largest interstate freight flows between metro areas (FAF5) are drawn as caravan arcs.
-- **Lenses.** Colour every county by income, degrees, poverty, growth, broadband, homeownership, land cover, faith,
-  wellbeing, disasters, veterans and more. The legend is a histogram you can brush, and it states the caveats.
-- **City View.** Click a city:
-  - Its **citizens** appear as rows of little figures by occupation, age, commute, education and origin, so
-    San Jose's row looks different from Elkhart's.
-  - Its **districts** come from real industry specialisation (BLS QCEW location quotients): Campus, Commercial hub,
-    Industrial zone, Harbor, Theater square, Aerodrome and others. It gets a city-type badge such as
-    "Tech city" or "Motor city".
-  - It also shows GDP by industry, the workforce, resource sites, peer cities and the metro's hexes on the map.
-- **Advisors.** Docked dashboards for Energy & Resources, Economy, People, Prosperity & Housing, Knowledge, Land,
-  Military, Commerce and Culture, each linked both ways with the map. The **Explorer** turns any column of
-  states, metros or 3,100+ counties into a table and a scatter plot, and highlights your selection on the map.
-- **Sharing and navigation.**
-  - Every view has a link (the URL hash holds it), and share images are rendered off-screen.
-  - Search with `/`; press `?` for keyboard help.
-  - Works on phones.
-- **Art gallery** at `/dev/art.html`: every terrain, city, water, icon, banner and map-layer specimen at four zoom
-  levels, for working on the art.
-- **Trailer maker** at `/dev/trailer.html`: renders a 30-second 1080p MP4 trailer of the map frame by frame,
-  entirely in the browser (WebCodecs H.264 and AAC, and a small hand-written MP4 writer, with no tools to install).
-  Its soundtrack is an original score synthesised in code with the Web Audio API and timed to the cuts
-  (`web/dev/trailer/score.js`). The shots, captions, title and URL are in `web/dev/trailer/storyboard.js`.
+- **The map.** 17,820 hexes of 25 km on an Albers equal-area projection, holding all 13 provinces
+  and territories and their 293 census divisions. Terrain is painted from ETOPO1 relief and the 2020
+  Land Cover of Canada: forest, tundra, wetland, cropland, snow and ice. All art is drawn in code.
+- **Cities.** 153 cities: the 41 census metropolitan areas, the 111 census agglomerations of 2021
+  and Iqaluit, so that Nunavut has one. Each city grows from a village to a skyline over its own
+  hexes.
+- **Yields.** Food, Production, Gold, Science, Culture. Gold is GDP; the others are workers by
+  industry from the 2021 Census. Click a yield for a report with leaderboards.
+- **Resources.** 198 power plants of 100 MW or more, wind farms by hex, 183 producing mines and 275
+  oil and gas fields from NRCan Map 900A.
+- **Tile improvements.** 460 road links (National Highway System and freeways; other multi-lane
+  highways close in), 712 rail links and 421 airports with their passengers and cargo. There are no
+  ports.
+- **Military.** 580 of the 614 National Defence properties as forts, tiered by land area. Serving
+  members (97,625), veterans (444,520), Defence civilians and the value added of Defence services by
+  province, territory and city.
+- **Wonders.** 50 wonders, each picked by a rule stored in the data file and shown in the app: the
+  15 most-visited national parks, the 15 most-visited other Parks Canada places and the 20
+  universities with the most federal research council awards.
+- **Trade routes.** The 30 largest freight flows of the Canadian Freight Analysis Framework (2017)
+  as caravan arcs.
+- **Lenses.** 17 lenses: Population, Forest, Farmland, Built-up, Income, Home value, Low income
+  (LIM-AT), Median age, Immigrants, French mother tongue, Indigenous identity, Degrees, Commute,
+  Homeowners, Wellbeing, Religion, Largest religion. The legend is a histogram you can brush, and it
+  states each lens's caveat. A lens's values load the first time it is shown.
+- **Disasters.** All 1,489 events of the Canadian Disaster Database to 2022-12, 1,321 of them at
+  their published point.
+- **City View.** Click a city for its citizens (rows of figures by occupation, age, commute,
+  education and origin), its districts from industry specialisation (Campus, Commercial hub,
+  Industrial zone, Harbour, Theatre square, Entertainment complex, Aerodrome, Government plaza,
+  Encampment, Aqueduct & dam) and its city-type badge.
+- **Advisors.** Docked dashboards for Economy, People, Prosperity, Knowledge, Land, Energy,
+  Military, Commerce and Culture, linked both ways with the map. The **Explorer** turns any column
+  of the provinces and territories, the cities or the census divisions into a filterable table and a
+  scatter plot, and outlines your selection on the map.
+- **Sharing.** Every view has a link (the URL hash holds it). Share images are rendered off-screen.
+  Search with `/`; press `?` for keyboard help. It works on phones.
+- **Art gallery** at `/dev/art.html`: every terrain, city, icon, banner and map-layer specimen with
+  Canadian data. The trailer maker at `/dev/trailer.html` is still being ported.
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/), which fetches a suitable Python for you (3.11+). Nothing else needs
-installing.
+You need [uv](https://docs.astral.sh/uv/), which fetches a suitable Python (3.11+). Nothing else
+needs installing.
 
 ```bash
 uv run python -m pipeline serve        # http://127.0.0.1:8765
 ```
 
-The built data (`web/data/`, about 6 MB) is included, so that is all it takes to run it. `web/` is a self-contained
-static site that you can upload to any static host (Netlify, S3, GitHub Pages…).
+The built data in `web/data/` is in the repository, so that is all it takes. `web/` is a static
+site.
 
-To make a deploy package:
-
-```bash
-uv run python -m pipeline package      # → usaciv.zip: one file to upload
-```
-
-`usaciv.zip` unzips to a `usaciv/` folder: `web/` without the dev pages, plus `usaciv-source.zip`: this whole project, minus downloads and
-caches, which the in-app help links to. If you publish your own copy, change the address `karpathy.ai/usaciv` in
-`web/index.html` (the social-card tags), in `SITE_URL` in `web/js/app/share.js` (printed on share images) and in
-`web/dev/trailer/storyboard.js`.
-
-To rebuild the data from the original publishers:
+To rebuild the data from the publishers:
 
 ```bash
-uv run python -m pipeline all          # download (cached) → process → build web/data/*.json → check
+uv run python -m pipeline all          # download (cached) → process → build web/data → check
 ```
 
-The first full run downloads about 500 MB into `data/raw/` (not included in the source zip). Later runs reuse the cache.
-
-## How it works
-
-```
-pipeline/
-  core/       shared plumbing: cached downloads with a provenance manifest (fetch.py), the Source base class,
-              projection (geo.py), hex grid (hexgrid.py), atomic JSON IO (store.py)
-  sources/    one module per data source: fetch() raw files, process() → data/interim/<id>.json
-  build/      builders that put the sources onto the hex map → web/data/*.json
-  check.py    validates web/data against docs/DATA_CONTRACTS.md and prints a data-quality report
-tests/        unittest suite (standard library only)
-web/
-  js/         main.js (app shell), camera, hex grid (mirrors pipeline/core/hexgrid.py),
-              render/ (map layers, banners, off-screen snapshots) and render/art/ (all the tile art),
-              ui/ (panels, lenses, Almanac, minimap), app/ (app API, search, sharing, URL state),
-              ext/ (extensions: City View, Advisors, map layers)
-  data/       the generated JSON the browser loads
-  dev/        the art gallery
-docs/         DATA_CONTRACTS.md: the shape of every web/data file, shared by pipeline and browser
-```
-
-The flow is always **source → interim → builder → web/data**:
-
-- **Sources** know nothing about hexes or the UI. Each one turns a publisher's files into tidy JSON. Any `Source`
-  subclass with a `SourceInfo` is discovered automatically.
-- **Builders** put that data onto the shared 25 km hex grid (an Albers equal-area projection). They declare
-  `REQUIRES` and `PRODUCES`, run in dependency order and are skipped when they are up to date. A builder may define
-  `check(web_dir)` to add its own lines to the data-quality report.
-- **`catalog`** writes `sources.json` from the source registry and the download manifests (URL, sha256, size and
-  date of every file). That is the Almanac's bibliography, so provenance stays accurate automatically.
-- **`check`** is the gate: every line is PASS, NOTE, WARN or FAIL, and any FAIL exits 1.
-
-The browser side has a small app API (`web/js/app/api.js`, documented in `docs/DATA_CONTRACTS.md`). The City View,
-the Advisors and the map layers are all **extensions** built on it, and so can anything you add:
-- `registerStaticLayer` draws into the cached map.
-- `registerOverlay` draws per frame.
-- `registerMode` and `ui.dock` give you a docked screen.
-- `addMapToggle` adds a switch to the Map menu.
-- `loadData` lazy-loads a data file.
-- `setHighlight` links a view to the map.
+Downloads are cached in `data/raw/`, each with a manifest entry (URL, sha256, size, time). Later
+runs reuse the cache.
 
 ### Commands
 
 ```bash
 uv run python -m pipeline list                        # sources and builders (in build order)
-uv run python -m pipeline fetch [source …]            # download raw files (cached; --force re-downloads)
+uv run python -m pipeline fetch [source …]            # download raw files (cached; --force)
 uv run python -m pipeline process [source …]          # raw → data/interim/<source>.json
-uv run python -m pipeline build [builder …]           # interim → web/data; up-to-date builders are skipped
+uv run python -m pipeline build [builder …]           # interim → web/data; skips up-to-date ones
 uv run python -m pipeline build cities --deps         # …also run the builders `cities` depends on
 uv run python -m pipeline build --force               # rebuild everything
-uv run python -m pipeline check                       # validate web/data + data-quality report (exit 1 on FAIL)
+uv run python -m pipeline check                       # validate web/data (exit 1 on any FAIL)
 uv run python -m pipeline all [--offline]             # fetch + process + build + check
 uv run python -m pipeline serve [--port 8765]         # serve web/
-uv run python -m pipeline package                     # usaciv.zip: the site to upload, with the source inside
+uv run python -m pipeline package                     # civ-canada.zip: site and source
 uv run python -m unittest discover -s tests           # tests
 ```
 
-`--offline` never touches the network: it uses the newest complete cached release of each source.
+`--offline` never touches the network: it uses the newest complete cached file of each source.
+`package` writes `civ-canada.zip`, which unzips to a `civ-canada/` folder: `web/` without the dev
+pages, plus `civ-canada-source.zip`. The app does not link to the source zip until there is a host.
+Once there is one, set the address in `web/index.html` (the social-card tags) and in `SITE_URL` in
+`web/js/app/shareImage.js`; until then share images print no address.
+
+## How it works
+
+`pipeline/sources/` has one module per source, `pipeline/build/` one builder per data file,
+`pipeline/checks/` the contract checks; `web/js/` is the app and `web/js/ext/` its extensions (City
+View, Advisors, map layers); `web/data/lenses/` holds one file of values per lens;
+`docs/DATA_CONTRACTS.md` is the shape of every data file. The flow is always **source → interim →
+builder → web/data**:
+
+- **Sources** know nothing about hexes or the UI. Each turns a publisher's files into tidy JSON. Any
+  `Source` subclass with a `SourceInfo` is discovered automatically.
+- **Builders** put that data on the hex grid. They declare `REQUIRES` and `PRODUCES`, run in
+  dependency order and are skipped when up to date. A builder may define `check(web_dir)` to add its
+  own lines.
+- **`catalog`** writes `sources.json` from the source registry and the download manifests. That is
+  the Almanac's bibliography, so provenance stays exact.
+- **`check`** is the gate: every line is PASS, NOTE, WARN or FAIL, and any FAIL exits 1. It fails,
+  for example, when a province or territory is missing or a source has no attribution.
+
+The browser side has a small app API (`web/js/app/api.js`, documented in `docs/DATA_CONTRACTS.md`).
+The City View, the Advisors and the map layers are extensions on it: `registerStaticLayer` draws
+into the cached map, `registerOverlay` draws per frame, `registerMode` and `ui.dock` give a docked
+screen, `loadData` loads a data file on demand and `setHighlight` links a view to the map.
 
 ### Adding a data source
 
-1. Create `pipeline/sources/<name>.py` with a `Source` subclass. Give it a `SourceInfo` (title, publisher,
-   license, description, what it's used for), a `fetch()` that calls `self.download(url, filename)`, and a
-   `process()` that returns a dict.
-2. Use it from a builder: extend an existing one or add a module to `pipeline/build/` with `REQUIRES`, `PRODUCES`
-   and `build()`. A new lens is just another entry in `lenses.json`. Document any new file shape in
-   `docs/DATA_CONTRACTS.md`.
-3. Run `uv run python -m pipeline fetch <name> && uv run python -m pipeline process <name> && uv run python -m pipeline build --deps <builder> && uv run python -m pipeline check`.
+1. Create `pipeline/sources/<name>.py` with a `Source` subclass and a `SourceInfo`: title,
+   publisher, licence, licence URL, the attribution text the licence asks for, a description and
+   what it is used for. Give it a `fetch()` that calls `self.download(url, filename)` and a
+   `process()` that returns a dict. Missing or suppressed values are `null`, never 0.
+2. Add a test on a tiny synthetic copy of the file's layout in `tests/`.
+3. Use it from a builder: extend one or add a module to `pipeline/build/` with `REQUIRES`,
+   `PRODUCES`, `build()` and `check()`. Write any new file shape in `docs/DATA_CONTRACTS.md` first.
+4. Run `uv run python -m pipeline fetch <name>`, then `process <name>`, `build --deps <builder>` and
+   `check`.
 
 ## Data sources
 
-All are public and none needs an API key: 31 sources in all. The Almanac (open it from the top bar) lists the exact
-files, URLs, checksums and caveats.
+46 sources, generated from `web/data/sources.json`. The Almanac lists the same sources with every
+file's URL, size and retrieval date.
 
-| Source | Publisher | Used for |
-|---|---|---|
-| Cartographic boundaries 2023, 1:20M | U.S. Census Bureau | Land vs. water, state borders, county lookup |
-| Gazetteer 2024 | U.S. Census Bureau | City locations, county land area |
-| CBSA delineation files, July 2023 | Census / OMB | Metro member counties, principal cities |
-| American Community Survey 1-year (2025) | U.S. Census Bureau | City and state yields and panels, citizens, the national top bar |
-| American Community Survey 5-year (2024) | U.S. Census Bureau | County lenses, veterans |
-| Population estimates (vintage 2025) | U.S. Census Bureau | Population growth, yearly metro population |
-| CAGDP2, GDP by county and industry | Bureau of Economic Analysis | Gold yield (GDP), GDP by industry |
-| ETOPO1 via ERDDAP | NOAA NCEI | Relief, hill-shading, ocean depth |
-| NLCD 2021 | USGS / MRLC | Land cover |
-| Natural Earth 1:50m and 1:10m | Natural Earth | Neighbouring countries, lakes, rivers, roads, railroads |
-| EIA-860M generator inventory | Energy Information Administration | Power plants |
-| Mine-level coal production | Energy Information Administration | Coal mines |
-| Mines data set | Mine Safety and Health Administration | Mine locations, metal mines |
-| Tight oil & shale gas plays | Energy Information Administration | Oil and gas resources |
-| QCEW annual averages by county | Bureau of Labor Statistics | Districts and city-type badges |
-| Principal Ports of the United States | U.S. Army Corps of Engineers | Ports |
-| Enplanements, all-cargo data, NASR | Federal Aviation Administration | Airports |
-| Freight Analysis Framework FAF5 | FHWA / BTS | Trade routes |
-| MIRTA installations and ranges, FY2025 | Department of Defense | Forts, restricted ground |
-| Personnel by duty state | Defense Manpower Data Center | Troops by state |
-| Defense Spending by State | DoD Office of Local Defense Community Cooperation | Defense dollars by state |
-| Park boundaries; Visitor Use Statistics | National Park Service | Park wonders, protected land |
-| National Historic Landmarks | National Park Service | Landmark wonders |
-| IPEDS directory and enrollment | NCES, Department of Education | Universities |
-| HERD Survey | National Science Foundation (NCSES) | Universities ranked by R&D |
-| 2020 U.S. Religion Census | ASARB, distributed by ARDA | Faith lenses |
-| PLACES county data | CDC | Wellbeing lens |
-| Disaster Declarations Summaries | FEMA (OpenFEMA) | Disasters lens |
-| Billion-Dollar Weather and Climate Disasters | NOAA NCEI | Billion-dollar disasters by state |
+| Source | Publisher | Licence | Used for |
+|---|---|---|---|
+| [CIHR Grants and Awards](https://open.canada.ca/data/dataset/49edb1d7-5cb4-4fa7-897c-515d1aad5da3) | Canadian Institutes of Health Research | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Wonders: research awards per university |
+| [Locations of B.C. Post-Secondary Institutions](https://catalogue.data.gov.bc.ca/dataset/locations-of-b-c-post-secondary-institutions) | Government of British Columbia | [Open Government Licence – British Columbia](https://www2.gov.bc.ca/gov/content/data/policy-standards/open-data/open-government-licence-bc) | Wonders: points of British Columbia's universities |
+| [ETOPO1 global relief model (Ice Surface)](https://www.ncei.noaa.gov/products/etopo-global-relief-model) | NOAA National Centers for Environmental Information (via ERDDAP) | [Public domain (U.S. Government work)](https://coastwatch.pfeg.noaa.gov/erddap/info/etopo180/index.html) | Relief (hills, mountains); Hill-shading; Ocean depth |
+| [Natural Earth 1:50m (countries, lakes, rivers)](https://www.naturalearthdata.com/) | Natural Earth | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/) | Foreign land (United States, Greenland, Saint Pierre and Miquelon, Iceland); Lakes; Rivers |
+| [CanVec Series, Transport Features, 1:1,000,000 (Canada)](https://open.canada.ca/data/en/dataset/2dac78ba-8543-48a6-8f07-faeef56f9895) | Natural Resources Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Roads and railways on the map; Airport positions |
+| [Canadian Geographical Names Database (CGNDB)](https://open.canada.ca/data/en/dataset/e27c6eba-3c5d-4051-9db2-082dc6411c2c) | Natural Resources Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | City points |
+| [Canadian Wind Turbine Database](https://open.canada.ca/data/en/dataset/79fdad93-9025-49ad-ba16-c26d718cc070) | Natural Resources Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Wind-farm resources |
+| [Power Plants, 100 MW or more, and Renewable Energy Power Plants, 1 MW or more (North American Cooperation on Energy Information)](https://open.canada.ca/data/en/dataset/40fbe40c-01cd-49d3-8add-0d20ed64c90d) | Natural Resources Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Power-plant resources (hydro, nuclear, coal, gas, solar, biomass) |
+| [Principal Mineral Areas, Producing Mines, and Oil and Gas Fields (Map 900A), 75th edition, 2025](https://open.canada.ca/data/en/dataset/000183ed-8864-42f0-ae43-c4313a860720) | Natural Resources Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Mine and oil and gas field resources |
+| [2020 Land Cover of Canada](https://open.canada.ca/data/en/dataset/ee1580ab-a23d-4f86-a09b-79763677eb47) | Natural Resources Canada, Canada Centre for Remote Sensing | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Hex land cover; Forest / cropland / built-up / tundra shares |
+| [NSERC's Awards Data](https://open.canada.ca/data/en/dataset/c1b0f627-8c29-427c-ab73-33968ad9176e) | Natural Sciences and Engineering Research Council of Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Wonders: research awards per university |
+| [Parks Canada attendance](https://open.canada.ca/data/dataset/1e2bd6b2-d6c7-415b-8c95-f5f6b2459759) | Parks Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Wonders: parks and historic sites ranked by visits |
+| [Places administered by Parks Canada](https://open.canada.ca/data/dataset/e1f0c975-f40c-4313-9be2-beb951e35f4e) | Parks Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Wonders: park outlines and protected land |
+| [Canadian Disaster Database](https://open.canada.ca/data/dataset/1c3d15f9-9cfa-4010-8462-0d67e493d9b9) | Public Safety Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Disasters layer and lens |
+| [SSHRC's Expenditures File](https://open.canada.ca/data/en/dataset/b4e2b302-9bc6-4b33-b880-6496f8cef0f1) | Social Sciences and Humanities Research Council of Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Wonders: research awards per university |
+| [2021 Census Cartographic Boundary Files](https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/MapServer) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Map: land vs. water; Province borders; Census division lookup; City footprints; City points |
+| [Age (in single years), average age and median age and gender: CMAs and CAs, 2021 Census (Table 98-10-0020-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810002001) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City View citizens (age) |
+| [Census Profile, 2021 Census of Population](https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City, province and nation figures; Yields (workers by industry); Growth |
+| [Census Profile, 2021 Census of Population: CMAs and CAs (work at home, immigrant and generation status)](https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City View citizens (work from home, nativity) |
+| [Census Profile, 2021 Census of Population: census divisions](https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Division lenses; Divisions table |
+| [Class of worker by industry groups, labour force status, age and gender: census divisions, 2021 Census (Table 98-10-0592-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810059201) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Districts and city types (location quotients) by census division |
+| [Currently serving military service status, age and gender, 2021 Census (Table 98-10-0141-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810014101) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Military personnel by province; Encampment rule for cities |
+| [Demographic characteristics of Canada's military and veteran population, 2021 Census (Table 98-10-0142-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810014201) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Veterans by province and city (Military advisor, Explorer) |
+| [Gross domestic product (GDP) at basic prices, by census metropolitan area (Table 36-10-0468-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610046801) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Gold (GDP) |
+| [Gross domestic product (GDP) at basic prices, by industry, provinces and territories (Table 36-10-0711-01): Defence services](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610071101) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Defence value added by province |
+| [Gross domestic product (GDP) at basic prices, by sector and industry, provincial and territorial (Table 36-10-0487-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3610048701) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | GDP by industry (Economy advisor) |
+| [Health Regions: Boundaries and Correspondence with Census Geography, 2023 (82-402-X): correspondence file](https://www150.statcan.gc.ca/n1/en/catalogue/82-402-X) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Health lenses by census division |
+| [Health characteristics, two-year period estimates, by health region (Table 13-10-0972-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1310097201) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Health lenses by census division (through the health region file) |
+| [Highest level of education by census year: CMAs and CAs, 2021 Census (Table 98-10-0384-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810038401) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City View citizens (education) |
+| [Highest level of education by geography: census divisions, 2021 Census (Table 98-10-0387-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810038701) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Degrees lens; Divisions table |
+| [Immigrant status and period of immigration by place of birth and citizenship: CMAs, 2021 Census (Table 98-10-0302-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810030201) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City View citizens (place of birth) |
+| [Industry groups by class of worker including job permanency, labour force status, age and gender: CMAs and CAs, 2021 Census (Table 98-10-0448-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810044801) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Districts and city types (location quotients) |
+| [Main mode of commuting by commuting duration, time leaving for work, age and gender: CMAs and CAs, 2021 Census (Table 98-10-0457-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810045701) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City View citizens (commute) |
+| [Main mode of commuting by commuting duration, time leaving for work, age and gender: census divisions, 2021 Census (Table 98-10-0458-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810045801) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Commute lens; Divisions table |
+| [Occupation unit group by labour force status, highest level of education, age and gender: CMAs and CAs, 2021 Census (Table 98-10-0449-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810044901) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City View citizens (workforce) |
+| [Origin and destination of transported commodities, Canadian Freight Analysis Framework (Table 23-10-0142-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2310014201) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Trade routes (largest freight flows between zones) |
+| [Population and dwelling counts, 2021 Census (Table 98-10-0002-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810000201) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Population density lens; Principal census subdivision of each city |
+| [Population estimates, July 1, by census metropolitan area and census agglomeration, 2021 boundaries (Table 17-10-0148-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1710014801) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | City population by year |
+| [Postsecondary enrolments, by institution (Table 37-10-0232-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3710023201) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Wonders: universities ranked by enrolment |
+| [Religion by gender and age: Census divisions, 2021 Census (Table 98-10-0354-01)](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810035401) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Faith lens by census division |
+| [Standard Geographical Classification (SGC) 2021, structure file](https://www.statcan.gc.ca/en/subjects/standard/sgc/2021/index) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Province or territory |
+| [Standard Geographical Classification 2021, Statistical Area Classification variant](https://www23.statcan.gc.ca/imdb/p3VD.pl?Function=getVD&TVD=1348193) | Statistics Canada | [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Which areas are cities; CMA vs CA; City names; Member CSDs |
+| [The Open Database of Educational Facilities (ODEF), version 2.1: postsecondary](https://open.canada.ca/data/dataset/4dd64c98-b12a-49c7-be29-21c77d22b675) | Statistics Canada | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Wonders: points of universities |
+| [Air passenger traffic (Table 23-10-0253-01) and air cargo traffic (Table 23-10-0254-01) at Canadian airports, annual](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2310025301) | Statistics Canada; airport positions from Natural Resources Canada (CanVec) | [Statistics Canada Open Licence; Open Government Licence – Canada (CanVec)](https://www.statcan.gc.ca/en/terms-conditions/open-licence) | Airports on the map |
+| [Directory of Federal Real Property](https://open.canada.ca/data/dataset/08013e71-101a-457c-af76-c7b13a08ff64) | Treasury Board of Canada Secretariat | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Military: Defence properties; Wonders: points of Parks Canada sites |
+| [Population of the federal public service by department and province or territory of work: National Defence](https://open.canada.ca/data/dataset/f0d12b41-54dc-4784-ad2b-83dffed2ab84) | Treasury Board of Canada Secretariat | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) | Defence civilians by province |
 
-### Reading the map honestly
+## Reading the map honestly
 
-The map is drawn to be fun, but the numbers are real, so it is worth knowing where the game metaphor stops:
+The map is drawn to be fun, but the numbers are real. Here is where it differs from the US original
+and where the game metaphor stops.
 
-- **Yields are names given to real figures.** Gold is GDP. Food, Production, Science and Culture are job counts by
-  industry, counted where people live.
-- **Positions are schematic.** Each hex is about 1,600 km² and shows the place it covers. District plaques show
-  what a metro specialises in, not where in the metro those jobs are. Roads and rail are generalised line work.
-- **Missing data stays missing:** it is null, never 0. Where a publisher suppresses a figure, the map says so or
-  marks the estimate (≈).
-- **Selections are rules, not opinions.** Wonders, forts and trade routes are picked by rules that are published
-  inside the data files and shown in the app.
-- **Every lens states its caveat.** For example, the Religion Census counts congregations' adherents, not what
-  residents believe, and covers about half the population.
+- **Yields are names for real figures.** Gold is GDP; Food, Production, Science and Culture are
+  workers by industry from the 2021 Census, counted where they live, not where they work.
+- **GDP only for the 41 census metropolitan areas**, and not by industry for any city. Census
+  agglomerations and Iqaluit have no GDP; it shows as no data.
+- **No ports.** No public source with an open licence gives Canadian port locations or tonnage.
+- **Power plants are the 2017-era inventory** (NACEI, plants of 100 MW or more); wind farms are
+  newer (to 2025). **Freight flows are 2017**, the latest year of the Canadian Freight Analysis
+  Framework.
+- **Mines and fields have no size.** Map 900A gives a point, an operation and the commodities, so
+  every mine and field is drawn the same size and none is ranked.
+- **One fort glyph, no service branches.** The Directory of Federal Real Property gives no branch,
+  outline or headcount; forts are sized by land area. Defence money is value added (mostly pay), not
+  spending.
+- **Universities are ranked by federal research council awards** (NSERC, SSHRC and CIHR), not by
+  research spending, which has no national table by institution.
+- **Disaster costs are as published** in the Canadian Disaster Database, which runs to 2022-12; many
+  events have no cost.
+- **Health data is converted from health regions.** The wellbeing lens comes from the Canadian
+  Community Health Survey by health region, converted to census divisions by population. It is not a
+  happiness measure.
+- **Suppressed values are shown as withheld**, never as zero.
+- **Three upstream lenses have no Canadian source:** Broadband, Uninsured, Veterans. Veterans are
+  published by province and city only, so they are in the Military advisor and the Explorer instead.
+  Disasters are not a lens: they are counted by province, and colouring a whole province would read
+  as local risk. **Two lenses are new:** French mother tongue and Indigenous identity.
+- **Positions are schematic.** Each hex is about 1,600 km². Roads and rail are generalised line work
+  from the 1:1M CanVec network, kept on land where a road runs along a shore.
+- **Selections are rules, not opinions.** Wonders, forts, districts and trade routes are picked by
+  rules stored in the data files and shown in the app.
 
-### Credits and terms
+## Licences and attributions
 
-The code is MIT-licensed (see [LICENSE](LICENSE)). That licence covers the code only, not the data. Most of the
-data comes from U.S. federal agencies and is in the public domain. Natural Earth is public domain. The faith lenses
-are figures derived from the 2020 U.S. Religion Census (© 2022 ASARB). They are used under the ARDA usage terms,
-which ask for credit to the Association of Statisticians of American Religious Bodies and the Association of
-Religion Data Archives. Please keep that credit if you reuse them.
+The code is MIT-licensed (see [LICENSE](LICENSE)), like usaciv, of which this is a port. The licence
+covers the code only, not the data. The data is Canadian open data and is licensed, not public
+domain:
 
-The look is inspired by turn-based 4X strategy games, but every glyph, icon and texture here is original and drawn
-in code. This project is not affiliated with or endorsed by any game publisher.
+- Statistics Canada data is used under the [Statistics Canada Open
+  Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence). It is adapted, so each table
+  is credited as "Adapted from Statistics Canada, [product], [reference date]. This does not
+  constitute an endorsement by Statistics Canada of this product."
+- Data of Natural Resources Canada, Parks Canada, the Treasury Board of Canada Secretariat, Public
+  Safety Canada and the research councils is used under the [Open Government Licence –
+  Canada](https://open.canada.ca/en/open-government-licence-canada): "Contains information licensed
+  under the Open Government Licence – Canada."
+- The B.C. post-secondary locations are used under the Open Government Licence – British Columbia:
+  "Contains information licensed under the Open Government Licence – British Columbia."
+- ETOPO1 (NOAA) is in the public domain: Amante, C. and B. W. Eakins, ETOPO1 1 Arc-Minute Global
+  Relief Model, NOAA Technical Memorandum NESDIS NGDC-24, 2009. Natural Earth is in the public
+  domain: made with Natural Earth.
 
-## Ideas
+Each source's full attribution, with its product name and reference date, is in
+`web/data/sources.json` and printed in the Almanac.
 
-- A county-level elections lens.
-- Alaska and Hawaii insets, so the whole country is on the map.
-- USDA crops as agricultural resources.
-- A county "Specialisation" lens from `districts.json`.
-- A time slider: yearly population (2020 onwards) is already in `cities.json`, and BEA has GDP history.
-
-Forks and experiments are welcome.
+The look is inspired by turn-based strategy games, but every glyph, icon and texture here is
+original and drawn in code. This project is not affiliated with or endorsed by any game publisher,
+Statistics Canada or the Government of Canada.
