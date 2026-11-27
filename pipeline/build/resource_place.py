@@ -33,6 +33,7 @@ class Placer:
         self.grid = HexGrid(**world["grid"])
         self.owner = world["owner"]
         self.pruids = world["provinces"]
+        self.names = names
         self.pruid_of = {fold(name): pruid for pruid, name in names.items()}
 
     def pruid(self, province: str) -> str:

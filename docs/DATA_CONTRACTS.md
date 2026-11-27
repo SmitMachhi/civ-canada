@@ -869,54 +869,70 @@ work) and `defence_gdp` (Table 36-10-0711-01, Defence services). About 150 kB.
 * `military.py` defines `check(web_dir)`: keys, tiers against the area rule, cells on Canadian land, references,
   nulls, all 13 provinces, and counts by tier and by province.
 
-### wonders.json (eager) (US contract, pending L4)
+### wonders.json (eager)
 
-Built by `pipeline/build/wonders.py` from `nps_boundaries` (`sources/nps.py`), `nps_visits`, `ipeds`, `herd`
-(`sources/nsf_herd.py`) and `nhl_landmarks` (`sources/nrhp_nhl.py`). About 20 kB, 52 wonders.
+Wonders, each picked by a rule on published figures stored in the file and shown in the app: the most-visited national
+parks, the most-visited other Parks Canada places (landmarks) and the universities with the most federal research
+council awards. Built by `pipeline/build/wonders.py` (helpers `wonder_rules.py`, `wonder_parks.py`,
+`wonder_univ.py`, `wonder_check.py`) from `parks_attendance`, `parks_places`, `dfrp` (Parks Canada properties),
+`nserc_awards`, `sshrc_awards`, `cihr_awards`, `psis_enrolment`, `odef_postsecondary` and `bc_postsecondary`.
+About 40 kB.
 
 ```jsonc
 {
   "version": 1,
-  "vintage": {"parks": "NPS recreation visits 2025", "boundaries": "…", "universities": "NSF HERD FY2025; IPEDS …",
-              "landmarks": "NPS National Register GIS (NHL subset)"},
-  "sources": ["nps_boundaries", "nps_visits", "ipeds", "herd", "nhl_landmarks"],
-  "rules": [{"id": "national_park", "kind": "natural", "kinds": ["natural", "recreation", "coastal", "monument"],
-             "year": 2025, "text": "The 15 lower-48 National Parks …"},
-            {"id": "park_unit", "kind": "natural", "kinds": […same…], "year": 2025, "text": "The 5 most-visited other …"},
-            {"id": "research_university", "kind": "university", "year": 2025, "text": "The 20 universities …"},
-            {"id": "landmark", "kind": "landmark", "curated": true, "text": "Hand-picked by this project …"}],
-  "national": {"park_visits": 323014305, "park_visits_year": 2025, "r1_universities": 187},
-  "wonders": [{"id": "nps-GRSM", "name": "Great Smoky Mountains National Park", "short": "Great Smoky Mountains",
-               "kind": "natural|recreation|coastal|monument|university|landmark",   // must be in its rule's `kinds`
-               "rule": "national_park", "rank": 1,   // rank within its rule
-               "metrics": {…},                    // see below; unknown values are null
-               "x": …, "y": …, "cell": …, "cells": [..] | null,   // cells: hexes a big park covers (protected land)
-               "county": "37173" | null, "cbsa": "…" | null, "state": "NC", "curated": false,
-               "listed_as": "…",                  // landmarks only: the name in the NPS layer
-               "state_note": "…"}]                // optional: why state/county differ from the publisher's (Statue of Liberty → NY)
+  "vintage": {"parks_attendance": "Parks Canada attendance, fiscal year 2025-26", "…": "one per source id"},
+  "sources": ["parks_attendance", "parks_places", "dfrp", "nserc_awards", "sshrc_awards", "cihr_awards",
+              "psis_enrolment", "odef_postsecondary", "bc_postsecondary"],
+  "rules": [{"id": "national_park", "kind": "natural", "kinds": ["natural"], "count": 15, "text": "…"},
+            {"id": "landmark", "kind": "monument", "kinds": ["monument", "coastal"], "count": 15, "text": "…"},
+            {"id": "research_university", "kind": "university", "kinds": ["university"], "count": 20,
+             "text": "…"},          // names the three councils' years and the programs left out
+            {"id": "placement", "text": "…"}, {"id": "names", "text": "…"}],
+  "wonders": [{"id": "park-100014", "name": "Banff National Park", "short": "Banff",
+               "kind": "natural|monument|coastal|university", "rule": "national_park", "rank": 1,
+               "metrics": {"visits": 4558171, "year": "2025-26", "area_km2": 6641.0, "type": "National Park"},
+               // landmark: {visits, year, type (outline type or null)}; university: {awards_cad, nserc_cad,
+               // sshrc_cad, cihr_cad, years, enrolment (PSIS total or null), enrolment_year}
+               "x": …, "y": …, "cell": …, "cells": [..] | null,   // national parks: land hexes whose centre the
+                                                                  // outline covers (protected land)
+               "province": "48", "division": "4815", "cma": "…" | null,
+               "placed_by": "outline|Parks Canada property|ODEF|B.C. locations", "point_name": "…"}],
+  "unplaced": [{"rule": "landmark", "name": "Rogers Pass National Historic Site", "visits": 575259,
+                "reason": "no outline or Parks Canada property point has its name"}],
+  "not_reported": [{"name": "Gros Morne National Park", "status": "UR"}],   // attendance rows with no count
+  "unmatched": [{"name": "University Health Network", "nserc_cad": 0, "sshrc_cad": 0, "cihr_cad": 5.4e7}]
 }
 ```
 
-* `metrics` by rule. Parks: `{visits, year, area_km2, unit_type}`; the merged National Mall (`nps-MALL`) adds
-  `visits_of` (the memorial its `visits` come from), `memorials` ({code: visits}) and a `note`: never add the memorial
-  counts together. Universities: `{rd_usd, federal_usd, year, enrollment, enrollment_year, r1, med_school,
-  reported_as?}` (dollars; `enrollment` is IPEDS 12-month unduplicated headcount, which includes online students;
-  `reported_as` names a combined HERD report matched to its lead campus, e.g. Texas A&M with its Health Science Center).
-  Landmarks: NPS sites `{visits, year, unit_type}`, NHLs `{designated, nhl_ref, note?}` (`note` when a value the
-  NHL layer leaves blank was filled in by hand: Wrigley Field's 2020 designation).
-* Park `kind` follows the NPS unit type: National Recreation Areas → `recreation` (Golden Gate, Gateway, Lake Mead),
-  seashores and lakeshores → `coastal` (Gulf Islands), memorials, historic sites and battlefields → `monument`, plus
-  overrides for the National Mall and the Gateway Arch (a National Park, but a monument); everything else `natural`.
-  `rule.kind` stays "natural" for old readers; `rule.kinds` lists what the rule allows. Parks of any of these kinds
-  have `metrics.visits` and may have `cells` (protected land): readers should key on `rule` (national_park,
-  park_unit), not `kind`, for visits and protected land.
-* `rank` is 1-based within the wonder's rule; curated landmarks are ranked alphabetically (not by importance).
-  Recreation visits are counted differently by unit type, so parks are ranked only within their rule (the rule text
-  says so). Wonders are in rule order: national_park, park_unit, research_university, landmark.
-* `state`/`county`: the publisher's filed state wins when the point lands across a border river on the 1:20M county
-  outlines (Gateway Arch → St. Louis city). The curated landmarks never repeat a site a park rule already holds
-  (Hoover Dam was dropped for Golden Spike because Lake Mead NRA is a park-unit wonder). Statue of Liberty: NPS files it under NJ,
-  but Liberty Island is part of New York County, so `state` "NY", `county` "36061" with a `state_note`.
+* **National parks**: the 15 places of the attendance file with the most visits whose name matches (the
+  `parks_attendance` name rule) a Parks Canada outline of type National Park or National Park Reserve. Placed at the
+  area-weighted centroid of the outline's largest ring when that point is inside the outline on a Canadian land hex,
+  else at the outline's land hex nearest it. `cells` = Canadian land hexes whose centre the outline covers.
+* **Landmarks** (replaces upstream's hand-picked list): the 15 most-visited other places of the attendance file
+  (national historic sites, canals, marine conservation areas) **that a real file places**: an outline (wins) or a
+  Parks Canada property point in `dfrp` with the same name key. Higher rows that cannot be placed are in `unplaced`
+  with their visits; a row combining several places ("Mount Revelstoke & Glacier National Parks") matches no single
+  place and is listed, never split. Rows with no count (`UR` unable to report, `TC` closed) are in `not_reported`,
+  never ranked as zero. `kind` = `coastal` for a marine conservation area outline, else `monument`.
+* **Research universities**: council recipients whose name matches a postsecondary institution of `psis_enrolment`,
+  `odef_postsecondary` or `bc_postsecondary`, ranked by the sum of NSERC FY2025, SSHRC FY2024 and CIHR 2025-26 awards
+  (each council's latest published year), the top 20. Left out: the SSHRC-file programs that no other council's file
+  carries (Research Support Fund, New Frontiers in Research Fund, Canada Biomedical Research Fund), so nothing is
+  counted twice or given to the wrong council. Hospitals and research institutes are not postsecondary institutions
+  and are not counted. Names join after folding accents and case, cutting a trailing "(…)" and the part after " / ",
+  "&" as "and", and a leading "The"; no alias table, so a name the rule cannot join (NSERC's "University of Western
+  Ontario") stays apart and recipients in any council's top 40 that match no institution are in `unmatched`.
+  Point: the ODEF postsecondary row(s) of that name with a point, if they all fall in one hex; else the B.C. file's
+  "Main Campus" row; several hexes or none: `unplaced` with the reason, never a guessed spot.
+* `province` = the publisher's province or territory (DFRP, ODEF, B.C. file), else the owner of the outline's hex; a
+  site whose hex another province owns moves to its own province's land hex one ring away (University of Ottawa).
+  `division` = the cell's world.json division, `cma` the most populous
+  cities.json city whose footprint holds the cell. Rules are quoted in the tooltips.
+* `wonders.py` defines `check(web_dir)`: keys, ranks 1..n per rule in value order, cells on Canadian land, kinds within
+  their rule, references, counts by rule and by province.
+* Not ported: R1 and medical-school flags, total R&D (no Canadian source), the merged National Mall, curated
+  landmarks, `state_note`.
 
 ### disasters.json (lazy) (US contract, pending L7)
 

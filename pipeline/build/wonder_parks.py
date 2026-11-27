@@ -1,0 +1,102 @@
+"""National parks and landmarks of wonders.json from Parks Canada's attendance file, joined by
+its name key to the Parks Canada outlines and the Parks Canada properties of the Directory of
+Federal Real Property.
+
+Helper module (no build()): used by wonders.py. Rules: wonder_rules.rules().
+"""
+
+from __future__ import annotations
+
+import math
+
+from ..core.geo import Shape
+from .centres import area
+from .lenses import centroid
+from .placement import nearest_land
+from .wonder_rules import MARINE, N_LANDMARKS, N_PARKS, PARK_TYPES
+
+SNAP_RINGS = 3
+
+
+def outline_place(outline: dict, proj, grid, owner) -> dict | None:
+    """{x, y, cell, cells} for a park outline, or None when no Canadian land is in reach."""
+    rings = [[proj(lon, lat) for lon, lat in ring] for ring in outline["rings"]]
+    shape = Shape(rings)
+    x0, y0, x1, y1 = shape.bbox
+    cells = []
+    for c in range(grid.size):
+        cx, cy = grid.center(*grid.col_row(c))
+        if x0 <= cx <= x1 and y0 <= cy <= y1 and owner[c] >= 0 and shape.contains(cx, cy):
+            cells.append(c)
+    x, y = centroid(max(rings, key=area))
+    cell = grid.cell_at(x, y)
+    if not (cell >= 0 and owner[cell] >= 0 and shape.contains(x, y)):
+        if cells:
+            cell = min(cells, key=lambda c: math.dist(grid.center(*grid.col_row(c)), (x, y)))
+        else:
+            start = cell if cell >= 0 else grid.cell_at(*rings[0][0])
+            cell = nearest_land(grid, owner, start, x, y, -1, max_rings=SNAP_RINGS)
+        if cell < 0:
+            return None
+        x, y = grid.center(*grid.col_row(cell))
+    return {"x": x, "y": y, "cell": cell, "cells": cells or None}
+
+
+def in_province(place, x: float, y: float, cell: int, pruid: str) -> int:
+    """The cell, or when the publisher files the site in another province or territory than the
+    hex's owner (a campus on a border river), its province's land hex within one ring."""
+    prov = place.pruids.index(pruid)
+    if place.owner[cell] == prov:
+        return cell
+    near = nearest_land(place.grid, place.owner, cell, x, y, prov, max_rings=1)
+    return near if near >= 0 and place.owner[near] == prov else cell
+
+
+def point_place(prop: dict, place, names: dict) -> dict | None:
+    x, y, cell = place(prop["lon"], prop["lat"], names[prop["pruid"]])
+    if cell < 0 or place.owner[cell] < 0:
+        return None
+    return {"x": x, "y": y, "cell": in_province(place, x, y, cell, prop["pruid"]),
+            "cells": None}
+
+def wonder(rule: str, rank: int, row: dict, kind: str, where: dict, by: str, metrics: dict):
+    short = row["name"]
+    for cut in (" National Park Reserve", " National Park", " National Historic Site"):
+        short = short.split(cut)[0]
+    return {"id": f"park-{row['key'].replace(' ', '-')}", "name": row["name"], "short": short,
+            "kind": kind, "rule": rule, "rank": rank, "metrics": metrics, **where,
+            "placed_by": by, "point_name": row["name"]}
+
+
+def parks(att: dict, outlines: dict, props: dict, place, names: dict):
+    """(wonders, unplaced, not_reported) for the national park and landmark rules."""
+    proj, grid, owner = place.proj, place.grid, place.owner
+    rows = [p for p in att["places"] if p["visits"] is not None]
+    rows.sort(key=lambda p: -p["visits"])
+    not_reported = [{"name": p["name"], "status": p["status"]}
+                    for p in att["places"] if p["visits"] is None]
+    out, unplaced, n_park, n_mark = [], [], 0, 0
+    for p in rows:
+        o = outlines.get(p["baid"])
+        is_park = o is not None and o["type"] in PARK_TYPES
+        if (is_park and n_park >= N_PARKS) or (not is_park and n_mark >= N_LANDMARKS):
+            continue
+        rule = "national_park" if is_park else "landmark"
+        where, by = (outline_place(o, proj, grid, owner), "outline") if o else (None, None)
+        if where is None and p["key"] in props:
+            where, by = point_place(props[p["key"]], place, names), "Parks Canada property"
+        if where is None:
+            unplaced.append({"rule": rule, "name": p["name"], "visits": p["visits"],
+                             "reason": "no outline or Parks Canada property point has its name"})
+            continue
+        n_park, n_mark = n_park + is_park, n_mark + (not is_park)
+        kind = "natural" if is_park else "coastal" if o and o["type"].startswith(MARINE) \
+            else "monument"
+        metrics = {"visits": p["visits"], "year": att["fiscal_year"],
+                   "type": o["type"] if o else None}
+        if is_park:
+            metrics["area_km2"] = o["area_km2"]
+        else:
+            where["cells"] = None
+        out.append(wonder(rule, n_park if is_park else n_mark, p, kind, where, by, metrics))
+    return out, unplaced, not_reported
