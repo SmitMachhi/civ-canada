@@ -111,7 +111,7 @@ function register(H, key, h) {
 }
 
 /**
- * Shareable URL state:  #lens=income&city=35620&at=x,y,zoom&<extension keys>
+ * Shareable URL state:  #lens=density&city=535&at=x,y,zoom&<extension keys>
  * Lens, selection and extension-key changes push a history entry (so Back undoes them); camera
  * moves replace it.
  *

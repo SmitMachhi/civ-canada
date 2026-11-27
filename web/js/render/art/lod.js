@@ -3,7 +3,7 @@
 //
 //   far    Rpx <  10   whole-country view: flat colour, at most a few strong glyphs, cities as dots
 //   mid    Rpx <  22   region view: simple glyphs (trees, fields, peaks), big cities as tiles
-//   near   Rpx <  44   state view: full glyph detail, every city as a tile
+//   near   Rpx <  44   province view: full glyph detail, every city as a tile
 //   close  Rpx >= 44   street-ish view: room for extra detail (buildings, field furrows,
 //                      foam crests)
 //

@@ -19,11 +19,11 @@ export function position(R) {
   pop.style.left = Math.round(left) + "px";
 }
 
-// The ranking's hint, plus (on the States tab) which provinces are ranked.
+// The ranking's hint, plus (on the Provinces tab) which ones are ranked.
 function hintText(R, m) {
   const parts = [m?.hint || ""];
-  if (R.tab === "states" && R.current.rep.boards.statesNote) {
-    parts.push(R.current.rep.boards.statesNote);
+  if (R.tab === "provinces" && R.current.rep.boards.provincesNote) {
+    parts.push(R.current.rep.boards.provincesNote);
   }
   return parts.filter(Boolean).join(" ");
 }
@@ -34,12 +34,12 @@ function render(R) {
   const modes = rep.boards.modes;
   if (!modes.some((m) => m.id === R.mode)) R.mode = modes[0]?.id || "abs";
   const m = modes.find((x) => x.id === R.mode);
-  const hasStates = modes.some((x) => x.provinces.length);
+  const hasProvinces = modes.some((x) => x.provinces.length);
   const hasMetros = modes.some((x) => x.metros.length);
-  if (R.tab === "states" && !hasStates && hasMetros) R.tab = "metros";
+  if (R.tab === "provinces" && !hasProvinces && hasMetros) R.tab = "metros";
   R.pop.style.setProperty("--yc", def.color || "var(--gold-bright)");
   const v = {
-    tab: R.tab, mode: R.mode, expanded: R.expanded, hasStates, hasMetros, m,
+    tab: R.tab, mode: R.mode, expanded: R.expanded, hasProvinces, hasMetros, m,
     hint: hintText(R, m),
   };
   R.pop.innerHTML = reportHtml(rep, v);
@@ -79,7 +79,7 @@ export function openReport(R, key, btn) {
   if (current && current.btn !== btn) current.btn.setAttribute("aria-expanded", "false");
   if (!current || current.key !== key) {
     R.expanded = false;
-    R.mode = "abs"; // each report opens on its main ranking; the States / Metros tab is remembered
+    R.mode = "abs"; // each report opens on its main ranking; the Provinces / CMAs tab is remembered
   }
   R.current = { key, btn, rep };
   for (const b of R.buttons()) b.classList.toggle("open", b === btn);

@@ -3,7 +3,7 @@
 //
 // Highlight: state.highlight = {cells?: Set<cell>, cities?: Set<cityId>, provinces?: Set<stateIdx>,
 //                              resources?: Set<itemIndex into resources.json items>, dimOthers?: bool, color?: css}
-//   * the highlighted cell group = cells ∪ every cell of the listed states
+//   * the highlighted cell group = cells ∪ every cell of the listed provinces
 //   * dimOthers: everything outside that group is darkened (all land, if the group is empty)
 //   * the group is outlined along its outer edge (a dark under-stroke, then `color`)
 //   * highlighted cities and resources get a ring in `color`

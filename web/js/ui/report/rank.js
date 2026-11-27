@@ -5,16 +5,19 @@ import { count3, fin } from "./stats.js";
 
 const TOP = 8;
 
-// Areas the leaderboards rank: provinces (index into provinces.json = world.json) and metro areas.
+// Areas the leaderboards rank: provinces (index into provinces.json = world.json) and CMAs.
 export function areas(provinces, cities) {
   const st = (Array.isArray(provinces) ? provinces : [])
     .map((o, i) => (o
       ? { kind: "province", ref: i, name: o.name || o.abbr || "?", sub: o.abbr || "", o } : null))
     .filter(Boolean);
+  // a CMA's provinces (pruids) shown by their abbreviations
+  const abbr = new Map(st.map((r) => [r.o.pruid, r.sub]));
   const metros = (Array.isArray(cities) ? cities : [])
     .filter((c) => c && c.metro !== false)
     .map((c) => ({
-      kind: "city", ref: c.id, name: c.name, sub: (c.provinces || []).join("–"), o: c,
+      kind: "city", ref: c.id, name: c.name, o: c,
+      sub: (c.provinces || []).map((p) => abbr.get(p) || p).join("–"),
     }));
   return { st, metros };
 }
@@ -37,7 +40,7 @@ export function rank(list, valueOf, opts = {}) {
 
 // Which rows the "Provinces" rankings cover (provinces.json: all 13 are on the map); when the
 // national total includes people outside them, say so rather than imply everyone is ranked.
-export function stateScope(n, st) {
+export function provinceScope(n, st) {
   const sum = st.reduce((a, r) => a + (fin(r.o.population) ? r.o.population : 0), 0);
   const gap = fin(n.population) && n.population > 0 ? (n.population - sum) / n.population : 0;
   const label = "Provinces and territories";

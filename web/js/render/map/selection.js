@@ -1,4 +1,4 @@
-// The per-frame overlay: the selected state (the rest dimmed, a glowing marching border), the
+// The per-frame overlay: the selected province (the rest dimmed, a glowing marching border), the
 // hover outline and the selected city's ring. Drawn every frame on top of the cached map.
 import { provinceIndex, provinceOutline } from "../../world.js";
 import { hexPath } from "./tiles.js";
@@ -11,7 +11,7 @@ const reducedMotion = (() => {
   }
 })();
 
-// The selected state's border pulses for a short while after it is selected, then rests on a
+// The selected province's border pulses for a short while after it is selected, then rests on a
 // still frame, so an idle map draws nothing. The pulse period is 2π·420 ms; the animation stops
 // 1.5 periods in, where the pulse is back at 0.6 (the still / reduced-motion value), so the
 // hand-off is seamless.
@@ -35,7 +35,7 @@ export function drawOverlay(ctx, cam, w, state, now = performance.now()) {
   if (now && selAnim.key !== key) selAnim = { key, t0: now };
   const t = now && !reducedMotion.matches && si >= 0
     ? Math.min(SELECT_ANIM_MS, Math.max(0, now - selAnim.t0)) : -1;
-  if (si >= 0) drawSelectedState(ctx, cam, w, si, t);
+  if (si >= 0) drawSelectedProvince(ctx, cam, w, si, t);
   if (state.selectedCity && state.selectedCity.cell != null) {
     const i = state.selectedCity.cell;
     hexPath(ctx, grid, i, 1.0);
@@ -57,7 +57,7 @@ export function drawOverlay(ctx, cam, w, state, now = performance.now()) {
 
 let dimPath = null, dimFor = -1, dimWorld = null;
 // t: ms into the selection animation (it rests at SELECT_ANIM_MS), or -1 for the still frame.
-function drawSelectedState(ctx, cam, w, si, t) {
+function drawSelectedProvince(ctx, cam, w, si, t) {
   const s = cam.scale;
   const o = provinceOutline(w, si);
   // Everything outside the state, as one even-odd path: a big rectangle with the loops cut out.

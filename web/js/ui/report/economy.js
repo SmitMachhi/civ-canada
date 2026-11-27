@@ -1,7 +1,7 @@
 // Reports on money and jobs: GDP by industry with per-person rankings, and the workers behind a
 // yield with specialisation rankings (location quotients).
 import { compact, dollars, money, pct } from "../../format.js";
-import { DISTRICT_ICON } from "../infoPanel.js";
+import { DISTRICT_ICON, labourForce } from "../infoPanel.js";
 import { rank } from "./rank.js";
 import { METRO_MIN, fin, industryIcon, industryLabel, ratio } from "./stats.js";
 
@@ -42,10 +42,13 @@ export function reportGold(rep, nation, n, st, metros) {
   ];
 }
 
-/** The context lines of a jobs report: share of the employed, per 1,000, the GDP it makes. */
+/** The context lines of a jobs report: share of the labour force, per 1,000, the GDP it makes. */
 function jobsContext(rep, inds, nation, n) {
-  const nShare = ratio(rep.total, n.employed);
-  if (nShare != null) rep.context.push(`${pct(nShare)} of the ${compact(n.employed)} employed`);
+  const lf = labourForce(n);
+  const nShare = ratio(rep.total, lf);
+  if (nShare != null) {
+    rep.context.push(`${pct(nShare)} of the ${compact(lf)} in the labour force with an industry`);
+  }
   const per1k = ratio(rep.total, n.population);
   if (per1k != null) rep.context.push(`${Math.round(per1k * 1000)} per 1,000 residents`);
   const gdpOf = inds.map((k) => n.gdp_by_industry?.[k]);
@@ -70,9 +73,10 @@ function jobRows(inds, nation, n) {
       const v = n.jobs?.[k];
       if (!fin(v)) return null;
       const { label, full } = industryLabel(nation, k);
-      const s = ratio(v, n.employed);
+      const s = ratio(v, labourForce(n));
       const g = n.gdp_by_industry?.[k];
-      const sub = [s != null ? `${pct(s)} of all jobs` : "", fin(g) ? `GDP ${money(g)}` : ""]
+      const share = s != null ? `${pct(s)} of the labour force` : "";
+      const sub = [share, fin(g) ? `GDP ${money(g)}` : ""]
         .filter(Boolean).join(" · ");
       return {
         label, full, iconId: industryIcon(k), emoji: DISTRICT_ICON[k] || "•", value: v,
@@ -89,14 +93,14 @@ export function reportJobs(rep, def, nation, n, st, metros) {
   const nShare = jobsContext(rep, inds, nation, n);
   const rows = jobRows(inds, nation, n);
   if (rows.length) {
-    const note = "Employed residents, where they live.";
-    rep.breakdown = { title: "Workers by industry", note, groups: [{ rows }] };
+    const note = "Labour force aged 15+, where people live.";
+    rep.breakdown = { title: "Labour force by industry", note, groups: [{ rows }] };
   }
   const y = (o) => o.yields?.[key];
-  const lq = (o) => (nShare ? ratio(ratio(y(o), o.employed), nShare) : null);
+  const lq = (o) => (nShare ? ratio(ratio(y(o), labourForce(o)), nShare) : null);
   const shareSub = (o) => {
-    const s = ratio(y(o), o.employed);
-    return s != null ? `${pct(s)} of jobs` : "";
+    const s = ratio(y(o), labourForce(o));
+    return s != null ? `${pct(s)} of labour force` : "";
   };
   const o = { fmt: (v) => `×${v.toFixed(2)}`, exact: (v) => `×${v.toFixed(3)}`, subOf: shareSub };
   const what = def.label.toLowerCase();

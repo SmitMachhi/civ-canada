@@ -1,6 +1,6 @@
 // Draws the hex world. Two layers:
 //  * drawStatic(): everything that only depends on the view, the lens and toggles (ocean, tiles,
-//    biome and relief glyphs, rivers, borders, city tiles, resources, edge fog, state names).
+//    biome and relief glyphs, rivers, borders, city tiles, resources, edge fog, province names).
 //    main.js renders it into an offscreen cache and blits it.
 //  * drawOverlay(): hover and selection, drawn every frame on top (render/map/selection.js).
 // `vp` is the static layer's viewport: {x0, y0, x1, y1} in km, `s` = css px per km, `dpr` = device
@@ -9,7 +9,7 @@
 //
 // The tile ART lives in render/art/: terrain.js (cover + relief glyphs), city.js (city tiles,
 // capital landmark) and water.js (ocean texture, foam, lakes, rivers). This file orders the layers;
-// render/map/ draws the map furniture (borders, resources, state names, fog, selection).
+// render/map/ draws the map furniture (borders, resources, province names, fog, selection).
 // web/dev/art.html shows every art piece side by side.
 import { OCEAN_DEEP_CSS } from "../terrain.js";
 import { drawTerrainGlyphs, GLYPHS_MIN_RPX } from "./art/terrain.js";
@@ -20,7 +20,7 @@ import { visibleCells, drawTiles, drawGridLines, drawBandEdge } from "./map/tile
 import { drawBorders, drawEdgeFog } from "./map/borders.js";
 import { drawCityTiles } from "./map/cities.js";
 import { drawResources } from "./map/resources.js";
-import { drawStateLabels } from "./map/labels.js";
+import { drawProvinceLabels } from "./map/labels.js";
 
 export const OCEAN_BG = OCEAN_DEEP_CSS;
 export { cityIsDot } from "./art/city.js";
@@ -29,7 +29,7 @@ export { hexPath } from "./map/tiles.js";
 export {
   RESOURCE_MIN_RPX, resourceIconSize, resourcePredicate, resourceFilterSig,
 } from "./map/resources.js";
-export { stateLabelAlpha } from "./map/labels.js";
+export { provinceLabelAlpha } from "./map/labels.js";
 export { isAnimating, drawOverlay } from "./map/selection.js";
 export { warmSprites } from "./map/warm.js";
 
@@ -44,8 +44,8 @@ export { warmSprites } from "./map/warm.js";
  *   65  sites on hexes: ports, airports, forts, wonders, district plaques (above city tiles,
  *       under the fog)
  *   85  trade routes and other long lines over everything on the map (above resources, below
- *       state names)
- *   95  labels above the state names (rarely needed)
+ *       province names)
+ *   95  labels above the province names (rarely needed)
  */
 export const Z = Object.freeze({
   WATER: 10, LAND: 20, GRID: 30, GLYPHS: 40, RIVERS_BORDERS: 50, CITIES: 60, FOG: 70,
@@ -91,7 +91,7 @@ function staticFrame(ctx, vp, w, opts) {
  *   resourceFilter  {types?: Set<typeId>, minValue?: number} | null: only matching resources
  *   selectedCity    the selected city (passed to the city art as `selected`)
  *   edgeFog = true  sea mist beyond the world's edges
- *   labels = true   the big state names
+ *   labels = true   the big province names
  *   hits            optional object; gets hits.resources = [{item, x, y, r}] (x, y in km, r in px)
  *   timings         optional {section: ms} for profiling (registered layers time as "layer:<id>")
  *   layers          registered static layers ({id, z, draw(ctx, vp, w, o), visible?, minRpx?,
@@ -148,7 +148,7 @@ export function drawStatic(ctx, vp, w, opts) {
   drawScreenSpace(ctx, vp, w, opts, f);
 }
 
-// 8. Screen-space bits: resources, then the big state names.
+// 8. Screen-space bits: resources, then the big province names.
 function drawScreenSpace(ctx, vp, w, opts, f) {
   const { dpr, Rpx, lap, upTo } = f;
   const { r0, r1, c0, c1 } = f.range;
@@ -160,7 +160,7 @@ function drawScreenSpace(ctx, vp, w, opts, f) {
   lap("resources");
   upTo(Z.LABELS);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (opts.labels !== false) drawStateLabels(ctx, vp, w, Rpx);
+  if (opts.labels !== false) drawProvinceLabels(ctx, vp, w, Rpx);
   lap("labels");
   upTo(Infinity);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

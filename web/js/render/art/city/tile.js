@@ -23,9 +23,9 @@ export function paintTile(g, city, R, Rpx, dev, detail, col, seed, capital) {
   p.shadows = new Path2D(); // the real pass adds the same shapes again; they are dropped
   for (const it of items) it.draw();
 
-  // No hex rim: the built-up area fades into the land around it, and the state shows only through
-  // accents (roof trims, crowns, steeples, water-tower bands). Up close a faint hairline keeps the
-  // city hex findable.
+  // No hex rim: the built-up area fades into the land around it, and the province shows only
+  // through accents (roof trims, crowns, steeples, water-tower bands). Up close a faint hairline
+  // keeps the city hex findable.
   if (detail >= 2 && !cls.village) {
     hexPath(g, 0, 0, R, 0.95);
     g.lineJoin = "round";

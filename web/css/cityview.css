@@ -1,5 +1,5 @@
 /* City View (web/js/ext/cityView): the city screen dock, the map legend and the quick panel's "Open City View"
-   button. Uses the palette in style.css (--gold, --gold-bright, --ink, --panel, --serif …). --sc = state colour. */
+   button. Uses the palette in style.css (--gold, --gold-bright, --ink, --panel, --serif …). --sc = province colour. */
 
 /* ---------- "Open City View" on the quick city panel ---------- */
 .cv-open {

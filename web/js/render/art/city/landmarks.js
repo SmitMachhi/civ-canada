@@ -11,7 +11,7 @@ export function drawChurch(p, x, y, sz, accent) {
   const hw = sz * 0.62;
   p.shadow(F, hw + sz * 0.4);
   gable(g, F, hw, sz * 0.48, P.white, roof, 0, p.detail >= 1 ? p.px(0.5) : 0);
-  // steeple: a square tower, a belfry band and a spire in the state colour, a gold finial
+  // steeple: a square tower, a belfry band and a spire in the province colour, a gold finial
   const [tx, ty] = iso(sz * 0.95, 0);
   const t = sz * 0.3, th = sz * 1.55, sh = sz * 1.15;
   const Ft = foot(x + tx, y + ty, t, t);
@@ -32,7 +32,7 @@ export function drawChurch(p, x, y, sz, accent) {
   g.fill();
 }
 
-/** A water tower: four legs, a white tank with a band in the state colour and a conical cap. */
+/** A water tower: four legs, a white tank with a band in the province colour and a conical cap. */
 const TOWER_LEGS = [[-0.45, -0.18, 0.55], [0.45, -0.18, 0.55], [-0.5, 0.2, 0.9], [0.5, 0.2, 0.9]];
 
 export function drawWaterTower(p, x, y, sz, accent) {
@@ -64,7 +64,7 @@ export function drawWaterTower(p, x, y, sz, accent) {
   g.closePath();
   g.fillStyle = body;
   g.fill();
-  // band in the state colour
+  // band in the province colour
   const b0 = cy - th * 0.38, bh = th * 0.28;
   g.beginPath();
   g.ellipse(x, b0, rx, ry, 0, 0, Math.PI);

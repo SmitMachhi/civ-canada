@@ -141,7 +141,7 @@ export function drawOceanTexture(ctx, vp, opts = {}) {
   patterns.mottle.setTransform(new DOMMatrix([1, 0, 0, 1, ox, oy]));
   ctx.fillStyle = patterns.mottle;
   ctx.fillRect(0, 0, W, H);
-  // Zoomed far out the marks are as big as a state: keep them quieter there.
+  // Zoomed far out the marks are as big as a province: keep them quieter there.
   ctx.globalAlpha = Rpx < 6 ? 0.55 : Rpx < 10 ? 0.75 : 1;
   patterns.waves.setTransform(new DOMMatrix([1, 0, 0, 1, ox, oy]));
   ctx.fillStyle = patterns.waves;

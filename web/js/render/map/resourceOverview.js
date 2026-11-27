@@ -1,11 +1,11 @@
-// The zoomed-out resource overview: each state's few headline sites.
-const RESOURCE_OVERVIEW_PER_STATE = 2;
+// The zoomed-out resource overview: each province's few headline sites.
+const RESOURCE_OVERVIEW_PER_PROVINCE = 2;
 
-// Per state: the biggest site of each type (relative to the largest site of that type nationally).
+// Per province: the biggest site of each type (relative to the largest of that type nationally).
 function overviewCandidates(w, filter) {
   const res = w.resources;
   const owner = w.raw.owner;
-  const cand = new Map(); // state -> Map<type, item>
+  const cand = new Map(); // province -> Map<type, item>
   for (const [i, list] of res.byCell) {
     const st = owner[i];
     if (st == null || st < 0) continue;
@@ -20,8 +20,8 @@ function overviewCandidates(w, filter) {
   return cand;
 }
 
-// Zoomed out: each state's few headline sites, so the resource layer still says something at the
-// national view. Per state, up to RESOURCE_OVERVIEW_PER_STATE of distinct types, with types
+// Zoomed out: each province's few headline sites, so the resource layer still says something at the
+// national view. Per province, up to RESOURCE_OVERVIEW_PER_PROVINCE of distinct types, with types
 // already picked often elsewhere discounted so the overview isn't a wall of coal plants. Cached on
 // the prepared resources as Map<cell, item>.
 export function overviewItems(w, filter = null, sig = "") {
@@ -31,7 +31,7 @@ export function overviewItems(w, filter = null, sig = "") {
   const used = new Map();
   const out = new Map();
   const provinces = [...cand.keys()].sort((a, b) => a - b);
-  for (let round = 0; round < RESOURCE_OVERVIEW_PER_STATE; round++) {
+  for (let round = 0; round < RESOURCE_OVERVIEW_PER_PROVINCE; round++) {
     for (const st of provinces) {
       const m = cand.get(st);
       let best = null, bestScore = 0.02;

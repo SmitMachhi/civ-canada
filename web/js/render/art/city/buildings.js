@@ -46,8 +46,8 @@ function drawTower(p, x, y, a, b, h, r, tallest, z0 = 0) {
     top = { F: F2, z: z0 + h, a: a * 0.68, b: b * 0.68 };
   }
   const g = p.g;
-  // roof: parapet inset, a crown band in the state colour on some, a rooftop box or a spire on the
-  // tallest
+  // roof: parapet inset, a crown band in the province colour on some, a rooftop box or a spire
+  // on the tallest
   const [, E, S, W] = top.F.map((q) => up(q, top.z));
   const ins = foot(x, y - top.z, top.a * 0.72, top.b * 0.72);
   if (p.detail >= 1) fillPoly(g, ins, css(shade(base, -0.05)));

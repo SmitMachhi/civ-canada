@@ -95,7 +95,7 @@ export function advisorButtons(key) {
 
 /** The Leaderboards section: area tabs, ranking modes, hint and the board. v: the view state. */
 function boardsHtml(modes, v) {
-  const { tab, mode, hasStates, hasMetros, m, hint } = v;
+  const { tab, mode, hasProvinces, hasMetros, m, hint } = v;
   const tabBtn = (id, label, has) => `<button role="tab" id="yr-tab-${id}" data-tab="${id}" `
     + `aria-controls="yr-board" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}" `
     + `${has ? "" : "disabled"}>${label}</button>`;
@@ -106,7 +106,7 @@ function boardsHtml(modes, v) {
   return `<section class="yr-sec"><h3>Leaderboards</h3>
         <div class="yr-controls">
           <div class="yr-tabs" role="tablist" aria-label="Areas">
-            ${tabBtn("states", "Provinces", hasStates)}
+            ${tabBtn("provinces", "Provinces", hasProvinces)}
             ${tabBtn("metros", "CMAs", hasMetros)}
           </div>
           ${modeBtns}
@@ -125,7 +125,7 @@ function lensHtml(lens) {
     + `${icon("layers", "🗺️", { size: 14 })}Related map: ${esc(lens.name)} lens</button></div>`;
 }
 
-/** The whole dropdown for a report; v: {tab, mode, expanded, hasStates, hasMetros, m, hint}. */
+/** The whole dropdown for a report; v: {tab, mode, expanded, hasProvinces, hasMetros, m, hint}. */
 export function reportHtml(rep, v) {
   const def = rep.def, modes = rep.boards.modes;
   const close = icon("close", "✕", { size: 12 });

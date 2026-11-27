@@ -39,7 +39,7 @@ export function initYieldReports(opts) {
   const R = {
     opts, bar, pop, build, current: null, // current: {key, btn, rep}
     cityById: new Map((opts.cities || []).map((c) => [String(c.id), c])),
-    tab: opts.provinces?.length ? "states" : "metros", // remembered across reports
+    tab: opts.provinces?.length ? "provinces" : "metros", // remembered across reports
     mode: "abs", expanded: false,
     buttons: () => [...bar.querySelectorAll("[data-report]")],
   };

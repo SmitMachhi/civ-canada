@@ -126,7 +126,7 @@ function provinceLabel(w, s, a, dist, seen) {
     pick.size = Math.min(pick.size, 40);
   }
   return {
-    state: s, text: pick.text, abbr: pick.text !== name, x: pick.x, y: pick.y, angle: pick.angle,
+    province: s, text: pick.text, abbr: pick.text !== name, x: pick.x, y: pick.y, angle: pick.angle,
     size: pick.size, depth: dist[a],
   };
 }

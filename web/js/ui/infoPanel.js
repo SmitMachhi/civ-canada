@@ -50,11 +50,17 @@ export function amenities(o, n) {
     ${statRow(null, "⚖️", "Rent ÷ income", o.rent_burden, n.rent_burden, (x) => pct(x), false)}`;
 }
 
-// Workforce by industry with location quotients vs. the nation ("specialisation"). limit = max rows (0 = all).
+/** The labour force aged 15+ with an industry: the sum of `jobs` (null when there is none). */
+export function labourForce(o) {
+  const v = Object.values(o?.jobs || {}).filter(Number.isFinite);
+  return v.length ? v.reduce((a, b) => a + b, 0) : null;
+}
+
+// Labour force by industry with location quotients vs. the nation ("specialisation"). limit = max rows (0 = all).
 export function industries(o, nation, limit = 0) {
   const n = nation.nation;
-  const total = o.employed || 1;
-  const nTotal = n.employed || 1;
+  const total = labourForce(o) || 1;
+  const nTotal = labourForce(n) || 1;
   let rows = Object.entries(o.jobs || {})
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1]);

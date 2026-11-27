@@ -4,7 +4,7 @@ import { css, smoothstep } from "../../color.js";
 import { drawIcon, hasIcon } from "../../icons.js";
 import { overviewItems } from "./resourceOverview.js";
 
-export const RESOURCE_MIN_RPX = 11; // below this only each state's headline sites show (overview)
+export const RESOURCE_MIN_RPX = 11; // below this only each province's headline sites show
 const RESOURCE_OVERVIEW_MIN_RPX = 2.5; // nothing at all below this
 // Slots inside a hex (in R units) for 1, 2 and 3 icons; city cells push them off the skyline.
 const RES_SLOTS = {

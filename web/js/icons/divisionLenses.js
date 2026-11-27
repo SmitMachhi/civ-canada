@@ -1,8 +1,8 @@
-// Icons for the county lenses, then the lens groups they belong to (ui/lenses.js and
+// Icons for the census division lenses, then the lens groups they belong to (ui/lenses.js and
 // ui/pedia.js look up `g-<group id>`).
 import { circle, poly, rrect, star, S, F, T, D } from './shapes.js';
 
-export const COUNTY_LENS_ICONS = {
+export const DIVISION_LENS_ICONS = {
   'l-faith': {
     bg: '#5a3a7a',
     paths: [

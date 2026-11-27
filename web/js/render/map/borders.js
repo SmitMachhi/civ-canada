@@ -1,10 +1,10 @@
-// Edges of the static map: state colour bands and border lines, and the sea mist beyond the
+// Edges of the static map: province colour bands and border lines, and the sea mist beyond the
 // world rectangle.
 import { css } from "../../color.js";
 import { strokeSegs } from "../art/water.js";
 
 export function drawBorders(ctx, w, s, Rpx, lens) {
-  // Inner colour band per state (Civ-style), then the edge lines.
+  // Inner colour band per province (Civ-style), then the edge lines.
   for (const [st, segs] of w.bands) {
     ctx.beginPath();
     for (let k = 0; k < segs.length; k += 8) {

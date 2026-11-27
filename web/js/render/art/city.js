@@ -19,7 +19,7 @@
 //     Rpx        hex radius in css px; s css px per km; lod "far"|"mid"|"near"|"close" (optional)
 //     selected   true for the selected city; the selection ring itself is drawn by render/map.js
 //                drawOverlay
-//     stateColor [r, g, b] of the owning state (rim, accent roofs, crowns, steeples, water
+//     stateColor [r, g, b] of the owning province (rim, accent roofs, crowns, steeples, water
 //                towers, dot)
 //     seed       per-city integer for deterministic variation (map.js passes city.cell)
 //   Draws a dot or a tile according to cityIsDot(); the caller checks cityTileVisible() first.
@@ -42,7 +42,7 @@
 //                trees.
 //   Buildings are boxes with a lit top, a half-lit south-west face and a shaded south-east face
 //   (light from the upper left), cast shadows to the lower right (one fill, so overlaps don't
-//   darken twice), gable roofs, set-backs, crowns in the state colour, a spire on the tallest
+//   darken twice), gable roofs, set-backs, crowns in the province colour, a spire on the tallest
 //   tower, windows at close zoom. The capital gets a domed capitol on a stone plaza at the head of
 //   a tree-lined mall with an obelisk, and a low skyline around it.
 //
@@ -123,7 +123,7 @@ function offCanvas(cvs, m, x, y, R) {
 
 /**
  * The marker used for a city at small zoom: a neutral cream-and-bronze disc on a dark rim (so dots
- * never read as state-coloured confetti or as resources), ringed for big cities; a gold star for
+ * never read as province-coloured confetti or as resources), ringed for big cities; a gold star for
  * the capital.
  */
 export function drawCityDot(ctx, x, y, R, { Rpx, s, capital = false, population = 0 }) {

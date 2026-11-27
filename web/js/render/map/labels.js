@@ -1,25 +1,25 @@
-// The big state names on the static map (screen space), placed biggest first without overlaps.
+// The big province names on the static map (screen space), placed biggest first without overlaps.
 import { smoothstep } from "../../color.js";
 import { LABEL_FONT, LABEL_SPACING } from "../../world.js";
 
-export function stateLabelAlpha(lbl, Rpx, s) {
+export function provinceLabelAlpha(lbl, Rpx, s) {
   const px = lbl.size * s;
   return smoothstep(8, 13, px) * (1 - smoothstep(13, 22, Rpx));
 }
 
-// Cells per state (for sizing postal-code labels of small provinces). Cached on w.
-function stateCells(w) {
-  if (!w._stateCells) {
+// Cells per province (for sizing the abbreviation labels of small ones). Cached on w.
+function provinceCells(w) {
+  if (!w._provinceCells) {
     const n = new Int32Array(w.raw.provinces.length);
     for (const o of w.raw.owner) if (o >= 0) n[o]++;
-    w._stateCells = n;
+    w._provinceCells = n;
   }
-  return w._stateCells;
+  return w._provinceCells;
 }
 
-export function drawStateLabels(ctx, vp, w, Rpx) {
+export function drawProvinceLabels(ctx, vp, w, Rpx) {
   const { s } = vp;
-  const cells = stateCells(w);
+  const cells = provinceCells(w);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
@@ -27,13 +27,13 @@ export function drawStateLabels(ctx, vp, w, Rpx) {
   const order = [...w.provinceLabels].sort((a, b) => b.size - a.size);
   const placed = [];
   for (const lbl of order) {
-    let a = stateLabelAlpha(lbl, Rpx, s);
+    let a = provinceLabelAlpha(lbl, Rpx, s);
     if (a < 0.02) continue;
     let px = Math.min(lbl.size * s, 110);
     const abbr = lbl.abbr; // the province's PREABBR (N.L., P.E.I.), set by world.js
     if (abbr) {
-      // Small states (DE, RI, CT, NJ, MD, DC...): a modest postal code that must fit the state.
-      const extent = Math.sqrt(cells[lbl.state] || 1) * Rpx * 1.6;
+      // Small provinces (P.E.I., N.S., N.B.): a modest abbreviation that must fit on screen.
+      const extent = Math.sqrt(cells[lbl.province] || 1) * Rpx * 1.6;
       px = Math.min(px, 15, extent * 0.42);
       if (px < 9) continue;
       a = Math.min(a, smoothstep(9, 11, px));

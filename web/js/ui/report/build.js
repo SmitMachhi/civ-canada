@@ -2,7 +2,7 @@
 // breakdown and leaderboards. Population and unemployment here; money and jobs in economy.js.
 import { compact, pct } from "../../format.js";
 import { reportGold, reportJobs } from "./economy.js";
-import { areas, rank, sorted, stateScope } from "./rank.js";
+import { areas, rank, sorted, provinceScope } from "./rank.js";
 import { BIG_METRO_MIN, METRO_MIN, fin, fmtStat, ratio, signedPct, statDefs } from "./stats.js";
 
 // A related map lens for some reports (shown only when lenses.json has it). These are related
@@ -25,12 +25,12 @@ export function buildReport(key, { nation, provinces, cities, lenses, lensVintag
   if (!def) return null;
   const n = nation.nation || {};
   const { st, metros } = areas(provinces, cities);
-  const scope = stateScope(n, st);
+  const scope = provinceScope(n, st);
   const fmt = (v) => fmtStat(def, v);
   const rep = {
     key, def, total: def.value, totalText: fmt(def.value), context: [],
     definition: def.description, source: def.source,
-    breakdown: null, boards: { note: "", statesNote: scope.note, modes: [] }, lens: null, scope,
+    breakdown: null, boards: { note: "", provincesNote: scope.note, modes: [] }, lens: null, scope,
   };
   const lensId = LENS_FOR[key];
   const lens = lensId && Array.isArray(lenses) ? lenses.find((l) => l.id === lensId) : null;
@@ -59,8 +59,8 @@ function growthGroups(n, st, metros) {
   if (fin(n.growth)) {
     const tone = n.growth >= 0 ? "good" : "bad";
     const text = signedPct(n.growth);
-    const us = { label: "Canada", value: n.growth, text, tone, strong: true };
-    groups.push({ rows: [us] });
+    const ca = { label: "Canada", value: n.growth, text, tone, strong: true };
+    groups.push({ rows: [ca] });
   }
   const extremes = (list, what) => {
     if (list.length < 2) return;
@@ -131,8 +131,8 @@ function reportUnemployment(rep, n, st, metros) {
   const groups = [];
   if (fin(n.unemployment)) {
     const text = pct(n.unemployment);
-    const us = { label: "Canada", value: n.unemployment, text, strong: true };
-    groups.push({ rows: [us] });
+    const ca = { label: "Canada", value: n.unemployment, text, strong: true };
+    groups.push({ rows: [ca] });
   }
   const sRows = spread(ss), mRows = spread(sorted(metros, u, BIG_METRO_MIN));
   if (sRows.length) groups.push({ title: rep.scope.label, rows: sRows });
