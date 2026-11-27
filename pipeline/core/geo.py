@@ -106,34 +106,34 @@ class MapProjection:
         }
 
 
-def ring_contains(ring: list[tuple[float, float]], x: float, y: float) -> bool:
-    inside = False
-    j = len(ring) - 1
-    for i in range(len(ring)):
-        xi, yi = ring[i]
-        xj, yj = ring[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-            inside = not inside
-        j = i
-    return inside
-
-
 class Shape:
-    """A (multi)polygon as a bag of rings; even-odd rule handles holes."""
+    """A (multi)polygon as a bag of rings; even-odd rule handles holes.
 
-    def __init__(self, rings: Iterable[list[tuple[float, float]]]):
+    The edges of all rings are bucketed by the `band`-high horizontal bands they span, so a point
+    test (a ray cast to the right) only looks at the edges near its own y. Crossings of every ring
+    add up to the even-odd parity, so rings need no loop of their own."""
+
+    def __init__(self, rings: Iterable[list[tuple[float, float]]], band: float = 2.0):
         self.rings = [r for r in rings if len(r) >= 3]
         xs = [p[0] for r in self.rings for p in r] or [0]
         ys = [p[1] for r in self.rings for p in r] or [0]
         self.bbox = (min(xs), min(ys), max(xs), max(ys))
+        self.band = band
+        self.edges: dict[int, list[tuple]] = defaultdict(list)
+        for r in self.rings:
+            for (xj, yj), (xi, yi) in zip(r[-1:] + r[:-1], r):
+                if yi == yj:
+                    continue  # never crossed by a horizontal ray
+                for b in range(int(min(yi, yj) // band), int(max(yi, yj) // band) + 1):
+                    self.edges[b].append((xi, yi, xj, yj))
 
     def contains(self, x: float, y: float) -> bool:
         x0, y0, x1, y1 = self.bbox
         if x < x0 or x > x1 or y < y0 or y > y1:
             return False
         inside = False
-        for r in self.rings:
-            if ring_contains(r, x, y):
+        for xi, yi, xj, yj in self.edges.get(int(y // self.band), ()):
+            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
                 inside = not inside
         return inside
 

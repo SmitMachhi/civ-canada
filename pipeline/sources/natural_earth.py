@@ -5,6 +5,8 @@ from ..core.source import Source, SourceInfo
 TAG = "v5.1.2"
 BASE = f"https://raw.githubusercontent.com/nvkelso/natural-earth-vector/{TAG}/geojson"
 BBOX = (-132.0, 20.0, -60.0, 56.0)  # lon/lat window around the lower 48 and the map margin
+# lon/lat window around the Canadian map frame; world.py keeps what reaches the projected frame
+WINDOW = (-180.0, 25.0, 0.0, 90.0)
 
 
 class NaturalEarth(Source):
@@ -14,9 +16,14 @@ class NaturalEarth(Source):
         publisher="Natural Earth",
         homepage="https://www.naturalearthdata.com/",
         license="Public domain",
-        description="Neighbouring countries (Canada, Mexico, Cuba, the Bahamas; shown fogged), large lakes and major rivers. "
+        license_url="https://www.naturalearthdata.com/about/terms-of-use/",
+        attribution="Made with Natural Earth. Free vector and raster map data @ "
+        "naturalearthdata.com.",
+        description="Neighbouring countries (the United States with Alaska, Greenland, Saint "
+        "Pierre and Miquelon, Iceland; shown fogged), large lakes and major rivers. "
         f"Files are pinned to the natural-earth-vector release {TAG}.",
-        used_for=["Foreign land (Canada, Mexico, Caribbean)", "Lakes", "Rivers"],
+        used_for=["Foreign land (United States, Greenland, Saint Pierre and Miquelon, Iceland)",
+                  "Lakes", "Rivers"],
     )
 
     FILES = ["ne_50m_admin_0_countries", "ne_50m_lakes", "ne_50m_rivers_lake_centerlines"]
@@ -32,25 +39,25 @@ class NaturalEarth(Source):
         return load_geojson(self.raw_dir / self._path(name))
 
     def process(self):
-        # Every non-US country with land in the window (Canada, Mexico, Cuba, the Bahamas, Bermuda...),
-        # keeping only its rings there, so foreign coasts inside the map are land rather than sea.
+        # Every other country with land in the window, keeping only its rings there, so foreign
+        # coasts inside the map are land rather than sea.
         countries = []
         for f in self._features("ne_50m_admin_0_countries"):
-            if f["properties"].get("ADM0_A3") == "USA":
+            if f["properties"].get("ADM0_A3") == "CAN":
                 continue
-            rings = [r for r in geojson_rings(f["geometry"]) if bbox_intersects(r, BBOX)]
+            rings = [r for r in geojson_rings(f["geometry"]) if bbox_intersects(r, WINDOW)]
             if rings:
                 countries.append({"name": f["properties"]["ADMIN"], "rings": rings})
         lakes = []
         for f in self._features("ne_50m_lakes"):
             rings = geojson_rings(f["geometry"])
-            if rings and bbox_intersects(rings[0], BBOX):
+            if rings and bbox_intersects(rings[0], WINDOW):
                 lakes.append({"name": f["properties"].get("name"), "rings": rings})
         rivers = []
         for f in self._features("ne_50m_rivers_lake_centerlines"):
             p = f["properties"]
             for line in geojson_lines(f["geometry"]):
-                if bbox_intersects(line, BBOX):
+                if bbox_intersects(line, WINDOW):
                     rivers.append(
                         {"name": p.get("name"), "rank": p.get("scalerank", 10), "featurecla": p.get("featurecla"), "line": line}
                     )

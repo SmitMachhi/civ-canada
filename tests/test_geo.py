@@ -3,7 +3,7 @@
 import math
 import unittest
 
-from pipeline.core.geo import CANADA_ALBERS, R_EARTH_KM, Albers, MapProjection
+from pipeline.core.geo import CANADA_ALBERS, R_EARTH_KM, Albers, MapProjection, Shape
 from pipeline.core.lcc import CANADA_LCC, GRS80, LambertConic
 
 
@@ -44,6 +44,31 @@ class AlbersTest(unittest.TestCase):
         lon, lat = p.inverse(*p(-123.1, 49.3))
         self.assertAlmostEqual(lon, -123.1, places=6)
         self.assertAlmostEqual(lat, 49.3, places=6)
+
+
+class ShapeTest(unittest.TestCase):
+    def test_banded_point_test_matches_the_plain_ray_cast(self):
+        def star(cx, cy, r, n=40):
+            rk = [r * (1 + 0.4 * (k % 2)) for k in range(n)]
+            return [(cx + rk[k] * math.cos(2 * math.pi * k / n),
+                     cy + rk[k] * math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+        rings = [star(0, 0, 50), star(0, 0, 20), star(200, 30, 15)]  # outer, hole, island
+
+        def plain(x, y):
+            inside = False
+            for ring in rings:
+                for (xj, yj), (xi, yi) in zip(ring[-1:] + ring[:-1], ring):
+                    if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+                        inside = not inside
+            return inside
+
+        shape = Shape(rings, band=7.0)
+        pts = [(x * 3.7 - 80, y * 2.9 - 75) for x in range(90) for y in range(50)]
+        self.assertEqual([shape.contains(*p) for p in pts], [plain(*p) for p in pts])
+        self.assertTrue(shape.contains(35, 0))
+        self.assertFalse(shape.contains(0, 0))  # in the hole
+        self.assertTrue(shape.contains(200, 30))
 
 
 class LambertTest(unittest.TestCase):
