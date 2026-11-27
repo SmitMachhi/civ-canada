@@ -46,7 +46,7 @@ def load_interim_payload(name: str) -> dict:
     path = INTERIM / f"{name}.json"
     if not path.exists():
         raise FileNotFoundError(f"interim '{name}' missing – run: uv run python -m pipeline process {name}")
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def load_interim(name: str) -> Any:

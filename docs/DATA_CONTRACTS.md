@@ -26,12 +26,13 @@ Every choice below names its public source. Source ids are the `sources.json` id
 | `natural_earth` | Natural Earth v5.1.2 (pinned URLs as upstream) | 50m admin-0 countries, 50m lakes, 50m rivers; the source keeps features with a vertex in lon -180..0, lat 25..90; `world.py` keeps those that reach the projected frame | foreign land, lakes, rivers |
 | `landcover_2020` | 2020 Land Cover of Canada (NRCan, Canada Centre for Remote Sensing) | `landcover-2020-classification.tif` bytes 0-4787668 through `core.fetch.download(headers={"Range": ...})` (holds the IFD headers and the 960 m and coarser overviews); read IFD6 (1,920 m) | cover, pct |
 
-City economic fields come from two sources chosen from `docs/sources/people-economy.md` (C2):
+City economic fields come from three sources chosen from `docs/sources/people-economy.md` (C2):
 
 | id | product (publisher) | fetch | used for |
 |---|---|---|---|
 | `census_profile` | Census Profile, 2021 Census of Population (Statistics Canada) | keyless SDMX API `https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{DF_PR or DF_CMACA}/A5..1.{characteristics}.1?format=csvfile`; one request per dataflow | population 2021 and 2016, income, rent, dwelling value, labour force, labour force by industry, growth |
 | `metro_gdp` | Table 36-10-0468-01, GDP at basic prices by CMA (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/36100468-eng.zip`; latest year (2022) | Gold: Canada, provinces, the 41 CMAs; CAs have none (null) |
+| `cma_estimates` | Table 17-10-0148-01, Population estimates, July 1, by CMA and CA, 2021 boundaries (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/17100148-eng.zip` (22.7 MB, CSV about 280 MB, streamed); 2001 to latest | city `pop_series` |
 
 ### 1. Projection
 - **Spherical Albers equal-area conic, R = 6371.0088 km (upstream's sphere), lat1 50, lat2 70, lat0 40, lon0 -96**: the
@@ -251,6 +252,7 @@ FAILs on an empty `attribution`.
   force by industry (all), 2262..2281 its 20 NAICS 2017 sectors (`build/yields.py` `INDUSTRIES`). `metro_gdp`:
   `{year, nation, provinces: {pruid: CAD}, cmas: {CMAUID: CAD}}` (Ottawa - Gatineau's two parts added).
   `census_population`: `{nation, provinces, divisions, csds: {code: int|null}, names: {csduid: name}}`.
+  `cma_estimates`: `{areas: {CMAUID: {year: int|null}}}`, whole CMAs (`2021S0503`) and CAs (`2021S0504`) only.
 
 ## world.json
 
@@ -316,8 +318,11 @@ A list of the 152 CMAs and CAs, sorted by population, descending:
   (median monthly shelter cost of renters), `home_value` (median dwelling value), `unemployment` (unemployed ÷ labour
   force) and `rent_burden` (12 × rent ÷ income); `metro_gdp` for `gdp`/gold (`gdp_year` 2022; null for every CA,
   StatCan publishes none). `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
-  counts on 2021 boundaries); null beyond ±25%. `pop_series` is null until a later item adds Table 17-10-0148
-  (yearly CMA/CA estimates). `gdp_by_industry` is null (no GDP by industry for CMAs). A field with no Canadian
+  counts on 2021 boundaries); null beyond ±25%. `pop_series` (cities only): `{year (string): population}` of
+  `cma_estimates` (Table 17-10-0148-01, July 1 estimates on 2021 boundaries, the whole CMA or CA row, all genders
+  and ages) for every year from nation.json `year` (the census year) to the latest; a year with a null symbol is
+  null; the field is null for an area the table does not publish. They are estimates, so the 2021 value is not the
+  census `population`. `gdp_by_industry` is null (no GDP by industry for CMAs). A field with no Canadian
   source for an area is `null`, never `0`, and `check` accepts that null.
 * **`ranks`**, **`peers`**: as upstream (rank among all 152, 1 = highest, `null` where the value is null; the 5 cities
   closest in population by |log(p / q)|).

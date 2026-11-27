@@ -18,7 +18,7 @@ from .growth import growth
 from .yields import INDUSTRIES, YIELDS, economy
 
 REQUIRES = ["_world", "statcan_boundaries", "sac_2021", "census_population", "cgndb",
-            "census_profile", "metro_gdp"]
+            "census_profile", "metro_gdp", "cma_estimates"]
 PRODUCES = ["cities.json", "nation.json"]
 
 PEERS = 5
@@ -50,6 +50,13 @@ def add_ranks(cities: list[dict]) -> None:
         c["peers"] = [cities[j]["id"] for _, j in near[:PEERS]]
 
 
+def pop_series(series: dict | None, since: int) -> dict | None:
+    """{year: population} from the census year `since` to the latest estimate, or None."""
+    if series is None:
+        return None
+    return {y: v for y, v in sorted(series.items()) if int(y) >= since}
+
+
 def city(area, proj, csd_pop, points, prname, profile, gdp) -> dict:
     principal = metros.principal_csd(area, csd_pop)
     pr = principal["csduid"][:2]
@@ -66,7 +73,7 @@ def city(area, proj, csd_pop, points, prname, profile, gdp) -> dict:
         "principal": {**principal, "cgndb": pt["id"]},
         "x": round(x, 1), "y": round(y, 1), "csds": csds,
         **economy(rec, gdp["cmas"].get(area["cmauid"]), gdp["year"]), **growth(rec),
-        "pop_series": None,
+        "pop_series": None,  # set in build() from cma_estimates
     }
 
 
@@ -110,6 +117,9 @@ def build() -> None:
     cities = [city(a, proj, csd_pop, points, prname, profile, gdp)
               for a in load_interim("sac_2021")["areas"]]
     cities.sort(key=lambda c: -c["population"])
+    estimates = load_interim("cma_estimates")["areas"]
+    for c in cities:
+        c["pop_series"] = pop_series(estimates.get(c["id"]), profile_payload["data"]["year"])
     place(cities, world, proj, bounds)
     add_ranks(cities)
     print(f"    {len(cities)} cities; {sum(c['gdp'] is None for c in cities)} without GDP (CAs)")
