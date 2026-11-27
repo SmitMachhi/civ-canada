@@ -130,8 +130,10 @@ export const tips = {
     const lines = [`<b>${esc(x.name)}</b> ${muted(esc(abbrOf(m, x.province)))}`];
     if (x.rule === "research_university") {
       lines.push(`Research university · #${esc(x.rank)} by federal research awards`);
-      lines.push(`<b>${cad(mt.awards_cad)}</b> from the research councils: NSERC `
-        + `${cad(mt.nserc_cad)}, SSHRC ${cad(mt.sshrc_cad)}, CIHR ${cad(mt.cihr_cad)}`);
+      const yr = (k) => (mt.years?.[k] ? ` ${esc(mt.years[k])}` : "");
+      lines.push(`<b>${cad(mt.awards_cad)}</b> from three councils' latest years: `
+        + `NSERC${yr("nserc")} ${cad(mt.nserc_cad)}, SSHRC${yr("sshrc")} ${cad(mt.sshrc_cad)}, `
+        + `CIHR${yr("cihr")} ${cad(mt.cihr_cad)}`);
       if (mt.enrolment != null) {
         lines.push(`${int(mt.enrolment)} students enrolled (${esc(mt.enrolment_year)})`);
       }

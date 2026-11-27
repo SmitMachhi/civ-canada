@@ -49,8 +49,10 @@ def rules(years: dict) -> list[dict]:
         {"id": "research_university", "kind": "university", "kinds": ["university"],
          "count": N_UNIVERSITIES,
          "text": f"The {N_UNIVERSITIES} postsecondary institutions with the most federal research "
-                 f"council awards: NSERC {years['nserc']}, SSHRC {years['sshrc']} and CIHR "
-                 f"{years['cihr']}, each council's latest published year, summed. Left out: "
+                 f"council awards, each council's latest published year added together: NSERC "
+                 f"{years['nserc']}, SSHRC {years['sshrc']} and CIHR {years['cihr']}, as each "
+                 "labels it. They are not one common year (SSHRC's latest is a year before "
+                 "NSERC's), so a total is not one year's awards. Left out: "
                  f"{left}, which only SSHRC's file carries for all three councils. Hospitals "
                  "and research institutes are not counted."},
         {"id": "placement", "kind": None, "kinds": [], "count": None,
@@ -63,6 +65,10 @@ def rules(years: dict) -> list[dict]:
                  "to a hex of its own one ring away."},
         {"id": "names", "kind": None, "kinds": [], "count": None,
          "text": "Names join after dropping accents and case, a trailing bracket, the part "
-                 "after ' / ', a leading 'The', and reading '&' as 'and'. No alias table: a "
-                 "name the rule cannot join stays apart and is listed as unmatched."},
+                 "after ' / ', a leading 'The', and reading '&' as 'and'. A council's own name "
+                 "that carries a second name in brackets joins a recipient of that second name "
+                 "in another council's file in the same province (SSHRC's 'Western University "
+                 "(The University of Western Ontario)' joins NSERC's 'The University of Western "
+                 "Ontario'); every such join is listed in the file. No alias table: a name no "
+                 "rule can join stays apart and is listed as unmatched."},
     ]

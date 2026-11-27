@@ -1167,7 +1167,8 @@ About 40 kB.
   "rules": [{"id": "national_park", "kind": "natural", "kinds": ["natural"], "count": 15, "text": "…"},
             {"id": "landmark", "kind": "monument", "kinds": ["monument", "coastal"], "count": 15, "text": "…"},
             {"id": "research_university", "kind": "university", "kinds": ["university"], "count": 20,
-             "text": "…"},          // names the three councils' years and the programs left out
+             "text": "…"},          // names the three councils' years, says they are not one
+                            // common year, and the programs left out
             {"id": "placement", "text": "…"}, {"id": "names", "text": "…"}],
   "wonders": [{"id": "park-100014", "name": "Banff National Park", "short": "Banff",
                "kind": "natural|monument|coastal|university", "rule": "national_park", "rank": 1,
@@ -1182,7 +1183,10 @@ About 40 kB.
                 "reason": "no outline or Parks Canada property point has its name"}],
   "not_reported": [{"name": "Gros Morne National Park", "status": "UR"}],   // attendance rows with no count
   "unmatched": [{"name": "University Health Network", "nserc_cad": 0, "sshrc_cad": 0, "cihr_cad": 5.4e7}],
-  "unmatched_places": ["Rogers Pass National Historic Site"]   // attendance rows no outline or property matches
+  "unmatched_places": ["Rogers Pass National Historic Site"],   // attendance rows no outline or property matches
+  "name_joins": [{"council": "sshrc", "name": "Western University (The University of Western Ontario)",
+                  "joins": [{"council": "nserc", "name": "The University of Western Ontario"}]}]
+                  // a council's own bracket naming a recipient in another council's file
 }
 ```
 
@@ -1206,9 +1210,13 @@ About 40 kB.
   (each council's latest published year), the top 20. Left out: the SSHRC-file programs that no other council's file
   carries (Research Support Fund, New Frontiers in Research Fund, Canada Biomedical Research Fund), so nothing is
   counted twice or given to the wrong council. Hospitals and research institutes are not postsecondary institutions
-  and are not counted. Names join after folding accents and case, cutting a trailing "(…)" and the part after " / ",
-  "&" as "and", and a leading "The"; no alias table, so a name the rule cannot join (NSERC's "University of Western
-  Ontario") stays apart and recipients in any council's top 40 that match no institution are in `unmatched`.
+  and are not counted. Names join after folding accents and case, cutting a trailing "(…)" and
+  the part after " / ", "&" as "and", and a leading "The". A council's own name whose trailing
+  bracket names a recipient in another council's file in the same province joins that recipient
+  (SSHRC's "Western University (The University of Western Ontario)" joins NSERC's "The
+  University of Western Ontario"); every such join is listed in `name_joins`. No alias table: a
+  name no rule can join stays apart, and recipients in any council's top 40 that match no
+  institution are in `unmatched`.
   Point: the ODEF postsecondary row(s) of that name with a point, if they all fall in one hex; else the B.C. file's
   "Main Campus" row; several hexes or none: `unplaced` with the reason, never a guessed spot.
 * `province` = the publisher's province or territory (DFRP, ODEF, B.C. file; for an outline, the DFRP Parks Canada
@@ -1218,7 +1226,10 @@ About 40 kB.
   `division` = the cell's world.json division, `cma` the most populous
   cities.json city whose footprint holds the cell. Rules are quoted in the tooltips.
 * `wonders.py` defines `check(web_dir)`: keys, ranks 1..n per rule in value order, cells on Canadian land, kinds within
-  their rule, references, every wonder's cell owned by its stated `province`, counts by rule and by province.
+  their rule, references, every wonder's cell owned by its stated `province`, counts by rule and by province; a NOTE
+  listing every `name_joins` pair; and a FAIL for every `unmatched` row whose total awards reach the last
+  research-university line (the lowest `awards_cad` among the rule's wonders and `unplaced` rows, when those fill the
+  rule's count), on the grounds that a split name is the likely cause.
 * Not ported: R1 and medical-school flags, total R&D (no Canadian source), the merged National Mall, curated
   landmarks, `state_note`.
 

@@ -1,5 +1,5 @@
 // Knowledge advisor ("Royal Scholar"): the Science yield, degrees and the research universities.
-import { fin, labourForce, ratio, topBy } from "../core/util.js";
+import { esc, fin, labourForce, ratio, topBy } from "../core/util.js";
 import { count3, money, pct } from "../core/fmt.js";
 import { barList, stackedBars } from "../core/bars.js";
 import { mapPicker, segmented } from "../core/controls.js";
@@ -63,6 +63,15 @@ function universities(K, won) {
   body.insertAdjacentHTML("beforeend", swatchLegend(COUNCILS, "Federal research council"));
 }
 
+// The ranking's caveat, naming each council's year as wonders.json gives it.
+function awardsCaveat(won) {
+  const y = (won?.wonders || []).find((w) => w.kind === "university")?.metrics?.years;
+  const years = y ? ` (NSERC ${esc(y.nserc)}, SSHRC ${esc(y.sshrc)}, CIHR ${esc(y.cihr)}: `
+    + "not one common year)" : "";
+  return "Universities are ranked by the federal research council awards they received, each "
+    + `council's latest published year added together${years}, not by research spending.`;
+}
+
 export async function mount(ctx) {
   const K = { ...ctx, sci: ctx.app.data.nation.yields?.find((y) => y.key === "science") };
   const files = await extendData(ctx.data, ["citizens"]);
@@ -93,8 +102,7 @@ export async function mount(ctx) {
     "The science labour force is counted where it lives (2021 Census) and covers whole industries "
       + "(professional, scientific and technical services and the information and cultural "
       + "industries).",
-    "Universities are ranked by the federal research council awards they received (NSERC, "
-      + "SSHRC and CIHR, each council's latest year), not by research spending.",
+    awardsCaveat(won),
     "Broadband is where 50/10 Mbps service is available (ISED, by census division), not who "
       + "subscribes; satellite service is not counted.",
   ], ["Home internet subscriptions: the census has no internet question and no division or "

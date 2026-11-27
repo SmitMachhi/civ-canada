@@ -8,18 +8,19 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from .wonder_names import COUNCILS, name_joins
 from .wonder_parks import in_province
 from .wonder_rules import (MAIN_CAMPUS, N_UNIVERSITIES, TOP_UNMATCHED, TRI_AGENCY_ONLY,
                            norm)
 
-COUNCILS = ("nserc", "sshrc", "cihr")
 BC_PRUID = "59"  # the B.C. file covers British Columbia only
 
 
-def council_sums(nserc: dict, sshrc: dict, cihr: dict) -> dict[str, dict]:
-    """name key -> {council: CAD} over Canadian recipients, SSHRC without TRI_AGENCY_ONLY."""
+def council_sums(nserc: dict, sshrc: dict, cihr: dict):
+    """(merged groups, name per key, joins) over Canadian recipients; SSHRC less tri-agency."""
     sums: dict = defaultdict(lambda: dict.fromkeys(COUNCILS, 0.0))
     names: dict = {}
+    recipients = []
     for council, doc in zip(COUNCILS, (nserc, sshrc, cihr)):
         for i in doc["institutions"]:
             if i["pruid"] is None:
@@ -29,17 +30,25 @@ def council_sums(nserc: dict, sshrc: dict, cihr: dict) -> dict[str, dict]:
             key = norm(i["name"])
             sums[key][council] += amount
             names.setdefault(key, i["name"])
-    return {k: {**v, "name": names[k]} for k, v in sums.items()}
+            recipients.append((council, i["name"], i["pruid"]))
+    groups, joins = name_joins(recipients)
+    merged: dict = {}
+    for group in sorted(set(groups.values())):
+        keys = sorted(group)
+        merged[keys[0]] = {"name": names[keys[0]], "keys": keys,
+                           **{c: sum(sums[k][c] for k in keys) for c in COUNCILS}}
+    return merged, names, joins
 
 
 def unmatched(sums: dict, known: set) -> list[dict]:
-    """Recipients in any council's top TOP_UNMATCHED that match no institution."""
-    keys = set()
+    """Groups in any council's top TOP_UNMATCHED that match no institution."""
+    reps = set()
     for council in COUNCILS:
         ranked = sorted(sums, key=lambda k: -sums[k][council])[:TOP_UNMATCHED]
-        keys |= {k for k in ranked if k not in known and sums[k][council] > 0}
+        reps |= {k for k in ranked
+                 if not any(m in known for m in sums[k]["keys"]) and sums[k][council] > 0}
     rows = [{"name": sums[k]["name"], **{f"{c}_cad": round(sums[k][c]) for c in COUNCILS}}
-            for k in keys]
+            for k in reps]
     return sorted(rows, key=lambda r: -sum(r[f"{c}_cad"] for c in COUNCILS))
 
 
@@ -67,7 +76,7 @@ def locate(key: str, odef: dict, bc: dict, place):
     return (x, y, cell), source, point
 
 def universities(docs: dict, place, years: dict):
-    """(wonders, unplaced, unmatched) for the research university rule."""
+    """(wonders, unplaced, unmatched, joins) for the research university rule."""
     psis = {norm(i["name"]): i for i in docs["psis_enrolment"]["institutions"]}
     odef, bc = defaultdict(list), defaultdict(list)
     for f in docs["odef_postsecondary"]["facilities"]:
@@ -75,25 +84,28 @@ def universities(docs: dict, place, years: dict):
     for f in docs["bc_postsecondary"]["locations"]:
         bc[norm(f["name"])].append(f)
     known = set(psis) | set(odef) | set(bc)
-    sums = council_sums(docs["nserc_awards"], docs["sshrc_awards"], docs["cihr_awards"])
-    ranked = sorted((k for k in sums if k in known), key=lambda k: -sum(
-        sums[k][c] for c in COUNCILS))[:N_UNIVERSITIES]
+    sums, names, joins = council_sums(docs["nserc_awards"], docs["sshrc_awards"],
+                                      docs["cihr_awards"])
+    ranked = sorted((k for k, s in sums.items() if any(m in known for m in s["keys"])),
+                    key=lambda k: -sum(sums[k][c] for c in COUNCILS))[:N_UNIVERSITIES]
     out, unplaced = [], []
-    for rank, key in enumerate(ranked, 1):
-        s, enrol = sums[key], psis.get(key)
+    for rank, rep in enumerate(ranked, 1):
+        s = sums[rep]
+        working = next((m for m in s["keys"] if m in known), s["keys"][0])
+        enrol = psis.get(working)
         metrics = {"awards_cad": round(sum(s[c] for c in COUNCILS)),
                    **{f"{c}_cad": round(s[c]) for c in COUNCILS}, "years": years,
                    "enrolment": enrol["total"] if enrol else None,
                    "enrolment_year": docs["psis_enrolment"]["year"] if enrol else None}
-        where, by, point = locate(key, odef, bc, place)
-        name = enrol["name"] if enrol else s["name"]
+        where, by, point = locate(working, odef, bc, place)
+        name = enrol["name"] if enrol else names[working]
         if where is None:
             unplaced.append({"rule": "research_university", "name": name, "rank": rank,
                              "awards_cad": metrics["awards_cad"], "reason": by})
             continue
         x, y, cell = where
-        out.append({"id": f"univ-{key.replace(' ', '-')}", "name": name, "short": name,
+        out.append({"id": f"univ-{working.replace(' ', '-')}", "name": name, "short": name,
                     "kind": "university", "rule": "research_university", "rank": rank,
                     "metrics": metrics, "x": x, "y": y, "cell": cell, "cells": None,
                     "placed_by": by, "point_name": point})
-    return out, unplaced, unmatched(sums, known)
+    return out, unplaced, unmatched(sums, known), joins
