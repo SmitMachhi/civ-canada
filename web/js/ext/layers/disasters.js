@@ -28,7 +28,7 @@ function tooltip(e, doc) {
 function makeLayer(app, on) {
   const events = () => (app.data.disasters?.events || []).filter((e) => e.cell != null);
   return {
-    id: "disasters", z: 64, minRpx: 2,
+    id: "disasters", z: 64, minRpx: 2, data: "disasters",
     visible: () => on.disasters && !!app.data.disasters,
     sig: () => (app.data.disasters ? "v1" : "v0"),
     draw(ctx, vp, w, o) {

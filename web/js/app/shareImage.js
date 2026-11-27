@@ -12,10 +12,9 @@ export const SITE_LABEL = SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, ""
 
 export const IMG_W = 1600;
 export const IMG_H = 900;
-export const CAPTION_H = 118;
+export const CAPTION_H = 150; // the strip: title, lens and selection, then the data credit
 const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const CREDIT = "Data: Statistics Canada, Natural Resources Canada, NOAA, Natural Earth";
 
 function spaced(ctx, px) {
   if ("letterSpacing" in ctx) ctx.letterSpacing = px + "px";
@@ -115,7 +114,7 @@ function paintLens(ctx, info, cy) {
   }
 }
 
-/** Right-aligned: the selection, the data credit and the site address. */
+/** Right-aligned: the selection and the site address. */
 function paintCredits(ctx, info, cy) {
   const rx = IMG_W - 44;
   ctx.textAlign = "right";
@@ -131,23 +130,42 @@ function paintCredits(ctx, info, cy) {
     ctx.fillStyle = "#f3e6c4";
     ctx.fillText(fit(ctx, sel.name, 460), rx, cy - 6);
   }
-  ctx.font = `14px ${SANS}`;
-  ctx.fillStyle = "#b9ab88";
-  ctx.fillText(CREDIT, rx, cy + 20);
   if (SITE_LABEL) {
     ctx.font = `bold 17px ${SERIF}`;
     ctx.fillStyle = "#c9a45c";
     spaced(ctx, 1);
-    ctx.fillText(SITE_LABEL, rx, cy + 42);
+    ctx.fillText(SITE_LABEL, rx, cy + 24);
     spaced(ctx, 0);
   }
+  ctx.textAlign = "left";
+}
+
+/** "Data: …" across the strip's foot, wrapped onto a second line when the publishers need it. */
+function paintCredit(ctx, info, imgH) {
+  const words = `Data: ${(info.credit?.() || []).join(", ")}`.split(" ");
+  ctx.font = `13px ${SANS}`;
+  const lines = [""];
+  for (const w of words) {
+    const next = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${w}` : w;
+    if (ctx.measureText(next).width > IMG_W - 88 && lines[lines.length - 1]) {
+      lines.push(w);
+    } else {
+      lines[lines.length - 1] = next;
+    }
+  }
+  ctx.fillStyle = "#b9ab88";
+  ctx.textAlign = "center";
+  const shown = lines.slice(0, 2);
+  shown.forEach((t, i) => {
+    ctx.fillText(t, IMG_W / 2, imgH - 12 - (shown.length - 1 - i) * 16);
+  });
   ctx.textAlign = "left";
 }
 
 /**
  * Compose the share image.
  * info: {renderMap(canvas, w, h) → bool, lens (lens object or null), formatValue(lens, t) →
- *        string, selection: {kind, name, sub} | null}
+ *        string, selection: {kind, name, sub} | null, credit() → [publisher] (after renderMap)}
  */
 export function composeImage(info, { height = IMG_H } = {}) {
   // a shorter frame serves 1.91:1 social cards
@@ -159,10 +177,11 @@ export function composeImage(info, { height = IMG_H } = {}) {
   const mapH = imgH - CAPTION_H;
   paintMap(ctx, info, mapH);
   paintStrip(ctx, mapH, imgH);
-  const cy = mapH + CAPTION_H / 2 + 3;
+  const cy = mapH + 62;
   paintTitle(ctx, cy);
   paintLens(ctx, info, cy);
   paintCredits(ctx, info, cy);
+  paintCredit(ctx, info, imgH);
   // Thin gold frame around the whole picture
   ctx.strokeStyle = "rgba(201,164,92,.85)";
   ctx.lineWidth = 2;

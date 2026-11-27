@@ -7,6 +7,7 @@ import { formatLensValue, lensValueAt } from "../ui/lenses.js";
 import { initShare } from "../app/share.js";
 import { visibleArea } from "./framing.js";
 import { provinceName } from "./selection.js";
+import { shareCredit } from "./shareCredit.js";
 
 // A camera for a W x H image of the view: laid out at about the on-screen size and rendered at a
 // higher pixel ratio k, so banners and labels keep the proportions they have on screen instead of
@@ -53,6 +54,7 @@ function renderShareMap(c, target, W, H) {
   g.fillStyle = OCEAN_BG;
   g.fillRect(0, 0, W, H);
   const s = snap.scale;
+  c.shareRpx = w.grid.R * s; // the credit names what is drawn at this zoom
   const layers = c.staticLayers.filter((l) => l.snapshot !== false);
   if (typeof c.snapshot?.renderToCanvas === "function") {
     c.snapshot.renderToCanvas(target, snap, w, shot, nation, {
@@ -110,6 +112,7 @@ export function initShareMap(c) {
     renderMap: (target, W, H) => renderShareMap(c, target, W, H),
     lens: state.lens,
     formatValue: (lens, t) => formatLensValue(lens, lensValueAt(lens, t)),
+    credit: () => shareCredit(c, c.shareRpx),
     selection: state.selectedCity ? { kind: "city", name: state.selectedCity.name }
       : state.selectedProvince != null
         ? {

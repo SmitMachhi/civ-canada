@@ -9,7 +9,7 @@
 // wonders 67 (above city tiles, under the fog), name plates 68 (forts and wonders laid out
 // together, clear of city banners and City View district plaques: plates.js), trade routes 85
 // (above resources, under province names). Everything is drawn into the cached static map;
-// nothing animates.
+// nothing animates. Each layer names its data file in `data`: the share image credits its sources.
 import {
   drawRoads, drawRail, drawPort, drawAirport, drawTradeRoutes, hitRoute, ROAD_MIN_RPX,
 } from "../../render/art/improvements.js";
@@ -35,7 +35,7 @@ function drawSites(ctx, vp, o, list, paint) {
 function lineLayers({ m, on, ver }) {
   const lensAlpha = (o) => (o.lens ? 0.55 : 1);
   return [{
-    id: "roads", z: 55, minRpx: ROAD_MIN_RPX,
+    id: "roads", z: 55, minRpx: ROAD_MIN_RPX, data: "infrastructure",
     visible: () => !!on.roads && !!m.net,
     sig: ver,
     draw(ctx, vp, w, o) {
@@ -43,7 +43,7 @@ function lineLayers({ m, on, ver }) {
       drawRoads(ctx, m.net, vp, o);
     },
   }, {
-    id: "rail", z: 56, minRpx: ROAD_MIN_RPX,
+    id: "rail", z: 56, minRpx: ROAD_MIN_RPX, data: "infrastructure",
     visible: () => !!on.rail && !!m.net,
     sig: ver,
     draw(ctx, vp, w, o) {
@@ -56,7 +56,7 @@ function lineLayers({ m, on, ver }) {
 // Protected land (national parks) and restricted ground (large Defence properties) as hatching.
 function groundLayers({ m, on, ver, tips, grid }) {
   return [{
-    id: "protected", z: 57, minRpx: 3,
+    id: "protected", z: 57, minRpx: 3, data: "wonders",
     visible: () => !!on.wonders && m.parks.length > 0,
     sig: ver,
     draw(ctx, vp, w, o) {
@@ -64,7 +64,7 @@ function groundLayers({ m, on, ver, tips, grid }) {
       drawProtected(ctx, m.parks, vp, o);
     },
   }, {
-    id: "restricted", z: 58, minRpx: 3,
+    id: "restricted", z: 58, minRpx: 3, data: "military",
     visible: () => !!on.military && m.ranges.length > 0,
     sig: ver,
     draw(ctx, vp, w, o) {
@@ -101,7 +101,7 @@ function siteLayer(H, def, items, paint, tooltip) {
 function hubsLayer(H) {
   const { m, on, tips, moved } = H;
   return siteLayer(H, {
-    id: "hubs", z: 65, minRpx: 10,
+    id: "hubs", z: 65, minRpx: 10, data: "infrastructure",
     visible: () => !!on.hubs && (m.ports.length > 0 || m.airports.length > 0),
   }, () => [...m.ports, ...m.airports], (ctx, it, size) => {
     if (it.kind === "port") drawPort(ctx, it.x, it.y, size, { tier: it.tier, type: it.data.type });
@@ -113,7 +113,7 @@ function hubsLayer(H) {
 function fortsLayer(H) {
   const { m, on, tips, moved } = H;
   return siteLayer(H, {
-    id: "forts", z: 66, minRpx: 8,
+    id: "forts", z: 66, minRpx: 8, data: "military",
     visible: () => !!on.military && m.installations.length > 0,
   }, () => m.installations, (ctx, it, size) => {
     drawFort(ctx, it.fort, it.x, it.y, size, {
@@ -126,7 +126,7 @@ function fortsLayer(H) {
 function wondersLayer(H) {
   const { m, on, tips, moved } = H;
   return siteLayer(H, {
-    id: "wonders", z: 67, minRpx: 2.4,
+    id: "wonders", z: 67, minRpx: 2.4, data: "wonders",
     visible: () => !!on.wonders && m.wonders.length > 0,
   }, () => m.wonders, (ctx, it, size) => {
     drawWonder(ctx, it.wkind, it.x, it.y, size, {
@@ -137,7 +137,7 @@ function wondersLayer(H) {
 
 function tradeLayer({ m, on, ver, tips, grid }) {
   return {
-    id: "trade", z: 85, minRpx: 2,
+    id: "trade", z: 85, minRpx: 2, data: "trade",
     visible: () => !!on.trade && m.routes.length > 0,
     sig: ver,
     draw(ctx, vp, w, o) {
