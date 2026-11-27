@@ -38,6 +38,8 @@ export function createDataLoader(app, events) {
     }
     if (!dataLoads.has(name)) {
       dataLoads.set(name, loadJSON(name, true).then((d) => {
+        // A lens's values that failed to load are fetched again on the next ask (a retry).
+        if (d == null && name.startsWith("lenses/")) dataLoads.delete(name);
         app.data[name] = d ?? null;
         events.emit("data", { name, data: app.data[name] });
         return app.data[name];
