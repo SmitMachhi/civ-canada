@@ -149,3 +149,8 @@
   pointer-events: none;
 }
 /* under the plot, clear of guide labels */
+/* phones: these base rules live here, after their base rule */
+@media (max-width: 700px) {
+  .csl-swatches { grid-template-columns: 1fr; }
+  .csl-srow { grid-template-columns: 90px minmax(0, 1fr) 56px; }
+}

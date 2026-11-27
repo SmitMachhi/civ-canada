@@ -85,8 +85,8 @@ function extendDisasters(data, dis) {
     F("cdd_natural", "Natural disasters", "int", { ...g,
       description: "Events of the group Natural." }),
     F("cdd_since_2000", "Events since 2000", "int", { ...g, description: "Events since 2000." }),
-    F("cdd_dead", "Deaths recorded", "int", { ...g, unit: "people",
-      description: "Deaths recorded across those events (as published)." }),
+    F("cdd_dead", "Deaths, events naming it alone", "int", { ...g, unit: "people",
+      description: dis.notes?.provinces || "" }),
   ]);
   for (const r of provinces.rows) {
     const p = dis.provinces?.[r.key];

@@ -66,7 +66,7 @@ export async function mount(ctx) {
   T.el.insertAdjacentHTML("beforeend", tiles([
     { label: "Largest flow", value: top ? `${T.zone(top.a)?.short} – ${T.zone(top.b)?.short}`
       : "–", sub: top ? `${topValue(top)} in 2017` : "" },
-    { label: "Airports", value: int(infra.airports.length), sub: "with 2025 traffic" },
+    { label: "Airports", value: int(infra.airports.length), sub: "placed on the map" },
     { label: "Ports", value: int(infra.ports.length), sub: "Natural Earth, no tonnage" },
   ]));
   showLayers(T);

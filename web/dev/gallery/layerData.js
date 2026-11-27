@@ -58,7 +58,7 @@ function infrastructure({ at, walk, links, site }) {
 // 200 km² or more (drawn as restricted ground on its own hex).
 function military({ at, site }) {
   const prop = (cell, id, name, tier, area) => site(cell, {
-    id, name, tier, area_km2: area, large: area >= 200, parcels: 1, csd: "Scene County",
+    id, name, tier, area_km2: area, large: area >= 200, parcels: 1, csd: "Scene Township",
   });
   return {
     zoom: { major: 8, base: 22, site: 40 },

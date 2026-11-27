@@ -16,7 +16,7 @@ KEYS = ["version", "vintage", "sources", "rules", "inputs", "types", "items", "s
 TYPE_KEYS = {"id", "name", "category", "emoji", "icon", "color", "unit", "description", "source"}
 ITEM_KEYS = {"type", "name", "x", "y", "cell", "value", "detail", "province", "cma", "vintage"}
 CATEGORIES = {"energy", "mineral"}
-RULE_KEYS = {"plants", "wind", "solar", "mines", "fields", "placement"}
+RULE_KEYS = {"plants", "wind", "solar", "capacity", "mines", "fields", "placement"}
 MINE_TYPES = {"uranium", "diamonds", "precious_metals", "base_metals", "iron", "other_metals",
               "coal_mine", "industrial_minerals", "oil_sands_mine"}
 FIELD_TYPES = {"bitumen_field", "oil_field", "oil_gas_field", "gas_field"}

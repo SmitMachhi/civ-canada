@@ -112,3 +112,8 @@
 .csl-logs { display: inline-flex; gap: 10px; }
 .csl-fieldinfo p { margin: 3px 0; font-size: 11.5px; color: var(--ink-dim); }
 .csl-fieldinfo b { color: var(--ink); }
+/* phones: after the base rules they override */
+@media (max-width: 700px) {
+  .csl-cols-pop { width: min(300px, calc(100vw - 40px)); }
+  .csl-sources .v { white-space: normal; }
+}

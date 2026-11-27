@@ -64,6 +64,15 @@ function loadDensity(V, city) {
   });
 }
 
+// Where the dock opens: the section a link asked for (Districts ›), held through the refresh that
+// re-renders the dock when the density values arrive; else, on that refresh, the same scroll.
+function place(cv, fresh, keepTop) {
+  if (!fresh) cv.jump = cv.section ? { id: cv.section, until: performance.now() + 4000 } : null;
+  cv.section = null;
+  if (cv.jump && performance.now() < cv.jump.until) goToSection(cv.dock, cv.jump.id);
+  else if (keepTop) cv.dock.scrollTop = keepTop;
+}
+
 export function show(V, city, { fit = true, fresh = false } = {}) {
   const { app, cv, layer, banners } = V;
   if (!city) {
@@ -81,15 +90,13 @@ export function show(V, city, { fit = true, fresh = false } = {}) {
   cv.pinned = -1;
   layer.focus(-1);
 
+  const keepTop = fresh ? cv.dock?.scrollTop || 0 : 0;
   cv.dock = app.ui.dock("right", { width: dockWidth(), label: `City View: ${city.name}` });
   if (!same) {
     render(cv.dock, m, handlers(V, m));
     installSwipe(cv.dock, app, () => leave(V, true));
   }
-  if (cv.section) {
-    goToSection(cv.dock, cv.section);
-    cv.section = null;
-  }
+  if (!same || cv.section) place(cv, fresh, keepTop);
 
   cv.highlight = {
     cells: new Set(m.footprint),

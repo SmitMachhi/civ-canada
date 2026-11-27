@@ -39,6 +39,11 @@ def check_sources(r: Report, doc) -> set | None:
             r.fail(f"{what}: attribution is empty (every licence asks for a credit line)")
         if not (isinstance(s["license_url"], str) and s["license_url"].startswith("https://")):
             r.fail(f"{what}: license_url must be an https link")
+        more = s.get("more_licenses", [])
+        if not isinstance(more, list) or not all(
+                isinstance(m, dict) and isinstance(m.get("license"), str) and m["license"]
+                and str(m.get("license_url", "")).startswith("https://") for m in more):
+            r.fail(f"{what}: more_licenses must be [{{license, license_url (https)}}]")
         bad = [f for f in s["files"] if not isinstance(f, dict) or not FILE_KEYS <= f.keys()]
         if bad:
             r.fail(f"{what}: {len(bad)} file entries lack file/url/retrieved/sha256/bytes")

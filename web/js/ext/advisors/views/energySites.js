@@ -72,10 +72,12 @@ export function filters(G) {
 export function sites(G) {
   const body = section(G.el, { title: "Sites", note: "Every mapped site that passes the filters. "
     + "Hover to find it on the map; click to fly there." });
-  const abbr = (p) => G.app.data.provinces.find((x) => x.pruid === p)?.abbr || p;
+  const provOf = (p) => G.app.data.provinces.find((x) => x.pruid === p);
+  const abbr = (p) => provOf(p)?.abbr || p;
   G.table = createTable(body, { caption: "Mapped resource sites", rank: true, maxHeight: 300,
-    search: "Search sites, operators", rows: [], sort: { key: "value", dir: "desc" },
-    searchText: (r) => `${r.name} ${r.detail || ""} ${G.typeById.get(r.type)?.name || ""}`,
+    search: "Search sites, provinces, operators", rows: [], sort: { key: "value", dir: "desc" },
+    searchText: (r) => `${r.name} ${r.detail || ""} ${G.typeById.get(r.type)?.name || ""} `
+      + `${provOf(r.province)?.name || ""} ${abbr(r.province)}`,
     columns: [
       { key: "name", label: "Site", align: "l", width: "minmax(0,1.7fr)", value: (r) => r.name,
         html: (r) => `<span class="ic">${glyphOf(G.typeById.get(r.type), 13)}</span>`

@@ -39,7 +39,7 @@ export function teardownView(st) {
 
 function show(st, id, params) {
   const my = ++st.token;
-  const { root } = dockRoot(st.app, st.handlers);
+  const { dock, root } = dockRoot(st.app, st.handlers);
   const adv = id ? byId.get(id) : null;
   st.current = adv ? adv.id : "council";
   if (adv) st.lastId = adv.id;
@@ -54,6 +54,7 @@ function show(st, id, params) {
   }
   const main = root.querySelector(".csl-main");
   main.scrollTop = 0;
+  dock.scrollTop = 0;
   if (adv) return mountView(st, adv, main, params);
   main.innerHTML = councilHtml(st.app.data.sources);
   main.querySelectorAll(".csl-card").forEach((c) =>

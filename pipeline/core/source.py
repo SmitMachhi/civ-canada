@@ -30,6 +30,8 @@ class SourceInfo:
     attribution: str  # the exact credit text the licence asks for (docs/DATA_CONTRACTS.md)
     description: str
     used_for: list[str] = field(default_factory=list)
+    # further licences beyond the first: [{"license": name, "license_url": https link}]
+    more_licenses: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)

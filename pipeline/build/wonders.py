@@ -60,7 +60,7 @@ def build() -> None:
         load_interim("parks_attendance"), outlines,
         property_points(load_interim("dfrp")), place, names)
     docs = {name: load_interim(name) for name in SOURCES[3:]}
-    univ, univ_lost, unmatched = universities(docs, place, yrs)
+    univ, univ_lost, unmatched, joins = universities(docs, place, yrs)
     items = [w for r in ("national_park", "landmark") for w in park_items if w["rule"] == r]
     items += univ
     locate_all(items, world, cities)
@@ -68,7 +68,7 @@ def build() -> None:
     write_web("wonders.json", {
         "version": 1, "vintage": vintage, "sources": SOURCES, "rules": rules(yrs),
         "wonders": items, "unplaced": park_lost + univ_lost, "not_reported": not_reported,
-        "unmatched": unmatched, "unmatched_places": park_unmatched})
+        "unmatched": unmatched, "unmatched_places": park_unmatched, "name_joins": joins})
     print(f"    {dict(Counter(w['rule'] for w in items))}; unplaced "
           f"{[u['name'] for u in park_lost + univ_lost]}; {len(unmatched)} unmatched")
 

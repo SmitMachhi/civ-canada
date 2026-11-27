@@ -58,6 +58,7 @@ class FlowsTest(unittest.TestCase):
         self.assertEqual((f["value_mcad"], f["published_mcad"], f["tonnes_k"]), (None, 400.0, None))
         self.assertEqual((f["suppressed"], f["lower_bound"]), (1, True))
         self.assertEqual(f["mode_mcad"], {"air": None, "rail": 100.0, "truck": 300.0})
+        self.assertEqual(f["withheld_modes"], ["air"])
         self.assertEqual(f["modes"], {"air": None, "rail": None, "truck": None})
         self.assertEqual((f["top_mode"], f["top_commodity"]), ("truck", 0))
         self.assertEqual(totals[(2, "within")], 70e6)
@@ -69,6 +70,7 @@ class FlowsTest(unittest.TestCase):
         f = trade_flows.route_fields(pairs[(2, 4)])
         self.assertEqual((f["value_mcad"], f["tonnes_k"]), (800.0, 1.0))
         self.assertEqual(f["modes"], {"air": None, "rail": None, "truck": 1.0})
+        self.assertEqual(f["withheld_modes"], [])  # air and rail: no row, not withheld
 
     def test_all_suppressed_is_null_not_zero(self):
         pairs, _ = trade_flows.aggregate(cfaf([cell(2017, 1, 2, 0, 0, None)]), 2017)
@@ -123,6 +125,9 @@ class CheckTest(unittest.TestCase):
             "withheld zone total as 0": lambda d: d["zones"][0]["totals_mcad"].update(
                 other_zones=0.0),
             "lower bound hidden": lambda d: d["routes"][0].update(lower_bound=False),
+            "suppressed mode not listed": lambda d: d["routes"][0].update(withheld_modes=[]),
+            "no-row mode called withheld": lambda d: d["routes"][0].update(
+                withheld_modes=["air", "rail"]),
             "shares not summing": lambda d: d["routes"][0]["modes"].update(air=0.5),
             "rest-of zone anchored": lambda d: d["zones"][2].update(
                 anchor={"cell": 1, "city": None}),
