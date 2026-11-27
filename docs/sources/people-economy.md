@@ -13,13 +13,24 @@ Working state for the next worker. Delete once ported. Verified 2026-11-27 UTC (
 - **Encoding / parse:** UTF-8 with BOM (open with `encoding="utf-8-sig"`), comma CSV, all fields quoted. stdlib: `zipfile.ZipFile(...).open(name)` + `io.TextIOWrapper(..., encoding="utf-8-sig", newline="")` + `csv.DictReader`, streamed (some CSVs unzip to 280-380 MB). Key on `DGUID` (or member id from `COORDINATE`), never `GEO`: names repeat ("Division No.  1" in several provinces) and differ between tables ("Toronto (CMA), Ont." vs "Toronto, Ontario"). Apply `SCALAR_FACTOR` (e.g. GDP in "millions"). No Python on this machine: parsing is described, not tested.
 - **Symbol legend (from 36-10-0468 and 98-10-0007 metadata, identical):** `..` not available for a specific reference period; `...` not applicable; `x` suppressed (Statistics Act confidentiality); `F` too unreliable to be published; `E` use with caution; `A`-`D` data quality excellent..acceptable; `<LOD`; `0s` value rounded to zero; `p` preliminary; `r` revised; `t` terminated. Symbols sit in `STATUS` (sometimes `SYMBOL`); `VALUE` is empty for `..`, `...`, `x`, `F`.
   - **Null rule:** `VALUE` empty, or `STATUS` in {`..`,`...`,`x`,`F`} → null. `A`-`E` keep value (`E` = flag caution). `0s` → 0.
-- **Census 98-10 tables specifics (2021 Census):** counts are randomly rounded to multiples of 5; suppressed cells appear as rows with `STATUS` `x` and empty `VALUE` (seen in 98-10-0060 for small CSDs, 314 of 1,002 rows). Zero cells are **not stored**: an absent coordinate is a zero (WDS `getDataFromCubePidCoordAndLatestNPeriods` returns `FAILED` for it; sector rows of a CD sum to its total within rounding, e.g. Stikine 340 vs 360, Canada 18,823,475 vs 18,823,480). Treat absent = 0, explicit `x` = null.
+- **Census 98-10 tables specifics (2021 Census):** counts are randomly rounded to multiples of 5; suppressed cells appear as rows with `STATUS` `x` and empty `VALUE` (seen in 98-10-0060 for small CSDs, 314 of 1,002 rows). Zero **count** cells are **not stored**: WDS `getDataFromCubePidCoordAndLatestNPeriods` returns `FAILED` for an absent coordinate; sector rows of a CD sum to its total within rounding (Stikine 340 vs 360, Canada 18,823,475 vs 18,823,480); in 98-10-0458 the only absent cells were counts (public transit in 11 CDs, other method in 1), while all 3,377 "Average commuting duration" cells were present. Rule: absent **count** = 0; absent median/average/rate/percent = null; explicit `x` etc. = null.
 - **Census vintage caveat:** one census, 2021 (May 2021; income year 2020; labour/commute during COVID). No annual ACS-style survey exists below province/CMA. Next census 2026 (results release from 2027).
 - **Geography:** 13 provinces/territories (10 + 3). Census divisions (CD) = 293 (2021), county equivalent, cover all 13. CMA/CA 2021 = 41 CMAs + 111 CAs (152 total; Ottawa-Gatineau also split in two parts). **Nunavut has no CMA or CA** (Iqaluit is below the 10,000 core threshold); Yukon (Whitehorse CA) and NWT (Yellowknife CA) have one each.
 
 ## Blocked source (do not use)
 
-- **2021 Census Profile comprehensive download** (`https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/details/download-telecharger/comp/GetFile.cfm?Lang=E&FILETYPE=CSV&GEONO=001..`; also the `getFile.cfm` URLs listed on open.canada.ca "Census Profile, 2021 Census of Population"): **403, Cloudflare managed JS challenge** ("We are validating your web browser") for every GEONO, both UAs tried. It is bot detection: not bypassed. Same for the www12 download page. Per-topic 98-10 tables on www150 below replace it. Only loss: CD-level median dwelling value and CD-level median rent (Profile has them, no www150 table does).
+- **2021 Census Profile comprehensive download** (`https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/details/download-telecharger/comp/GetFile.cfm?Lang=E&FILETYPE=CSV&GEONO=001..`; also the `getFile.cfm` URLs listed on open.canada.ca "Census Profile, 2021 Census of Population"): **403, Cloudflare managed JS challenge** ("We are validating your web browser") for GEONO 001-006, both UAs tried. It is bot detection: not bypassed. Same for the www12 download page. Replaced by the Census Profile SDMX API (next block) and per-topic 98-10 tables.
+
+## Census Profile 2021 via SDMX (keyless, replaces the blocked download)
+
+- Base: `https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/`. Dataflow list `dataflow/STC_CP` -> 200, `application/vnd.sdmx.structure+xml`, 24,217 B: DF_PR, DF_CMACA, DF_CD, DF_CSD, DF_ER, DF_CT, DF_DA, DF_FED, DF_HR, DF_POPCNTR, DF_FSA, DF_ADA, DF_DPL, DF_DCSD.
+- Codelists: `dataflow/STC_CP/DF_CD?references=all&detail=full` -> 200, 2,992,957 B XML (parse with `xml.etree.ElementTree`). CL_CHARACTERISTIC has 2,631 codes (the full Profile). Key order `FREQ.REF_AREA.GENDER.CHARACTERISTIC.STATISTIC`; FREQ = `A5`; GENDER 1 total / 2 men+ / 3 women+; STATISTIC 1 counts, 4 rates. REF_AREA = DGUID (`2021A0003xxxx` CD, `2021S0503xxx` CMA).
+- Data, plain GET, CSV via `?format=csvfile` (or header `Accept: application/vnd.sdmx.data+csv;version=1.0.0`): `https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,DF_CD/A5..1.229+1474+1480.1?format=csvfile`. Verified 200, `application/vnd.sdmx.data+csv; charset=utf-8`, 107,311 B (Accept-header form), 879 rows = **293 CDs** × 3 characteristics, no empty values, no flags. Codes: 229 Median total income of household in 2020 ($); 1474 Median value of dwellings ($); 1480 Median monthly shelter costs for rented dwellings ($). Kitikmeot: 104,000 / 250,000 / 178.
+- `DF_CMACA` same query -> 200, 58,477 B, 160 geos (152 CMA/CA + parts). Toronto CMA 1474 = 980,000, 1480 = 1,540: identical to 98-10-0256/0253, cross-check passed. `DF_PR` returned a different column layout (1 REF_AREA parsed); not inspected further, use 98-10 tables for P/T.
+- Columns: `DATAFLOW,FREQ,TIME_PERIOD,REF_AREA,GENDER,CHARACTERISTIC,STATISTIC,OBS_VALUE,DECIMALS,FLAG,TOPIC,NOTE,RELEASE_DATE,GEO_LEVEL,ALT_GEO_CODE,GEO_DESC,PROV_TERR,DATA_QUALITY_FLAG,TNR_LF,TNR_SF,CI_LOW,CI_HIGH`. UTF-8, stdlib `csv`.
+- Suppression: `FLAG` codes (CL_FLAG): 1 `..` not available, 2 `...` not applicable, 3 `E` use with caution, 4 `F` too unreliable, 5 `r` revised; suppressed values come with empty `OBS_VALUE` (e.g. Toronto CD gender 2/3 rows, FLAG 2). Empty `OBS_VALUE` or FLAG 1/2/4 -> null.
+- Licence/attribution: Statistics Canada Open Licence (above). Product name: "Census Profile, 2021 Census of Population".
+- Use it for any Profile characteristic at CD and CMA/CA level (income, dwelling value, rent, tenure, LIM-AT, education, commute, place of birth, industry sectors, occupation broad categories). 98-10 tables remain needed for 4-digit NAICS (districts) and cross-tabs.
 
 ---
 
@@ -35,7 +46,7 @@ Working state for the next worker. Delete once ported. Verified 2026-11-27 UTC (
 - Population estimates, July 1, by CMA and CA, 2021 boundaries. URL: `https://www150.statcan.gc.ca/n1/tbl/csv/17100148-eng.zip`
 - Verified: 200, application/zip, 22,688,780 B (CSV 277.9 MB; stream it). Last-Modified 2026-01-14.
 - Vintage: 2001-2025, one consistent series on 2021 borders (PEP twin: growth too, see 3).
-- Geo per year (Total gender, All ages): 211 rows = Canada + 41 CMA (DGUID `2021S0503…`) + 111 CA (`2021S0504…`) + 2 Ottawa-Gatineau parts (`S0505`) + 6 CA parts (`S0506`) + 50 rows with empty DGUID (area outside CMA/CA by province). Status column empty in all 2020-2025 total rows.
+- Geo per year (Total gender, All ages): 211 rows = Canada + 41 CMA (DGUID `2021S0503…`) + 111 CA (`2021S0504…`) + 2 Ottawa-Gatineau parts (`S0505`) + 6 CA parts (`S0506`: Campbellton NB/QC, Hawkesbury ON/QC, Lloydminster AB/SK) + 50 aggregate rows with empty DGUID ("All census metropolitan areas…", "All census agglomerations…", "Area outside census metropolitan areas and census agglomerations, <P/T>", by Canada and P/T). Skip rows with empty DGUID. Status column empty in all 2020-2025 total rows.
 - Check: Toronto (CMA) 2025 = 7,108,874; Whitehorse (CA) 39,584; Yellowknife (CA) 23,826.
 
 ### 1c. Population, CD, annual (county lens population) -> 17-10-0152-01
@@ -47,8 +58,8 @@ Working state for the next worker. Delete once ported. Verified 2026-11-27 UTC (
 ### 1d. Workers by industry (C24030 -> Food/Production/Science/Culture yields)
 Two options; pick by geography:
 - **CMA/CA, 2021 Census, by residence -> 98-10-0448-01** "Industry groups by class of worker including job permanency, labour force status, age and gender". Geo: Canada, 13 P/T, 41 CMA, 111 CA (+parts) = 174. Industry: NAICS 2017, 428 members (sectors, subsectors, 4-digit groups). Full zip 631,319,609 B (HEAD 200, too big); filtered pull verified: `selectedMembers=[[1..174],[2],[1],[1],[1],[1..428],[1]]` (LFS=Employed, all ages, total gender, Count, all industries, total class) -> 200 text/csv 12,729,553 B, 50,479 rows, no symbols. Toronto CMA: 5417 = 12,490; 6113 = 39,010; 5112 = 10,575; 9111 = 3,950.
-- **CMA, annual 2025, LFS -> 14-10-0468-01** "Employment characteristics by census metropolitan area, annual". `https://www150.statcan.gc.ca/n1/tbl/csv/14100468-eng.zip` 200, zip, 668,450 B, 2025. 41 CMAs (43 rows incl. Ottawa-Gatineau parts); **no CAs, no territories**. Employment by LFS industry groupings (e.g. "Forestry, fishing, mining, quarrying, oil and gas [21, 113-114, 1153, 2100]", "Manufacturing [31-33]") and NOC 2021 occupation groups. Not identical to NAICS sectors (LFS merges some). Symbols `x` present.
-- Province/territory annual by industry (residence, LFS) -> 14-10-0023-01, HEAD 200, zip, 13,392,850 B (not downloaded).
+- **CMA, annual 2025, LFS -> 14-10-0468-01** "Employment characteristics by census metropolitan area, annual". `https://www150.statcan.gc.ca/n1/tbl/csv/14100468-eng.zip` 200, zip, 668,450 B, 2025. 41 CMAs (43 rows incl. Ottawa-Gatineau parts); **no CAs, no territories**. Employment by LFS industry groupings (e.g. "Forestry, fishing, mining, quarrying, oil and gas [21, 113-114, 1153, 2100]", "Manufacturing [31-33]") and NOC 2021 occupation groups. Not identical to NAICS sectors (LFS merges some). Symbols 2025: 2,834 plain, 639 `x`, 10 `..`.
+- Province annual by industry (residence, LFS) -> 14-10-0023-01, HEAD 200, zip, 13,392,850 B, Last-Modified 2026-01-09. **HEAD only, contents not inspected** (geography, territory coverage unverified).
 - Mapping C24030 lines: census sectors are NAICS 2017 2-digit, same 20 sectors as ACS C24030 (11 ... 91). "Food" = 11; "Production" = 31-33 + 23 + 21; "Science" = 54 + 51; "Culture" = 71. Exact concept (employed by industry, place of residence).
 
 ### 1e. Median household income (B19013), aggregate income (B19025)
@@ -58,20 +69,20 @@ Two options; pick by geography:
 
 ### 1f. Median gross rent (B25064)
 - **CMA/CA -> 98-10-0253-01** Shelter cost by tenure. Filtered pull `[[1..166],[1],[1],[1],[1],[11,12],[1,2,5]]` -> 200 text/csv 324,824 B, 998 rows. "Median shelter cost" × Renter = monthly rent + utilities (same concept as ACS gross rent). Toronto CMA renter 1,540; Nunavut renter 408 (subsidised housing dominates). Geo: Canada, 13 P/T, 41 CMA, 111 CA (no parts) = 166.
-- **CD:** NO www150 table carries median shelter cost by CD (98-10-0255 at CD has shelter-cost-to-income ratio only). Census Profile has it but is Cloudflare-blocked. -> gap at CD.
+- **CD -> Census Profile SDMX DF_CD characteristic 1480** "Median monthly shelter costs for rented dwellings ($)" (verified, 293 CDs). No www150 98-10 table has it at CD.
 - **Annual, CMA/CA -> 34-10-0133-01** CMHC average rents (areas 10,000+). `https://www150.statcan.gc.ca/n1/tbl/csv/34100133-eng.zip` 200, zip, 1,545,574 B, Last-Modified 2025-12-17, years to 2025. **Average** (not median) rent of purpose-built rental units by bedroom type and structure; geography on **2011** CMA/CA boundaries (DGUID `2011S0503/4…`) plus some CSDs. Whitehorse 2025 two-bedroom = `F`; **no Nunavut rows**. Symbols: `F` (1,140 of 3,328 rows in 2025).
   - Licence: "CMHC licence agreement for the use of data", https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions (permits redistribution and commercial use). Attribution: "Source: Canada Mortgage and Housing Corporation (CMHC), name of product or information, reference date." + "This information is reproduced and distributed on an "as is" basis with the permission of CMHC." Derived: "Adapted from Canada Mortgage and Housing Corporation, name of product or information, reference date." + "This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product."
 
 ### 1g. Median home value (B25077)
 - **CMA/CA -> 98-10-0256-01** Value (owner-estimated) of dwelling by structural type. Filtered pull `[[1..166],[1],[1],[1],[1],[1],[15,16],[1]]` -> 200 text/csv 117,991 B, 334 rows. Member 16 "Median value of dwelling $", 15 average. Toronto CMA median 980,000; Nunavut 400,000. Owner-estimated, 2021 (ACS is also owner-estimated).
-- **CD:** NO www150 table (98-10-0257 is CSDs with 5,000+ people only). Census Profile has it, blocked. -> gap at CD (lens "home").
+- **CD -> Census Profile SDMX DF_CD characteristic 1474** "Median value of dwellings ($)" (verified, 293 CDs; lens "home"). No www150 98-10 table has it at CD (98-10-0257 is CSDs with 5,000+ people only).
 - Annual: none. (New Housing Price Index is an index, not a value.)
 
 ### 1h. Unemployment (B23025)
 - **Annual 2025, P/T + economic regions -> 14-10-0464-01** LFS by province, territory and economic region, annual. `https://www150.statcan.gc.ca/n1/tbl/csv/14100464-eng.zip` 200, zip, 174,487 B. 79 geos: Canada, 10 provinces, **3 territories** (Yukon 4.2, NWT 5.0, Nunavut 10.3 % in 2025), economic regions. Exact concept (unemployment rate, 15+ in LFS; ACS 16+).
 - **Annual 2025, CMA -> 14-10-0461-01** LFS by CMA, annual. `https://www150.statcan.gc.ca/n1/tbl/csv/14100461-eng.zip` 200, zip, 2,156,423 B. 41 CMAs (+2 Ottawa-Gatineau parts), **no CAs**. 2025 rows: 10,605 plain, 1,005 `x`.
 - **CMA/CA and CD, 2021 Census:** labour force status totals in 98-10-0448 (CMA/CA) and 98-10-0592 (CD), members Total LF / Employed / Unemployed; see census samples table below.
-- Note LFS excludes people living on reserves and in the territories' LFS uses a different design (published separately but present in 14-10-0464).
+- Not verified here (from general LFS documentation): LFS excludes people living on reserves and full-time CAF members; territories use a separate LFS design. Check the table notes before relying on it.
 
 ### 1i. Citizen mix (C24010 occupation, B01001/B01002 age, C08301 commute, C15003 education, B05002 birthplace)
 See census-sample table below: 98-10-0449 (occupation CMA/CA), 98-10-0456 (occupation CD), 98-10-0020/0022 (age), 98-10-0457/0458 (commute), 98-10-0384/0387 (education), 98-10-0302/0307/0300 (birthplace).
@@ -87,29 +98,30 @@ See census-sample table below: 98-10-0449 (occupation CMA/CA), 98-10-0456 (occup
 |---|---|---|
 | population, density | 98-10-0007 (pop 2021 + land km²) or 17-10-0152 (annual) | exact |
 | income (B19013) | 98-10-0060 median total household income 2020 | exact concept, 2020 income |
-| home (B25077) | none at CD on www150 | **gap** (Profile blocked) |
+| home (B25077) | Census Profile SDMX DF_CD code 1474 median value of dwellings | exact, 2021 |
 | poverty (B17001) | 98-10-0103 prevalence of low income LIM-AT | close: relative LIM-AT, not US poverty line; see territory caveat |
 | age (B01002) | 98-10-0022 median age | exact |
 | foreign_born (B05012) | 98-10-0307 Outside Canada / total, or immigrants + NPR | exact-ish (immigrants+NPR vs place of birth) |
 | bachelors (B15003 22-25) | 98-10-0387 "Bachelor's degree or higher", ages 25-64 + 65+ | exact |
-| broadband (B28002) | none | **gap**: census has no internet question; no CD-level subscription data found |
+| broadband (B28002) | none | **gap**: census has no internet question; StatCan cube list has no CD/CMA household internet subscription table (searched titles for "internet"/"broadband"); ISED/CRTC availability data not searched and would be a different measure |
 | commute mean minutes (B08013/B08303) | 98-10-0458 "Average commuting duration (in minutes)" | exact |
 | homeownership (B25003) | 98-10-0240 tenure Owner / total | exact |
 | uninsured (B27010) | none | **gap**: no question; universal public coverage, concept n/a |
-| veterans (B21001) | none at CD | **gap at CD**; 98-10-0142 has Veteran at CMA/CA only |
-| armed forces resident (B23025_006) | none at CD | **gap at CD**; 98-10-0141 currently serving at CMA/CA only; 98-10-0592 industry 9111 "Defence services" (employed, by residence, includes Regular Force members) at CD is a different concept |
+| veterans (B21001) | none at CD | **gap at CD**; 98-10-0142 has Veteran at CMA/CA only; the Profile SDMX codelist (2,631 characteristics) has no veteran/serving characteristic, only the topic name; 98-10-0141..0147 and 0280 are P/T or CMA/CA |
+| armed forces resident (B23025_006) | none at CD | **gap at CD**; 98-10-0141 currently serving at CMA/CA only; 98-10-0592 industry 9111 "Defence services" (employed, by residence) at CD is a different concept |
 
 ## 3. pep_population: growth and yearly series
 - 17-10-0005 (nation, P/T), 17-10-0148 (CMA/CA on 2021 borders, 2001-2025), 17-10-0152 (CD on 2021 borders). Same design as PEP: one vintage, one geography for all years. Exact equivalent. CMA member list = 17-10-0148 parts are not county lists; CMA->CSD membership comes from the 2021 geography attribute file (other domain). Note 2025 is the latest July 1 at CMA/CD level (Jan 2026 release); P/T has 2026.
 
 ## 4. bea_gdp (CAGDP2): Gold yield and GDP by industry
-- **Nation + P/T, by industry, current dollars -> 36-10-0487-01** "GDP at basic prices, by sector and industry, provincial and territorial". `https://www150.statcan.gc.ca/n1/tbl/csv/36100487-eng.zip` 200, zip, 2,960,407 B. 1997-**2023**. Geo: Canada + 13 P/T (+ enclaves abroad). ~330 industries (BS codes, e.g. `[BS541700]`), plus government sectors `GS…` and non-profit `NP…`. Millions of dollars (SCALAR_FACTOR millions). 2023: Canada 2,767,712.7; Ontario 1,058,804.8; Nunavut 4,643.7. Symbols: `..` (11,662 rows), no `x`. Close to CAGDP2 lines (basic prices; BEA GDP is at purchasers'/market value).
+- **Nation + P/T, by industry, current dollars -> 36-10-0487-01** "GDP at basic prices, by sector and industry, provincial and territorial". `https://www150.statcan.gc.ca/n1/tbl/csv/36100487-eng.zip` 200, zip, 2,960,407 B. 1997-**2023**. Geo: Canada + 13 P/T (+ enclaves abroad). ~330 industries (BS codes, e.g. `[BS541700]`), plus government sectors `GS…` and non-profit `NP…`. Millions of dollars (SCALAR_FACTOR millions). Current dollars confirmed: 2021 Ontario total 903,203.1 equals 36-10-0402 "Current dollars" 2021 Ontario. 2023: Canada 2,767,712.7; Ontario 1,058,804.8; Nunavut 4,643.7. Symbols: `..` (11,662 rows), no `x`. Close to CAGDP2 lines (basic prices; BEA county GDP is not at basic prices).
+- **Price basis:** 36-10-0221 is at **market prices**; 36-10-0487 and 36-10-0468 are at **basic prices** (excludes taxes less subsidies on products). Do not mix them on one map or in one ranking.
 - **Nation + P/T total, latest year -> 36-10-0221-01** income-based GDP, current dollars, to **2025** (Canada 3,247,208; Ontario 1,258,597; Nunavut 7,202 $M at market prices). `https://www150.statcan.gc.ca/n1/tbl/csv/36100221-eng.zip` 200, zip, 71,752 B.
 - 36-10-0402-01 (GDP by industry, P/T): 200, zip, 8,715,413 B; current dollars only to 2021 (2022-2024 = `..`), chained 2017 $ to 2024; no Canada row. Use 0487 instead.
 - **CMA total -> 36-10-0468-01** "GDP at basic prices, by census metropolitan area (CMA)". `https://www150.statcan.gc.ca/n1/tbl/csv/36100468-eng.zip` 200, zip, 10,612 B, Last-Modified 2025-12-04. 2009-**2022**, current dollars (note 1: CMA + non-CMA add to provincial current-price GDP), millions. **Totals only, no industry. CMAs only (41 in 2021-2022; 35 before), no CAs, no CDs.** Ottawa-Gatineau published as two parts. CMA DGUIDs are 2011-vintage codes (`2011S0503535` Toronto), P/T 2016. Plus "Non-census metropolitan areas, <province>" remainder rows for the 10 provinces. Territories: total only. No symbols. Toronto 2022 = 522,379 $M. Lags ~3.5 years. Close equivalent for Gold at CMA level only.
 - 36-10-0423-01 experimental metro GDP 2001-2009 (200, zip, 10,412 B): superseded, ignore.
-- **CA level and CD level: NO public GDP.** No national CD GDP exists.
-  - Quebec only: ISQ "Produit intérieur brut régional par industrie au Québec" gives GDP at basic prices by administrative region (17) and RMR (Quebec CMAs), by industry, 2019-2023. PDF verified: `https://statistique.quebec.ca/fr/fichier/produit-interieur-brut-regional-par-indutrie-quebec-edition-2025.pdf` 200, application/pdf, 2,176,485 B. HTML tables are rendered in the browser; **no verified CSV/XLSX URL**, PDF not stdlib-parseable. No MRC (CD) GDP found. Not usable as is.
+- **CA level and CD level: NO public GDP found.** Search scope: full StatCan cube list (`getAllCubesListLite`, all 36-10 GDP tables), open.canada.ca and Données Québec CKAN searches, ISQ site. Other provincial statistics offices (BC Stats, Alberta, Ontario, etc.) were **not** searched.
+  - Quebec only: ISQ "Produit intérieur brut régional par industrie au Québec". From a web-search summary (not read in the file): GDP at basic prices by administrative region and RMR, by industry, 2019-2023 in the 2025 edition. ISQ HTML table pages (`.../tableau/produit-interieur-brut-aux-prix-de-base-par-industrie-regions-administratives-du-quebec`, `.../tableau/produit-interieur-brut-prix-base-region-administrative-region-metropolitaine-recensement-quebec`) fetched 200 but render data in the browser. PDF verified: `https://statistique.quebec.ca/fr/fichier/produit-interieur-brut-regional-par-indutrie-quebec-edition-2025.pdf` 200, application/pdf, 2,176,485 B. HTML tables are rendered in the browser; **no verified CSV/XLSX URL**, PDF not stdlib-parseable. No MRC (CD) GDP found. Not usable as is.
 - GDP by industry for cities: **NO public source** (36-10-0468 is total only).
 
 ## 5. bls_qcew: jobs by industry by county (districts, LQ, badges)
@@ -119,7 +131,7 @@ See census-sample table below: 98-10-0449 (occupation CMA/CA), 98-10-0456 (occup
 - **CMA/CA: 98-10-0448** (see 1d), 4-digit, residence-based.
 - **Province, payroll jobs by establishment, annual 2025 -> 14-10-0202-01** SEPH "Employment by industry, annual". `https://www150.statcan.gc.ca/n1/tbl/csv/14100202-eng.zip` 200, zip, 10,394,271 B, Last-Modified 2026-03-26. Canada + 13 P/T, **NAICS 2022**, 398 members (e.g. 5132 software publishers, 911/912/913/914 public administration by level of government). Symbols 2025: A 718, B 2,966, C 612, D 406, E 519, F 4,812, x 6,627, .. 56 rows. Ontario 2025: 5417 = 37,508; 6113 = 133,137; 3361 = 29,024. Nunavut most detail `x`. Use for national/provincial LQ denominators if wanted.
 - QCEW fields with no Canadian CD source: **total annual wages**, **over-the-year employment change**, **ownership split (federal/state/local/private)** by industry. Partial: NAICS 911 federal / 912 provincial / 913 local / 914 Indigenous public administration exist in both census (4-digit) and SEPH, so government_plaza by level of government is available; but own-code split for other industries is not.
-- NAICS crosswalk for districts.json (census is NAICS 2017): 5132 software -> **5112**; 516 broadcasting -> **515**; 5182 -> 5182 (2017 title "Data processing, hosting"); 927 space -> **none in Canadian NAICS**; 928110 national security -> **9111 Defence services** (census counts Regular Force members here, unlike QCEW 928110 civilians); 921-926 -> **911-914** (by level of government, not function); 4883, 483, 481, 4881, 3364, 3361, 3344, 3254, 3241, 331, 211, 2121, 5231, 524, 5417, 6113, 5415, 711, 512, 713, 7132, 721, 22, 2211, 2213, 52, 31-33 all present.
+- NAICS crosswalk for districts.json (census is NAICS 2017): 5132 software -> **5112**; 516 broadcasting -> **515**; 5182 -> 5182 (2017 title "Data processing, hosting"); 927 space -> **none in Canadian NAICS**; 928110 national security -> **9111 Defence services** (believed, not verified here, to include Regular Force members in the census, unlike QCEW 928110 civilians; Toronto CMA 9111 = 3,950 vs 5,470 currently serving in 98-10-0141); 921-926 -> **911-914** (by level of government, not function); 4883, 483, 481, 4881, 3364, 3361, 3344, 3254, 3241, 331, 211, 2121, 5231, 524, 5417, 6113, 5415, 711, 512, 713, 7132, 721, 22, 2211, 2213, 52, 31-33 all present.
 - Canadian Business Counts (33-10-1174/1176, June 2026, CMA/CSD) are **establishment counts by employment-size range**, not employment. Do not derive jobs from them.
 
 ## Census 2021 samples (filtered downloads, www150, all 200 text/csv;charset=UTF-8)
@@ -166,9 +178,9 @@ Full-table zip HEADs (all 200 application/zip): 98-10-0592 1,004,524,565 B; 98-1
 | yields food/production/science/culture | same | all | exact |
 | median_income (B19013) | 98-10-0061 (CMA/CA), 98-10-0060 (CD) | all incl. territories | exact, income year 2020 |
 | aggregate income (B19025) | 98-10-0061/0060 member 6 ($'000) | all | exact |
-| median_rent (B25064) | 98-10-0253 median shelter cost, renters | P/T, CMA/CA | exact concept, 2021; CD: **gap** |
+| median_rent (B25064) | 98-10-0253 median shelter cost, renters; SDMX code 1480 | P/T, CMA/CA, CD | exact concept, 2021 |
 | median_rent annual | 34-10-0133 CMHC | CMA/CA (2011 borders), not Nunavut | close: average purpose-built rent |
-| home_value (B25077) | 98-10-0256 median value | P/T, CMA/CA | exact, 2021; CD: **gap** |
+| home_value (B25077) | 98-10-0256 median value; SDMX code 1474 | P/T, CMA/CA, CD | exact, 2021 |
 | unemployment (B23025) | 14-10-0464 (P/T, ER, 2025), 14-10-0461 (CMA 2025), 98-10-0448/0592 (2021) | all; CAs only 2021 | exact |
 | rent_burden (derived) | from rent + income above; or 98-10-0253/0255 shelter-cost-to-income share 30%+ | CMA/CA, CD | exact inputs |
 | workforce by occupation (C24010) | 98-10-0449 (CMA/CA), 98-10-0456 (CD) | all | close: NOC 2021 broad categories, remap 9 types |
@@ -186,10 +198,10 @@ Full-table zip HEADs (all 200 application/zip): 98-10-0592 1,004,524,565 B; 98-1
 | veterans (B21001) | 98-10-0142 Veteran | P/T, CMA/CA only | exact concept; **CD gap** |
 | armed forces resident (B23025_006) | 98-10-0141 currently serving | P/T, CMA/CA only | exact concept; **CD gap** |
 | growth, pop_series (PEP) | 17-10-0005/0148/0152 | all | exact |
-| gdp nation/state (CAGDP2) | 36-10-0221 (total 2025), 36-10-0487 (industry 2023) | Canada, P/T | exact-ish (basic prices) |
+| gdp nation/state (CAGDP2) | 36-10-0221 (total 2025, market prices), 36-10-0487 (industry 2023, basic prices) | Canada, P/T | close; pick one price basis |
 | gdp metro total | 36-10-0468 | 41 CMAs, 2022 | close (no CAs) |
 | gdp metro/county by industry | none | - | **NO public source** |
-| gdp county (CD) total | none (Quebec: ISQ admin regions/RMR, PDF only) | - | **NO public source** |
+| gdp county (CD) total | none found (Quebec: ISQ admin regions/RMR, PDF only; other provincial offices not searched) | - | **NO public source found** |
 | QCEW emp by industry by county | 98-10-0592 (residence, 2021, 4-digit) / 98-10-0491 (workplace, sectors) | CD | close, different concept |
 | QCEW emp by industry by metro | 98-10-0448 (2021); 14-10-0468 (2025 broad) | CMA/CA | close |
 | QCEW wages, oty change | none below P/T | - | **NO source** at CD/CMA |
