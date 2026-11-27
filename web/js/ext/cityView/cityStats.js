@@ -22,16 +22,16 @@ function stats(c, n) {
   const share = c.employed / c.population, natShare = n.employed / n.population;
   const empSub = `${pct(share)} of residents · Canada ${pct(natShare)}`;
   return `<div class="cv-stats">
-    ${stat("pop", "👥", "Employed residents", c.employed, null, int, null, c.population, empSub,
+    ${stat("pop", "•", "Employed residents", c.employed, null, int, null, c.population, empSub,
       natShare * c.population)}
-    ${stat("unemployment", "😐", "Unemployment", c.unemployment, n.unemployment, (x) => pct(x),
+    ${stat("unemployment", "•", "Unemployment", c.unemployment, n.unemployment, (x) => pct(x),
       "low")}
-    ${stat("l-income", "💵", "Median household income (2020)", c.median_income, n.median_income,
+    ${stat("l-income", "•", "Median household income (2020)", c.median_income, n.median_income,
       dollars, "high")}
-    ${stat("l-homeownership", "🔑", "Median renter shelter cost / month", c.median_rent,
+    ${stat("l-homeownership", "•", "Median renter shelter cost / month", c.median_rent,
       n.median_rent, dollars, null)}
-    ${stat("l-home", "🏠", "Median dwelling value", c.home_value, n.home_value, dollars, null)}
-    ${stat(null, "⚖️", "Rent burden (rent ÷ income)", c.rent_burden, n.rent_burden,
+    ${stat("l-home", "•", "Median dwelling value", c.home_value, n.home_value, dollars, null)}
+    ${stat("l-rent-burden", "•", "Rent burden (rent ÷ income)", c.rent_burden, n.rent_burden,
       (x) => pct(x), "low")}
   </div>`;
 }
@@ -88,7 +88,7 @@ export function citizensSection(m) {
   const span = series.length ? `${series[0].year}–${series.at(-1).year}` : "";
   return `
   <section class="cv-sec" id="cv-citizens" data-sec="citizens" aria-labelledby="cv-h-citizens">
-    <h3 id="cv-h-citizens">${icon("pop", "👥", { size: 15 })}Citizens</h3>
+    <h3 id="cv-h-citizens">${icon("pop", "•", { size: 15 })}Citizens</h3>
     <div class="cv-citizens" data-citizens>${citizensHtml(m, undefined)}</div>
     <h4 class="cv-h4">Population</h4>
     <div class="cv-card">

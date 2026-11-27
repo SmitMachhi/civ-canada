@@ -27,7 +27,7 @@ export function resourcesSection(m) {
       (each type has its rule).</p>`;
   return `
   <section class="cv-sec" id="cv-resources" data-sec="resources" aria-labelledby="cv-h-resources">
-    <h3 id="cv-h-resources">${icon("resources", "⛏️", { size: 15 })}Resources</h3>
+    <h3 id="cv-h-resources">${icon("resources", "•", { size: 15 })}Resources</h3>
     ${summary}
     <div class="cv-sites">${m.sites.map(site).join("")}</div>
     ${n ? `<p class="cv-note">Sites on one of the city's hexes. Mapped sites only, not the city's
@@ -75,7 +75,7 @@ export function compareTable(m, set = "size") {
 export function compareSection(m) {
   return `
   <section class="cv-sec" id="cv-compare" data-sec="compare" aria-labelledby="cv-h-compare">
-    <h3 id="cv-h-compare">${icon("layers", "⚖️", { size: 15 })}Compare</h3>
+    <h3 id="cv-h-compare">${icon("layers", "•", { size: 15 })}Compare</h3>
     <p class="cv-lead">The ${m.peers.length} cities closest in population. Click one to open it.</p>
     <div class="cv-seg" role="group" aria-label="Metrics">
       <button type="button" data-set="size" aria-pressed="true">Size &amp; wealth</button>

@@ -47,7 +47,8 @@ export function amenities(o, n) {
     ${statRow("l-income", "💵", "Median household income", o.median_income, n.median_income, dollars, true)}
     ${statRow("l-home", "🏠", "Median dwelling value", o.home_value, n.home_value, dollars, null)}
     ${statRow("l-homeownership", "🔑", "Median renter cost / mo", o.median_rent, n.median_rent, dollars, false)}
-    ${statRow(null, "⚖️", "Rent ÷ income", o.rent_burden, n.rent_burden, (x) => pct(x), false)}`;
+    ${statRow("l-rent-burden", "•", "Rent ÷ income", o.rent_burden, n.rent_burden, (x) => pct(x),
+      false)}`;
 }
 
 /** The labour force aged 15+ with an industry: the sum of `jobs` (null when there is none). */

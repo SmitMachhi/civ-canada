@@ -1,6 +1,7 @@
 import { css } from "../color.js";
 import { esc } from "../format.js";
 import { isCapital } from "../world.js";
+import { icon } from "./icon.js";
 import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, showPanel, hidePanel } from "./infoPanel.js";
 
 /**
@@ -31,7 +32,7 @@ export function openCityPanel(city, ctx) {
     kind: "city",
     stripe: col,
     title: city.name,
-    titleHtml: `${isCapital(city) ? `<span class="cap" title="National capital">★</span> ` : ""}${esc(city.name)}`,
+    titleHtml: `${isCapital(city) ? `<span class="cap" title="National capital">${icon("capital", "•", { size: 18 })}</span> ` : ""}${esc(city.name)}`,
     sub: `${esc(city.full || "")}${unitTag}${provinces ? `<div class="chips">${provinces}</div>` : ""}`,
     headExtra: popLine(city, growth),
     sections: [

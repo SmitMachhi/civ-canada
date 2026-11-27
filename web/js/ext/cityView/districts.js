@@ -12,14 +12,6 @@ import { compact } from "./fmt.js";
 import { icon } from "../../ui/icon.js";
 import { hasIcon } from "../../icons.js";
 
-// The catalog's d-* icons are not drawn yet; until they are, a near icon stands in.
-const FALLBACK = {
-  campus: ["y-science", "🎓"], commercial_hub: ["i-finance", "💰"],
-  industrial_zone: ["i-manufacturing", "🏭"], harbor: ["i-transportation", "⚓"],
-  theater_square: ["i-arts", "🎭"], entertainment_complex: ["i-accommodation", "🎡"],
-  aerodrome: ["i-transportation", "✈️"], government_plaza: ["i-public_admin", "🏛"],
-  encampment: [null, "⛺"], aqueduct: ["i-utilities", "💧"],
-};
 const SHORT = {
   campus: "Campus", commercial_hub: "Commerce", industrial_zone: "Industry", harbor: "Harbour",
   theater_square: "Theatre", entertainment_complex: "Leisure", aerodrome: "Aerodrome",
@@ -30,15 +22,13 @@ const TIER = { garrison: "Garrison", fortress: "Fortress" };
 const catalogOf = (dd) => new Map((dd?.catalog || []).map((c) => [c.id, c]));
 
 export function iconFor(id, cat) {
-  if (cat?.icon && hasIcon(cat.icon)) return cat.icon;
-  const f = FALLBACK[id]?.[0];
-  return f && hasIcon(f) ? f : null;
+  return cat?.icon && hasIcon(cat.icon) ? cat.icon : null;
 }
 
 function entry(d, c, dd, camp) {
   const spec = d.via === "specialty" && d.sub;
   return {
-    ...d, name: c.name, color: c.color, icon: iconFor(d.id, c), emoji: FALLBACK[d.id][1], cat: c,
+    ...d, name: c.name, color: c.color, icon: iconFor(d.id, c), cat: c,
     subName: d.sub ? c.sub[d.sub] || dd.industries[d.sub]?.title || d.sub : null,
     // A speciality-qualified district is labelled on the map by that speciality.
     short: spec ? c.sub[d.sub] : SHORT[d.id], mapLq: spec ? d.sub_lq : d.lq,
@@ -54,7 +44,7 @@ export function cityDistricts(dd, id) {
   if (camp && !out.some((d) => d.id === "encampment")) {
     const c = cat.get("encampment");
     out.push({ id: "encampment", name: c.name, color: c.color, icon: iconFor("encampment", c),
-      emoji: "⛺", cat: c, lq: null, emp: null, short: TIER[camp.tier], mapLq: null, camp,
+      cat: c, lq: null, emp: null, short: TIER[camp.tier], mapLq: null, camp,
       campOnly: true });
   }
   return out;
@@ -70,7 +60,7 @@ export function badgeOf(dd, id) {
       + "out.", color: "#6a7484", icon: null, district: null };
   }
   const c = catalogOf(dd).get(row.badge.district);
-  return { ...row.badge, color: c.color, icon: iconFor(c.id, c), emoji: FALLBACK[c.id][1] };
+  return { ...row.badge, color: c.color, icon: iconFor(c.id, c) };
 }
 
 export function badgeHtml(m, dd) {
@@ -78,7 +68,7 @@ export function badgeHtml(m, dd) {
   if (!b) return "";
   return `<span class="cv-type${b.district ? "" : " plain"}" style="--tc:${esc(b.color)}" `
     + `title="City type: ${esc(b.text)} (${esc(dd.vintage)}, workers by where they live)">`
-    + `<span class="cv-type-ic">${icon(b.icon, b.emoji || "◆", { size: 13 })}</span>`
+    + `<span class="cv-type-ic">${icon(b.icon, "•", { size: 13 })}</span>`
     + `${esc(b.label)}</span>`;
 }
 
@@ -114,7 +104,7 @@ function districtCard(d, mil) {
     + "alone passes the rule.</small>" : ""}</p>`;
   const title = d.camp ? `${esc(d.name)} · ${esc(TIER[d.camp.tier])}` : esc(d.name);
   return `<div class="cv-dc" style="--dc:${esc(d.color)}" title="${esc(c.description)}">
-    <div class="cv-dc-h"><span class="cv-dc-hex">${icon(d.icon, d.emoji, { size: 18 })}</span>
+    <div class="cv-dc-h"><span class="cv-dc-hex">${icon(d.icon, "•", { size: 18 })}</span>
       <div class="cv-dc-t"><b>${title}</b><small>${esc(c.description)}</small></div>
       ${lqTag(d.lq)}</div>
     ${facts}${spec}${d.camp ? campHtml(d.camp, mil) : ""}

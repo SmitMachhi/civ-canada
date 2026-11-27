@@ -1,8 +1,11 @@
 import { css } from "../color.js";
 import { esc, popShort } from "../format.js";
 import { isCapital } from "../world.js";
+import { icon } from "./icon.js";
 import { energySection } from "./provinceEnergy.js";
 import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, showPanel } from "./infoPanel.js";
+
+const capIcon = icon("capital", "•", { size: 12, title: "National capital" });
 
 /**
  * Opens the panel for province `idx` (index into world.json provinces / provinces.json).
@@ -29,7 +32,7 @@ export function openProvincePanel(idx, ctx) {
         .map((c) => {
           const multi = (c.provinces || []).length > 1 ? `<span class="muted"> · ${esc(c.provinces.map(abbrOf).join("–"))}</span>` : "";
           return `<button class="city-row" data-city="${esc(c.id)}" title="${esc(c.full || c.name)}">
-            <span class="cr-name">${isCapital(c) ? "★ " : ""}${esc(c.name)}${multi}</span>
+            <span class="cr-name">${isCapital(c) ? `${capIcon} ` : ""}${esc(c.name)}${multi}</span>
             <span class="cr-pop">${popShort(c.population)}</span><span class="cr-go" aria-hidden="true">›</span></button>`;
         })
         .join("")}</div>`

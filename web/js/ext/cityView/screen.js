@@ -14,7 +14,7 @@ import { badgeHtml, cityDistricts, districtsHtml } from "./districts.js";
 function districtsSection(m) {
   return `
   <section class="cv-sec" id="cv-districts" data-sec="districts" aria-labelledby="cv-h-districts">
-    <h3 id="cv-h-districts">${icon("l-developed", "🏙", { size: 15 })}Districts</h3>
+    <h3 id="cv-h-districts">${icon("l-developed", "•", { size: 15 })}Districts</h3>
     <div data-districts>${districtsHtml(m, undefined, null)}</div>
   </section>`;
 }

@@ -42,7 +42,7 @@ function legendHtml(m, col, n) {
       <div class="cv-ml-sch">${icon("layers", "▦", { size: 11 })}`
     + `District positions are schematic</div>
       <div class="cv-ml-body" id="cv-ml-body">
-        <div class="cv-ml-r"><span class="cv-ml-pill">${icon("pop", "👥", { size: 11 })}≈</span>`
+        <div class="cv-ml-r"><span class="cv-ml-pill">${icon("pop", "•", { size: 11 })}≈</span>`
     + `residents per hex <small>(density × area)</small></div>
         <div class="cv-ml-r"><span class="cv-ml-pill">`
     + `${icon("l-developed", "▦", { size: 11 })}%</span>`

@@ -40,7 +40,7 @@ export function economySection(m) {
   }).join("");
   return `
   <section class="cv-sec" id="cv-economy" data-sec="economy" aria-labelledby="cv-h-economy">
-    <h3 id="cv-h-economy">${icon("y-gold", "💰", { size: 15 })}Economy</h3>
+    <h3 id="cv-h-economy">${icon("y-gold", "•", { size: 15 })}Economy</h3>
     ${gdpBlock(c, nat.nation, m.cityList)}
     <h4 class="cv-h4">Yields <span class="muted">rank among cities</span></h4>
     <div class="cv-yields">${yields}</div>
@@ -70,7 +70,7 @@ export function workforceSection(m) {
   }).join("");
   return `
   <section class="cv-sec" id="cv-workforce" data-sec="workforce" aria-labelledby="cv-h-workforce">
-    <h3 id="cv-h-workforce">${icon("y-production", "⚙️", { size: 15 })}Workforce</h3>
+    <h3 id="cv-h-workforce">${icon("y-production", "•", { size: 15 })}Workforce</h3>
     <p class="cv-lead">The labour force of ${esc(m.city.name)} by industry sector, by where people
       live. <span class="cv-lq hi">×N</span> compares a sector's share with Canada's.</p>
     <div class="cv-blds">${cards || `<p class="muted cv-note">No industry data.</p>`}</div>

@@ -1,7 +1,9 @@
 // Interface icons: people, panels, menus and map controls.
-import { circle, poly, rrect, S, F, T, TS, D, PERSON_A, PERSON_B } from './shapes.js';
+import { circle, poly, rrect, star, S, F, T, TS, D, PERSON_A, PERSON_B } from './shapes.js';
 
 export const UI_ICONS = {
+  // the national capital's star (city panels, the City View)
+  capital: { bg: '#7a5a14', paths: [F(star(12, 12.6, 10.6, 0.44))] },
   pop: { bg: '#2f4a6b', paths: [...PERSON_B.map((p) => T(p.d)), ...PERSON_A] },
   unemployment: {
     bg: '#6b3a2f',

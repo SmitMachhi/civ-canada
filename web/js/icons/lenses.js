@@ -1,5 +1,5 @@
 // Icons for the lenses.
-import { circle, ellipse, poly, rrect, S, F, T, TS, D, HOUSE } from './shapes.js';
+import { circle, ellipse, f, poly, rrect, S, F, T, TS, D, HOUSE } from './shapes.js';
 
 export const LENS_ICONS = {
   'l-income': {
@@ -115,6 +115,40 @@ export const LENS_ICONS = {
         'M12.2 10.6h1.4v1.6h-1.4Z' + 'M12.2 14h1.4v1.6h-1.4Z' +
         'M18.8 4.4h1.4V6h-1.4Z' + 'M18.8 7.8h1.4v1.6h-1.4Z' + 'M18.8 11.2h1.4v1.6h-1.4Z' +
         'M18.8 14.6h1.4v1.6h-1.4Z'),
+    ],
+  },
+  'l-french': {
+    // two speech bubbles: the language people first learned at home
+    bg: '#2f4f8a',
+    paths: [
+      T('M10.4 9.2h9.8a1.8 1.8 0 0 1 1.8 1.8v6.2a1.8 1.8 0 0 1-1.8 1.8h-1l.6 3.2-3.8-3.2h-5.6' +
+          'a1.8 1.8 0 0 1-1.8-1.8V11a1.8 1.8 0 0 1 1.8-1.8Z'),
+      F('M3.8 2.6h10.4a1.8 1.8 0 0 1 1.8 1.8v6.6a1.8 1.8 0 0 1-1.8 1.8H8.6l-4.2 3.4.6-3.4H3.8' +
+          'a1.8 1.8 0 0 1-1.8-1.8V4.4a1.8 1.8 0 0 1 1.8-1.8Z'),
+      D('M5 6.2h8M5 9h5.4', 1.1),
+    ],
+  },
+  'l-indigenous': {
+    // an abstract gathering: five people seen from above around a shared centre
+    bg: '#6b4a2a',
+    paths: [
+      TS(circle(12, 12, 6.2), 1.6),
+      T(circle(12, 12, 2.4)),
+      F([-90, -18, 54, 126, 198].map((deg) => {
+        const a = (deg * Math.PI) / 180;
+        return circle(f(12 + 8.2 * Math.cos(a)), f(12 + 8.2 * Math.sin(a)), 2.5);
+      }).join('')),
+    ],
+  },
+  'l-rent-burden': {
+    // a balance: rent on one pan, income on the other
+    bg: '#5a4a6b',
+    paths: [
+      F('M11.1 4.4h1.8v14.8h-1.8Z' + rrect(7, 19.2, 10, 2.4, 1) + circle(12, 4.2, 1.6)),
+      S('M3.6 6.6h16.8', 1.8),
+      TS('M5.2 6.6L2.4 13.4M5.2 6.6L8 13.4M18.8 6.6L16 13.4M18.8 6.6L21.6 13.4', 1),
+      F('M1.4 13.4h7.6a3.8 3.8 0 0 1-7.6 0Z'),
+      F('M15 13.4h7.6a3.8 3.8 0 0 1-7.6 0Z'),
     ],
   },
 };

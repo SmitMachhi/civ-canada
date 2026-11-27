@@ -50,7 +50,7 @@ function growthHtml(c, n) {
 }
 
 function gdpHtml(c) {
-  const lbl = `<span class="lbl">${icon("y-gold", "💰", { size: 13 })} GDP`;
+  const lbl = `<span class="lbl">${icon("y-gold", "•", { size: 13 })} GDP`;
   if (c.gdp == null) {
     return `<div class="cv-big">${lbl}</span><b>–</b><span class="cv-sub">Not published for a `
       + `${esc(areaKind(c).toLowerCase())}</span></div>`;
@@ -65,7 +65,8 @@ export function header(m) {
   const N = (k) => countOf(m.cityList, k);
   const chips = m.provinces.map((s) => `<button class="chip" data-province="${s.index}" `
     + `title="Open ${esc(s.name)}">${esc(s.abbr)}</button>`).join("");
-  const cap = isCapital(c) ? `<span class="cv-cap" title="National capital">★</span> ` : "";
+  const cap = isCapital(c) ? `<span class="cv-cap" title="National capital">`
+    + `${icon("capital", "•", { size: 18 })}</span> ` : "";
   const tabs = TABS.map(([id, label, ic]) => `<button type="button" data-tab="${id}">`
     + `${icon(ic, "•", { size: 14 })}<span>${label}</span></button>`).join("");
   return `
@@ -73,7 +74,7 @@ export function header(m) {
   <header class="cv-head" style="--sc:${css(m.provinceRGB)}">
     <div class="cv-ribbon" aria-hidden="true"></div>
     <button class="icon-btn cv-close" data-close aria-label="Close the City View (Esc)"
-      title="Back to the map (Esc)">${icon("close", "✕", { size: 13 })}</button>
+      title="Back to the map (Esc)">${icon("close", "•", { size: 13 })}</button>
     <div class="cv-kind">City View · ${esc(areaKind(c))}</div>
     <div class="cv-title">
       <div class="cv-crest" aria-hidden="true"><span>${esc(popShort(c.population))}</span></div>
@@ -85,7 +86,7 @@ export function header(m) {
       </div>
     </div>
     <div class="cv-headline">
-      <div class="cv-big"><span class="lbl">${icon("pop", "👥", { size: 13 })} Population</span>
+      <div class="cv-big"><span class="lbl">${icon("pop", "•", { size: 13 })} Population</span>
         <b>${int(c.population)}</b>${growthHtml(c, n)}</div>
       ${gdpHtml(c)}
     </div>
