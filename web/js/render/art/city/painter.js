@@ -64,11 +64,15 @@ export class Painter {
   }
   /** Rows of windows on both visible faces of a box placed with box(). */
   windows(F, z0, h, glass) {
-    if (this.detail < 2) return;
+    if (this.detail < 2) {
+      return;
+    }
     const g = this.g;
     const floor = Math.max(this.px(3.2), this.R * 0.022);
     const nf = Math.floor((h - floor * 0.6) / floor);
-    if (nf < 1) return;
+    if (nf < 1) {
+      return;
+    }
     const [, E, S, W] = F.map((p) => up(p, z0));
     const faces = [
       [W, S, glass ? "rgba(225,240,250,.42)" : "rgba(70,78,92,.55)"],

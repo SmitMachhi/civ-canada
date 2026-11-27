@@ -33,7 +33,9 @@ function paintSuburbGround(g, upx, v, kind) {
     g.fillStyle = mg;
     g.fillRect(mx - mr, my - mr, 2 * mr, 2 * mr);
   }
-  if (plan.amenity) amenityGround(g, plan.amenity, px, upx);
+  if (plan.amenity) {
+    amenityGround(g, plan.amenity, px, upx);
+  }
   suburbRoads(g, plan, px);
   g.restore();
 }
@@ -77,7 +79,9 @@ function suburbRoads(g, plan, px) {
   const roadP = new Path2D();
   for (const R2 of plan.roads) {
     roadP.moveTo(R2[0][0], R2[0][1]);
-    for (let k = 1; k < R2.length; k++) roadP.lineTo(R2[k][0], R2[k][1]);
+    for (let k = 1; k < R2.length; k++) {
+      roadP.lineTo(R2[k][0], R2[k][1]);
+    }
   }
   const bulbP = new Path2D();
   for (const [bx, by, br] of plan.bulbs) {
@@ -136,7 +140,9 @@ function paintSuburbBuild(g, upx, v, kind) {
   g.fillStyle = "rgba(22,24,12,.24)";
   g.fill(shadows);
   items.sort((a, b) => a.y - b.y);
-  for (const it of items) it.draw();
+  for (const it of items) {
+    it.draw();
+  }
 }
 
 /** A strip mall or a school: a low box with a storefront / window band on the lit face. */

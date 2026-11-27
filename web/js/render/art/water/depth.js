@@ -7,17 +7,23 @@ const shoreCache = new WeakMap();
 
 export function shoreInfo(w) {
   let info = shoreCache.get(w);
-  if (info && info.water === w.water) return info;
+  if (info && info.water === w.water) {
+    return info;
+  }
   const { grid, water } = w;
   const n = grid.size;
   const mask = new Uint8Array(n), dist = new Uint8Array(n);
   let front = [];
   for (let i = 0; i < n; i++) {
-    if (!water[i]) continue;
+    if (!water[i]) {
+      continue;
+    }
     let m = 0;
     for (let d = 0; d < 6; d++) {
       const j = grid.neighbour(i, d);
-      if (j >= 0 && !water[j]) m |= 1 << d;
+      if (j >= 0 && !water[j]) {
+        m |= 1 << d;
+      }
     }
     mask[i] = m;
     if (m) {
@@ -38,7 +44,11 @@ export function shoreInfo(w) {
     }
     front = next;
   }
-  for (let i = 0; i < n; i++) if (water[i] && !dist[i]) dist[i] = 4;
+  for (let i = 0; i < n; i++) {
+    if (water[i] && !dist[i]) {
+      dist[i] = 4;
+    }
+  }
   info = { water, mask, dist };
   shoreCache.set(w, info);
   return info;

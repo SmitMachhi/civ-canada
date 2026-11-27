@@ -28,7 +28,9 @@ const CORNERS = [0, 1, 2, 3, 4, 5].map((k) => {
 export function hexPath(ctx, x, y, R, f) {
   ctx.beginPath();
   ctx.moveTo(x + R * CORNERS[0][0] * f, y + R * CORNERS[0][1] * f);
-  for (let k = 1; k < 6; k++) ctx.lineTo(x + R * CORNERS[k][0] * f, y + R * CORNERS[k][1] * f);
+  for (let k = 1; k < 6; k++) {
+    ctx.lineTo(x + R * CORNERS[k][0] * f, y + R * CORNERS[k][1] * f);
+  }
   ctx.closePath();
 }
 
@@ -54,7 +56,9 @@ export const up = (p, h) => [p[0], p[1] - h];
 
 export function poly(ctx, pts) {
   ctx.moveTo(pts[0][0], pts[0][1]);
-  for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+  for (let k = 1; k < pts.length; k++) {
+    ctx.lineTo(pts[k][0], pts[k][1]);
+  }
   ctx.closePath();
 }
 
@@ -71,12 +75,16 @@ function hull(pts) {
   const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const lo = [], hi = [];
   for (const q of p) {
-    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) {
+      lo.pop();
+    }
     lo.push(q);
   }
   for (let k = p.length - 1; k >= 0; k--) {
     const q = p[k];
-    while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop();
+    while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) {
+      hi.pop();
+    }
     hi.push(q);
   }
   return lo.slice(0, -1).concat(hi.slice(0, -1));

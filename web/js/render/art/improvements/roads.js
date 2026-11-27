@@ -3,7 +3,11 @@
 import { DETAIL_RPX, MAJOR_MIN_RPX, RAIL2_MIN_RPX, ROAD_MIN_RPX, visibleTiles } from "./network.js";
 
 function strokeAll(ctx, tiles, cls) {
-  for (const t of tiles) if (t.paths[cls]) ctx.stroke(t.paths[cls]);
+  for (const t of tiles) {
+    if (t.paths[cls]) {
+      ctx.stroke(t.paths[cls]);
+    }
+  }
 }
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -18,17 +22,23 @@ export function roadWidths(Rpx) {
  * dirt-track other highways.
  */
 export function drawRoads(ctx, net, vp, o) {
-  if (!net || o.Rpx < ROAD_MIN_RPX) return;
+  if (!net || o.Rpx < ROAD_MIN_RPX) {
+    return;
+  }
   const s = vp.s, Rpx = o.Rpx;
   const tiles = visibleTiles(net.roads, vp, 2 * (o.Rpx / s));
-  if (!tiles.length) return;
+  if (!tiles.length) {
+    return;
+  }
   const { inter, major } = roadWidths(Rpx);
   const fade = clamp((Rpx - ROAD_MIN_RPX) / 4, 0.55, 1); // softer while just switched on
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const a0 = ctx.globalAlpha;
   ctx.globalAlpha = a0 * fade;
-  if (Rpx >= MAJOR_MIN_RPX) majorRoads(ctx, tiles, major, s, Rpx);
+  if (Rpx >= MAJOR_MIN_RPX) {
+    majorRoads(ctx, tiles, major, s, Rpx);
+  }
   nationalHighways(ctx, tiles, inter, s, Rpx);
   ctx.globalAlpha = a0;
 }
@@ -83,10 +93,14 @@ function nationalHighways(ctx, tiles, inter, s, Rpx) {
  * thinner, nearer.
  */
 export function drawRail(ctx, net, vp, o) {
-  if (!net || o.Rpx < ROAD_MIN_RPX) return;
+  if (!net || o.Rpx < ROAD_MIN_RPX) {
+    return;
+  }
   const s = vp.s, Rpx = o.Rpx;
   const tiles = visibleTiles(net.rail, vp, 2 * (Rpx / s));
-  if (!tiles.length) return;
+  if (!tiles.length) {
+    return;
+  }
   const fade = clamp((Rpx - ROAD_MIN_RPX) / 4, 0.55, 1);
   const a0 = ctx.globalAlpha;
   ctx.globalAlpha = a0 * fade;

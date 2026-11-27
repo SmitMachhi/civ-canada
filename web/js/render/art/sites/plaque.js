@@ -21,7 +21,9 @@ export function drawPlaque(ctx, text, x, y, { kind = "landmark", sub = "", scale
   }
   const w = Math.max(tw, sw) + 14 * scale, h = (sub ? 27 : 16) * scale;
   const x0 = x - w / 2, y0 = y;
-  if (measureOnly) return [x0, y0, x0 + w, y0 + h];
+  if (measureOnly) {
+    return [x0, y0, x0 + w, y0 + h];
+  }
   const rim = kind === "fort" ? "#c98a6a" : WONDER_KINDS[kind]?.ring || "#c9a45c";
   const r = 4 * scale;
   ctx.beginPath();

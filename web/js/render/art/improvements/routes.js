@@ -26,7 +26,9 @@ export const TOP_ROUTES = 10; // drawn wider and fully opaque; the rest thinner 
  */
 export function routeArc(grid, ca, cb, bow = 0.16) {
   let ax = grid.cx(ca), ay = grid.cy(ca), bx = grid.cx(cb), by = grid.cy(cb);
-  if (bx < ax) [ax, ay, bx, by] = [bx, by, ax, ay];
+  if (bx < ax) {
+    [ax, ay, bx, by] = [bx, by, ax, ay];
+  }
   const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1;
   const nx = dy / d, ny = -dx / d; // left of west→east: up on the map
   const qx = (ax + bx) / 2 + nx * bow * d, qy = (ay + by) / 2 + ny * bow * d;
@@ -40,7 +42,9 @@ export function routeArc(grid, ca, cb, bow = 0.16) {
   let len = 0;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let k = 0; k < pts.length; k += 2) {
-    if (k) len += Math.hypot(pts[k] - pts[k - 2], pts[k + 1] - pts[k - 1]);
+    if (k) {
+      len += Math.hypot(pts[k] - pts[k - 2], pts[k + 1] - pts[k - 1]);
+    }
     x0 = Math.min(x0, pts[k]);
     x1 = Math.max(x1, pts[k]);
     y0 = Math.min(y0, pts[k + 1]);
@@ -57,7 +61,9 @@ function abroad(w, pts) {
   let n = 0;
   for (let k = 0; k < pts.length; k += 2) {
     const c = w.grid.cellAt(pts[k], pts[k + 1]);
-    if (c < 0 || w.raw.owner[c] === -2) n++;
+    if (c < 0 || w.raw.owner[c] === -2) {
+      n++;
+    }
   }
   return n;
 }
@@ -85,7 +91,9 @@ export function prepareRoutes(w, trade) {
     const za = zones.get(r.a), zb = zones.get(r.b);
     const ca = za?.anchor?.cell;
     const cb = zb?.anchor?.cell;
-    if (ca == null || cb == null || ca === cb) continue;
+    if (ca == null || cb == null || ca === cb) {
+      continue;
+    }
     const ia = seen.get(ca) || 0, ib = seen.get(cb) || 0;
     seen.set(ca, ia + 1);
     seen.set(cb, ib + 1);
@@ -93,7 +101,9 @@ export function prepareRoutes(w, trade) {
     let bow = (idx % 2 ? -1 : 1) * Math.min(0.42, 0.12 + 0.08 * Math.ceil(idx / 2));
     let arc = routeArc(grid, ca, cb, bow);
     const flip = routeArc(grid, ca, cb, -bow);
-    if (abroad(w, flip.pts) < abroad(w, arc.pts)) [arc, bow] = [flip, -bow];
+    if (abroad(w, flip.pts) < abroad(w, arc.pts)) {
+      [arc, bow] = [flip, -bow];
+    }
     routes.push({
       route: r, a: za || null, b: zb || null, ...arc, bow,
       weight: Math.sqrt(r.published_mcad / vmax), top: routes.length < TOP_ROUTES,

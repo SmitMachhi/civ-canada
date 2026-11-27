@@ -43,7 +43,9 @@ export function paintVillage(p, seed, accent, Rpx) {
   });
   const placed = houses.map((sp) => [sp.u, sp.v]).concat([[lm.u, lm.v]]);
   gardenTrees(V, items, placed);
-  if (p.detail >= 1) villageFields(V, placed);
+  if (p.detail >= 1) {
+    villageFields(V, placed);
+  }
   villageRoads(V);
   return items;
 }
@@ -52,16 +54,26 @@ export function paintVillage(p, seed, accent, Rpx) {
 function houseSpots({ R, r, S, side, v0, cross, cu }) {
   const spots = [];
   for (let u = -0.44 * R; u <= 0.44 * R; u += S) {
-    if (cross && Math.abs(u - cross.u) < S * 0.8) continue;
-    for (const sg of [-1, 1]) spots.push({ u, v: v0 + sg * side, along: 0 });
+    if (cross && Math.abs(u - cross.u) < S * 0.8) {
+      continue;
+    }
+    for (const sg of [-1, 1]) {
+      spots.push({ u, v: v0 + sg * side, along: 0 });
+    }
   }
   if (cross) {
     for (let v = -cross.v1; v <= cross.v1; v += S) {
-      if (Math.abs(v - v0) < S * 0.8) continue;
-      for (const sg of [-1, 1]) spots.push({ u: cross.u + sg * side, v, along: 1 });
+      if (Math.abs(v - v0) < S * 0.8) {
+        continue;
+      }
+      for (const sg of [-1, 1]) {
+        spots.push({ u: cross.u + sg * side, v, along: 1 });
+      }
     }
   }
-  for (const sp of spots) sp.d = Math.hypot(sp.u - cu, sp.v - v0) * (0.8 + r() * 0.4);
+  for (const sp of spots) {
+    sp.d = Math.hypot(sp.u - cu, sp.v - v0) * (0.8 + r() * 0.4);
+  }
   spots.sort((a, b) => a.d - b.d);
   return spots;
 }
@@ -76,9 +88,15 @@ function gardenTrees({ p, R, r, roadW, hs, S, v0, cross, cu }, items, placed) {
     const ang = r() * Math.PI * 2, rad = (0.12 + r() * 0.46) * R;
     const u = cu + Math.cos(ang) * rad, v = v0 + Math.sin(ang) * rad * 0.8;
     const [x, y] = iso(u, v);
-    if (hexRho(x, y, R) > 0.7) continue;
-    if (roadDist(u, v) < roadW + treeR) continue;
-    if (placed.some(([pu, pv]) => Math.hypot(pu - u, pv - v) < hs * 1.7)) continue;
+    if (hexRho(x, y, R) > 0.7) {
+      continue;
+    }
+    if (roadDist(u, v) < roadW + treeR) {
+      continue;
+    }
+    if (placed.some(([pu, pv]) => Math.hypot(pu - u, pv - v) < hs * 1.7)) {
+      continue;
+    }
     placed.push([u, v]);
     const conifer = r() < 0.25, tr = treeR * (0.85 + r() * 0.3);
     items.push({ y, draw: () => p.tree(x, y, tr, conifer) });
@@ -94,11 +112,19 @@ function villageFields({ p, g, R, r, roadW, hs, v0, cross }, placed) {
     const u = Math.cos(ang) * rad, v = Math.sin(ang) * rad;
     const fa = (0.1 + r() * 0.07) * R, fb = (0.07 + r() * 0.05) * R;
     const F = foot(...iso(u, v), fa, fb);
-    if (F.some(([fx, fy]) => hexRho(fx, fy, R) > 0.84)) continue;
-    if (Math.abs(v - v0) < fb + roadW * 2) continue;
-    if (cross && Math.abs(u - cross.u) < fa + roadW * 2 && Math.abs(v) < cross.v1) continue;
+    if (F.some(([fx, fy]) => hexRho(fx, fy, R) > 0.84)) {
+      continue;
+    }
+    if (Math.abs(v - v0) < fb + roadW * 2) {
+      continue;
+    }
+    if (cross && Math.abs(u - cross.u) < fa + roadW * 2 && Math.abs(v) < cross.v1) {
+      continue;
+    }
     const near = ([pu, pv]) => Math.abs(pu - u) < fa + hs * 1.5 && Math.abs(pv - v) < fb + hs * 1.5;
-    if (placed.some(near)) continue;
+    if (placed.some(near)) {
+      continue;
+    }
     placed.push([u, v]);
     const col = pick(P.field, r());
     fillPoly(g, F, css(col, 0.9));

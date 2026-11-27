@@ -52,7 +52,9 @@ const ALIAS = {
 };
 
 export function citizenKind(id) {
-  if (id == null) return null;
+  if (id == null) {
+    return null;
+  }
   const k = String(id);
   return CITIZEN_KINDS[k] ? k : ALIAS[k] && CITIZEN_KINDS[ALIAS[k]] ? ALIAS[k] : null;
 }
@@ -64,7 +66,9 @@ export function citizenKind(id) {
  */
 export function drawCitizen(ctx, kind, x, y, size, opts = {}) {
   const k = citizenKind(kind);
-  if (!k || !(size > 0)) return false;
+  if (!k || !(size > 0)) {
+    return false;
+  }
   const { variant = 0, dim = false, disk = null, shadow = true } = opts;
   const def = CITIZEN_KINDS[k];
   const pal = palette(def, variant, dim);
@@ -88,14 +92,20 @@ const escAttr = (s) => String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
 export function citizenSVG(kind, { size = 24, variant = 0, dim = false, disk = null, shadow = true,
     title = "", className = "" } = {}) {
   const k = citizenKind(kind);
-  if (!k) return "";
+  if (!k) {
+    return "";
+  }
   const def = CITIZEN_KINDS[k];
   const pal = palette(def, variant, dim);
   const a11y = title ? `role="img" aria-label="${escAttr(title)}"`
     : 'aria-hidden="true" focusable="false"';
   const parts = [];
-  if (title) parts.push(`<title>${escAttr(title)}</title>`);
-  if (disk) parts.push(`<circle cx="12" cy="12.4" r="11.6" fill="${escAttr(disk)}"/>`);
+  if (title) {
+    parts.push(`<title>${escAttr(title)}</title>`);
+  }
+  if (disk) {
+    parts.push(`<circle cx="12" cy="12.4" r="11.6" fill="${escAttr(disk)}"/>`);
+  }
   if (shadow) {
     const a = dim ? 0.12 : 0.25;
     parts.push(`<ellipse cx="12" cy="23" rx="8" ry="1.1" fill="rgba(0,0,0,${a})"/>`);

@@ -14,12 +14,17 @@ export function lotItems(p, lay, ci, hMax, r0) {
   for (const l of lots) {
     const r = (salt) => r0(l.id, salt);
     const { x, y } = l;
-    if (l.type === "core") coreItem(p, l, bh, hMax, r, top, items);
-    else if (l.type === "mid") midItems(p, l, lay, ci, big, r, items);
-    else if (l.type === "res") resItems(p, l, bh, big, r, items);
-    else if (l.type === "park") parkItems(p, l, bh, big, r, items);
-    else if (l.type === "plaza") items.push({ y, draw: () => drawPlaza(p, x, y, bh, p.accent) });
-    else if (l.type === "civic") {
+    if (l.type === "core") {
+      coreItem(p, l, bh, hMax, r, top, items);
+    } else if (l.type === "mid") {
+      midItems(p, l, lay, ci, big, r, items);
+    } else if (l.type === "res") {
+      resItems(p, l, bh, big, r, items);
+    } else if (l.type === "park") {
+      parkItems(p, l, bh, big, r, items);
+    } else if (l.type === "plaza") {
+      items.push({ y, draw: () => drawPlaza(p, x, y, bh, p.accent) });
+    } else if (l.type === "civic") {
       items.push({ y, draw: () => drawChurch(p, x, y, bh * 0.5, p.accent) });
     }
   }
@@ -29,7 +34,9 @@ export function lotItems(p, lay, ci, hMax, r0) {
 function coreItem(p, { x, y, c }, bh, hMax, r, top, items) {
   const h = Math.max(p.px(7), hMax * (0.3 + 0.7 * c ** 1.4 * (0.55 + 0.45 * r(21))));
   const it = { y, h, draw: () => drawCore(p, x, y, bh, h, r, it === top.tallest) };
-  if (!top.tallest || h > top.tallest.h) top.tallest = it;
+  if (!top.tallest || h > top.tallest.h) {
+    top.tallest = it;
+  }
   items.push(it);
 }
 

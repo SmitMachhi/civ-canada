@@ -33,25 +33,37 @@ const CLUMPS = [
 
 export function planCell(env, i) {
   const { w, lod } = env;
-  if (w.water[i]) return;
+  if (w.water[i]) {
+    return;
+  }
   const city = w.cityByCell.get(i);
   const s = stampers(env, i);
   if (isTiled(w, i, city, env.Rpx)) {
     // A full city tile covers the middle of the cell; its feathered edge fades into suburban lawn
     // and streets.
     const suburb = w.cover[i] === COVER.URBAN && atLeast(lod, "mid");
-    if (suburb) s.flat("suburbGround", "", s.vary(130, 8));
+    if (suburb) {
+      s.flat("suburbGround", "", s.vary(130, 8));
+    }
     return;
   }
   const c = cellTraits(env, i, city, s);
-  if (c.rel >= 2) return planMountains(c);
+  if (c.rel >= 2) {
+    return planMountains(c);
+  }
   // tops: spots on the hills where small stamps can sit ([x, y, z, spread]); null on flat ground.
   const tops = c.rel === 1 ? planHills(c) : null;
   // a city dot keeps only its relief; forest ridges carry their own trees
-  if (city || tops?.ridge) return;
+  if (city || tops?.ridge) {
+    return;
+  }
   addSpots(c, tops);
-  if (c.isForest && c.forestPct >= 20 && !c.onHill) return planForest(c);
-  if (!c.mid) return; // far: texture, fields, relief and forests only
+  if (c.isForest && c.forestPct >= 20 && !c.onHill) {
+    return planForest(c);
+  }
+  if (!c.mid) {
+    return; // far: texture, fields, relief and forests only
+  }
   planCover(c);
   planScatter(c);
 }
@@ -110,7 +122,11 @@ function addSpots(c, tops) {
     ];
   };
   c.onTops = (n, salt, fn) => {
-    if (tops?.length) for (let k = 0; k < n; k++) fn(...hillSpot(k, salt), k);
+    if (tops?.length) {
+      for (let k = 0; k < n; k++) {
+        fn(...hillSpot(k, salt), k);
+      }
+    }
   };
   c.spots = (n, salt, start = 0) => {
     const idx = SPOTS.map((_, k) => k).slice(start);

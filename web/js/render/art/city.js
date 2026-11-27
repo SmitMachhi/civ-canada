@@ -85,7 +85,9 @@ export function drawCityTile(ctx, city, x, y, R, opts = {}) {
   // off the canvas (the caller's margin around the viewport, and warmSprites' tiny scratch
   // canvas, where every stamp is off-canvas), so it neither costs a paint nor pushes the visible
   // tiles out of the cache.
-  if (isBig && ctx.canvas && flat && offCanvas(ctx.canvas, m, x, y, R)) return;
+  if (isBig && ctx.canvas && flat && offCanvas(ctx.canvas, m, x, y, R)) {
+    return;
+  }
   // Big sprites are painted at the exact device scale (no bucket, so they match a direct paint);
   // they are only reused while panning at one zoom, which is when the static layer re-renders the
   // most.
@@ -105,8 +107,14 @@ export function drawCityTile(ctx, city, x, y, R, opts = {}) {
     ctx.restore();
     return;
   }
-  // Snap the sprite's corner to a device pixel; it is drawn at its own resolution or a hair
-  // smaller.
+  blitSprite(ctx, m, sp, x, y, R);
+}
+
+/**
+ * Snap the sprite's corner to a device pixel; it is drawn at its own resolution or a hair
+ * smaller.
+ */
+function blitSprite(ctx, m, sp, x, y, R) {
   const x0 = x - SX * R, y0 = y - SY0 * R;
   const dx = (Math.round(m.a * x0 + m.e) - m.e) / m.a;
   const dy = (Math.round(m.d * y0 + m.f) - m.f) / m.d;
@@ -150,7 +158,9 @@ export function drawCityDot(ctx, x, y, R, { Rpx, s, capital = false, population 
     ctx.fillStyle = "rgba(70,50,22,.75)";
     ctx.fill();
   }
-  if (capital) drawCapitalLandmark(ctx, x, y - r * 0.05, r * 4.2, { s });
+  if (capital) {
+    drawCapitalLandmark(ctx, x, y - r * 0.05, r * 4.2, { s });
+  }
 }
 
 /**
@@ -172,8 +182,11 @@ function star(ctx, x, y, r) {
     const a = -Math.PI / 2 + (k * Math.PI) / 5;
     const rr = k % 2 ? r * 0.45 : r;
     const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
-    if (k) ctx.lineTo(px, py);
-    else ctx.moveTo(px, py);
+    if (k) {
+      ctx.lineTo(px, py);
+    } else {
+      ctx.moveTo(px, py);
+    }
   }
   ctx.closePath();
 }

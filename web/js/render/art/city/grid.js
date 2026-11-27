@@ -16,16 +16,22 @@ export function paintGrid(p, cls, seed, Rpx, capital) {
   const pad = gridPad(p, lay, ci);
   gridBlocks(p, lay);
   // 4. Lane markings on the two main avenues (close).
-  if (p.detail >= 2 && ci >= 2) gridAvenues(p, lay.L, pad);
+  if (p.detail >= 2 && ci >= 2) {
+    gridAvenues(p, lay.L, pad);
+  }
   const C = capital ? capitolExtent(R, Rpx) : null;
-  if (C) paintCapitolGround(p, C);
+  if (C) {
+    paintCapitolGround(p, C);
+  }
   // 5. Everything that stands up.
   const r0 = (id, salt) => hash01(seed * 7919 + id, salt);
   const hMax = R * (capital ? Math.min(cls.height, 0.24) : cls.height);
   const items = lotItems(p, lay, ci, hMax, r0);
   // Fringe: houses and trees on the lawn outside the pad.
   items.push(...fringeItems(p, lay, r0));
-  if (C) items.push(...capitolItems(p, C));
+  if (C) {
+    items.push(...capitolItems(p, C));
+  }
   return items;
 }
 
@@ -89,7 +95,9 @@ function gridBlocks(p, { L, bh, lots }) {
   };
   const parkWalks = new Path2D();
   for (const l of lots) {
-    if (l.type === "reserved") continue;
+    if (l.type === "reserved") {
+      continue;
+    }
     poly(paths.walk, foot(l.x, l.y, bh, bh));
     const kind = l.type === "res" ? "lawn" : l.type === "park" ? "park"
       : l.type === "plaza" ? "plaza" : "paved";

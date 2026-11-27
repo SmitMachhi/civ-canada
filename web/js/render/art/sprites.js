@@ -77,15 +77,21 @@ export function getSprite(key, upx, box, paint) {
   cache.set(k, spr);
   stats.count++;
   stats.pixels += spr.px;
-  if (t0) stats.painted += performance.now() - t0;
+  if (t0) {
+    stats.painted += performance.now() - t0;
+  }
   evict();
   return spr;
 }
 
 function evict() {
-  if (stats.pixels <= BUDGET_PX) return;
+  if (stats.pixels <= BUDGET_PX) {
+    return;
+  }
   for (const [k, spr] of cache) {
-    if (stats.pixels <= BUDGET_PX * 0.8 || cache.size <= 1) break;
+    if (stats.pixels <= BUDGET_PX * 0.8 || cache.size <= 1) {
+      break;
+    }
     cache.delete(k);
     stats.count--;
     stats.pixels -= spr.px;
@@ -114,9 +120,13 @@ export function makePattern(ctx, key, sizePx, dpr, paint) {
     patternTiles.set(k, tile);
   }
   let m = patterns.get(ctx);
-  if (!m) patterns.set(ctx, (m = new Map()));
+  if (!m) {
+    patterns.set(ctx, (m = new Map()));
+  }
   let p = m.get(k);
-  if (!p) m.set(k, (p = ctx.createPattern(tile, "repeat")));
+  if (!p) {
+    m.set(k, (p = ctx.createPattern(tile, "repeat")));
+  }
   return p;
 }
 
@@ -125,7 +135,11 @@ export function makePattern(ctx, key, sizePx, dpr, paint) {
  * seamlessly.
  */
 export function wrapDraw(size, draw) {
-  for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) draw(dx, dy);
+  for (const dx of [-size, 0, size]) {
+    for (const dy of [-size, 0, size]) {
+      draw(dx, dy);
+    }
+  }
 }
 
 /** mulberry32: a small, fast, deterministic PRNG. */

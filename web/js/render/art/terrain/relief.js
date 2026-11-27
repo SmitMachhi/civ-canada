@@ -31,12 +31,16 @@ export function planMountains(c) {
   }
   for (let d = 0; d < (bridges ? 3 : 0); d++) {
     const j = w.grid.neighbour(i, d);
-    if (j < 0 || w.water[j] || w.relief[j] < 2 || h(20 + d) > 0.8) continue;
+    if (j < 0 || w.water[j] || w.relief[j] < 2 || h(20 + d) > 0.8) {
+      continue;
+    }
     const [bx, by] = BRIDGE[d];
     const px = bx + (h(27 + d) - 0.5) * 0.2, py = by + 0.2 + (h(30 + d) - 0.5) * 0.1;
     up("mtn", style, vary(24 + d, NV_MTN), px, py, (0.55 + h(33 + d) * 0.2) * hf);
   }
-  if (!near || city) return;
+  if (!near || city) {
+    return;
+  }
   planFoothills(c);
 }
 
@@ -52,16 +56,24 @@ function planFoothills({ h, vary, up, cv, barren, isForest, snowy }) {
     up("shrub", "", vary(45, 6), ...foot(0), 0.9);
   } else if (barren) {
     up("rocks", "", vary(45, 6), ...foot(0), 0.9);
-    if (h(46) < 0.6) up("rocks", "", vary(47, 6), ...foot(1), 0.85);
+    if (h(46) < 0.6) {
+      up("rocks", "", vary(47, 6), ...foot(1), 0.85);
+    }
   }
 }
 
 function mtnStyle({ alpine, cv, barren, snowy, isForest }) {
-  if (alpine) return snowy ? "peak" : "rock";
-  if (barren) return snowy ? "rocksnow" : "rock";
+  if (alpine) {
+    return snowy ? "peak" : "rock";
+  }
+  if (barren) {
+    return snowy ? "rocksnow" : "rock";
+  }
   const green = isForest || cv === COVER.GRASS || cv === COVER.CROP || cv === COVER.WETLAND
     || cv === COVER.SCRUB;
-  if (green) return snowy ? "greensnow" : "green";
+  if (green) {
+    return snowy ? "greensnow" : "green";
+  }
   return snowy ? "rocksnow" : "rock";
 }
 
@@ -94,7 +106,9 @@ export function planHills(c) {
   }
   for (let d = 0; d < (bridges ? 3 : 0); d++) {
     const j = w.grid.neighbour(i, d);
-    if (j < 0 || w.water[j] || w.relief[j] < 1 || h(20 + d) > 0.65) continue;
+    if (j < 0 || w.water[j] || w.relief[j] < 1 || h(20 + d) > 0.65) {
+      continue;
+    }
     const [bx, by] = BRIDGE[d];
     const py = by + 0.15 + (h(30 + d) - 0.5) * 0.1;
     const px = bx + (h(27 + d) - 0.5) * 0.2;
