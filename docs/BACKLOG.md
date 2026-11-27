@@ -64,7 +64,7 @@ Goal: `counties.json` equivalent and its lenses. Owns: `pipeline/build/counties.
 Goal: disaster lens and records. Owns: `pipeline/build/disasters.py`, its sources, `disasters.json`. Done: L* rule. Status: done (all 1,489 CDD events to December 2022, 1,321 drawn at their published point, counts by province; no county declarations lens: no Canadian source)
 
 ## L8 Districts and city-type badges
-Goal: districts from industry specialisation, city-type badge. Owns: `pipeline/build/districts.py`, its sources, `districts.json`, `web/js/ext/cityView/districts.js`, `tests/test_districts.py`. Done: L* rule. Status: todo
+Goal: districts from industry specialisation, city-type badge. Owns: `pipeline/build/districts.py`, its sources, `districts.json`, `web/js/ext/cityView/districts.js`, `tests/test_districts.py`. Done: L* rule. Status: doing
 
 ## L9 Citizens and City View
 Goal: citizen rows and the whole City View. Owns: `pipeline/build/citizens.py`, `citizens.json`, `web/js/ext/cityView/`, `web/js/render/art/people.js`, `tests/test_citizens.py`, `tests/test_city_view.py`. Done: L* rule; City View opens for every city. Status: todo
