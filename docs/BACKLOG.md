@@ -80,7 +80,7 @@ Owns: `web/js/ext/advisors/views/<name>.js`. Done: as A1. Status: A2 done (growt
 Owns: `web/js/ext/advisors/views/explorer.js`. Done: table and scatter over provinces, metros and county equivalents; selection highlights the map. Status: todo
 
 ## U1 User-facing text
-Goal: top bar, search, emblem, help, Almanac and all remaining US text. Owns: `web/index.html`, `web/js/ui/`, `web/js/app/{search,help}.js`, `web/js/ext/advisors/core/emblems.js`, `web/css/style.css`. Done: `git grep -inE "united states|u\.s\.|\bstates?\b|county|interstate" web/js web/index.html` shows only reviewed hits. Status: todo
+Goal: top bar, search, emblem, help, Almanac and all remaining US text. Owns: `web/index.html`, `web/js/ui/`, `web/js/app/{search,help}.js`, `web/js/ext/advisors/core/emblems.js`, `web/css/style.css`. Done: `git grep -inE "united states|u\.s\.|\bstates?\b|county|interstate" web/js web/index.html` shows only reviewed hits. Status: done outside `web/js/ext/` (its text goes with the A and L items)
 
 ## U2 Sharing and README
 Goal: share images, `web/og-image.png`, README with usaciv credit and the Canadian source table. Owns: `web/js/app/share.js`, `web/js/render/snapshot.js`, `web/og-image.png`, `README.md`, `docs/images/`. Done: share image and og-image show Canada; README table matches `sources.json`. Status: todo
@@ -107,3 +107,4 @@ Goal: feature by feature against the README at `usaciv-baseline`, zero US leftov
 ## Needs user
 
 - Ports: no licensed public source for port tonnage or locations; map ships without ports
+- Site address: where will this be hosted? Needed for social-card tags and the URL printed on share images
