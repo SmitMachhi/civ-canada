@@ -84,6 +84,5 @@
   "web/js/ui/provincePanel.js": {"long_functions": 1, "long_lines": 8},
   "web/js/ui/tooltip.js": {"long_lines": 8},
   "web/js/ui/topbar.js": {"long_lines": 6},
-  "web/js/ui/yieldReport.js": {"file_lines_over": 413, "long_functions": 1, "long_lines": 93},
   "web/js/world.js": {"file_lines_over": 267, "long_functions": 2, "long_lines": 38}
 }

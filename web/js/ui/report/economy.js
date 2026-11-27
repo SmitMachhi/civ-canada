@@ -1,0 +1,112 @@
+// Reports on money and jobs: GDP by industry with per-person rankings, and the workers behind a
+// yield with specialisation rankings (location quotients).
+import { compact, dollars, money, pct } from "../../format.js";
+import { DISTRICT_ICON } from "../infoPanel.js";
+import { rank } from "./rank.js";
+import { METRO_MIN, fin, industryIcon, industryLabel, ratio } from "./stats.js";
+
+const GDP_ROWS = 8; // industries shown before "Show all"
+
+export function reportGold(rep, nation, n, st, metros) {
+  const gdp = (o) => o.gdp ?? o.yields?.gold ?? null;
+  const pp = ratio(rep.total, n.population);
+  // GDP and population can come from different years (BEA GDP lags the ACS by a year): say which.
+  const popYear = fin(nation.year) ? nation.year : null;
+  const years = n.gdp_year && popYear && n.gdp_year !== popYear
+    ? `${n.gdp_year} GDP ÷ ${popYear} residents` : "GDP ÷ residents";
+  if (pp != null) rep.context.push(`${money(pp)} per person (${years})`);
+  if (n.gdp_year) rep.context.push(`Year ${n.gdp_year}, current dollars`);
+
+  const rows = Object.entries(n.gdp_by_industry || {})
+    .filter(([, v]) => fin(v))
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => {
+      const { label, full } = industryLabel(nation, k, true);
+      const s = ratio(v, rep.total);
+      return {
+        label, full, iconId: industryIcon(k), emoji: DISTRICT_ICON[k] || "•", value: v,
+        text: money(v), sub: s != null ? pct(s) : "",
+      };
+    });
+  if (rows.length) {
+    rep.breakdown = { title: "GDP by industry", groups: [{ rows }], collapseAfter: GDP_ROWS };
+  }
+  const perPerson = (o) => ratio(gdp(o), o.population);
+  const o = { fmt: money, exact: dollars };
+  rep.boards.modes = [
+    { id: "abs", label: "Largest GDP", provinces: rank(st, gdp, o), metros: rank(metros, gdp, o) },
+    {
+      id: "rel", label: "Per person", hint: `${years}; metros of ${compact(METRO_MIN)}+ people.`,
+      provinces: rank(st, perPerson, o), metros: rank(metros, perPerson, { ...o, min: METRO_MIN }),
+    },
+  ];
+}
+
+/** The context lines of a jobs report: share of the employed, per 1,000, the GDP it makes. */
+function jobsContext(rep, inds, nation, n) {
+  const nShare = ratio(rep.total, n.employed);
+  if (nShare != null) rep.context.push(`${pct(nShare)} of the ${compact(n.employed)} employed`);
+  const per1k = ratio(rep.total, n.population);
+  if (per1k != null) rep.context.push(`${Math.round(per1k * 1000)} per 1,000 residents`);
+  const gdpOf = inds.map((k) => n.gdp_by_industry?.[k]);
+  if (inds.length && gdpOf.every(fin) && fin(n.gdp)) {
+    const sum = gdpOf.reduce((a, b) => a + b, 0);
+    const who = inds.length > 1 ? "These industries produce" : "The industry produces";
+    const year = n.gdp_year ? `, ${n.gdp_year}` : "";
+    rep.context.push(`${who} ${money(sum)} of GDP (${pct(sum / n.gdp)}${year})`);
+  }
+  // Worker counts are ACS (where people live); the GDP figures are BEA (where the work is done):
+  // credit both.
+  const gdpSource = nation.gdp_vintage && nation.gdp_vintage !== rep.source;
+  if (inds.some((k) => fin(n.gdp_by_industry?.[k])) && gdpSource) {
+    rep.source = `${rep.source ? `${rep.source} (workers); ` : ""}${nation.gdp_vintage} (GDP)`;
+  }
+  return nShare;
+}
+
+function jobRows(inds, nation, n) {
+  return inds
+    .map((k) => {
+      const v = n.jobs?.[k];
+      if (!fin(v)) return null;
+      const { label, full } = industryLabel(nation, k);
+      const s = ratio(v, n.employed);
+      const g = n.gdp_by_industry?.[k];
+      const sub = [s != null ? `${pct(s)} of all jobs` : "", fin(g) ? `GDP ${money(g)}` : ""]
+        .filter(Boolean).join(" · ");
+      return {
+        label, full, iconId: industryIcon(k), emoji: DISTRICT_ICON[k] || "•", value: v,
+        text: compact(v), sub,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.value - a.value);
+}
+
+export function reportJobs(rep, def, nation, n, st, metros) {
+  const key = def.key;
+  const inds = Array.isArray(def.yield?.industries) ? def.yield.industries : [];
+  const nShare = jobsContext(rep, inds, nation, n);
+  const rows = jobRows(inds, nation, n);
+  if (rows.length) {
+    const note = "Employed residents, where they live.";
+    rep.breakdown = { title: "Workers by industry", note, groups: [{ rows }] };
+  }
+  const y = (o) => o.yields?.[key];
+  const lq = (o) => (nShare ? ratio(ratio(y(o), o.employed), nShare) : null);
+  const shareSub = (o) => {
+    const s = ratio(y(o), o.employed);
+    return s != null ? `${pct(s)} of jobs` : "";
+  };
+  const o = { fmt: (v) => `×${v.toFixed(2)}`, exact: (v) => `×${v.toFixed(3)}`, subOf: shareSub };
+  const what = def.label.toLowerCase();
+  rep.boards.modes = [
+    { id: "abs", label: "Most workers", provinces: rank(st, y), metros: rank(metros, y) },
+    {
+      id: "rel", label: "Specialisation",
+      hint: `Share of the area's employed in ${what} jobs ÷ the U.S. share (${pct(nShare)}); `
+        + `metros of ${compact(METRO_MIN)}+ people.`,
+      provinces: rank(st, lq, o), metros: rank(metros, lq, { ...o, min: METRO_MIN }),
+    },
+  ];
+}
