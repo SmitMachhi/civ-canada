@@ -709,7 +709,8 @@ and 23-10-0254-01). About 200 kB.
   "airports": [{"id": "CYYZ", "name": "Toronto/Lester B Pearson International", "aerodrome": "…", "city": "Toronto",
                 "class": "nas|regional|arctic|other", "enplaned": 22934955 | null, "enplaned_prev": … | null,
                 "passengers": … | null, "cargo_t": … | null, "year": 2025, "cargo_year": 2025,
-                "x": …, "y": …, "cell": …, "province": "35", "division": "3521" | null, "cma": "535" | null}],  // by enplaned, desc
+                "x": …, "y": …, "cell": …, "province": "35", "division": "3521" | null, "cma": "535" | null,
+                "placed_by": "exact name|name words|name part"}],  // by enplaned, desc; ids unique
   "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null}]
 }
 ```
@@ -731,7 +732,9 @@ and 23-10-0254-01). About 200 kB.
   cell within 2 rings; the source's name rule (`airport_traffic`) then runs per province, so an airport only matches
   aerodromes of its own province (Deer Lake N.L. and Deer Lake Ont. stay apart). An airport it leaves unmatched gets a
   second step: each part of its name split at "/" is matched the same way; among several aerodromes the one whose
-  name has exactly those words wins, else the one of the highest CanVec class if it is alone. No hand-typed table.
+  name has exactly those words wins, else the one of the highest CanVec policy class (National Airports System, Regional-Local, Arctic; other and
+  small airports are never ranked against each other) if it is alone, and it is taken only
+  if no other unmatched airport wants the same aerodrome. `placed_by` names the step. No hand-typed table.
   Anything still unmatched is in `unplaced` with its reason and is never drawn. `enplaned` (passengers enplaned, the
   FAA-enplanement equivalent), `passengers` (enplaned + deplaned) and `cargo_t` (tonnes loaded + unloaded) are
   StatCan's newest year; a suppressed count is `null` and the app says "withheld"; `0` is a published zero. `class` is

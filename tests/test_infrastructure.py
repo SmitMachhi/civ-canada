@@ -116,6 +116,14 @@ class AirportTest(unittest.TestCase):
         hit = hits[("Halifax/Robert L Stanfield International", "35")]
         self.assertEqual((hit["icao"], hit["placed_by"]), ("A", "name part"))
 
+    def test_two_airports_wanting_one_aerodrome_get_neither(self):
+        aeros = [aero("Springs International Airport", "Springs", icao="A")]
+        hits = infra_airports.match(traffic(("Springs/North", "Ontario", 2),
+                                            ("Springs/South", "Ontario", 1)),
+                                    aeros, ["35"], self.pruid)
+        self.assertIsInstance(hits[("Springs/North", "35")], str)
+        self.assertIsInstance(hits[("Springs/South", "35")], str)
+
     def test_unmatched_airport_is_listed_not_drawn(self):
         placed, unplaced = infra_airports.build_airports(
             traffic(("Nowhere Field", "Ontario", None)), [aero("Elsewhere", "X")], ["35"],
@@ -137,7 +145,8 @@ def dataset(doc):
         "airports": [{"id": "CYYZ", "name": "P", "aerodrome": "P", "city": None, "class": "nas",
                       "enplaned": None, "enplaned_prev": 0, "passengers": None, "cargo_t": None,
                       "year": 2025, "cargo_year": 2025, "x": x, "y": y, "cell": a,
-                      "province": "35", "division": "3520", "cma": None}]}
+                      "province": "35", "division": "3520", "cma": None,
+                      "placed_by": "exact name"}]}
     base.update(doc)
     world = {"grid": GRID.to_dict(), "owner": [0] * GRID.size,
              "provinces": [{"pruid": "35"}], "divisions": [{"cduid": "3520"}]}
@@ -166,6 +175,7 @@ class CheckTest(unittest.TestCase):
             "withheld as zero is fine but negative is not": {"airports": [dict(apt, cargo_t=-1)]},
             "unknown province": {"airports": [dict(apt, province="99")]},
             "unplaced without reason": {"unplaced": [{"name": "X"}]},
+            "duplicate ids": {"airports": [apt, apt]},
         }
         for name, change in cases.items():
             with self.subTest(name):

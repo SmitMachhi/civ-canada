@@ -17,7 +17,8 @@ KEYS = ["version", "vintage", "sources", "rules", "road_classes", "rail_tiers", 
         "roads", "rail", "ports", "airports", "unplaced"]
 AIRPORT_KEYS = {"id", "name", "aerodrome", "city", "class", "enplaned", "enplaned_prev",
                 "passengers", "cargo_t", "year", "cargo_year", "x", "y", "cell", "province",
-                "division", "cma"}
+                "division", "cma", "placed_by"}
+HOW = {"exact name", "name words", "name part"}
 COUNTS = ("enplaned", "enplaned_prev", "passengers", "cargo_t")
 
 
@@ -52,8 +53,8 @@ def airport_error(a, grid, world, city_ids, classes) -> str | None:
     if any(a[k] is not None and not (is_int(a[k]) and a[k] >= 0) for k in COUNTS):
         return "counts must be null (withheld) or whole numbers, never negative"
     pruids = [p["pruid"] for p in world["provinces"]]
-    if a["province"] not in pruids or a["class"] not in classes:
-        return "province or class"
+    if a["province"] not in pruids or a["class"] not in classes or a["placed_by"] not in HOW:
+        return "province, class or placed_by"
     if (a["cma"] is not None and a["cma"] not in city_ids) or \
             (a["division"] is not None and a["division"] not in world["cduids"]):
         return "cma or division"
@@ -83,6 +84,9 @@ def check_infrastructure(web_dir) -> list[tuple[str, str]]:
     bad = Counter(e for e in (airport_error(a, grid, world, city_ids, doc["airport_classes"])
                               for a in doc["airports"]) if e)
     out += [("FAIL", f"infrastructure.json airports: {n} {e}") for e, n in bad.items()]
+    ids = [a.get("id") for a in doc["airports"] if isinstance(a, dict)]
+    if len(ids) != len(set(ids)):
+        out.append(("FAIL", "infrastructure.json airports: duplicate ids"))
     if doc["ports"] or not doc["rules"].get("ports"):
         out.append(("FAIL", "infrastructure.json: ports must be [] with a rule saying why"))
     if any(not (isinstance(u, dict) and u.get("name") and u.get("reason"))

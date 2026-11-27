@@ -10,6 +10,8 @@ still cannot place is listed in `unplaced`, never drawn at a guessed spot.
 
 from __future__ import annotations
 
+from collections import Counter
+
 from ..core.geo import Shape, ShapeIndex
 from ..sources.airport_traffic import NOT_AIRPORTS, words
 from ..sources.airport_traffic import place as match_names
@@ -19,8 +21,7 @@ from .resource_place import fold
 SITE_RINGS = 2
 CLASS_CODE = {"National Airports System": "nas", "Regional-Local": "regional",
               "Arctic Airport": "arctic"}
-RANK = {"National Airports System": 0, "Regional-Local": 1, "Arctic Airport": 2,
-        "Other Airport": 3, "Small Airport": 4}
+RANK = {"National Airports System": 0, "Regional-Local": 1, "Arctic Airport": 2}  # policy classes
 CLASSES = {"nas": "National Airports System", "regional": "Regional or local airport",
            "arctic": "Arctic airport", "other": "Other airport"}
 RULE = ("Every airport of Statistics Canada's passenger and cargo tables, placed on a CanVec 1:1M "
@@ -29,9 +30,10 @@ RULE = ("Every airport of Statistics Canada's passenger and cargo tables, placed
         "'airport' is dropped, else all of its distinctive words in the aerodrome's name and "
         "community, and no other airport claiming it). Failing that, each part of its name split "
         "at '/' is tried the same way; among several aerodromes the one named exactly so wins, "
-        "else the one of the highest CanVec class (National Airports System first) if it is "
-        "alone. Airports still unmatched are listed, not drawn. Counts StatCan suppresses are "
-        "null and shown as withheld.")
+        "else the one of the highest CanVec policy class (National Airports System, regional, "
+        "Arctic) if it is alone, and only if no other unmatched airport wants it. Airports still "
+        "unmatched are listed, not drawn. Counts StatCan suppresses are null and shown as "
+        "withheld.")
 
 
 def aerodrome_provinces(aeros, provinces, proj, grid, owner, pruids) -> list[str | None]:
@@ -60,32 +62,41 @@ def match(traffic: dict, aeros: list[dict], aero_prov: list, pruid_of) -> dict:
                 if pruid_of(a["province"]) == pruid]
         local = [a for a, p in zip(aeros, aero_prov) if p == pruid]
         hits = match_names(geos, local)
-        claimed = {h["name"] for h in hits.values() if isinstance(h, dict)}
+        claimed = {key(h) for h in hits.values() if isinstance(h, dict)}
+        second = {geo: by_parts(geo.rsplit(", ", 1)[0], local, claimed)
+                  for geo, hit in hits.items() if isinstance(hit, str)}
+        wanted = Counter(key(h) for h in second.values() if h)
         for geo, hit in hits.items():
-            if isinstance(hit, str):
-                hit = by_parts(geo.rsplit(", ", 1)[0], local, claimed) or hit
+            alt = second.get(geo)
+            if alt and wanted[key(alt)] == 1:
+                hit = {**alt, "placed_by": "name part"}
+            elif alt:
+                hit = f"another unmatched airport also wants {alt['name']}"
             out[(geo.rsplit(", ", 1)[0], pruid)] = hit
     return out
+
+
+def key(a: dict) -> tuple:
+    return a["name"], a["lat"], a["lon"]
 
 
 def by_parts(name: str, local: list[dict], claimed: set) -> dict | None:
     """Second step for an airport the source's rule left unplaced: each part of its name split
     at '/' ("Halifax/Robert L Stanfield International" -> "Halifax") whose distinctive words all
     appear in an aerodrome's name and community; among several, those whose name has exactly
-    those words, else those of the highest CanVec class. Only a single unclaimed one is taken."""
-    land = [a for a in local if a["cls"] not in NOT_AIRPORTS and a["name"] not in claimed]
+    those words, else those of the highest CanVec policy class (National Airports System,
+    regional, Arctic; other and small airports are not ranked against each other). The single
+    one left is its candidate; match() takes it only if no other airport wants it."""
+    land = [a for a in local if a["cls"] not in NOT_AIRPORTS and key(a) not in claimed]
     found = []
     for part in name.split("/"):
         w = words(part)
         found += [a for a in land if w and w <= words(a["name"] + " " + (a["community"] or ""))]
-    found = list({a["name"]: a for a in found}.values())
+    found = list({key(a): a for a in found}.values())
     exact = [a for a in found if any(words(a["name"]) == words(p) for p in name.split("/"))]
-    best = exact or [a for a in found if RANK.get(a["cls"], 9) == min(
-        (RANK.get(b["cls"], 9) for b in found), default=9)]
-    if len(best) != 1:
-        return None
-    claimed.add(best[0]["name"])
-    return {**best[0], "placed_by": "name part"}
+    top = min((RANK.get(a["cls"], 9) for a in found), default=9)
+    best = exact or [a for a in found if top < 9 and RANK.get(a["cls"]) == top]
+    return best[0] if len(best) == 1 else None
 
 
 def site(a: dict, hit: dict, at: tuple, pruid: str, years: tuple) -> dict:
@@ -96,7 +107,7 @@ def site(a: dict, hit: dict, at: tuple, pruid: str, years: tuple) -> dict:
             "enplaned": num(a["enplaned"]), "enplaned_prev": num(a["enplaned_prev"]),
             "passengers": num(a["passengers"]), "cargo_t": num(a["cargo_t"]),
             "year": years[0], "cargo_year": years[1], "x": round(x, 1), "y": round(y, 1),
-            "cell": cell, "province": pruid}
+            "cell": cell, "province": pruid, "placed_by": hit["placed_by"]}
 
 
 def build_airports(traffic, aeros, aero_prov, pruid_of, locate) -> tuple[list, list]:
