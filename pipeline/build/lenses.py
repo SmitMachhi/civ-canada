@@ -139,7 +139,7 @@ def build() -> None:
     pops = [pop_payload["data"]["divisions"].get(c) for c in world["divisions"]]
     hits = Counter(k for s in world["division_samples"] for k in s if k >= 0)
     small = unsampled_cells(world, proj, grid, rings_of, hits, pops)
-    divs, omitted = division_lenses(world, pops, small)
+    divs, omitted = division_lenses(world)
     values, residents = density(world, grid, pops, hits, small)
     lenses = [{
         "id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "👥",

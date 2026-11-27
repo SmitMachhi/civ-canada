@@ -535,17 +535,20 @@ of this.
 
 ### Division lenses (L6)
 
-Built by `pipeline/build/division_lenses.py` (lens metadata and the spread to hexes) from the per-division figures of
+Built by `pipeline/build/division_lenses.py` (lens metadata and the value per hex) from the per-division figures of
 `pipeline/build/division_fields.py`, `division_faith.py` and `division_health.py`, which divisions.json shares, so a
 lens and its divisions.json column hold the same value. Appended after the four C2 lenses.
 
-**Spread to hexes**: a hex's value is the mean of its divisions' values weighted by the people of each division in
-the hex (the density lens's split: the division's 2021 population × its samples in the hex ÷ all its samples; a
-division no sample hits counts whole in its placed hex). Divisions with a null value are left out of the mean; a hex
-whose divisions are all null is null. A categorical lens takes, per hex, the category with the most people after the
-same split of each division's counts. A hex inside one division shows that division's published figure, so division
-lenses carry no estimate flag; each description says how a hex reads, border hexes included. `wellbeing` is flagged
-`health_regions` (its division figures are converted, not published).
+**Value per hex**: a hex shows the figure of the one division it is assigned to, world.json `division` (the
+division its tooltip names: the division at its centre, or, if that one lies in another province, the province's
+division holding most of its samples; a sliver with neither takes its same-province neighbours' most common). No
+blending: a hex on a division border shows its assigned division's published figure, unrounded, and a null figure
+is a null hex. A categorical lens shows the index of its division's category. A division that holds no hex's centre
+(26 in 2021, among them Montréal 2466 and Laval 2465) shows on no hex; divisions.json and the advisors still list
+it. Division lenses therefore carry no estimate flag; each description states the rule. `wellbeing` is flagged
+`health_regions` (its division figures are converted, not published). `division_lenses.py` `check` FAILs on any
+hex whose lens value differs from its division's divisions.json column. The `density` lens and City View residents
+keep the `even_spread` estimate.
 
 | id | group | format, unit | value per division | source | note (legend caveat) |
 |---|---|---|---|---|---|

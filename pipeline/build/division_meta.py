@@ -2,23 +2,25 @@
 have no Canadian source.
 
 Helper module (no build()): used by division_lenses.py. `column` names the per-division figure
-(division_fields, division_faith, division_health) that the lens spreads to hexes.
+(division_fields, division_faith, division_health) that the lens shows on its hexes.
 """
 
 from __future__ import annotations
 
-SPREAD = (" A hex shows its census division's published figure; a hex on a division border "
-          "shows the mean of its divisions' figures weighted by the people of each in the hex.")
-SPREAD_CATEGORY = (" A hex shows its census division's largest group; a hex on a division border "
-                   "shows the group with the most people after splitting its divisions' counts by "
-                   "the people of each in the hex.")
+
+def hex_rule(what: str) -> str:
+    """How a hex reads a division lens (the assignment rule of world.json `division`)."""
+    return (f" A hex shows the {what} of one census division: the one at its centre, or, if that "
+            "one lies in another province, the hex's province's division holding most of its "
+            "sample points (the division its tooltip names). A division holding no hex's centre "
+            "shows on no hex.")
 
 
 def lens(lid, column, group, name, icon, emoji, unit, fmt, higher, source, ramp, desc, note):
     return {"id": lid, "column": column, "group": group, "name": name, "icon": icon,
             "emoji": emoji, "unit": unit, "format": fmt, "scale": "linear", "higher_is": higher,
             "source": source, "ramp": ramp, "note": note,
-            "description": desc + (SPREAD_CATEGORY if fmt == "category" else SPREAD)}
+            "description": desc + hex_rule("published figure")}
 
 
 P = "profile_divisions"
@@ -98,7 +100,7 @@ def wellbeing_description(stats: dict, period: str) -> str:
     return ("100 − 10 × the mean z-score of three Canadian Community Health Survey shares of "
             f"adults 18+, {period}: perceived health fair or poor, perceived mental health fair or "
             f"poor, and mood disorder (mean ± SD over divisions: {parts}). The table has no "
-            "physical-activity indicator." + SPREAD)
+            "physical-activity indicator." + hex_rule("converted figure"))
 
 
 OMITTED = [

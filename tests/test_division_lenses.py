@@ -84,22 +84,24 @@ class HealthTest(unittest.TestCase):
         self.assertAlmostEqual(stats["mood_disorder"][0], 0.2)
 
 
-class SpreadTest(unittest.TestCase):
-    WORLD = {"division_samples": [[0, 0, 0, 0, 1, 1, 1], [1] * 7, [], [0] * 7]}
+class HexTest(unittest.TestCase):
+    WORLD = {"division": [0, 1, -1, 0]}
 
-    def test_mixes_split_people_by_samples(self):
-        mix = division_lenses.mixes(self.WORLD, [1100, 800, 50], {2: [2]})
-        self.assertEqual(mix[0], {0: 400.0, 1: 240.0})
-        self.assertEqual(mix[2], {2: 50})   # a division no sample hits, whole in its hex
-        self.assertEqual(mix[3], {0: 700.0})
+    def test_a_hex_shows_its_assigned_division(self):
+        self.assertEqual(division_lenses.by_hex(self.WORLD["division"], [10.5, None]),
+                         [10.5, None, None, 10.5])
 
-    def test_spread_skips_nulls_and_categories_count_people(self):
-        mix = [{0: 400.0, 1: 300.0}, {1: 500.0}, None]
-        self.assertEqual(division_lenses.spread(mix, [10.0, None], 1), [10.0, None, None])
-        self.assertEqual(division_lenses.spread(mix, [10, 17], 0), [13, 17, None])
-        counts = [{"a": 10, "b": 0}, {"a": 0, "b": 100}]
-        cats = division_lenses.spread_category(mix, [1100, 800], counts, ["a", "b"])
-        self.assertEqual(cats, [1, 1, None])
+    def test_check_compares_with_the_division_column(self):
+        divisions = {"columns": ["cduid", "income", "faith_tradition"],
+                     "rows": [["1", 7, "b"], ["2", None, "a"]]}
+        lens = {"format": "cad", "values": [7, None, None, 7]}
+        self.assertEqual(division_lenses.mismatches(self.WORLD, divisions, lens, "income"), [])
+        lens["values"] = [7, 7, None, 7]
+        self.assertEqual(division_lenses.mismatches(self.WORLD, divisions, lens, "income"), [1])
+        cat = {"format": "category", "categories": [{"id": "a"}, {"id": "b"}],
+               "values": [1, 0, None, 1]}
+        self.assertEqual(
+            division_lenses.mismatches(self.WORLD, divisions, cat, "faith_tradition"), [])
 
 
 class ColumnsTest(unittest.TestCase):

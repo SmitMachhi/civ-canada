@@ -1,23 +1,25 @@
-"""Division lenses: census-division figures spread to hexes by the people of each division in the
-hex, with their metadata and caveats.
+"""Division lenses: each hex shows the published figure of the one census division it is assigned
+to (world.json `division`, the division its tooltip names), with the lenses' metadata.
 
 Helper module (no build()): lenses.py appends division_lenses() after its own lenses; divisions.py
-reads division_metrics() so a lens and its divisions.json column agree.
+reads division_metrics() so a lens and its divisions.json column agree. check() verifies that every
+division lens value equals its hex's division's divisions.json value.
 """
 
 from __future__ import annotations
 
-from collections import Counter
+from pathlib import Path
 
+from ..core import lensfiles
 from ..core.store import load_interim
 from .division_faith import categories, faith_figures
 from .division_fields import division_figures
 from .division_health import INDICATORS, convert, wellbeing
 from .division_meta import FAITH_TRADITION, LENSES, OMITTED, wellbeing_description
+from .resource_check import load
 
 SOURCES = ["profile_divisions", "education_divisions", "commute_divisions", "census_religion",
            "cchs_health", "health_regions_2023"]
-ROUND = {"cad": 0, "pct": 3, "years": 1, "minutes": 1, "float": 1}
 
 
 def division_metrics(cduids: list[str]) -> tuple[dict, dict, list]:
@@ -33,61 +35,25 @@ def division_metrics(cduids: list[str]) -> tuple[dict, dict, list]:
     return figs, stats, categories(src["census_religion"], cduids)
 
 
-def mixes(world: dict, pops: list, small: dict) -> list:
-    """Per cell: {division index: people of that division in the cell}, or None."""
-    samples = world["division_samples"]
-    hits = Counter(k for s in samples for k in s if k >= 0)
-    out = [None] * len(samples)
-    for i, s in enumerate(samples):
-        w = {k: pops[k] * n / hits[k] for k, n in Counter(x for x in s if x >= 0).items()
-             if pops[k]}
-        for k in small.get(i, []):
-            w[k] = w.get(k, 0) + pops[k]
-        out[i] = w or None
-    return out
+def by_hex(division: list[int], vals: list) -> list:
+    """Per cell: the value of the cell's assigned division (null off Canadian land)."""
+    return [vals[k] if k >= 0 else None for k in division]
 
 
-def spread(mix: list, vals: list, nd: int) -> list:
-    """Population-weighted mean of the cell's divisions with a value."""
-    out = []
-    for w in mix:
-        known = [(vals[k], p) for k, p in (w or {}).items() if vals[k] is not None]
-        tot = sum(p for _, p in known)
-        v = round(sum(v * p for v, p in known) / tot, nd) if tot else None
-        out.append(int(v) if v is not None and nd == 0 else v)
-    return out
-
-
-def spread_category(mix: list, pops: list, counts: list, cats: list[str]) -> list:
-    """The category with the most people after splitting each division's counts like its people."""
-    out = []
-    for w in mix:
-        tally = Counter()
-        for k, p in (w or {}).items():
-            for j, c in enumerate(cats):
-                tally[j] += (counts[k][c] or 0) * p / pops[k]
-        best = max(tally, key=tally.get, default=None)
-        out.append(best if best is not None and tally[best] > 0 else None)
-    return out
-
-
-def division_lenses(world: dict, pops: list, small: dict) -> tuple[list, list]:
+def division_lenses(world: dict) -> tuple[list, list]:
     """The L6 lenses in LENSES order, and the omitted upstream lenses."""
     cduids = world["divisions"]
-    religion = load_interim("census_religion")
     figs, stats, cats = division_metrics(cduids)
-    mix = mixes(world, pops, small)
     out = []
     for meta in LENSES:
         lens = {**meta}
         key = lens.pop("column")
+        vals = [figs[c][key] for c in cduids]
         if lens["format"] == "category":
             ids = [c["id"] for c in cats]
-            counts = [religion["divisions"][c] for c in cduids]
-            lens.update(FAITH_TRADITION(cats), values=spread_category(mix, pops, counts, ids))
-        else:
-            vals = [figs[c][key] for c in cduids]
-            lens["values"] = spread(mix, vals, ROUND[lens["format"]])
+            vals = [None if v is None else ids.index(v) for v in vals]
+            lens.update(FAITH_TRADITION(cats))
+        lens["values"] = by_hex(world["division"], vals)
         if lens["id"] == "wellbeing":
             period = load_interim("cchs_health")["period"]
             lens["description"] = wellbeing_description(stats, period)
@@ -95,3 +61,36 @@ def division_lenses(world: dict, pops: list, small: dict) -> tuple[list, list]:
         out.append(lens)
     assert set(INDICATORS) <= set(figs[cduids[0]])
     return out, OMITTED
+
+
+def mismatches(world: dict, divisions: dict, lens: dict, column: str) -> list[int]:
+    """Cells where the lens value is not the assigned division's divisions.json value."""
+    j = divisions["columns"].index(column)
+    vals = [r[j] for r in divisions["rows"]]
+    if lens["format"] == "category":
+        ids = [c["id"] for c in lens["categories"]]
+        vals = [None if v is None else ids.index(v) for v in vals]
+    want = by_hex(world["division"], vals)
+    return [i for i, (a, b) in enumerate(zip(lens["values"], want)) if a != b]
+
+
+def check(web_dir) -> list[tuple[str, str]]:
+    world, index = load(web_dir, "world.json"), load(web_dir, "lenses.json")
+    divisions = load(web_dir, "divisions.json")
+    if world is None or index is None or divisions is None:
+        return [("NOTE", "division lenses: world, lenses or divisions.json not built")]
+    doc, _ = lensfiles.join(Path(web_dir), index)
+    lenses = {lens["id"]: lens for lens in doc["lenses"] if "values" in lens}
+    out, n = [], 0
+    for meta in LENSES:
+        lens = lenses.get(meta["id"])
+        if lens is None or meta["column"] not in divisions["columns"]:
+            out.append(("FAIL", f"division lens {meta['id']}: lens or column missing"))
+            continue
+        bad = mismatches(world, divisions, lens, meta["column"])
+        n += 1
+        if bad:
+            out.append(("FAIL", f"division lens {meta['id']}: {len(bad)} hexes differ from "
+                                f"their division's {meta['column']}, e.g. cells {bad[:3]}"))
+    return out or [("PASS", f"division lenses: all {n} show each hex's assigned division's "
+                            "divisions.json value")]
