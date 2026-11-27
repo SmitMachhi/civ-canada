@@ -31,6 +31,8 @@ def item_error(it, rules: dict, world: dict, city_ids: set) -> str | None:
         return "only national parks carry protected land"
     if it["province"] not in world["pruids"] or not it["division"].startswith(it["province"]):
         return "province or division"
+    if world["provinces"][owner[it["cell"]]]["pruid"] != it["province"]:
+        return "cell must be in the wonder's stated province"
     if it["cma"] is not None and it["cma"] not in city_ids:
         return "cma"
     v = it["metrics"].get(VALUE[it["rule"]]) if isinstance(it["metrics"], dict) else None

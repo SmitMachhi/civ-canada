@@ -92,6 +92,19 @@ class ParksTest(unittest.TestCase):
         self.assertEqual(unplaced[0]["name"], "A & B Parks")
         self.assertEqual(not_reported, [{"name": "Closed", "status": "TC"}])
 
+    def test_outline_lands_in_the_province_its_property_row_names(self):
+        place = placer()
+        lon, lat = lonlat(place, 8)  # column 2: Quebec; column 3 is Ontario
+        ring = [[lon - 0.1, lat - 0.1], [lon + 0.1, lat - 0.1], [lon + 0.1, lat + 0.1],
+                [lon - 0.1, lat + 0.1]]
+        outlines = {1: {"baid": 1, "type": "National Park", "area_km2": 5.0, "rings": [ring]}}
+        props = {"big": {"lat": lat, "lon": lon, "pruid": "35"}}
+        att = {"fiscal_year": "2025-26", "places": [
+            {"name": "Big National Park", "key": "big", "visits": 9, "baid": 1, "status": None}]}
+        out, _, _ = wonder_parks.parks(att, outlines, props, place, NAMES)
+        self.assertEqual(out[0]["province"], "35")
+        self.assertEqual(place.owner[out[0]["cell"]], 1)
+
 
 def dataset(**edit):
     item = {"id": "a", "name": "A", "short": "A", "kind": "natural", "rule": "national_park",
@@ -118,3 +131,10 @@ class CheckTest(unittest.TestCase):
         for edit in ({"kind": "university"}, {"cells": [1]}, {"rule": "landmark",
                      "kind": "monument"}, {"metrics": {"visits": 0}}, {"division": "3501"}):
             self.assertIn("FAIL", run_check(dataset(**edit)), edit)
+
+    def test_cell_outside_its_stated_province_fails(self):
+        files = dataset(cell=1, cells=None, rule="landmark", kind="monument")
+        files["world.json"] = {"owner": [0, 1], "provinces": [{"pruid": "24"}, {"pruid": "59"}]}
+        self.assertIn("FAIL", run_check(files))
+        files["wonders.json"]["wonders"][0].update(province="59", division="5939")
+        self.assertNotIn("FAIL", run_check(files))

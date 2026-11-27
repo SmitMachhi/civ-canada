@@ -44,7 +44,7 @@ def locate_all(items: list[dict], world: dict, cities: list[dict]) -> None:
     for it in items:
         cell = it["cell"]
         it["x"], it["y"] = round(it["x"], 1), round(it["y"], 1)
-        it["province"] = world["provinces"][world["owner"][cell]]
+        it["province"] = it.get("province") or world["provinces"][world["owner"][cell]]
         it["division"] = world["divisions"][world["division"][cell]]
         it["cma"] = cma.get(cell)
 

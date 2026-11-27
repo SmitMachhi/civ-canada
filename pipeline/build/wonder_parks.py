@@ -83,8 +83,14 @@ def parks(att: dict, outlines: dict, props: dict, place, names: dict):
             continue
         rule = "national_park" if is_park else "landmark"
         where, by = (outline_place(o, proj, grid, owner), "outline") if o else (None, None)
-        if where is None and p["key"] in props:
-            where, by = point_place(props[p["key"]], place, names), "Parks Canada property"
+        prop = props.get(p["key"])
+        if where is None and prop:
+            where, by = point_place(prop, place, names), "Parks Canada property"
+        if where is not None and prop:
+            # the province the property row names, as for a property point
+            where["cell"] = in_province(place, where["x"], where["y"], where["cell"],
+                                        prop["pruid"])
+            where["province"] = prop["pruid"]
         if where is None:
             unplaced.append({"rule": rule, "name": p["name"], "visits": p["visits"],
                              "reason": "no outline or Parks Canada property point has its name"})

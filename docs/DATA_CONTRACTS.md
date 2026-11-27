@@ -1013,12 +1013,14 @@ About 40 kB.
   Ontario") stays apart and recipients in any council's top 40 that match no institution are in `unmatched`.
   Point: the ODEF postsecondary row(s) of that name with a point, if they all fall in one hex; else the B.C. file's
   "Main Campus" row; several hexes or none: `unplaced` with the reason, never a guessed spot.
-* `province` = the publisher's province or territory (DFRP, ODEF, B.C. file), else the owner of the outline's hex; a
-  site whose hex another province owns moves to its own province's land hex one ring away (University of Ottawa).
+* `province` = the publisher's province or territory (DFRP, ODEF, B.C. file; for an outline, the DFRP Parks Canada
+  property row of the same name key), else the owner of the outline's hex; a site whose hex another province owns
+  moves to its own province's land hex one ring away (University of Ottawa; Yoho, whose outline centroid falls on
+  Banff's Alberta hex).
   `division` = the cell's world.json division, `cma` the most populous
   cities.json city whose footprint holds the cell. Rules are quoted in the tooltips.
 * `wonders.py` defines `check(web_dir)`: keys, ranks 1..n per rule in value order, cells on Canadian land, kinds within
-  their rule, references, counts by rule and by province.
+  their rule, references, every wonder's cell owned by its stated `province`, counts by rule and by province.
 * Not ported: R1 and medical-school flags, total R&D (no Canadian source), the merged National Mall, curated
   landmarks, `state_note`.
 
