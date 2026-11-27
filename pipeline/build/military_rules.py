@@ -38,7 +38,10 @@ RULES = {
     "veterans": "Veterans: people who served in the Regular Force or the Primary Reserve and no "
                 "longer serve, aged 17 and over in private households, counted where they live "
                 "(2021 Census, 25% sample). The share is of the same table's persons 17+. "
-                "Published for provinces, territories, CMAs and CAs only, not census divisions.",
+                "Published for provinces, territories, CMAs and CAs only, not census divisions. "
+                "The table's universe is 'persons aged 17 years and over in private "
+                "households'; Statistics Canada's The Daily of 2022-07-13 reports 461,240 "
+                "veterans counting those living in institutions too.",
     "civilians": "Civilian employees of National Defence by province or territory of work, "
                  "March. Ontario and Quebec exclude the National Capital Region, which is "
                  "counted on its own; a province or territory with no row in the file has no "

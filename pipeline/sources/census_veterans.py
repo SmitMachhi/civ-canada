@@ -60,7 +60,8 @@ class CensusVeterans(Source):
         description="Veterans (persons who served in the Regular Force or the Primary Reserve "
         "and no longer serve) among persons aged 17 and over in private households, by "
         "province or territory and by CMA or CA of residence, 2021 Census, 25% sample. No "
-        "census division level.",
+        "census division level. The Daily of 2022-07-13 reports 461,240 veterans, "
+        "institutional residents included; this table counts private households only.",
         used_for=["Veterans by province and city (Military advisor, Explorer)"],
     )
 
