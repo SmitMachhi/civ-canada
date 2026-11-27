@@ -1231,8 +1231,9 @@ map switch is first turned on.
 
 ## sources.json
 
-A list of `{id, title, publisher, homepage, license, license_url, attribution, description, used_for, vintage, files:
-[{file, url, retrieved, sha256, bytes}]}`, one per source that a builder `REQUIRES` (a fetched source no built layer
+A list of `{id, title, publisher, homepage, license, license_url, attribution, description, used_for, more_licenses,
+vintage, files: [{file, url, retrieved, sha256, bytes}]}`, where `more_licenses` = `[{license, license_url}]` lists
+each further licence a source's files come under (an https link each; `[]` for most), one per source that a builder `REQUIRES` (a fetched source no built layer
 uses yet is not listed). `attribution` is the exact credit text the licence asks for (see "11.
 Licences and attribution"); `check` FAILs when it is empty. `landcover_2020`'s file is a byte range: its manifest entry
 has a `partial` note and `sha256`/`bytes` of the saved block.
