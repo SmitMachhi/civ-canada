@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from .resource_place import SNAP_RINGS
 
-SOURCES = ["dfrp", "census_military", "defence_civilians", "defence_gdp"]
+SOURCES = ["dfrp", "census_military", "census_veterans", "defence_civilians", "defence_gdp"]
 MAJOR_KM2, BASE_KM2 = 10.0, 1.0  # tier cuts on the directory's land area
 LARGE_KM2 = 200.0  # large-ground marker
 ZOOM = {"major": 8, "base": 22, "site": 40}  # drawn from this hex radius (css px) in
@@ -35,6 +35,10 @@ RULES = {
     "serving": "Currently serving members of the Regular Force or the Primary Reserve, aged 17 "
                "and over in private households, counted where they live (2021 Census). No split "
                "by service, by Regular and Reserve, or by base is published.",
+    "veterans": "Veterans: people who served in the Regular Force or the Primary Reserve and no "
+                "longer serve, aged 17 and over in private households, counted where they live "
+                "(2021 Census, 25% sample). The share is of the same table's persons 17+. "
+                "Published for provinces, territories, CMAs and CAs only, not census divisions.",
     "civilians": "Civilian employees of National Defence by province or territory of work, "
                  "March. Ontario and Quebec exclude the National Capital Region, which is "
                  "counted on its own; a province or territory with no row in the file has no "

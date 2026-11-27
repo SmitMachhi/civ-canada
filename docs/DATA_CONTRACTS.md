@@ -462,8 +462,8 @@ same split of each division's counts.
   regions with a value hold less than half of its people is null (2021: Nord-du-Québec 2499, 32% covered; Division
   No. 18, Sask. 4718, 9%). Each indicator is converted first, then the index is computed per division.
 * **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `broadband` (no
-  census question; no CD table), `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 is CMA
-  and province only). `disasters`: disasters.json counts events by province or territory only; colouring every
+  census question; no CD table), `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
+  no census division level; veterans are in military.json by province and by CMA or CA). `disasters`: disasters.json counts events by province or territory only; colouring every
   hex of a province with its count would read as local exposure, so there is no disasters lens.
 * Groups in order: people, prosperity, knowledge, life, faith, land. Icons as upstream where one exists (`l-income`,
   `l-home`, `l-poverty` for `low_income`, `l-age`, `l-foreign-born` for `immigrants`, `l-degrees`, `l-commute`,
@@ -860,17 +860,17 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
 Defence properties as forts, and the people and value added of defence by province or territory. Built by
 `pipeline/build/military.py` (helpers `military_rules.py`, `military_sites.py`, `military_people.py`,
 `military_check.py`) from `dfrp` (Directory of Federal Real Property, National Defence properties of primary use
-"Military"), `census_military` (Table 98-10-0141-01), `defence_civilians` (TBS federal public service by province of
-work) and `defence_gdp` (Table 36-10-0711-01, Defence services). About 150 kB.
+"Military"), `census_military` (Table 98-10-0141-01), `census_veterans` (Table 98-10-0142-01), `defence_civilians`
+(TBS federal public service by province of work) and `defence_gdp` (Table 36-10-0711-01, Defence services). About 150 kB.
 
 ```jsonc
 {
   "version": 1,
   "vintage": {"properties": "Directory of Federal Real Property, file of 2026-11-26", "serving": "2021 Census",
-              "civilians": "Federal public service, March 2026", "value_added": "GDP at basic prices by industry, 2023"},
-  "sources": ["dfrp", "census_military", "defence_civilians", "defence_gdp"],
+              "veterans": "2021 Census", "civilians": "Federal public service, March 2026", "value_added": "GDP at basic prices by industry, 2023"},
+  "sources": ["dfrp", "census_military", "census_veterans", "defence_civilians", "defence_gdp"],
   "rules": {"properties": "…", "tier": "…", "zoom": "…", "large_ground": "…", "placement": "…", "serving": "…",
-            "civilians": "…", "value_added": "…"},          // every rule as quotable text
+            "veterans": "…", "civilians": "…", "value_added": "…"},          // every rule as quotable text
   "zoom": {"major": 8, "base": 22, "site": 40},           // a tier is drawn from this hex radius (css px) in
   "caveats": "…",                                         // shown wherever properties or people appear
   "installations": [{"id": "05846",                       // DFRP property number (names repeat)
@@ -883,15 +883,17 @@ work) and `defence_gdp` (Table 36-10-0711-01, Defence services). About 150 kB.
   "unplaced": [{"id": "…", "name": "…", "province": "62" | null, "area_km2": … | null,
                 "reason": "no point in the directory|no land hex within 3 rings"}],
   "provinces": {"12": {"serving": 9810, "persons_17plus": 800290, "serving_share": 0.0123,
+                       "veterans": 32525 | null, "veterans_share": 0.0406 | null,
                        "civilians": 3430 | null,          // ON and QC exclude the National Capital Region
                        "value_added_cad": 2.4016e9 | null, "value_added_share": 0.0439 | null,
                        "properties": 63, "area_km2": 512.3}},     // all 13 pruids
   "national": {"serving": 97625, "persons_17plus": 29531855, "serving_share": 0.0033,
+               "veterans": 444520, "veterans_share": 0.0151,
                "civilians": {"total": 31838, "ncr": 14149, "outside_canada": 11, "unknown": 58, "year": 2026},
                "value_added_cad": …, "value_added_scope": "the sum of the 13 provinces and territories …",
                "properties": 614, "placed": 580},
   "cities": {"205": {"serving": 6995, "persons_17plus": …, "serving_share": 0.018,
-                     "properties": ["…"], "property_count": 26} | null}   // every cities.json id; null: no CMA/CA row
+                     "veterans": 16670 | null, "veterans_share": 0.0436 | null, "properties": ["…"], "property_count": 26} | null}   // every cities.json id; null: no CMA/CA row
 }
 ```
 
@@ -912,6 +914,11 @@ work) and `defence_gdp` (Table 36-10-0711-01, Defence services). About 150 kB.
 * **Serving**: `census_military` "currently serving" = Regular Force or Primary Reserve, aged 17 and over in private
   households, **by place of residence**, 2021; `serving_share` = serving ÷ persons 17+. No split by service, Regular
   and Reserve, or base exists. `cities` has a row for every cities.json id; a fill city (Iqaluit, a CSD) is null.
+* **Veterans**: `census_veterans` "Veteran" = served in the Regular Force or the Primary Reserve and no longer
+  serves, aged 17 and over in private households, **by place of residence**, 2021 (25% sample); `veterans_share` =
+  veterans ÷ the same table's persons 17+ (its own total, which differs from 98-10-0141's by rounding). The table has
+  Canada, the provinces and territories and every CMA and CA, and no census division or subdivision level: there is
+  no veterans lens and no divisions.json column. A suppressed count is null.
 * **Civilians**: DND civilian employees by province of work, March of the file's latest year. Ontario and Quebec
   exclude the National Capital Region, which is `national.civilians.ncr`; a province with no row (Yukon, Nunavut) is
   null and the app says the file has no row.

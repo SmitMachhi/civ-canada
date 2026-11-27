@@ -106,7 +106,8 @@ OMITTED = [
     {"id": "uninsured", "name": "Uninsured", "reason": "Public health insurance is universal; no "
      "survey asks it by census division."},
     {"id": "veterans", "name": "Veterans", "reason": "Military service status (Table 98-10-0142) "
-     "is published for provinces, CMAs and CAs only, not census divisions."},
+     "is published for provinces, CMAs and CAs only, not census divisions: the Military "
+     "advisor shows them by province and city."},
     {"id": "disasters", "name": "Disasters", "reason": "The disasters layer counts events by "
      "province or territory only; colouring every hex of a province with its count would read "
      "as local exposure. See the Disasters layer instead."},

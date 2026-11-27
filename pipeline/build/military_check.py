@@ -16,9 +16,10 @@ KEYS = {"version", "vintage", "sources", "rules", "zoom", "caveats", "installati
         "provinces", "national", "cities"}
 ITEM_KEYS = {"id", "name", "tier", "area_km2", "large", "parcels", "csd", "x", "y", "cell",
              "province", "division", "cma"}
-PROV_KEYS = {"serving", "persons_17plus", "serving_share", "civilians", "value_added_cad",
-             "value_added_share", "properties", "area_km2"}
-CITY_KEYS = {"serving", "persons_17plus", "serving_share", "properties", "property_count"}
+PROV_KEYS = {"serving", "persons_17plus", "serving_share", "veterans", "veterans_share",
+             "civilians", "value_added_cad", "value_added_share", "properties", "area_km2"}
+CITY_KEYS = {"serving", "persons_17plus", "serving_share", "veterans", "veterans_share",
+             "properties", "property_count"}
 
 
 def null_or(v, test) -> bool:
@@ -47,8 +48,10 @@ def item_error(it, world: dict, city_ids: set) -> str | None:
 def row_error(row, keys: set) -> bool:
     return not (isinstance(row, dict) and set(row) == keys
                 and all(null_or(row[k], is_num) and (row[k] is None or row[k] >= 0) for k in
-                        ("serving", "persons_17plus", "serving_share"))
-                and null_or(row["serving_share"], lambda v: v <= 1))
+                        ("serving", "persons_17plus", "serving_share", "veterans",
+                         "veterans_share"))
+                and null_or(row["serving_share"], lambda v: v <= 1)
+                and null_or(row["veterans_share"], lambda v: v <= 1))
 
 
 def people_errors(doc: dict, world: dict, city_ids: set) -> list[str]:

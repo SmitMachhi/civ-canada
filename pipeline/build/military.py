@@ -26,6 +26,7 @@ PRODUCES = ["military.json"]
 def vintages() -> dict:
     return {"properties": load_interim_payload("dfrp")["vintage"],
             "serving": load_interim_payload("census_military")["vintage"],
+            "veterans": load_interim_payload("census_veterans")["vintage"],
             "civilians": load_interim_payload("defence_civilians")["vintage"],
             "value_added": load_interim_payload("defence_gdp")["vintage"]}
 
@@ -37,6 +38,7 @@ def build() -> None:
     place = Placer(world, names)
     defence = load_interim("dfrp")["defence"]
     census, civilians = load_interim("census_military"), load_interim("defence_civilians")
+    vets = load_interim("census_veterans")
     gdp = load_interim("defence_gdp")
     csd_names = load_interim("census_population")["names"]
     items, unplaced = installations(defence, place, names, csd_names, city_of_csd(cities))
@@ -45,9 +47,9 @@ def build() -> None:
     write_web("military.json", {
         "version": 1, "vintage": vintages(), "sources": SOURCES, "rules": RULES, "zoom": ZOOM,
         "caveats": CAVEATS, "installations": items, "unplaced": unplaced,
-        "provinces": provinces_block(world["provinces"], census, civilians, gdp, defence),
-        "national": national_block(census, civilians, gdp, defence, items),
-        "cities": cities_block(cities, census, items)})
+        "provinces": provinces_block(world["provinces"], census, vets, civilians, gdp, defence),
+        "national": national_block(census, vets, civilians, gdp, defence, items),
+        "cities": cities_block(cities, census, vets, items)})
     tiers = Counter(it["tier"] for it in items)
     print(f"    {len(items)} properties placed {dict(tiers)}, "
           f"{sum(it['large'] for it in items)} large, {len(unplaced)} unplaced")

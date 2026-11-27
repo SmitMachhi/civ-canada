@@ -4,16 +4,27 @@
 import { F } from "./fields.js";
 import { extendCitizens } from "./extendCitizens.js";
 
+// Residents by military service status, for provinces and cities alike.
+const people = (v, g) => [
+  F("serving", "Serving members", "int", { ...g, unit: "people 17+", source: "census_military",
+    description: "Residents 17+ serving in the Canadian Armed Forces, where they live "
+      + `(${v.serving}).` }),
+  F("serving_share", "Serving share", "pct", { ...g, unit: "of residents 17+",
+    source: "census_military", description: `Serving members ÷ residents 17+ (${v.serving}).` }),
+  F("veterans", "Veterans", "int", { ...g, unit: "people 17+", source: "census_veterans",
+    description: "Residents 17+ who served in the Regular Force or the Primary Reserve and no "
+      + `longer serve, where they live (${v.veterans}, 25% sample).` }),
+  F("veterans_share", "Veterans share", "pct", { ...g, unit: "of residents 17+",
+    source: "census_veterans", description: `Veterans ÷ residents 17+ (${v.veterans}).` }),
+];
+const PEOPLE = ["serving", "serving_share", "veterans", "veterans_share"];
+const pick = (row, keys) => Object.fromEntries(keys.map((k) => [k, row?.[k] ?? null]));
+
 function extendMilitary(data, mil) {
   const { provinces, cities } = data.levels;
   const v = mil.vintage || {};
   const g = { group: "Military" };
-  provinces.addFields([
-    F("serving", "Serving members", "int", { ...g, unit: "people 17+", source: "census_military",
-      description: "Residents 17+ serving in the Canadian Armed Forces, where they live "
-        + `(${v.serving}).` }),
-    F("serving_share", "Serving share", "pct", { ...g, unit: "of residents 17+",
-      source: "census_military", description: `Serving members ÷ residents 17+ (${v.serving}).` }),
+  provinces.addFields([...people(v, g),
     F("civilians", "Defence civilians", "int", { ...g, unit: "public servants",
       source: "defence_civilians", description: `National Defence public servants by `
         + `province of work (${v.civilians}).` }),
@@ -25,20 +36,11 @@ function extendMilitary(data, mil) {
   ]);
   for (const r of provinces.rows) {
     const p = mil.provinces?.[r.key];
-    Object.assign(r.v, { serving: p?.serving ?? null, serving_share: p?.serving_share ?? null,
-      civilians: p?.civilians ?? null, defence_va: p?.value_added_cad ?? null,
-      properties: p?.properties ?? null });
+    Object.assign(r.v, pick(p, [...PEOPLE, "civilians", "properties"]),
+      { defence_va: p?.value_added_cad ?? null });
   }
-  cities.addFields([
-    F("serving", "Serving members", "int", { ...g, unit: "people 17+", source: "census_military",
-      description: `Residents 17+ serving in the Canadian Armed Forces (${v.serving}).` }),
-    F("serving_share", "Serving share", "pct", { ...g, unit: "of residents 17+",
-      source: "census_military", description: "Serving members ÷ residents 17+." }),
-  ]);
-  for (const r of cities.rows) {
-    const c = mil.cities?.[r.key];
-    Object.assign(r.v, { serving: c?.serving ?? null, serving_share: c?.serving_share ?? null });
-  }
+  cities.addFields(people(v, g));
+  for (const r of cities.rows) Object.assign(r.v, pick(mil.cities?.[r.key], PEOPLE));
 }
 
 function extendDistricts(data, d) {

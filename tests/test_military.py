@@ -60,31 +60,39 @@ CENSUS = {"nation": {"serving": 100, "persons_17plus": 10000},
           "cmas": {"462": {"serving": 30, "persons_17plus": 1000}}}
 CIVILIANS = {"year": 2026, "provinces": {"24": 5, "35": None}, "ncr": 7, "outside_canada": 1,
              "unknown": 0, "total": 13}
+VETS = {"nation": {"veterans": 150, "persons_17plus": 10000},
+        "provinces": {"24": {"veterans": 80, "persons_17plus": 4000},
+                      "35": {"veterans": None, "persons_17plus": 6000}},
+        "cmas": {"462": {"veterans": 50, "persons_17plus": 1000}}}
 GDP = {"year": 2023, "defence_value_added_cad": {"24": 2e6, "35": None},
        "all_industries_cad": {"24": 1e9, "35": 2e9}}
 
 
 class PeopleTest(unittest.TestCase):
     def test_provinces_keep_nulls_and_count_properties(self):
-        rows = military_people.provinces_block(["24", "35"], CENSUS, CIVILIANS, GDP,
+        rows = military_people.provinces_block(["24", "35"], CENSUS, VETS, CIVILIANS, GDP,
                                                [prop("1", 150), prop("2", None, csd=None)])
         self.assertEqual(rows["24"]["serving_share"], 0.01)
         self.assertEqual((rows["24"]["value_added_share"], rows["24"]["properties"]), (0.002, 1))
         self.assertEqual((rows["35"]["serving_share"], rows["35"]["civilians"],
                           rows["35"]["value_added_share"]), (None, None, None))
         self.assertEqual(rows["35"]["properties"], 0)
+        self.assertEqual((rows["24"]["veterans"], rows["24"]["veterans_share"]), (80, 0.02))
+        self.assertEqual((rows["35"]["veterans"], rows["35"]["veterans_share"]), (None, None))
 
     def test_national_value_added_is_null_when_a_province_is(self):
-        nat = military_people.national_block(CENSUS, CIVILIANS, GDP, [], [])
+        nat = military_people.national_block(CENSUS, VETS, CIVILIANS, GDP, [], [])
         self.assertIsNone(nat["value_added_cad"])
         self.assertEqual(nat["civilians"]["ncr"], 7)
+        self.assertEqual((nat["veterans"], nat["veterans_share"]), (150, 0.015))
 
     def test_city_without_census_row_is_null(self):
         cities = [{"id": "462"}, {"id": "6204003"}]
         items = [{"id": "1", "cma": "462"}]
-        out = military_people.cities_block(cities, CENSUS, items)
+        out = military_people.cities_block(cities, CENSUS, VETS, items)
         self.assertIsNone(out["6204003"])
         self.assertEqual((out["462"]["properties"], out["462"]["serving_share"]), (["1"], 0.03))
+        self.assertEqual(out["462"]["veterans_share"], 0.05)
 
 
 def dataset(**edit):
@@ -92,7 +100,8 @@ def dataset(**edit):
             "parcels": 1, "csd": "X", "x": 1.0, "y": 2.0, "cell": 0, "province": "24",
             "division": "2466", "cma": None}
     item.update(edit)
-    row = {"serving": 1, "persons_17plus": 10, "serving_share": 0.1, "civilians": None,
+    row = {"serving": 1, "persons_17plus": 10, "serving_share": 0.1, "veterans": 2,
+           "veterans_share": 0.2, "civilians": None,
            "value_added_cad": None, "value_added_share": None, "properties": 1, "area_km2": 300}
     doc = {"version": 1, "vintage": {}, "sources": [], "rules": RULES, "zoom": ZOOM,
            "caveats": "c", "installations": [item], "unplaced": [],
