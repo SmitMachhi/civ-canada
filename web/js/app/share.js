@@ -3,10 +3,6 @@
 import { icon } from "../ui/icon.js";
 import { composeImage } from "./shareImage.js";
 
-export {
-  CAPTION_H, IMG_H, IMG_W, SITE_URL, composeImage, siteLabel,
-} from "./shareImage.js";
-
 async function copyText(text) {
   try {
     if (navigator.clipboard?.writeText) {

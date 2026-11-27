@@ -26,10 +26,21 @@ const ROWS = [
   ]],
 ];
 
+// `pipeline package` puts the source zip beside the site; the link shows only when it is there
+// (not under `pipeline serve`).
+const SOURCE_ZIP = "civ-canada-source.zip";
 const FOOT = `<p class="help-foot">Every number traces back to public data: open the ` +
   `<b>Almanac</b> for sources.
       The link in the address bar always reopens this exact view.
-      Based on usaciv by Andrej Karpathy (MIT).</p>`;
+      Based on usaciv by Andrej Karpathy (MIT).
+      <span data-source hidden>Source code: <a href="${SOURCE_ZIP}" download>${SOURCE_ZIP}</a>
+      (MIT; run it with uv, see its README).</span></p>`;
+
+function showSourceLink(card) {
+  fetch(SOURCE_ZIP, { method: "HEAD" }).then((r) => {
+    card.querySelector("[data-source]").hidden = !r.ok;
+  }, () => {});
+}
 
 const keyRow = ([keys, what]) => {
   const kbds = keys.map((k) => `<kbd>${k}</kbd>`).join("");
@@ -50,6 +61,7 @@ export function initHelp() {
       <section><h3>${title}</h3>${rows.map(keyRow).join("")}
       </section>`).join("")}</div>
     ${FOOT}`;
+  showSourceLink(card);
 
   const close = () => {
     if (modal.hidden) return;
@@ -61,9 +73,13 @@ export function initHelp() {
     if (e.target === modal || e.target.closest("[data-close]")) close();
   });
   modal.addEventListener("keydown", (e) => {
-    if (e.key !== "Tab") return;
-    e.preventDefault(); // the only focusable control is the close button
-    card.querySelector("[data-close]").focus();
+    if (e.key !== "Tab") {
+      return;
+    }
+    e.preventDefault(); // focus cycles through the close button and the source link, if shown
+    const f = [...card.querySelectorAll("[data-close], [data-source]:not([hidden]) a")];
+    const i = f.indexOf(document.activeElement);
+    f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
   });
 
   return {

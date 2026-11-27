@@ -5,7 +5,7 @@
 //
 // The end card prints the project's web address from the app's one constant, SITE_URL in
 // js/app/shareImage.js. There is none yet (it is empty), so the card shows `cta` instead.
-import { SITE_URL } from "../../js/app/shareImage.js";
+import { SITE_LABEL } from "../../js/app/shareImage.js";
 import { gatherFacts } from "./facts.js";
 import { openingShots } from "./shotsOpen.js";
 import { mapShots } from "./shotsMap.js";
@@ -17,7 +17,7 @@ export const CONFIG = {
   title: "Canada",
   subtitle: "as a strategy game — built from real public data",
   name: "civ-canada", // the project, named on the end card
-  url: SITE_URL, // shown big on the end card ("" shows the cta line instead)
+  url: SITE_LABEL, // shown big on the end card ("" shows the cta line instead)
   cta: "Open source", // shown on the end card while url is empty ("" hides the line)
 };
 

@@ -3,11 +3,12 @@
 import { drawIcon, hasIcon } from "../icons.js";
 import { drawMapleLeaf } from "../ui/emblem.js";
 
-// The address printed on shared images: the published site once there is one. While it is empty
-// no address is printed (not even the page's own host), only the project name.
+// The published site's address, ending in "/": printed on shared images and the trailer's end
+// card, and what index.html's canonical, og:url, og:image and twitter:image must point at
+// (tests/test_social_tags.py). While it is empty no address is printed, not even the page's host.
 export const SITE_URL = "";
-
-export const siteLabel = () => SITE_URL || "civ-canada";
+/** The address as printed: no scheme, no trailing slash ("" while there is none). */
+export const SITE_LABEL = SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 export const IMG_W = 1600;
 export const IMG_H = 900;
@@ -133,11 +134,13 @@ function paintCredits(ctx, info, cy) {
   ctx.font = `14px ${SANS}`;
   ctx.fillStyle = "#b9ab88";
   ctx.fillText(CREDIT, rx, cy + 20);
-  ctx.font = `bold 17px ${SERIF}`;
-  ctx.fillStyle = "#c9a45c";
-  spaced(ctx, 1);
-  ctx.fillText(siteLabel(), rx, cy + 42);
-  spaced(ctx, 0);
+  if (SITE_LABEL) {
+    ctx.font = `bold 17px ${SERIF}`;
+    ctx.fillStyle = "#c9a45c";
+    spaced(ctx, 1);
+    ctx.fillText(SITE_LABEL, rx, cy + 42);
+    spaced(ctx, 0);
+  }
   ctx.textAlign = "left";
 }
 
