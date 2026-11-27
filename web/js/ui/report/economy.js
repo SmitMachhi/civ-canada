@@ -33,11 +33,16 @@ export function reportGold(rep, nation, n, st, metros) {
   }
   const perPerson = (o) => ratio(gdp(o), o.population);
   const o = { fmt: money, exact: dollars };
+  // Cities only where cities.json ranks them: an estimated GDP is never ranked
+  // (nation.json rules.gdp_ranks), so it can top no leaderboard.
+  const ranked = (key) => metros.filter((r) => r.o.ranks?.[key] != null);
   rep.boards.modes = [
-    { id: "abs", label: "Largest GDP", provinces: rank(st, gdp, o), metros: rank(metros, gdp, o) },
+    { id: "abs", label: "Largest GDP", provinces: rank(st, gdp, o),
+      metros: rank(ranked("gdp"), gdp, o) },
     {
       id: "rel", label: "Per person", hint: `${years}; CMAs of ${compact(METRO_MIN)}+ people.`,
-      provinces: rank(st, perPerson, o), metros: rank(metros, perPerson, { ...o, min: METRO_MIN }),
+      provinces: rank(st, perPerson, o),
+      metros: rank(ranked("gdp_per_capita"), perPerson, { ...o, min: METRO_MIN }),
     },
   ];
 }

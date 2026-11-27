@@ -41,6 +41,17 @@ function rankBadge(rank, of, label, tip, mark = "") {
     + `<span class="cv-rank-l">${esc(label)}${mark}</span></div>`;
 }
 
+/** A GDP-based rank badge: the medal, or for an estimated GDP a hollow one and the reason
+ * (nation.json gdp_ranks.unranked): an estimate is shown, never ranked. */
+function gdpBadge(m, key, label) {
+  const c = m.city, est = estMark(c.estimates?.gdp, 10);
+  if (!c.estimates?.gdp) return rankBadge(c.ranks[key], countOf(m.cityList, key), label, "", est);
+  const why = m.nation.gdp_ranks?.unranked || "";
+  return `<div class="cv-rank none" title="${esc(`${label}: ${why}`)}">`
+    + `<span class="cv-medal">–</span><span class="cv-rank-l">${esc(label)}${est}</span>`
+    + `<span class="cv-rank-why">${esc(why)}</span></div>`;
+}
+
 function growthHtml(c, n) {
   const g = Number.isFinite(c.growth) ? c.growth : null;
   if (g == null) return "";
@@ -65,9 +76,6 @@ export function header(m) {
   const c = m.city, n = m.nation.nation;
   const r = c.ranks;
   const N = (k) => countOf(m.cityList, k);
-  const est = estMark(c.estimates?.gdp, 10);
-  const gdpBadge = rankBadge(r.gdp, N("gdp"), "GDP", "", est);
-  const pcBadge = rankBadge(r.gdp_per_capita, N("gdp_per_capita"), "GDP / person", "", est);
   const chips = m.provinces.map((s) => `<button class="chip" data-province="${s.index}" `
     + `title="Open ${esc(s.name)}">${esc(s.abbr)}</button>`).join("");
   const cap = isCapital(c) ? `<span class="cv-cap" title="National capital">`
@@ -95,10 +103,10 @@ export function header(m) {
         <b>${int(c.population)}</b>${growthHtml(c, n)}</div>
       ${gdpHtml(c)}
     </div>
-    <div class="cv-ranks" aria-label="Ranks among ${m.cityList.length} cities">
+    <div class="cv-ranks" aria-label="Ranks among the cities with each figure">
       ${rankBadge(r.population, N("population"), "Population")}
-      ${gdpBadge}
-      ${pcBadge}
+      ${gdpBadge(m, "gdp", "GDP")}
+      ${gdpBadge(m, "gdp_per_capita", "GDP / person")}
       ${rankBadge(r.growth, N("growth"), "Growth",
         r.growth != null ? `Growth: #${r.growth} of ${N("growth")} (1 = fastest growing)` : "")}
     </div>

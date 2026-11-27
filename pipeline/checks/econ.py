@@ -13,7 +13,8 @@ ECON_KEYS = ["population", "employed", "yields", "jobs", "median_income", "media
              "growth_years"]
 GROWTH_MAX = 0.25  # the pipeline nulls |growth| above this (see pipeline/build/growth.py)
 RULES = ["cities", "principal", "point", "footprint", "capital", "fill", "centre",
-         "specialty", "banners", "economy_scatter", "seat"]
+         "specialty", "banners", "economy_scatter", "seat", "gdp_ranks"]
+GDP_RANK_KEYS = ["gdp", "gdp_per_capita", "gold"]  # nation.json gdp_ranks.keys
 
 
 def check_econ(r: Report, what: str, obj: dict, yield_keys) -> None:
@@ -126,6 +127,10 @@ def check_nation(r: Report, nat) -> list[str]:
             and is_num(spec["min_lq"]) and spec["min_lq"] >= 1):
         r.fail("nation.json specialty: must be {min_share in (0, 1), min_lq >= 1}")
     check_banners(r, nat["banners"], nat["economy_scatter"])
+    g = nat.get("gdp_ranks")
+    if not (isinstance(g, dict) and set(g) == {"keys", "unranked"} and g["keys"] == GDP_RANK_KEYS
+            and isinstance(g["unranked"], str) and g["unranked"]):
+        r.fail(f"nation.json gdp_ranks: must be {{keys: {GDP_RANK_KEYS}, unranked: text}}")
     if need_keys(r, "nation.json nation", nat["nation"], ECON_KEYS):
         check_econ(r, "nation.json nation", nat["nation"], out)
     if r.count("FAIL") == fails_before:

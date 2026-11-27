@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from .econ import ECON_KEYS, YIELD_KEYS, check_econ
+from .econ import ECON_KEYS, GDP_RANK_KEYS, YIELD_KEYS, check_econ
 from .report import Report, is_int, is_num, sample
 
 CITY_RANK_BASE = ["population", "gdp", "gdp_per_capita", "growth"]
@@ -69,10 +69,21 @@ def check_city_view(r: Report, what: str, c: dict, ctx: dict | None, ids: set) -
         r.fail(f"{what}: peers must be {n_peers} distinct other city ids, got {peers!r}"[:200])
 
 
+def estimated_gdp_ranks(r: Report, rows: list) -> None:
+    """A city whose GDP is an estimate has no rank on GDP or anything derived from it (nation.json
+    rules.gdp_ranks), so it can top no GDP leaderboard."""
+    bad = [f"{c.get('name')} {k}" for c in rows if (c.get("estimates") or {}).get("gdp")
+           for k in GDP_RANK_KEYS if c["ranks"].get(k) is not None]
+    if bad:
+        r.fail(f"cities.json ranks: an estimated GDP carries a GDP-based rank ({sample(bad)})")
+
+
 def check_city_ranks(r: Report, cities: list, keys: list) -> None:
     """ranks: exactly `keys`; per key the non-null ranks are a permutation of 1..N, null exactly
-    where the value is, 1 = highest."""
+    where the value is null or (GDP_RANK_KEYS) the GDP is an estimate, 1 = highest."""
     def value(c, k):
+        if k in GDP_RANK_KEYS and (c.get("estimates") or {}).get("gdp"):
+            return None  # shown with its mark, never ranked
         if k == "gdp_per_capita":
             ok = is_num(c.get("gdp")) and is_num(c.get("population")) and c["population"]
             return c["gdp"] / c["population"] if ok else None
@@ -84,6 +95,7 @@ def check_city_ranks(r: Report, cities: list, keys: list) -> None:
     if bad:
         r.fail(f"cities.json ranks: must have exactly {keys} ({sample(bad)})")
         return
+    estimated_gdp_ranks(r, rows)
     for k in keys:
         ranked = [(c["ranks"][k], value(c, k), c.get("id")) for c in rows]
         mismatch = [i for rk, v, i in ranked if (rk is None) != (v is None)]

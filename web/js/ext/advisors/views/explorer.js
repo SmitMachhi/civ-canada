@@ -118,6 +118,7 @@ export async function mount(ctx) {
   filterBar(X, body);
   X.table = createTable(body, { caption: "Explorer table", rank: true, maxHeight: 340, rows: [],
     columns: [], search: "Search names", empty: "No rows.",
+    unranked: ctx.data.nation.gdp_ranks?.unranked,
     onHover: (r) => {
       X.hover(r);
       X.scatter.setHot(r ? r.key : null);

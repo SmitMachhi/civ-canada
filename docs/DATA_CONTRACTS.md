@@ -319,7 +319,8 @@ province's whole GDP shared among all its cities and rest) against their publish
 p90_abs_error, worst: [[name, error]]}`; the method text states the median and 90th percentile and the year gap (GDP
 2022, census 2021). The build refuses a median absolute error above 20%. `check` FAILs on a non-CMA city with GDP
 and no flag, a CMA (`metro`) with the flag, or totals that do not add up. National and provincial figures stay the
-published ones; the browser never sums cities into them.
+published ones; the browser never sums cities into them. An estimated GDP is shown, never ranked (nation.json
+`gdp_ranks`).
 
 ## world.json
 
@@ -389,7 +390,8 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   households, owners included: two medians of different households, so it is not renters' own burden);
   `metro_gdp` for `gdp`/gold (`gdp_year` 2022): published for the 41 CMAs; for every other city an estimate,
   method `gdp_share` (row flag `"estimates": {"gdp": ["gdp_share"]}`, "Estimates" below), which also covers the gold
-  yield, GDP per person, a share of Canada's GDP and the `gdp`/`gdp_per_capita` ranks derived from it. `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
+  yield, GDP per person and a share of Canada's GDP; such a city has no `gdp`, `gdp_per_capita` or `gold` rank
+  (nation.json `gdp_ranks`). `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
   counts on 2021 boundaries); null beyond ±25%. `pop_series` (cities only): `{year (string): population}` of
   `cma_estimates` (Table 17-10-0148-01, July 1 estimates on 2021 boundaries, the whole CMA or CA row, all genders
   and ages) for every year from nation.json `year` (the census year) to the latest; a year with a null symbol is
@@ -402,8 +404,9 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   so no estimate flag; null (never 0) when either cell is null or suppressed. `check` FAILs on a value that is not a
   positive int. Shown as "Total income" in the city panel, the City View economy section, the Economy advisor's
   leading cities table and the Explorer's cities level.
-* **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest, `null` where the value is null; the 5 cities
-  closest in population by |log(p / q)|).
+* **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest, `null` where the value is null, and for
+  nation.json `gdp_ranks.keys` also where the GDP is an estimate; the 5 cities closest in population by
+  |log(p / q)|).
 * Rules for `principal`, `x`/`y`, `cell`, `footprint`, `capital`: "5. Metro equivalent" above.
 * **`seat`** (`build/seats.py`, nation.json `rules.seat`): the 13 provincial and territorial capitals of Natural
   Earth's populated places (`natural_earth_places`, feature class "Admin-1 capital"). Each place takes the province or
@@ -484,10 +487,12 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
               "unit": "labour_force|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
   "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "...",
-            "fill": "...", "centre": "...", "specialty": "...", "banners": "...", "economy_scatter": "..."},
+            "fill": "...", "centre": "...", "specialty": "...", "banners": "...", "economy_scatter": "...",
+            "seat": "...", "gdp_ranks": "..."},
   "specialty": {"min_share": 0.02, "min_lq": 1.15},   // the banner badge rule the browser applies
   "banners": {"ranks": [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]], "lifts": 3},
   "economy_scatter": {"min_population": 250000},
+  "gdp_ranks": {"keys": ["gdp", "gdp_per_capita", "gold"], "unranked": "not ranked: estimate"},
   "sources": ["statcan_boundaries", "sac_2021", "census_population", "cgndb", "…"]   // cities.json's too
 }
 ```
@@ -504,6 +509,15 @@ falling step, `lifts` outside 0..5, a floor of 0 and a source id not in sources.
 panel and the Almanac show it. `specialty`: a city's badge is the industry with the highest location quotient (its
 share of the city's labour force over its share of Canada's) among industries of at least `min_share`, shown only
 when the quotient is at least `min_lq`; `check` FAILs unless `0 < min_share < 1` and `min_lq >= 1`.
+
+`gdp_ranks` (`build/city_ranks.py`, rule text `rules.gdp_ranks`): an estimated GDP may be shown, never ranked.
+`keys` are the cities.json `ranks` on GDP or derived from it; every rank, medal, leaderboard, top list, peer
+comparison and table order on them is among the cities with a published GDP only. A city with `estimates.gdp` has
+null for those ranks and the browser prints `unranked` where a rank would be, never a number; a table sorted by
+such a measure puts it after the ranked rows (before nulls), the peer table draws it no bar, and scatters draw it
+hollow. `check` FAILs on an estimated city with a non-null rank in `keys`, and on `gdp_ranks` not being exactly
+those keys with a label. The yield report's GDP leaderboards take only cities whose rank in `keys` is non-null,
+so that check covers them; the advisor tables order rows by the row flag in the browser, outside the check.
 
 **GDP by industry** (`gdp_industry`, Table 36-10-0487-01, `build/gdp_industries.py`), for the nation and each
 province or territory only: `gdp_by_industry` `{code: CAD | null}` (every `gdp_industries` code; null = no row

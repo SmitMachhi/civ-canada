@@ -9,12 +9,10 @@ figures, GDP where StatCan publishes it (CMAs), 2016 → 2021 growth, ranks amon
 
 from __future__ import annotations
 
-import math
-
 from ..core.geo import MapProjection, Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
-from . import centres, gdp_industries, gdp_shares, metros, placement, seats
+from . import centres, city_ranks, gdp_industries, gdp_shares, metros, placement, seats
 from .growth import growth
 from .yields import INDUSTRIES, YIELDS, economy, total_income
 
@@ -23,7 +21,6 @@ REQUIRES = ["_world", "statcan_boundaries", "sac_2021", "census_population", "cg
             "income_metros"]
 PRODUCES = ["cities.json", "nation.json"]
 
-PEERS = 5
 RANK_KEYS = ["population", "gdp", "gdp_per_capita", "growth"] + [y["key"] for y in YIELDS]
 DGUID = {True: "2021S0503", False: "2021S0504"}  # Census Profile prefix of a CMA / CA
 SPECIALTY = {"min_share": 0.02, "min_lq": 1.15}  # the banner badge rule, read by the browser
@@ -48,30 +45,6 @@ ECONOMY_SCATTER_RULE = (
     "The Economy advisor's city scatter shows cities of at least "
     f"{ECONOMY_SCATTER['min_population']:,} people unless All is chosen: smaller cities crowd "
     "the chart, and their GDP is an estimate.")
-
-
-def add_ranks(cities: list[dict]) -> None:
-    """ranks: 1 = highest among all cities, null where the value is null (cities are sorted by
-    population, so ties keep population order). peers: the PEERS closest in population (ratio)."""
-    def value(c, key):
-        if key == "gdp_per_capita":
-            return c["gdp"] / c["population"] if c["gdp"] is not None else None
-        return c[key] if key in ("population", "gdp", "growth") else c["yields"][key]
-
-    for c in cities:
-        c["ranks"] = {}
-    for key in RANK_KEYS:
-        have = [c for c in cities if value(c, key) is not None]
-        have.sort(key=lambda c: -value(c, key))  # stable: ties keep population order
-        for r, c in enumerate(have, 1):
-            c["ranks"][key] = r
-        for c in cities:
-            c["ranks"].setdefault(key, None)
-    for i, c in enumerate(cities):
-        lp = math.log(c["population"])
-        near = sorted((abs(math.log(o["population"]) - lp), j)
-                      for j, o in enumerate(cities) if j != i)
-        c["peers"] = [cities[j]["id"] for _, j in near[:PEERS]]
 
 
 def pop_series(series: dict | None, since: int) -> dict | None:
@@ -156,7 +129,7 @@ def build() -> None:
     for c in cities:
         c["seat"] = seat.get(c["id"])
     estimated = gdp_shares.fill(cities, profile, gdp)
-    add_ranks(cities)
+    city_ranks.add_ranks(cities, RANK_KEYS)
     print(f"    {len(cities)} cities; {estimated} with estimated GDP")
     by_industry = load_interim_payload("gdp_industry")
     nation = {**economy(profile["2021A000011124"], gdp["nation"], gdp["year"]),
@@ -171,7 +144,9 @@ def build() -> None:
         "nation": nation, "yields": YIELDS,
         "industries": {k: label for k, (_, label) in INDUSTRIES.items()},
         "rules": {**metros.RULES, "specialty": SPECIALTY_RULE, "banners": BANNER_RULE,
-                  "economy_scatter": ECONOMY_SCATTER_RULE, "seat": seats.RULE},
+                  "economy_scatter": ECONOMY_SCATTER_RULE, "seat": seats.RULE,
+                  "gdp_ranks": city_ranks.GDP_RANK_RULE},
         "specialty": SPECIALTY, "banners": BANNERS, "economy_scatter": ECONOMY_SCATTER,
+        "gdp_ranks": city_ranks.GDP_RANKS,
         "sources": [s for s in REQUIRES if not s.startswith("_")],
     })

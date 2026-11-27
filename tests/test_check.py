@@ -24,7 +24,7 @@ ECON = {"population": 1000, "employed": 500, "yields": YIELDS,
         "gdp_year": 2022, "growth": 0.031, "growth_years": [2016, 2021]}
 RULES = {k: "rule text"
          for k in ("cities", "principal", "point", "footprint", "capital", "fill", "centre",
-                   "specialty", "banners", "economy_scatter", "seat")}
+                   "specialty", "banners", "economy_scatter", "seat", "gdp_ranks")}
 
 
 def owner_of(i):
@@ -146,6 +146,7 @@ def dataset():
               "specialty": {"min_share": 0.02, "min_lq": 1.15},
               "banners": {"ranks": [[5, 10], [70, 140]], "lifts": 3},
               "economy_scatter": {"min_population": 250000}, "sources": ["census_population"],
+              "gdp_ranks": {"keys": ["gdp", "gdp_per_capita", "gold"], "unranked": "estimate"},
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f",
                           "unit": "cad" if k == "gold" else "labour_force", "description": "d"}
                          for k in YIELD_KEYS]}
@@ -274,6 +275,8 @@ CASES = {
     "city ranks against value": lambda w: (setp([C, 0, "ranks"], "gdp_per_capita", 1)(w),
                                            setp([C, 1, "ranks"], "gdp_per_capita", 2)(w)),
     "city rank on null yield": setp([C, 0, "ranks"], "culture", 1),
+    "estimated gdp ranked": setp([C, 1], "estimates", {"gdp": ["gdp_share"]}),
+    "gdp_ranks without its label": setp([NAT, "gdp_ranks"], "unranked", ""),
     # provinces.json
     "province rows reversed": lambda w: w[P].reverse(),
     "province row missing": lambda w: w[P].pop(),
@@ -381,6 +384,14 @@ class CheckTest(unittest.TestCase):
         self.assertTrue(any("cities growth 2016→2021: 1 of 2" in m for m in levels(rep, "NOTE")))
         passes = levels(rep, "PASS")
         self.assertTrue(any(m.startswith("growth: one window 2016→2021") for m in passes))
+
+    def test_estimated_gdp_unranked_passes(self):
+        web, interim = dataset()
+        small, big = web["cities.json"][1], web["cities.json"][0]
+        small["estimates"] = {"gdp": ["gdp_share"]}
+        small["ranks"].update(gdp=None, gdp_per_capita=None, gold=None)
+        big["ranks"]["gdp_per_capita"] = 1
+        self.assertFalse(run_check(web, interim, builder_checks_=[]).failed)
 
     def test_quality_warnings(self):
         web, interim = dataset()

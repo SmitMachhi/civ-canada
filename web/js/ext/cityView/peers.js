@@ -55,7 +55,11 @@ const COMPARE = {
 export function compareTable(m, set = "size") {
   const rows = [m.city, ...m.peers];
   const cols = COMPARE[set];
-  const max = cols.map(([, f]) => Math.max(...rows.map((c) => Math.abs(f(c) ?? 0))) || 1);
+  // An estimate is shown but compared with nothing (nation.json rules.gdp_ranks): it draws no
+  // bar and sets no bar's length.
+  const unranked = (est, c) => !!(est && est(c));
+  const max = cols.map(([, f, , est]) => Math.max(...rows.filter((c) => !unranked(est, c))
+    .map((c) => Math.abs(f(c) ?? 0))) || 1);
   const name = (c, k) => (k === 0 ? `<b class="cv-cmp-n">${esc(c.name)}</b>`
     : `<button type="button" class="cv-cmp-n" data-peer="${esc(c.id)}" title="Open `
       + `${esc(c.full)} in the City View">${esc(c.name)}</button>`);
@@ -63,8 +67,10 @@ export function compareTable(m, set = "size") {
     const v = f(c);
     const col = v != null && v < 0 ? "#f08a6a" : k === 0 ? "#ecd08e" : "#8fa6bd";
     const mark = v != null && est ? estMark(est(c), 11) : "";
-    return `<span role="cell"><em>${v == null ? "–" : esc(fmt(v))}${mark}</em>`
-      + `${bar(v == null ? 0 : Math.abs(v) / max[j], col)}</span>`;
+    const len = v == null || unranked(est, c) ? 0 : Math.abs(v) / max[j];
+    const why = unranked(est, c) ? ` title="${esc(m.nation.gdp_ranks?.unranked || "")}"` : "";
+    return `<span role="cell"${why}><em>${v == null ? "–" : esc(fmt(v))}${mark}</em>`
+      + `${bar(len, col)}</span>`;
   }).join("");
   return `<div class="cv-cmp" role="table" aria-label="${esc(m.city.name)} and its peers">
     <div class="cv-cmp-r cv-cmp-h" role="row"><span role="columnheader">City</span>
@@ -91,6 +97,7 @@ export function compareSection(m) {
 export function footer(m) {
   return `<div class="cv-foot">Sources: Statistics Canada, ${esc(m.nation.vintage)} (Census
     Profile and the 98-10 tables named in each section); ${esc(m.nation.gdp_vintage)} (census
-    metropolitan areas only); population estimates; the map's resource sites. Ranks are among all
-    ${m.cityList.length} cities on the map. <a href="#" data-pedia>Almanac ›</a></div>`;
+    metropolitan areas only); population estimates; the map's resource sites. Ranks are among the
+    ${m.cityList.length} cities on the map that have the figure; ${esc(m.nation.rules
+      ?.gdp_ranks || "")} <a href="#" data-pedia>Almanac ›</a></div>`;
 }
