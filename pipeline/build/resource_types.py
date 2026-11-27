@@ -34,8 +34,8 @@ RULES = {
                  "within 3 rings, preferring its province (island mines, coastal plants); an "
                  "offshore oil or gas field farther out keeps the water cell at its point, and one "
                  "beyond the map's edge goes to its province's land cell nearest the point. "
-                 "`province` is the province or territory the source files the site under; "
-                 "`cma` is the city whose map footprint holds the cell (the most populous if "
+                 "A site's province or territory is the one its source files it under; its "
+                 "city is the one whose map footprint holds the cell (the most populous if "
                  "several).",
 }
 

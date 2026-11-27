@@ -546,7 +546,7 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
   or a `suppressed` count).
 * Rules that pick things (districts, wonders, routes) are published inside the file as text (`rule` / `rules`) so the UI
   and the Almanac can quote them.
-* **Loading** (browser): `infrastructure`, `military`, `wonders`, `trade` load eagerly right after the first frame (keep
+* **Loading** (browser): `infrastructure` and `trade` (and `military`, `wonders` once L3 and L4 return) load eagerly right after the first frame (keep
   each **under ~300 kB**); `citizens`, `districts`, `disasters` load on demand with `app.loadData(name)`.
 
 ### citizens.json (lazy) (US contract, pending L9)
@@ -759,14 +759,14 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   "units": {"value_mcad": "million current Canadian dollars", "tonnes_k": "thousand tonnes",
             "tkm_m": "million tonne-kilometres"},
   "modes": [{"id": "air", "name": "Air"}, {"id": "rail", "name": "Rail"}, {"id": "truck", "name": "For-hire truck"}],
-  "commodities": {"1": "Fuel oils and crude petroleum"},          // CFAF commodity group index → its name
+  "commodities": {"1": "Fuel oils and crude petroleum"},          // CFAF commodity group index (a string key) → its name
   "zones": [{"id": "7", "name": "Montréal, Quebec", "short": "Montréal", "kind": "cma|province|rest_of_province",
              "province": "24", "city": "462" | null,
              "anchor": {"cell": 3845, "x": …, "y": …, "city": "462"} | null,      // null for rest_of_province
              "partners": [["8", 94208.3, "truck"]],                           // top 5 zones, any kind: [zone, value_mcad, top mode]
              "totals_mcad": {"within": …, "other_zones": …, "foreign": …}}],  // sorted by id
   "routes": [{"a": "7", "b": "10", "rank": 1, "value_mcad": 57699.7, "tonnes_k": …, "tkm_m": …,
-              "modes": {"air": 0.01, "rail": 0.1, "truck": 0.89}, "top_mode": "truck", "top_commodity": "10",
+              "modes": {"air": 0.01, "rail": 0.1, "truck": 0.89}, "top_mode": "truck", "top_commodity": 0,
               "suppressed": 0, "lower_bound": false, "dist_km": 506}],              // rank order (value, desc)
   "listed": [{"a": "18", "b": "20", "value_mcad": 117867.2, "…": "as a route without rank and dist_km",
               "reason": "a rest-of-province zone has no single point"}]           // the 12 largest flows not drawn
@@ -999,8 +999,8 @@ Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/
 * `app.data.<name>`: the core files (`world`, `cities`, `provinces`, `nation`, `lenses`, `sources`) are loaded before
   anything runs (`resources` with them, or null when missing). Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
 * `app.loadData(name) → Promise<data | null>`: loads `data/<name>.json` once (cached promise; later calls return the same
-  promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military`,
-  `wonders`, `trade` are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and
+  promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure` and `trade`
+  (`military`, `wonders` with L3 and L4) are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and
   `divisions`) only when something calls `loadData`. `app.loadDivisions()` = `app.loadData("divisions")`.
 * `ext/index.js` installs `layers` (back with L2 and L5); `advisors` (A1) and `cityView` (L9) wait for their items.
   `main.js` `EAGER_DATA` is `["infrastructure", "trade"]`; military and wonders join it with L3 and L4.

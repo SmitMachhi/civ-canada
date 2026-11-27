@@ -21,8 +21,9 @@ const TOGGLES = [
     title: "Airports with Statistics Canada passenger and cargo counts, 2025. "
       + "Port data is not available: no licensed public source." },
   { id: "trade", label: "Trade routes", icon: "t-trade", def: false, layers: ["trade"],
-    title: "The 30 largest freight flows between CFAF zones, 2017, by air, rail and "
-      + "for-hire truck only (Statistics Canada)" },
+    title: "The 30 largest 2017 freight flows between metro and whole-province zones at "
+      + "least 150 km apart (air, rail and for-hire truck only, Statistics Canada CFAF). "
+      + "Flows with a rest-of-province zone are not drawn; route tooltips name them." },
 ];
 const DATA = ["infrastructure", "trade"];
 
