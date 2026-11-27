@@ -56,12 +56,12 @@ function cellHtml(c, r) {
     ${tip ? ` title="${esc(tip)}"` : ""}>${inner}</span>`;
 }
 
-/** One absolutely placed row. s = {cols, rank, rowH, hot, sel, keyOf} */
+/** One absolutely placed row. s = {cols, rank, numbered, rowH, hot, sel, keyOf} */
 export function rowHtml(r, i, s) {
   const k = String(s.keyOf(r));
   const cls = `csl-tr${k === String(s.hot) ? " hot" : ""}${s.sel?.has(s.keyOf(r)) ? " sel" : ""}`;
   return `<div class="${cls}" role="row" data-i="${i}" data-key="${esc(k)}" tabindex="-1"
     style="top:${i * s.rowH}px;height:${s.rowH}px">${s.rank
-    ? `<span class="td r rk" role="cell">${i + 1}</span>` : ""}${s.cols.map((c) => cellHtml(c, r))
-    .join("")}</div>`;
+    ? `<span class="td r rk" role="cell">${s.numbered ? i + 1 : ""}</span>` : ""}${s.cols
+    .map((c) => cellHtml(c, r)).join("")}</div>`;
 }
