@@ -97,7 +97,17 @@ def lenses():
             "lenses": [{**base, "id": "density", "group": "people", "name": "Population", "unit": "people / km²",
                         "format": "float", "scale": "log", "domain": [0.01, 2000], "source": "census_population",
                         "values": dens}]
-            + [{**base, "id": i, "name": i, "values": list(land)} for i in ("forest", "farmland", "developed")]}
+            + [{**base, "id": i, "name": i, "values": list(land)}
+               for i in ("forest", "farmland", "developed")]
+            + [{**base, "id": i, "name": i, "values": list(land)} for i in DIVISION_LENSES]
+            + [{**base, "id": "faith_tradition", "name": "t", "format": "category", "domain": [0, 1],
+                "categories": [{"id": "a", "name": "A", "color": "#000000"},
+                               {"id": "b", "name": "B", "color": "#ffffff"}],
+                "values": [0 if v is not None else None for v in land]}]}
+
+
+DIVISION_LENSES = ("income", "home", "low_income", "age", "immigrants", "french", "indigenous",
+                   "bachelors", "commute", "homeownership", "wellbeing", "faith")
 
 
 def sources():

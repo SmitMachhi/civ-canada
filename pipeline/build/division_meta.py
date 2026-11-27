@@ -1,0 +1,112 @@
+"""Metadata of the division lenses (names, formats, colours, captions) and the upstream lenses that
+have no Canadian source.
+
+Helper module (no build()): used by division_lenses.py. `column` names the per-division figure
+(division_fields, division_faith, division_health) that the lens spreads to hexes.
+"""
+
+from __future__ import annotations
+
+SPREAD = (" Each hex shows the mean of its census divisions weighted by the people of each in "
+          "the hex.")
+
+
+def lens(lid, column, group, name, icon, emoji, unit, fmt, higher, source, ramp, desc, note):
+    return {"id": lid, "column": column, "group": group, "name": name, "icon": icon,
+            "emoji": emoji, "unit": unit, "format": fmt, "scale": "linear", "higher_is": higher,
+            "source": source, "ramp": ramp, "description": desc + SPREAD, "note": note}
+
+
+P = "profile_divisions"
+LENSES = [
+    lens("income", "income", "prosperity", "Income", "l-income", "💵", "$ per household", "cad",
+         "good", P, ["#3a1c0b", "#7a4413", "#b8781f", "#e3b23c", "#f6e27f", "#fffbe0"],
+         "Median total income of households in 2020 (Census Profile).", "Income year 2020."),
+    lens("home", "home_value", "prosperity", "Home value", "l-home", "🏠", "$", "cad", "neutral",
+         P, ["#0b2a2e", "#165a5c", "#2f8f83", "#7cc29a", "#d4ecb0", "#ffffe0"],
+         "Median value of dwellings, as estimated by their owners, 2021.",
+         "Owner-estimated values."),
+    lens("low_income", "low_income", "prosperity", "Low income (LIM-AT)", "l-poverty", "🥣",
+         "share of people", "pct", "bad", P,
+         ["#03051a", "#4c1d4b", "#a11a5b", "#e83f3f", "#f69c73", "#faebdd"],
+         "Share of people in private households below the low-income measure after tax "
+         "(LIM-AT), income year 2020.",
+         "A relative measure (below half the median adjusted after-tax household income), not a "
+         "poverty line."),
+    lens("age", "median_age", "people", "Median age", "l-age", "🎂", "years", "years", "neutral",
+         P, ["#00224e", "#35456c", "#666970", "#948e77", "#c8b866", "#fee838"],
+         "Median age of the population, 2021.", "2021 Census, 100% data."),
+    lens("immigrants", "immigrants", "people", "Immigrants", "l-foreign-born", "🌍",
+         "share of residents", "pct", "neutral", P,
+         ["#0b0405", "#382a54", "#395d9c", "#3497a9", "#60ceac", "#def5e5"],
+         "Immigrants (people who are or have been landed immigrants or permanent residents) "
+         "among residents of private households, 2021.",
+         "Non-permanent residents are not counted as immigrants."),
+    lens("french", "french", "people", "French mother tongue", "l-french", "💬",
+         "share of residents", "pct", "neutral", P,
+         ["#0b1230", "#1d2f6e", "#2f5fa8", "#5f95d0", "#a8c8ea", "#eef4fb"],
+         "People whose mother tongue is French, alone or with English or another language, "
+         "2021.", "Mother tongue is the first language learned at home and still understood."),
+    lens("indigenous", "indigenous", "people", "Indigenous identity", "l-indigenous", "◆",
+         "share of residents", "pct", "neutral", P,
+         ["#1a0f08", "#4a2a14", "#7f4a22", "#b37a3a", "#dbb072", "#f8ecd2"],
+         "People who identify as First Nations, Métis or Inuk (Inuit), private households, "
+         "2021.", "Self-identification. Incompletely enumerated reserves are not in the counts."),
+    lens("bachelors", "bachelors", "knowledge", "Degrees", "l-degrees", "🎓", "share of adults 25+",
+         "pct", "good", "education_divisions",
+         ["#08203e", "#0f4c81", "#2a7fc1", "#5fa8e0", "#a6d1f2", "#eaf5ff"],
+         "Adults aged 25 and over with a bachelor's degree or higher (Table 98-10-0387).",
+         "2021 Census, 25% sample."),
+    lens("commute", "commute", "life", "Commute", "l-commute", "🚗", "minutes one way", "minutes",
+         "bad", "commute_divisions",
+         ["#2b0b1e", "#5e1742", "#93275f", "#c84f7c", "#ea8fa8", "#fbd9e1"],
+         "Average commuting duration, all modes (Table 98-10-0458).",
+         "Commuters only, May 2021, during COVID-19 (people working at home are left out)."),
+    lens("homeownership", "homeownership", "life", "Homeowners", "l-homeownership", "🔑",
+         "share of households", "pct", "neutral", P,
+         ["#1c1a05", "#45410f", "#76701d", "#a8a033", "#d4ce62", "#f8f6c4"],
+         "Private households that own their dwelling, 2021.",
+         "Band housing counts as not owned."),
+    lens("wellbeing", "wellbeing", "life", "Wellbeing", "l-amenities", "🎭",
+         "index (100 = average division)", "float", "good", "cchs_health",
+         ["#3b0a1e", "#7a1f3d", "#b9534f", "#e3a35c", "#c9d97a", "#7ecf8e"], "",
+         "Survey estimates by health region converted to census divisions: a division takes its "
+         "regions' values weighted by its population in each; regions without a value are left "
+         "out; none: no data. Not a happiness measure."),
+    lens("faith", "faith", "faith", "Religion", "l-faith", "🕍", "share of residents", "pct",
+         "neutral", "census_religion",
+         ["#1a1033", "#3d2466", "#6b3d8f", "#a5649c", "#d99a8f", "#f7dca0"],
+         "Residents of private households who report a religion (all but 'no religion and "
+         "secular perspectives'), 2021 Census.",
+         "What residents report, not congregation counts or attendance."),
+    lens("faith_tradition", "faith_tradition", "faith", "Largest religion", "l-faith-tradition",
+         "⛪", "religion", "category", "neutral", "census_religion", [],
+         "The published religion group with the most people (Table 98-10-0354); 'no religion' is "
+         "not a group here.", "What residents report, not congregation counts or attendance."),
+]
+
+
+def FAITH_TRADITION(cats: list[dict]) -> dict:  # noqa: N802 (the categorical lens's extra keys)
+    return {"categories": cats, "ramp": [c["color"] for c in cats]}
+
+
+def wellbeing_description(stats: dict, period: str) -> str:
+    parts = ", ".join(f"{col.replace('_', ' ')} {m:.1%} ± {sd:.1%}" for col, (m, sd)
+                      in stats.items())
+    return ("100 − 10 × the mean z-score of three Canadian Community Health Survey shares of "
+            f"adults 18+, {period}: perceived health fair or poor, perceived mental health fair or "
+            f"poor, and mood disorder (mean ± SD over divisions: {parts}). The table has no "
+            "physical-activity indicator." + SPREAD)
+
+
+OMITTED = [
+    {"id": "broadband", "name": "Broadband", "reason": "The census asks no internet question and "
+     "no Statistics Canada table gives home internet by census division."},
+    {"id": "uninsured", "name": "Uninsured", "reason": "Public health insurance is universal; no "
+     "survey asks it by census division."},
+    {"id": "veterans", "name": "Veterans", "reason": "Military service status (Table 98-10-0142) "
+     "is published for provinces, CMAs and CAs only, not census divisions."},
+    {"id": "disasters", "name": "Disasters", "reason": "The disasters layer counts events by "
+     "province or territory only; colouring every hex of a province with its count would read "
+     "as local exposure. See the Disasters layer instead."},
+]

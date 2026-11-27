@@ -1,0 +1,56 @@
+"""Health survey shares (CCHS, by health region) converted to census divisions with the published
+health-region correspondence, and the wellbeing index on them.
+
+Helper module (no build()): used by division_lenses.py and divisions.py. Rule: a division takes the
+mean of its health regions' values weighted by its 2021 population in each; regions with no value
+are left out; a division none of whose regions has a value is null.
+"""
+
+from __future__ import annotations
+
+import statistics
+
+# divisions.json column -> CCHS indicator id (all "higher is worse")
+INDICATORS = {"health_fair_poor": "perceived_health_fair_or_poor",
+              "mental_fair_poor": "perceived_mental_health_fair_or_poor",
+              "mood_disorder": "mood_disorder"}
+
+
+def region_value(cchs: dict, hruid: str, ind: str) -> float | None:
+    row = cchs["regions"].get(hruid)
+    pct = row and row["values"][ind]["pct"]
+    return None if pct is None else pct / 100
+
+
+def convert(cchs: dict, corr: dict, cduids: list[str]) -> dict:
+    """cduid -> {column: share or None}, by the population-weighted rule."""
+    parts: dict[str, list] = {c: [] for c in cduids}
+    for hruid, cduid, pop in corr["divisions"]:
+        if pop:
+            parts[cduid].append((hruid, pop))
+    out = {}
+    for c in cduids:
+        row = {}
+        for col, ind in INDICATORS.items():
+            known = [(region_value(cchs, h, ind), p) for h, p in parts[c]]
+            known = [(v, p) for v, p in known if v is not None]
+            weight = sum(p for _, p in known)
+            row[col] = round(sum(v * p for v, p in known) / weight, 4) if weight else None
+        out[c] = row
+    return out
+
+
+def wellbeing(health: dict) -> tuple[dict, dict]:
+    """cduid -> 100 - 10 * mean z over the three shares (z against the unweighted mean and SD of
+    the divisions that have all three), and the {column: (mean, sd)} used."""
+    full = [r for r in health.values() if None not in r.values()]
+    stats = {col: (statistics.mean(r[col] for r in full), statistics.pstdev(r[col] for r in full))
+             for col in INDICATORS}
+    out = {}
+    for c, r in health.items():
+        if None in r.values():
+            out[c] = None
+            continue
+        z = [(r[col] - m) / sd for col, (m, sd) in stats.items()]
+        out[c] = round(100 - 10 * statistics.mean(z), 1)
+    return out, stats

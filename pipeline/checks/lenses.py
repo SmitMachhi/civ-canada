@@ -1,4 +1,4 @@
-"""lenses.json against docs/DATA_CONTRACTS.md: lens shape, values per cell, the four C2 lenses."""
+"""lenses.json against docs/DATA_CONTRACTS.md: lens shape, values per cell, the required lenses."""
 
 from __future__ import annotations
 
@@ -9,7 +9,10 @@ from .report import COLOR, Report, is_int, is_num, need_keys, sample
 LENS_FORMATS = {"int", "cad", "pct", "float", "minutes", "years", "category"}
 LENS_SCALES = {"log", "linear"}
 HIGHER_IS = {"good", "bad", "neutral"}
-CORE_LENSES = ["density", "forest", "farmland", "developed"]  # required since C2
+CORE_LENSES = ["density", "forest", "farmland", "developed",  # required since C2
+               "income", "home", "low_income", "age", "immigrants", "french", "indigenous",
+               "bachelors", "commute", "homeownership", "wellbeing", "faith",
+               "faith_tradition"]  # required since L6
 KEYS = ["id", "group", "name", "icon", "emoji", "unit", "format", "scale", "domain", "ramp",
         "higher_is", "source", "description", "values"]
 

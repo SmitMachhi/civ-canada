@@ -15,12 +15,15 @@ from collections import Counter
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
+from .division_lenses import SOURCES as DIVISION_SOURCES, division_lenses
 from .placement import nearest_land
 
-REQUIRES = ["_world", "statcan_boundaries", "census_population"]
+REQUIRES = ["_world", "statcan_boundaries", "census_population", *DIVISION_SOURCES]
 PRODUCES = ["lenses.json"]
 
-GROUPS = [{"id": "people", "name": "People"}, {"id": "land", "name": "Land"}]
+GROUPS = [{"id": "people", "name": "People"}, {"id": "prosperity", "name": "Prosperity"},
+          {"id": "knowledge", "name": "Knowledge"}, {"id": "life", "name": "Daily life"},
+          {"id": "faith", "name": "Faith"}, {"id": "land", "name": "Land"}]
 DOMAIN_NOTE = (" Colours span the 2nd–98th percentile of hexes; values beyond are drawn at the end "
                "colours.")
 LAND_LENSES = {  # id -> (world pct keys, metadata)
@@ -93,10 +96,8 @@ def unsampled_cells(world, proj, grid, rings_of: dict, hits: Counter, pops: list
     return out
 
 
-def density(world, proj, grid, rings_of, pops: list) -> list:
+def density(world, grid, pops: list, hits: Counter, small: dict) -> list:
     samples = world["division_samples"]
-    hits = Counter(k for s in samples for k in s if k >= 0)
-    small = unsampled_cells(world, proj, grid, rings_of, hits, pops)
     hex_area = 1.5 * math.sqrt(3) * grid.radius**2
     out = [None] * grid.size
     for i, s in enumerate(samples):
@@ -129,6 +130,9 @@ def build() -> None:
     proj, grid = MapProjection(**world["projection"]), HexGrid(**world["grid"])
     rings_of = {d["cduid"]: d["rings"] for d in load_interim("statcan_boundaries")["divisions"]}
     pops = [pop_payload["data"]["divisions"].get(c) for c in world["divisions"]]
+    hits = Counter(k for s in world["division_samples"] for k in s if k >= 0)
+    small = unsampled_cells(world, proj, grid, rings_of, hits, pops)
+    divs, omitted = division_lenses(world, pops, small)
     lenses = [{
         "id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "👥",
         "unit": "people / km²", "format": "int", "scale": "log",
@@ -136,10 +140,13 @@ def build() -> None:
         "higher_is": "neutral", "source": "census_population",
         "description": "Residents per km² of land. Each census division's 2021 Census population "
         "is spread over its hexes in proportion to how much of the division each hex covers.",
-        "values": density(world, proj, grid, rings_of, pops),
-    }] + land_lenses(world)
+        "values": density(world, grid, pops, hits, small),
+    }] + land_lenses(world) + divs
     for lens in lenses:
+        if lens["format"] == "category":
+            lens["domain"] = [0, len(lens["categories"]) - 1]
+            continue
         lens["domain"] = percentile_domain(lens["values"], lens["scale"] == "log")
         lens["description"] += DOMAIN_NOTE
-    write_web("lenses.json",
-              {"vintage": pop_payload["vintage"], "groups": GROUPS, "lenses": lenses})
+    write_web("lenses.json", {"vintage": pop_payload["vintage"], "groups": GROUPS,
+                              "lenses": lenses, "omitted": omitted})

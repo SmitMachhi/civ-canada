@@ -1,0 +1,149 @@
+"""Division figures, the spread to hexes, the health-region conversion and divisions.json check()
+on tiny synthetic inputs."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from pipeline.build import (division_check, division_columns, division_faith, division_fields,
+                            division_health, division_lenses)
+
+PROFILE = {"7": 100.0, "229": 80000, "1474": 400000, "331": 12.5, "40": 41.2, "1513": 1000,
+           "1515": 250, "379": 2000, "383": 900, "705": 50, "707": 30, "708": 20, "1388": 1000,
+           "1389": 100, "1400": 400, "1401": 300}
+
+
+class FiguresTest(unittest.TestCase):
+    def test_profile_figures(self):
+        f = division_fields.profile_figures(PROFILE)
+        self.assertEqual((f["low_income"], f["immigrants"], f["french"], f["indigenous"],
+                          f["homeownership"]), (0.125, 0.25, 0.5, 0.1, 0.75))
+
+    def test_a_null_input_is_a_null_figure(self):
+        f = division_fields.profile_figures({**PROFILE, "705": None, "1400": 0})
+        self.assertIsNone(f["french"])
+        self.assertIsNone(f["homeownership"])
+
+    def test_bachelors_adds_both_age_groups(self):
+        b, t = division_fields.BACHELORS, division_fields.EDU_TOTAL
+        area = {"25 to 64 years": {b: 30, t: 100}, "65 years and over": {b: 10, t: 100}}
+        self.assertEqual(division_fields.bachelors(area), 0.2)
+
+
+RELIGION = {"groups": [{"id": i, "name": i.title()} for i in
+                       ("total", "buddhist", "christian", "catholic", "anglican",
+                        "no_religion_and_secular_perspectives")],
+            "divisions": {"1": {"total": 100, "buddhist": 5, "christian": 60, "catholic": 40,
+                                "anglican": 20, "no_religion_and_secular_perspectives": 35},
+                          "2": {"total": 100, "buddhist": 1, "christian": 30, "catholic": 5,
+                                "anglican": 25, "no_religion_and_secular_perspectives": 69}}}
+
+
+class FaithTest(unittest.TestCase):
+    def test_share_and_largest_leave_out_the_aggregate_and_none(self):
+        out = division_faith.faith_figures(RELIGION, ["1", "2"])
+        self.assertEqual(out["1"], {"faith": 0.65, "faith_tradition": "catholic"})
+        self.assertEqual(out["2"]["faith_tradition"], "anglican")
+
+    def test_categories_are_the_winners_in_source_order(self):
+        cats = division_faith.categories(RELIGION, ["1", "2"])
+        self.assertEqual([c["id"] for c in cats], ["catholic", "anglican"])
+
+
+def cell(pct, status=""):
+    return {"pct": pct, "low": None, "high": None, "status": status}
+
+
+class HealthTest(unittest.TestCase):
+    CCHS = {"regions": {"A": {"values": {i: cell(10.0) for i in
+                                         division_health.INDICATORS.values()}},
+                        "B": {"values": {i: cell(30.0) for i in
+                                         division_health.INDICATORS.values()}},
+                        "C": {"values": {i: cell(None, "F") for i in
+                                         division_health.INDICATORS.values()}}}}
+    CORR = {"divisions": [["A", "1", 300], ["B", "1", 100], ["A", "2", 50], ["C", "3", 80],
+                          ["D", "3", 20], ["C", "4", 10], ["B", "4", 30]]}
+
+    def test_population_weighted_rule(self):
+        out = division_health.convert(self.CCHS, self.CORR, ["1", "2", "3", "4"])
+        self.assertEqual(out["1"]["mood_disorder"], 0.15)   # (300 × 10% + 100 × 30%) ÷ 400
+        self.assertEqual(out["2"]["mood_disorder"], 0.1)    # inside one region
+        self.assertIsNone(out["3"]["mood_disorder"])        # no region with a value
+        self.assertEqual(out["4"]["mood_disorder"], 0.3)    # the region without a value is left out
+
+    def test_wellbeing_index(self):
+        cols = division_health.INDICATORS
+        health = {"1": {c: 0.1 for c in cols}, "2": {c: 0.3 for c in cols},
+                  "3": {c: None for c in cols}}
+        index, stats = division_health.wellbeing(health)
+        self.assertEqual((index["1"], index["2"], index["3"]), (110.0, 90.0, None))
+        self.assertAlmostEqual(stats["mood_disorder"][0], 0.2)
+
+
+class SpreadTest(unittest.TestCase):
+    WORLD = {"division_samples": [[0, 0, 0, 0, 1, 1, 1], [1] * 7, [], [0] * 7]}
+
+    def test_mixes_split_people_by_samples(self):
+        mix = division_lenses.mixes(self.WORLD, [1100, 800, 50], {2: [2]})
+        self.assertEqual(mix[0], {0: 400.0, 1: 240.0})
+        self.assertEqual(mix[2], {2: 50})   # a division no sample hits, whole in its hex
+        self.assertEqual(mix[3], {0: 700.0})
+
+    def test_spread_skips_nulls_and_categories_count_people(self):
+        mix = [{0: 400.0, 1: 300.0}, {1: 500.0}, None]
+        self.assertEqual(division_lenses.spread(mix, [10.0, None], 1), [10.0, None, None])
+        self.assertEqual(division_lenses.spread(mix, [10, 17], 0), [13, 17, None])
+        counts = [{"a": 10, "b": 0}, {"a": 0, "b": 100}]
+        cats = division_lenses.spread_category(mix, [1100, 800], counts, ["a", "b"])
+        self.assertEqual(cats, [1, 1, None])
+
+
+class ColumnsTest(unittest.TestCase):
+    def test_city_holds_more_than_half(self):
+        csd_city = {"1001001": "x", "1001002": "y", "1002001": "x"}
+        pops = {"1001001": 60, "1001002": 30, "1002001": 1000}
+        self.assertEqual(division_columns.city_of("1001", 100, pops, csd_city), "x")
+        self.assertIsNone(division_columns.city_of("1001", 130, pops, csd_city))
+
+    def test_land_shares_mean_over_samples(self):
+        world = {"divisions": ["a", "b"], "division_samples": [[0, 0, 1], [0]],
+                 "pct": {"forest": [30, 90], "crop": [0, 0], "developed": [10, 0]}}
+        out = division_columns.land_shares(world)
+        self.assertEqual(out[0]["forest"], 0.5)
+        self.assertEqual(out[1]["developed"], 0.1)
+
+
+def dataset(**edit):
+    row = {f["key"]: None for f in division_columns.FIELDS}
+    row.update(cduid="1001", name="Division No.  1", province="10", population=10, cell=0,
+               faith_tradition="catholic", cma="001", income=5, low_income=0.2)
+    row.update(edit)
+    cols = division_columns.COLUMNS
+    doc = {"vintage": "2021 Census", "fields": division_columns.FIELDS, "columns": cols,
+           "rows": [[row[c] for c in cols]]}
+    lens = {"id": "faith_tradition", "categories": [{"id": "catholic"}]}
+    world = {"owner": [0, -1], "divisions": [{"cduid": "1001"}]}
+    return {"divisions.json": doc, "world.json": world,
+            "cities.json": [{"id": "001"}], "lenses.json": {"lenses": [lens]}}
+
+
+def run_check(files):
+    with tempfile.TemporaryDirectory() as d:
+        for name, doc in files.items():
+            Path(d, name).write_text(json.dumps(doc), encoding="utf-8")
+        return division_check.check_divisions(d)
+
+
+class CheckTest(unittest.TestCase):
+    def test_missing_file_is_a_note(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(division_check.check_divisions(d)[0][0], "NOTE")
+
+    def test_valid_file_passes(self):
+        self.assertEqual({lvl for lvl, _ in run_check(dataset())}, {"PASS", "NOTE"})
+
+    def test_violations_fail(self):
+        for edit in ({"province": "11"}, {"cell": 1}, {"low_income": 12.5}, {"cma": "999"},
+                     {"faith_tradition": "lds"}, {"cduid": "1002"}):
+            self.assertIn("FAIL", {lvl for lvl, _ in run_check(dataset(**edit))}, edit)

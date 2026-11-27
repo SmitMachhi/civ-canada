@@ -396,14 +396,15 @@ Produced by `pipeline/build/lenses.py`.
     "source": "census_population", "description": "...",
     "values": [number|null],       // per cell; null on non-Canadian cells
     "note": "..."                  // optional: a short caveat the legend always shows
-  }]
+  }],
+  "omitted": [{"id": "broadband", "name": "Broadband", "reason": "..."}]   // upstream lenses with no source
 }
 ```
 
-C2 ships exactly four lenses; `check` requires them: `density` (people; CD 2021 Census population from
+C2 ships four lenses: `density` (people; CD 2021 Census population from
 `census_population` spread to hexes by sample share, ÷ the hex's land area, as upstream), `forest` (land; `pct.forest`),
-`farmland` (land; `pct.crop`, LCC 15 only, the description says so), `developed` (land; `pct.developed`, LCC 17). Every
-other upstream lens returns with L6 on census divisions.
+`farmland` (land; `pct.crop`, LCC 15 only, the description says so), `developed` (land; `pct.developed`, LCC 17). L6 adds the
+division lenses below; `check` requires all of them.
 
 **Categorical lenses** (`"format": "category"`): each value is an integer index into `categories` (or null);
 `"categories": [{"id": "catholic", "name": "Catholic", "color": "#…", "description"?: "…"}]` (≥ 2), `ramp` = the
@@ -411,44 +412,48 @@ categories' colours in the same order, `"scale": "linear"`, `"domain": [0, n - 1
 colours). The legend shows swatches (click one to show only it) and tooltips show the category name. `check` enforces all
 of this.
 
-### County lenses (US contract, pending L6)
+### Division lenses (L6)
 
-**County lenses from the Religion Census, CDC PLACES, FEMA and ACS veterans** (ids are a contract with the frontend, which may link to them):
+Built by `pipeline/build/division_lenses.py` (lens metadata and the spread to hexes) from the per-division figures of
+`pipeline/build/division_fields.py`, `division_faith.py` and `division_health.py`, which divisions.json shares, so a
+lens and its divisions.json column hold the same value. Appended after the four C2 lenses.
 
-| id | group | format | values | note (legend caveat) |
-|---|---|---|---|---|
-| `faith` | `faith` (group "Faith") | `float`, unit `adherents per 100 residents`, domain clamped to `[0, 100]` | 2020 U.S. Religion Census adherents ÷ 2020 population × 100 (compute it; do not trust the RATE columns), per county spread to hexes like the other county lenses. Can exceed 100 (adherents are counted where the congregation is) | required: counts congregations' adherents where they worship, not residents' beliefs; about half of Americans are counted; some traditions (notably historically Black churches) are under-reported; 2020 data |
-| `faith_tradition` | `faith` | `category`: `evangelical`, `mainline`, `black_protestant`, `catholic`, `orthodox`, `lds`, `other` (Latter-day Saints split out of ARDA's "Other") | the county's largest tradition by adherents; null where no adherents were reported | same caveat |
-| `amenities` | `life` | `float`, unit `index`, `higher_is: good` | 100 − 10 × mean z-score of the CDC PLACES age-adjusted shares of frequent mental distress, depression, fair/poor health and no leisure-time activity (state the exact recipe in `description`); null where PLACES has no BRFSS core data (all of KY and PA in the 2025 release): never imputed | required: model-based estimates, not a happiness survey |
-| `disasters` | `hazards` (group "Hazards") | `int`, unit `declarations` | distinct FEMA major-disaster (DR) declarations naming the county since 2000 (Biological/COVID excluded; deduplicated by disaster number) | required: a declaration is an administrative act, not a measure of damage |
-| `veterans` | `people` | `pct` (0..1) | ACS 5-year `B21001_002 / B21001_001` (veterans among civilian adults 18+) | |
+**Spread to hexes**: a hex's value is the mean of its divisions' values weighted by the people of each division in
+the hex (the density lens's split: the division's 2021 population × its samples in the hex ÷ all its samples; a
+division no sample hits counts whole in its placed hex). Divisions with a null value are left out of the mean; a hex
+whose divisions are all null is null. A categorical lens takes, per hex, the category with the most people after the
+same split of each division's counts.
 
-Connecticut: the map's counties are the 2022 planning regions (`09110`…`09190`). Sources on the 8 legacy counties (USRC,
-FEMA) need an overlap crosswalk, or CT stays null and the lens `note`/`description` says so.
+| id | group | format, unit | value per division | source | note (legend caveat) |
+|---|---|---|---|---|---|
+| `income` | prosperity | `cad` | median total household income, 2020 (Profile 229) | `profile_divisions` | income year 2020 |
+| `home` | prosperity | `cad` | median value of dwellings, owner-estimated (1474) | `profile_divisions` | owner-estimated |
+| `low_income` | prosperity | `pct`, higher bad | prevalence of low income, LIM-AT (331 ÷ 100) | `profile_divisions` | a relative measure (below half the median adjusted after-tax income), not a poverty line; income year 2020 |
+| `age` | people | `years` | median age (40) | `profile_divisions` | |
+| `immigrants` | people | `pct` | immigrants ÷ immigrant-status total (1515 ÷ 1513) | `profile_divisions` | private households; non-permanent residents are not immigrants |
+| `french` | people | `pct` | French as mother tongue, alone or with another language ((383 + 705 + 707 + 708) ÷ 379) | `profile_divisions` | the first language learned at home and still understood |
+| `indigenous` | people | `pct` | Indigenous identity (1389 ÷ 1388) | `profile_divisions` | self-identification, private households; incompletely enumerated reserves are not in the counts |
+| `bachelors` | knowledge | `pct` | adults 25+ with a bachelor's degree or higher (98-10-0387, 25-64 + 65+) | `education_divisions` | |
+| `commute` | life | `minutes`, higher bad | average commuting duration, all modes (98-10-0458) | `commute_divisions` | commuters only, May 2021 during COVID-19 |
+| `homeownership` | life | `pct` | owner households ÷ private households (1401 ÷ 1400) | `profile_divisions` | band housing counts as not owned |
+| `wellbeing` | life | `float`, `index (100 = average division)`, higher good | `100 − 10 × mean(z)` over three CCHS shares: perceived health fair or poor, perceived mental health fair or poor, mood disorder (z against the unweighted mean and SD of the divisions that have all three; printed in `description`) | `cchs_health`, `health_regions_2023` | survey estimates by health region, converted to divisions (the rule below); not a happiness measure; no physical-activity indicator exists in the table |
+| `faith` | faith | `pct` | residents reporting a religion: 1 − no religion and secular perspectives ÷ total | `census_religion` | what residents of private households report, not congregation counts or attendance |
+| `faith_tradition` | faith | `category` | the published religion group (98-10-0354, the 23 groups under the total and below "Christian") with the most people; "no religion" is not a category | `census_religion` | same caveat; categories are the groups that are largest in at least one division |
 
-**As built** (`pipeline/build/lenses.py` `community_lenses`, appended after the land lenses so the
-existing lenses keep their array positions; every county value is spread to hexes with the same population weights as
-the other county lenses, and the county formulas are shared with counties.json):
-
-* `faith` (source `usrc_2020`): county `adherents / POP2020 × 100` (1 decimal); hex = population-weighted mean;
-  `domain` fixed `[0, 100]` (no percentile note); counties can exceed 100 (max ≈ 450). **CT is null** (USRC's 8 old
-  counties are not apportioned: no town-level adherent counts exist), as are the two counties with a blank total.
-* `faith_tradition` (`usrc_2020`): categories in this order `evangelical, mainline, black_protestant, catholic, orthodox,
-  lds, other` (each `{id, name, color, description}`; `other` = ARDA "Other" minus Latter-day Saints). Hex value = the
-  tradition with the most adherents after summing each county's adherents × the share of the county in the hex; null
-  where none were reported. Icon `l-faith-tradition`, name "Largest tradition".
-* `amenities` (`cdc_places`), **named "Wellbeing"** (the id stays `amenities` for URLs and icons; the description says
-  it stands in for the strategy-game Amenities): `100 − 10 × mean(z)` over `mhlth, depression, ghlth, lpa` (`_adjprev`), z against the
-  unweighted mean ± SD of all mapped counties that have all four (the values are printed in `description`); unit
-  `index (100 = average county)`, 1 decimal. Null for KY, PA (and Loving County, TX). PLACES already uses CT planning
-  regions.
-* `disasters` (`fema_declarations`): hex = population-weighted mean of the county counts **rounded to a whole number**
-  (`format: int`); no nulls (0 = no declaration, a real zero). CT regions count a disaster declared for any old county
-  they overlap (Census town crosswalk `ct_cou_to_cousub_crosswalk.xlsx`).
-* `veterans` (`acs_5yr`): pct, 4 decimals; no `note`.
-* Icons (fall back to the emoji until `web/js/icons.js` has them): `l-faith` 🕍, `l-faith-tradition` ⛪, `l-amenities` 🎭,
-  `l-disasters` 🌪️, `l-veterans` 🎖️. Groups `faith` and `hazards` sit between `life` and `land`.
-* `lenses.py` defines `check(web_dir)` (presence, required notes, faith domain, a short coverage summary).
+* **Health region → division** (`division_health.py`, stated in the `wellbeing` note): `health_regions_2023` gives the
+  2021 population of every (health region, division) pair. A division inside one region takes that region's value;
+  a division split between regions takes the mean of their values weighted by its population in each; regions with
+  no value (CCHS "F", "x" or no row: Nunavik and Terres-Cries-de-la-Baie-James) are left out, and a division none of
+  whose regions has a value is null. Each indicator is converted first, then the index is computed per division.
+* **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `broadband` (no
+  census question; no CD table), `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 is CMA
+  and province only). `disasters`: disasters.json counts events by province or territory only; colouring every
+  hex of a province with its count would read as local exposure, so there is no disasters lens.
+* Groups in order: people, prosperity, knowledge, life, faith, land. Icons as upstream where one exists (`l-income`,
+  `l-home`, `l-poverty` for `low_income`, `l-age`, `l-foreign-born` for `immigrants`, `l-degrees`, `l-commute`,
+  `l-homeownership`, `l-amenities` for `wellbeing`, `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
+  their emoji. Every lens has a `note`; the legend shows the source's vintage beside it.
+* lenses.json gains `"omitted": [{"id", "name", "reason"}]`. `check` requires every lens above.
 
 ## resources.json
 
@@ -501,40 +506,44 @@ Loaded with the core files (the first frame draws it). About 170 kB.
 * `resources.py` defines `check(web_dir)`: shape, cells, nulls, province and cma references, that the summary matches
   the items and that every Map 900A mine and field is mapped; it prints counts by type and by province.
 
-## counties.json (US contract, pending L6; becomes `divisions.json`)
+## divisions.json (lazy)
 
-One row per county on the map (the lower 48 + DC, world.json `counties` order), **column-oriented**:
+Built by `pipeline/build/divisions.py` (helpers `division_fields.py`, `division_faith.py`, `division_health.py`,
+`division_check.py`). One row per census division, world.json `divisions` order (all 293), **column-oriented**.
+Loaded on demand (`app.loadDivisions()`): the City View's division table and the advisors read it.
 
 ```jsonc
 {
-  "vintage": "ACS 2024 5-year",
-  "fields": [{"key": "population", "label": "Population", "format": "int", "unit": "people", "higher_is": "neutral",
-              "source": "acs_5yr", "description": "..."}],    // one entry per column, in column order
-  "columns": ["geoid", "name", "state", "population", "land_km2", "density", "income", "home_value", "poverty",
-              "median_age", "foreign_born", "bachelors", "broadband", "commute", "homeownership", "uninsured",
-              "forest", "crop", "pasture", "developed", "cbsa", "cell"],
-  "rows": [["01001", "Autauga County", "AL", 59285, 1539.6, 38.5, 69841, 197900, 0.11, 39.1, ...,  "33860"]]
+  "vintage": "2021 Census",
+  "fields": [{"key": "population", "label": "Population", "format": "int", "unit": "people",
+              "higher_is": "neutral", "source": "census_population", "description": "..."}],   // column order
+  "columns": ["cduid", "name", "province", "population", "land_km2", "density", "income", "home_value",
+              "low_income", "median_age", "immigrants", "french", "indigenous", "bachelors", "commute",
+              "homeownership", "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder", "faith",
+              "faith_tradition", "forest", "crop", "developed", "cma", "cell"],
+  "rows": [["1001", "Division No.  1", "10", 270348, 9198.6, 29.4, 87000, 290000, 0.112, ...]]
 }
 ```
 
-`rows[i][j]` is column `columns[j]` of county i; `fields` describes each column (`fields[j].key == columns[j]`).
-`format` is one of the lens formats plus `text` (geoid, name, state, cbsa) and `km2`; as in lenses, `pct` values are
-**0..1 fractions**. County metrics are computed exactly as the matching lenses (lens id `age` → `median_age`, `home` →
-`home_value`). `density` = ACS population ÷ Gazetteer land area (people / km²). Land shares (`forest`, `crop`,
-`pasture`, `developed`, same groupings as world.json `pct`) are the mean of the hex shares over the county's sample
-points (`_world.county_samples`: a hex counts once per sample of the county in it), `null` for small counties that no
-sample hits. `cbsa` is the cities.json id of the metro/micro area the county belongs to (OMB delineation), or `null`
-(not in a CBSA, or in one too small for ACS 1-year data and so not in cities.json). `cell` (format `int`) is a
-representative US land cell: the one nearest the county's Gazetteer centre point, in its own state where possible, so a
-county smaller than a hex can still be ringed and framed. `null` always means no data.
-
-**Faith, wellbeing, disaster and veteran columns** (`pipeline/build/counties.py` `community_fields`; `fields` describe
-each, same null rules), after `cell`, in this order: `faith` (float, adherents per 100 residents, 1 decimal; null for CT), `faith_tradition` (text: a `faith_tradition`
-category id), `amenities` (float index, 1 decimal), `mhlth` (pct, PLACES age-adjusted frequent mental distress),
-`loneliness` (pct, PLACES; null in about 845 counties of states PLACES 2025 left out), `disasters` (int, DR declarations
-since 2000-01-01, 0 = none), `veterans` (int, `B21001_002`), `veterans_pct` (pct of civilians 18+), `armed_forces` (int,
-ACS `B23025_006`), `armed_forces_pct` (pct of population 16+). A column whose source interim is missing is all null.
-Categorical county columns are `text` (the category id), not `category`.
+* `rows[i][j]` is column `columns[j]` of division i; `fields[j].key == columns[j]`. `format` is a lens format or
+  `text` (cduid, name, province, faith_tradition, cma) or `km2`; `pct` values are 0..1 fractions; `null` = no data.
+* Each column that has a lens holds exactly the lens's per-division value ("Division lenses (L6)"): `income`,
+  `home_value` (lens `home`), `low_income`, `median_age` (lens `age`), `immigrants`, `french`, `indigenous`,
+  `bachelors`, `commute`, `homeownership`, `wellbeing` (with its three converted CCHS shares as 0..1), `faith`,
+  `faith_tradition` (the category id).
+* `population`: 2021 Census (`census_population`); `land_km2`: Census Profile land area; `density` = population ÷
+  land area. `forest`, `crop`, `developed`: the mean of the world.json `pct` shares over the division's sample points
+  (`_world.division_samples`; a hex counts once per sample of the division in it), as 0..1; null when no sample hits
+  the division.
+* `cma`: the cities.json `id` whose member CSDs (`csds`) hold more than half of the division's 2021 population
+  (`census_population` CSD counts; a null CSD count is left out), else null. A census division does not nest in a
+  CMA or CA, so most rural divisions have none.
+* `cell`: a Canadian land cell of the division: the cell holding the area-weighted centroid of its largest ring,
+  else the nearest Canadian land cell within 8 rings, preferring its own province (the density lens's
+  placement).
+* `divisions.py` defines `check(web_dir)`: columns and fields agree, all 293 cduids in world order, province =
+  first two digits, pct in 0..1, `cma` and `cell` valid, `faith_tradition` among the lens categories, and the share
+  of divisions with a value per column.
 
 ## Optional map-layer files
 
@@ -1117,7 +1126,7 @@ hash), e.g. an advisor's "show roads, rail and forts" button; false if no toggle
   `{kind: "fort"|"range"|"port"|"airport"|"wonder"|"route", data}` (route items: `data.route` with `a`/`b`); the
   advisors rely on that shape for map-to-dashboard links, so keep it.
 
-**Who reads which fields.** The advisors read every counties.json column after `cell`, military.json `provinces`, districts.json
+**Who reads which fields.** The advisors read every divisions.json column after `cduid`, military.json `provinces`, districts.json
 `cities` and `divisions`, and citizens.json `cities`; the City View reads citizens.json, districts.json (with
 `encampments`), military.json `installations` (names), divisions.json (`cduid`, `name`, `province`, `population`,
 `density`, `income`) and resources.json `cma`. Update `web/js/ext/advisors` and `web/js/ext/cityView`
