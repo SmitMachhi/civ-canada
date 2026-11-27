@@ -1,37 +1,10 @@
 // Commerce advisor ("Master of Trade"): freight trade routes and zones (CFAF 2017), the busiest
 // airports (Statistics Canada air traffic) and the road and rail network (CanVec). No ports.
-import { esc, fin } from "../core/util.js";
+import { esc } from "../core/util.js";
 import { count3, int } from "../core/fmt.js";
-import { createTable } from "../core/table.js";
 import { missing, section, sourcesHtml, tiles } from "../core/view.js";
-import { focusPoint, siteScale } from "../core/frame.js";
 import { routes, zones } from "./commerceTrade.js";
-
-function airports(T) {
-  const infra = T.infra, cls = infra.airport_classes || {};
-  const body = section(T.el, { title: "Airports", kicker: infra.vintage?.airports,
-    note: `${esc(infra.rules?.airports || "")} A withheld count shows as a dash.` });
-  const list = (infra.airports || []).map((a) => ({ ...a, key: a.id }));
-  const maxE = Math.max(...list.map((a) => a.enplaned || 0), 1);
-  T.airTable = createTable(body, { caption: "Airports", rank: true, maxHeight: 300, rows: list,
-    search: "Search airports", sort: { key: "enplaned", dir: "desc" },
-    searchText: (a) => `${a.name} ${a.city || ""} ${a.id}`, columns: [
-      { key: "name", label: "Airport", align: "l", width: "minmax(0,1.8fr)", value: (a) => a.name,
-        html: (a) => `${esc(a.name)} <span class="sub">${esc(cls[a.class] || "")}</span>` },
-      { key: "enplaned", label: "Boarding", value: (a) => a.enplaned,
-        text: (a) => count3(a.enplaned), bar: { max: maxE, color: "rgba(47,164,184,.35)" },
-        title: "Passengers enplaned, 2025" },
-      { key: "cargo", label: "Cargo", value: (a) => a.cargo_t,
-        text: (a) => (fin(a.cargo_t) ? `${count3(a.cargo_t)} t` : "–"),
-        title: "Tonnes loaded and unloaded" }],
-    onHover: (a) => T.link.hover(a ? { cells: new Set([a.cell]), label: a.name } : null),
-    onClick: (a) => focusPoint(T.app, a.x, a.y, siteScale(T.app, 3)) });
-  if ((infra.unplaced || []).length) {
-    body.insertAdjacentHTML("beforeend", `<p class="csl-note">${int(infra.unplaced.length)} `
-      + "airports of the tables match no CanVec aerodrome and are not drawn (listed in the "
-      + "Almanac).</p>");
-  }
-}
+import { airports } from "./commerceAir.js";
 
 function network(T) {
   const infra = T.infra;

@@ -6,11 +6,16 @@ import { count3, dollars, fmtShort, money, pct, signedPct } from "../core/fmt.js
 import { rampLegend } from "../core/legends.js";
 import { createTable } from "../core/table.js";
 import { createScatter } from "../core/scatter.js";
-import { selectBox } from "../core/controls.js";
+import { segmented, selectBox } from "../core/controls.js";
 import { row, section, selLine } from "../core/view.js";
 import { el } from "../core/dom.js";
 import { rowsHighlight } from "../core/data.js";
 import { CITY_MIN } from "./economyCities.js";
+
+// The scatter's "big CMAs" cut (upstream's 250K+). The 41 CMAs with GDP run from 101K to 6.2M
+// people; 250K falls in a gap of that list (Saskatoon 317K, Regina 249K), so it keeps the 17
+// largest CMAs and no CMA sits just under the line.
+const SCATTER_MIN = 250000;
 
 /** Share of the labour force with an industry (2021 Census, where they live) in industry k. */
 const shareOf = (o, k) => ratio(o.jobs?.[k], labourForce(o));
@@ -60,7 +65,8 @@ function colorSpec(E, list, cv) {
 }
 
 function drawScatter(E) {
-  const list = E.cities.rows.filter((r) => fin(r.v.gdp_pc) && fin(r.v.growth));
+  const list = E.cities.rows.filter((r) => fin(r.v.gdp_pc) && fin(r.v.growth)
+    && (E.scatterAll || r.v.population >= SCATTER_MIN));
   const cv = (r) => (E.colorBy === "lq" ? E.lq(r) : E.colorBy === "none" ? null : r.v[E.colorBy]);
   const spec = colorSpec(E, list, cv);
   const cs = spec ? colorScale(spec) : null;
@@ -77,7 +83,15 @@ function scatterSection(E) {
   const body = section(E.el, { title: "Growth against output", note: "Each dot is a census "
     + "metropolitan area: GDP per person across, population growth 2016 to 2021 up, size = "
     + "population. Drag a rectangle to select CMAs and outline them on the map." });
-  selectBox(row(body), { label: "Colour", value: E.colorBy, options: [
+  const ctl = row(body);
+  E.scatterAll = false;
+  segmented(ctl, { label: "CMAs", value: "big", options: [
+    { value: "big", label: `${count3(SCATTER_MIN)}+` }, { value: "all", label: "All" }],
+  onChange: (v) => {
+    E.scatterAll = v === "all";
+    drawScatter(E);
+  } });
+  selectBox(ctl, { label: "Colour", value: E.colorBy, options: [
     { value: "lq", label: "Specialisation (chosen industry)" },
     { value: "unemployment", label: "Unemployment" },
     { value: "median_income", label: "Income" }, { value: "none", label: "None" }],
