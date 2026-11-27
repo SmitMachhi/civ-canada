@@ -80,7 +80,8 @@ def reroute(grid, owner: list, best: dict, names: dict | None) -> None:
 
 
 def true_ends(grid, proj, items: list[dict]) -> set[int]:
-    """Cells holding a line end that no other line of the network shares."""
+    """Cells holding a line end that no other segment of the file shares, whatever its class (a
+    highway that only changes class at a point is not a terminus)."""
     seen = Counter((round(p[0], 6), round(p[1], 6)) for it in items for line in it["lines"]
                    for p in (line[0], line[-1]))
     return {grid.cell_at(*proj(*p)) for p, n in seen.items() if n == 1}

@@ -30,13 +30,16 @@ RULES = {
              "link joins the same two hexes; the map draws it only when zoomed in. Other "
              "expressway-highways, principal and secondary highways, winter, major and local "
              "roads are left out. The network dates from CanVec's 2019 "
-             "file; newer roads are missing.",
+             "file; newer roads are missing. Where a road steps into lake or sea hexes along a "
+             "shore, it "
+             "follows the nearest chain of land hexes instead, and a stub that ends on water is "
+             "dropped unless the road really ends there.",
     "rail": "CanVec 1:1M track segments in Canada, sampled every 4 km and snapped to "
             "hex-centre links. Tier 0: lines CanVec classes as main lines. Tier 1: every other "
             "line owned by a Class 1 carrier, a passenger carrier or a commuter railway, where "
             "no main line joins the same two hexes; the map draws it only when zoomed in. "
             "Short-line, regional and tourist railways are left out. CanVec carries no traffic "
-            "figures.",
+            "figures. Lines are kept on land along shores the same way as roads.",
 }
 
 
@@ -82,8 +85,7 @@ def build_roads(grid, proj, owner, segments: list[dict]) -> list[list]:
                     names[link].clear()
                 if cls == cls_of[link] and name:
                     names[link][name] += 1
-    kept = [r for r in segments if road_class(r) is not None]
-    offshore = onshore(grid, owner, cls_of, names, true_ends(grid, proj, kept))
+    offshore = onshore(grid, owner, cls_of, names, true_ends(grid, proj, segments))
     return [[a, b, cls, min(names[(a, b)], key=route_key) if names[(a, b)] else None]
             for (a, b), cls in sorted(cls_of.items())], offshore
 
@@ -105,6 +107,5 @@ def build_rail(grid, proj, owner, tracks: list[dict]) -> list[list]:
             for link in line_links(grid, proj, line):
                 if keep(owner, *link):
                     tier_of[link] = min(tier, tier_of.get(link, 9))
-    kept = [t for t in tracks if rail_tier(t) is not None]
-    offshore = onshore(grid, owner, tier_of, None, true_ends(grid, proj, kept))
+    offshore = onshore(grid, owner, tier_of, None, true_ends(grid, proj, tracks))
     return [[a, b, t] for (a, b), t in sorted(tier_of.items())], offshore
