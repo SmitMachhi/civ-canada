@@ -51,7 +51,7 @@ export function drawTradeRoutes(ctx, routes, vp, o, opts = {}) {
 }
 
 /** One route: a parchment halo with a faint dark edge, then dashes or beads in its mode colour. */
-function strokeRoute(ctx, rt, wpx, s) {
+export function strokeRoute(ctx, rt, wpx, s) {
   const path = rt.path;
   const halo = wpx * 1.5 + 2;
   ctx.strokeStyle = "rgba(30,20,8,.35)";

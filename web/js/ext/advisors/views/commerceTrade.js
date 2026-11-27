@@ -9,6 +9,7 @@ import { swatchLegend } from "../core/legends.js";
 import { MODE_COLOR, cad, routeKey, value } from "./commerceFmt.js";
 import { routeLabel, selectRoute, setMode, setZone } from "./commerceState.js";
 import { zoneHighlight } from "./commerceZones.js";
+import { modeMix } from "./commerceModes.js";
 
 const MCAD = 1e6;
 
@@ -84,6 +85,7 @@ export function routes(T) {
   T.routeHost = document.createElement("div");
   T.detail = document.createElement("div");
   body.append(T.modeHost, T.chipRow, T.routeHost, T.detail);
+  modeMix(T, T.modeHost);
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-clear-route]")) selectRoute(T, T.st.route);
     if (e.target.closest("[data-clear-mode]")) setMode(T, T.st.mode);

@@ -8,6 +8,7 @@ import { routes } from "./commerceTrade.js";
 import { zoneAt, zones } from "./commerceZones.js";
 import { apply, clearOne, createState, selectRoute, setZone } from "./commerceState.js";
 import { routeKey } from "./commerceFmt.js";
+import { routeOverlay } from "./commerceMap.js";
 import { createTable } from "../core/table.js";
 import { focusPoint, siteScale } from "../core/frame.js";
 import { airports } from "./commerceAir.js";
@@ -74,6 +75,7 @@ export async function mount(ctx) {
   ]));
   showLayers(T);
   createState(T);
+  routeOverlay(T);
   routes(T);
   zones(T);
   apply(T);
