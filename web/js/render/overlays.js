@@ -1,14 +1,15 @@
-// Per-frame layers on top of the cached map: the highlight (app.state.highlight) and extension overlays
-// (app.registerOverlay). Both are drawn by main.js every frame, after map.js drawOverlay (selection / hover).
+// Per-frame layers on top of the cached map: the highlight (app.state.highlight) and extension
+// overlays (app.registerOverlay). Both are drawn by main.js every frame, after map.js drawOverlay
+// (selection / hover).
 //
 // Highlight: state.highlight = {cells?: Set<cell>, cities?: Set<cityId>, provinces?: Set<stateIdx>,
-//                              resources?: Set<itemIndex into resources.json items>, dimOthers?: bool, color?: css}
+//     resources?: Set<itemIndex into resources.json items>, dimOthers?: bool, color?: css}
 //   * the highlighted cell group = cells ∪ every cell of the listed provinces
 //   * dimOthers: everything outside that group is darkened (all land, if the group is empty)
 //   * the group is outlined along its outer edge (a dark under-stroke, then `color`)
 //   * highlighted cities and resources get a ring in `color`
-// The derived geometry is cached per highlight object; replace the object (or call app.invalidate()) after
-// mutating its sets.
+// The derived geometry is cached per highlight object; replace the object (or call
+// app.invalidate()) after mutating its sets.
 import { hexPath } from "./map.js";
 
 const DEFAULT_COLOR = "#ffe08a";
@@ -28,9 +29,17 @@ function geometry(w, h) {
   const owner = w.raw.owner;
   const mask = new Uint8Array(grid.size);
   let count = 0;
-  if (h.cells) for (const i of h.cells) if (i >= 0 && i < grid.size && !mask[i]) { mask[i] = 1; count++; }
+  const add = (i) => {
+    mask[i] = 1;
+    count++;
+  };
+  for (const i of h.cells || []) {
+    if (i >= 0 && i < grid.size && !mask[i]) add(i);
+  }
   if (h.provinces && h.provinces.size) {
-    for (let i = 0; i < grid.size; i++) if (!mask[i] && h.provinces.has(owner[i])) { mask[i] = 1; count++; }
+    for (let i = 0; i < grid.size; i++) {
+      if (!mask[i] && h.provinces.has(owner[i])) add(i);
+    }
   }
   // Even-odd "everything but the group" path, and the group's outer edges.
   const dim = new Path2D();
@@ -66,8 +75,8 @@ export function highlightBounds(w, h) {
 
 /**
  * Draw state.highlight. ctx is in the WORLD transform (as for map.js drawOverlay).
- * opts: resourceHits = [{item, x, y, r}] (from drawStatic's opts.hits.resources), items = resources.json items,
- *       cityById = Map<id, city>.
+ * opts: resourceHits = [{item, x, y, r}] (from drawStatic's opts.hits.resources),
+ *       items = resources.json items, cityById = Map<id, city>.
  */
 export function drawHighlight(ctx, cam, w, state, opts = {}) {
   const h = state.highlight;
@@ -90,6 +99,12 @@ export function drawHighlight(ctx, cam, w, state, opts = {}) {
     ctx.lineWidth = 2 / s;
     ctx.stroke(g.edge);
   }
+  drawRings(ctx, w, h, g, opts, s, color);
+  ctx.restore();
+}
+
+// The rings around highlighted cities and resource sites.
+function drawRings(ctx, w, h, g, opts, s, color) {
   const ring = (x, y, r) => {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -124,22 +139,27 @@ export function drawHighlight(ctx, cam, w, state, opts = {}) {
       else if (it.cell != null && it.cell >= 0) ring(w.grid.cx(it.cell), w.grid.cy(it.cell), 9 / s);
     }
   }
-  ctx.restore();
 }
 
 /**
- * Draw registered overlays ({id, z, space: "world"|"screen", draw(ctx, cam, app)}) whose z is in [zMin, zMax).
- * World overlays get the map transform (km), screen overlays css px (dpr applied). A throwing overlay is logged
- * once and skipped, so one broken extension cannot stop the map from drawing.
+ * Draw registered overlays ({id, z, space: "world"|"screen", draw(ctx, cam, app)}) whose z is in
+ * [zMin, zMax). World overlays get the map transform (km), screen overlays css px (dpr applied).
+ * A throwing overlay is logged once and skipped, so one broken extension cannot stop the map from
+ * drawing.
  */
-export function drawOverlays(ctx, cam, overlays, app, { dpr = 1, zMin = -Infinity, zMax = Infinity } = {}) {
+export function drawOverlays(ctx, cam, overlays, app, opts = {}) {
+  const { dpr = 1, zMin = -Infinity, zMax = Infinity } = opts;
   const s = cam.scale;
   for (const o of overlays) {
     const z = o.z ?? 0;
     if (z < zMin || z >= zMax || o.hidden) continue;
     ctx.save();
-    if (o.space === "screen") ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    else ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s));
+    if (o.space === "screen") {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    } else {
+      const ox = dpr * (cam.w / 2 - cam.x * s), oy = dpr * (cam.h / 2 - cam.y * s);
+      ctx.setTransform(dpr * s, 0, 0, dpr * s, ox, oy);
+    }
     try {
       o.draw(ctx, cam, app);
     } catch (err) {
