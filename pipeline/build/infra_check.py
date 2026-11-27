@@ -128,7 +128,7 @@ def summary(doc: dict, owner: list) -> list[tuple[str, str]]:
             ("PASS", f"infrastructure.json: {len(airports)} airports placed "
                      f"({dict(Counter(a['class'] for a in airports))}), "
                      f"{len(doc['unplaced'])} unplaced and listed"),
-            ("PASS", f"infrastructure.json: {len(doc['ports'])} Canadian ports, each on its own hex, "
+            ("PASS", f"infrastructure.json: {len(ports)} Canadian ports, each on its own hex, "
                      f"by province {dict(sorted(Counter(p['province'] for p in ports).items()))}"
                      f"; {len(doc['ports_foreign'])} foreign ports left out"),
             ("NOTE", f"infrastructure.json: {withheld} placed airports have their enplaned count "
