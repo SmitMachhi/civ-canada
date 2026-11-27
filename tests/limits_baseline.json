@@ -78,7 +78,6 @@
   "web/js/ui/cityPanel.js": {"long_lines": 5},
   "web/js/ui/icon.js": {"long_lines": 2},
   "web/js/ui/infoPanel.js": {"long_lines": 24},
-  "web/js/ui/lenses.js": {"file_lines_over": 268, "long_functions": 2, "long_lines": 45},
   "web/js/ui/minimap.js": {"long_lines": 2},
   "web/js/ui/pedia.js": {"long_functions": 1, "long_lines": 44},
   "web/js/ui/provincePanel.js": {"long_functions": 1, "long_lines": 8},
