@@ -989,7 +989,8 @@ About 40 kB.
   "unplaced": [{"rule": "landmark", "name": "Rogers Pass National Historic Site", "visits": 575259,
                 "reason": "no outline or Parks Canada property point has its name"}],
   "not_reported": [{"name": "Gros Morne National Park", "status": "UR"}],   // attendance rows with no count
-  "unmatched": [{"name": "University Health Network", "nserc_cad": 0, "sshrc_cad": 0, "cihr_cad": 5.4e7}]
+  "unmatched": [{"name": "University Health Network", "nserc_cad": 0, "sshrc_cad": 0, "cihr_cad": 5.4e7}],
+  "unmatched_places": ["Rogers Pass National Historic Site"]   // attendance rows no outline or property matches
 }
 ```
 
@@ -1000,8 +1001,13 @@ About 40 kB.
 * **Landmarks** (replaces upstream's hand-picked list): the 15 most-visited other places of the attendance file
   (national historic sites, canals, marine conservation areas) **that a real file places**: an outline (wins) or a
   Parks Canada property point in `dfrp` with the same name key. Higher rows that cannot be placed are in `unplaced`
-  with their visits; a row combining several places ("Mount Revelstoke & Glacier National Parks") matches no single
-  place and is listed, never split. Rows with no count (`UR` unable to report, `TC` closed) are in `not_reported`,
+  with their visits. Names match by the `parks_attendance` rule: equal keys, else equal with the word "national" left
+  out when that names one place ("Kejimkujik National Park and Historic Site"). A row joining places with "&" or "/"
+  under a plural designation ("Mount Revelstoke & Glacier National Parks") stands for every part: it matches only
+  when each part does, is one wonder with its own visits (never split), drawn like one outline (the centroid of the
+  largest ring of all its parts; else the largest property's point) with all parts' hexes as `cells` and their areas summed; it is a national park when every
+  part is one. `unmatched_places` lists every attendance row that matches no outline and no property point; `check`
+  prints them as a NOTE. Rows with no count (`UR` unable to report, `TC` closed) are in `not_reported`,
   never ranked as zero. `kind` = `coastal` for a marine conservation area outline, else `monument`.
 * **Research universities**: council recipients whose name matches a postsecondary institution of `psis_enrolment`,
   `odef_postsecondary` or `bc_postsecondary`, ranked by the sum of NSERC FY2025, SSHRC FY2024 and CIHR 2025-26 awards

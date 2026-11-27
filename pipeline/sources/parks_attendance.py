@@ -3,16 +3,20 @@
 The file has no id, type, province or point, only a name. `name_key` is the matching rule shared
 with `parks_places` (outlines) and `dfrp` (Parks Canada property points): accents dropped, lower
 case, every run of characters other than letters and digits read as one space, and a trailing
-"of Canada" dropped. Two names match when their keys are equal; nothing else is matched. This
-source fetches the attribute table of the Parks Canada places layer (no geometry) and stores the
-`baid` of the outline whose key equals the row's key; rows with no such outline are listed in
-`unmatched`. Combined rows ("Mount Revelstoke & Glacier National Parks") never match.
+"of Canada" dropped. Two names match when their keys are equal, else when they are equal with
+every word "national" left out ("Kejimkujik National Park and Historic Site" is the outline
+"... and National Historic Site"), if that loose key names one place only. A row whose name ends
+in a plural designation and joins places with "&" or "/" ("Mount Revelstoke & Glacier National
+Parks") stands for each part with the singular designation (`parts`). This source fetches the
+attribute table of the Parks Canada places layer (no geometry) and stores, per part, the `baid`
+of the outline it matches (`baids`); rows with a part no outline matches are in `unmatched`.
 
 "UR" (unable to report) and "TC" (temporarily closed) are null visits with that `status`.
 
 Interim:
     {"fiscal_year": "2025-26", "rule": str,
-     "places": [{"name", "key", "visits": int|null, "status": null|"UR"|"TC", "baid": int|null}],
+     "places": [{"name", "key", "visits": int|null, "status": null|"UR"|"TC",
+                 "parts": [key, ...], "baids": [int|null per part]}],
      "unmatched": [name, ...]}   # rows with no outline in the places layer
 """
 
@@ -32,8 +36,13 @@ LAYER = ("https://services2.arcgis.com/wCOMu5IS7YdSyPNx/arcgis/rest/services/"
          "&outFields=BAID,DESC_EN&returnGeometry=false&f=json")
 NAMES = "places_names.json"
 STATUS = {"UR": "unable to report", "TC": "temporarily closed"}
+PLURAL = {"National Parks": "National Park", "National Historic Sites": "National Historic Site",
+          "National Park Reserves": "National Park Reserve"}
 RULE = ("A visitor row and a Parks Canada place match when their names are equal after dropping "
-        "accents, case, punctuation and a trailing 'of Canada'.")
+        "accents, case, punctuation and a trailing 'of Canada', else when they are also equal "
+        "with the word 'National' left out and that names one place only. A row joining places "
+        "with '&' or '/' under a plural designation ('Mount Revelstoke & Glacier National "
+        "Parks') stands for each of them, and matches only when every part does.")
 
 
 def name_key(name: str) -> str:
@@ -61,11 +70,34 @@ def visits(text: str) -> tuple[str, list[dict]]:
     return year, out
 
 
+def loose(key: str) -> str:
+    """A key with every word 'national' left out: the second step of the name rule."""
+    return " ".join(w for w in key.split() if w != "national")
+
+
+def part_keys(name: str) -> list[str]:
+    """The keys of the places a row stands for: its parts under a plural designation."""
+    for plural, one in PLURAL.items():
+        if name.endswith(plural):
+            parts = [s.strip() for s in re.split(r"[&/]", name[:-len(plural)]) if s.strip()]
+            return [name_key(f"{p} {one}") for p in parts]
+    return [name_key(name)]
+
+
+def lookup(keyed: dict, key: str):
+    """keyed[key], else the one entry whose loose key equals the key's (None if not one)."""
+    if key in keyed:
+        return keyed[key]
+    hits = [v for k, v in keyed.items() if loose(k) == loose(key)]
+    return hits[0] if len(hits) == 1 else None
+
+
 def match(places: list[dict], outlines: dict[str, int]) -> list[str]:
-    """Set each place's `baid` from {key: baid}; return the names left unmatched."""
+    """Set each place's `parts` and `baids` from {key: baid}; return the names left unmatched."""
     for p in places:
-        p["baid"] = outlines.get(p["key"])
-    return [p["name"] for p in places if p["baid"] is None]
+        p["parts"] = part_keys(p["name"])
+        p["baids"] = [lookup(outlines, k) for k in p["parts"]]
+    return [p["name"] for p in places if None in p["baids"]]
 
 
 class ParksAttendance(Source):

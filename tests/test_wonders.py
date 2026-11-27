@@ -78,14 +78,16 @@ class ParksTest(unittest.TestCase):
         ring = [[lon - 0.4, lat - 0.3], [lon + 0.4, lat - 0.3], [lon + 0.4, lat + 0.3],
                 [lon - 0.4, lat + 0.3]]
         outlines = {1: {"baid": 1, "type": "National Park", "area_km2": 50.0, "rings": [ring]}}
-        props = {"fort x": {"lat": lat, "lon": lon, "pruid": "24"}}
+        props = {"fort x": {"lat": lat, "lon": lon, "pruid": "24", "land_ha": 1.0}}
         row = lambda name, key, visits, baid=None, status=None: {
-            "name": name, "key": key, "visits": visits, "baid": baid, "status": status}
+            "name": name, "key": key, "visits": visits, "parts": [key], "baids": [baid],
+            "status": status}
         att = {"fiscal_year": "2025-26", "places": [
             row("Big National Park", "big", 900, baid=1), row("A & B Parks", "a b", 800),
             row("Fort X National Historic Site", "fort x", 700), row("Closed", "c", None,
                                                                     status="TC")]}
-        out, unplaced, not_reported = wonder_parks.parks(att, outlines, props, place, NAMES)
+        out, unplaced, not_reported, lost = wonder_parks.parks(att, outlines, props, place,
+                                                              NAMES)
         self.assertEqual([(w["rule"], w["rank"], w["short"]) for w in out],
                          [("national_park", 1, "Big"), ("landmark", 1, "Fort X")])
         self.assertEqual(out[0]["cells"] and out[0]["cell"] in out[0]["cells"], True)
@@ -98,12 +100,34 @@ class ParksTest(unittest.TestCase):
         ring = [[lon - 0.1, lat - 0.1], [lon + 0.1, lat - 0.1], [lon + 0.1, lat + 0.1],
                 [lon - 0.1, lat + 0.1]]
         outlines = {1: {"baid": 1, "type": "National Park", "area_km2": 5.0, "rings": [ring]}}
-        props = {"big": {"lat": lat, "lon": lon, "pruid": "35"}}
+        props = {"big": {"lat": lat, "lon": lon, "pruid": "35", "land_ha": 1.0}}
         att = {"fiscal_year": "2025-26", "places": [
-            {"name": "Big National Park", "key": "big", "visits": 9, "baid": 1, "status": None}]}
-        out, _, _ = wonder_parks.parks(att, outlines, props, place, NAMES)
+            {"name": "Big National Park", "key": "big", "visits": 9, "parts": ["big"],
+             "baids": [1], "status": None}]}
+        out, _, _, _ = wonder_parks.parks(att, outlines, props, place, NAMES)
         self.assertEqual(out[0]["province"], "35")
         self.assertEqual(place.owner[out[0]["cell"]], 1)
+
+    def test_combined_row_is_one_park_over_all_its_parts(self):
+        place = placer()
+        square = lambda lon, lat, d: [[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d],
+                                      [lon - d, lat + d]]
+        (a, b), (c, d) = lonlat(place, 8), lonlat(place, 26)
+        outlines = {1: {"baid": 1, "type": "National Park", "area_km2": 50.0,
+                        "rings": [square(a, b, 0.5)]},
+                    2: {"baid": 2, "type": "National Park", "area_km2": 10.0,
+                        "rings": [square(c, d, 0.3)]}}
+        att = {"fiscal_year": "2025-26", "places": [
+            {"name": "A & B National Parks", "key": "a b national parks", "visits": 9,
+             "parts": ["a national park", "b national park"], "baids": [1, 2], "status": None}]}
+        out, unplaced, _, lost = wonder_parks.parks(att, outlines, {}, place, NAMES)
+        self.assertEqual((len(out), unplaced, lost), (1, [], []))
+        self.assertEqual((out[0]["rule"], out[0]["metrics"]["area_km2"]), ("national_park", 60.0))
+        self.assertEqual(out[0]["cell"], 8)
+        one = [wonder_parks.outline_place(o, place.proj, place.grid, place.owner)["cells"] or []
+               for o in outlines.values()]
+        self.assertEqual(sorted(out[0]["cells"]), sorted(one[0] + one[1]))
+        self.assertTrue(one[0] and one[1])
 
 
 def dataset(**edit):
@@ -113,7 +137,7 @@ def dataset(**edit):
             "point_name": "A"}
     item.update(edit)
     doc = {"version": 1, "vintage": {}, "sources": [], "rules": rules(YEARS), "wonders": [item],
-           "unplaced": [], "not_reported": [], "unmatched": []}
+           "unplaced": [], "not_reported": [], "unmatched": [], "unmatched_places": []}
     w = {"owner": [0, -1], "provinces": [{"pruid": "24"}]}
     return {"wonders.json": doc, "world.json": w, "cities.json": []}
 

@@ -56,7 +56,7 @@ def build() -> None:
     place = Placer(world, names)
     yrs = years()
     outlines = {o["baid"]: o for o in load_interim("parks_places")["places"]}
-    park_items, park_lost, not_reported = parks(
+    park_items, park_lost, not_reported, park_unmatched = parks(
         load_interim("parks_attendance"), outlines,
         property_points(load_interim("dfrp")), place, names)
     docs = {name: load_interim(name) for name in SOURCES[3:]}
@@ -68,7 +68,7 @@ def build() -> None:
     write_web("wonders.json", {
         "version": 1, "vintage": vintage, "sources": SOURCES, "rules": rules(yrs),
         "wonders": items, "unplaced": park_lost + univ_lost, "not_reported": not_reported,
-        "unmatched": unmatched})
+        "unmatched": unmatched, "unmatched_places": park_unmatched})
     print(f"    {dict(Counter(w['rule'] for w in items))}; unplaced "
           f"{[u['name'] for u in park_lost + univ_lost]}; {len(unmatched)} unmatched")
 

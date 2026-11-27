@@ -11,7 +11,7 @@ from ..checks.report import is_int, is_num
 from .resource_check import load
 
 KEYS = {"version", "vintage", "sources", "rules", "wonders", "unplaced", "not_reported",
-        "unmatched"}
+        "unmatched", "unmatched_places"}
 ITEM_KEYS = {"id", "name", "short", "kind", "rule", "rank", "metrics", "x", "y", "cell", "cells",
              "province", "division", "cma", "placed_by", "point_name"}
 VALUE = {"national_park": "visits", "landmark": "visits", "research_university": "awards_cad"}
@@ -81,4 +81,7 @@ def check_wonders(web_dir) -> list[tuple[str, str]]:
     return [("PASS", f"wonders.json: {len(items)} wonders {dict(per)}; "
                      f"{len(doc['unplaced'])} unplaced, {len(doc['not_reported'])} not reported, "
                      f"{len(doc['unmatched'])} unmatched recipients"),
-            ("NOTE", f"wonders.json: by province {dict(sorted(provs.items()))}")]
+            ("NOTE", f"wonders.json: by province {dict(sorted(provs.items()))}"),
+            ("NOTE", f"wonders.json: {len(doc['unmatched_places'])} attendance rows match no "
+                     f"Parks Canada outline or property point: "
+                     f"{'; '.join(doc['unmatched_places'])}")]

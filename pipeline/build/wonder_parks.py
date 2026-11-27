@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 
 from ..core.geo import Shape
+from ..sources.parks_attendance import lookup
 from .centres import area
 from .lenses import centroid
 from .placement import nearest_land
@@ -68,8 +69,29 @@ def wonder(rule: str, rank: int, row: dict, kind: str, where: dict, by: str, met
             "placed_by": by, "point_name": row["name"]}
 
 
+def row_outline(p: dict, outlines: dict) -> dict | None:
+    """The row's outline, None unless every part has one. A combined row's parts become one
+    outline (placed at its largest ring): their rings together, their areas summed, the type of
+    the largest part, `park` only if every part is a park."""
+    parts = [outlines.get(b) for b in p["baids"]]
+    if None in parts:
+        return None
+    big = max(parts, key=lambda o: o["area_km2"])
+    return {**big, "rings": [r for o in parts for r in o["rings"]],
+            "area_km2": round(sum(o["area_km2"] for o in parts), 1),
+            "park": all(o["type"] in PARK_TYPES for o in parts)}
+
+
+def row_property(p: dict, props: dict) -> dict | None:
+    """The largest Parks Canada property among the row's parts (the name rule, part by part),
+    None unless every part has one."""
+    parts = [lookup(props, k) for k in p["parts"]]
+    return None if None in parts else max(parts, key=lambda q: q["land_ha"] or 0)
+
+
 def parks(att: dict, outlines: dict, props: dict, place, names: dict):
-    """(wonders, unplaced, not_reported) for the national park and landmark rules."""
+    """(wonders, unplaced, not_reported, unmatched) for the national park and landmark rules;
+    `unmatched` names every attendance row that matches no outline and no property point."""
     proj, grid, owner = place.proj, place.grid, place.owner
     rows = [p for p in att["places"] if p["visits"] is not None]
     rows.sort(key=lambda p: -p["visits"])
@@ -77,13 +99,13 @@ def parks(att: dict, outlines: dict, props: dict, place, names: dict):
                     for p in att["places"] if p["visits"] is None]
     out, unplaced, n_park, n_mark = [], [], 0, 0
     for p in rows:
-        o = outlines.get(p["baid"])
-        is_park = o is not None and o["type"] in PARK_TYPES
+        o = row_outline(p, outlines)
+        is_park = o is not None and o["park"]
         if (is_park and n_park >= N_PARKS) or (not is_park and n_mark >= N_LANDMARKS):
             continue
         rule = "national_park" if is_park else "landmark"
         where, by = (outline_place(o, proj, grid, owner), "outline") if o else (None, None)
-        prop = props.get(p["key"])
+        prop = row_property(p, props)
         if where is None and prop:
             where, by = point_place(prop, place, names), "Parks Canada property"
         if where is not None and prop:
@@ -93,7 +115,9 @@ def parks(att: dict, outlines: dict, props: dict, place, names: dict):
             where["province"] = prop["pruid"]
         if where is None:
             unplaced.append({"rule": rule, "name": p["name"], "visits": p["visits"],
-                             "reason": "no outline or Parks Canada property point has its name"})
+                             "reason": "no outline or Parks Canada property point has its name"
+                             if len(p["parts"]) == 1 else "not every place it joins has an "
+                             "outline or Parks Canada property point"})
             continue
         n_park, n_mark = n_park + is_park, n_mark + (not is_park)
         kind = "natural" if is_park else "coastal" if o and o["type"].startswith(MARINE) \
@@ -105,4 +129,6 @@ def parks(att: dict, outlines: dict, props: dict, place, names: dict):
         else:
             where["cells"] = None
         out.append(wonder(rule, n_park if is_park else n_mark, p, kind, where, by, metrics))
-    return out, unplaced, not_reported
+    unmatched = [p["name"] for p in att["places"]
+                 if row_outline(p, outlines) is None and row_property(p, props) is None]
+    return out, unplaced, not_reported, unmatched
