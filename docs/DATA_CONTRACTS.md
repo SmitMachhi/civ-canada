@@ -1199,7 +1199,8 @@ map switch is first turned on.
   cost columns. A count or cost the file leaves empty is null; the file also writes 0 and does not say whether 0
   means none or not recorded, so 0 is kept as published. Costs are **dollars as published**: the file has no price
   year and does not say they are inflation-adjusted, so costs of different years are not comparable; the app says so
-  next to every cost.
+  next to every cost. Dates are as published even when the end precedes the start (event 1384: 1941-06-01 to
+  1914-11-15); nothing computes a duration or an order from `end`, and `check` NOTEs every such event.
 * **Map**: an event with a published point (`GEOG_OBJ` POINT) inside the map frame has `x`, `y` and `cell` (the hex at
   the point, land or water). Events published as a polygon or with no geometry have no point and are not drawn;
   nothing is placed by guess, and no event is assigned to census divisions.

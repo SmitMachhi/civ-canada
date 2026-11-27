@@ -55,10 +55,14 @@ def dataset(edit=None, rows=None):
 
 
 def run_check(files):
+    return {lvl for lvl, _ in run_check_lines(files)}
+
+
+def run_check_lines(files):
     with tempfile.TemporaryDirectory() as d:
         for name, doc in files.items():
             Path(d, name).write_text(json.dumps(doc), encoding="utf-8")
-        return {lvl for lvl, _ in disaster_check.check_disasters(d)}
+        return disaster_check.check_disasters(d)
 
 
 class CheckTest(unittest.TestCase):
@@ -68,3 +72,12 @@ class CheckTest(unittest.TestCase):
                      {"costs": {"total_cost": None}}):
             self.assertIn("FAIL", run_check(dataset(edit)), edit)
         self.assertIn("FAIL", run_check(dataset(rows={"24": {"events": 0}})))
+
+    def test_end_before_start_is_noted_not_failed(self):
+        early = dataset(edit={"start": "1941-06-01", "end": "1914-11-15"})
+        lines = run_check_lines(early)
+        self.assertNotIn("FAIL", {lvl for lvl, _ in lines})
+        self.assertIn(("NOTE", "disasters.json: 1 events end before they start, dates kept as "
+                               "published: 1 (1941-06-01 to 1914-11-15)"), lines)
+        normal = " ".join(m for _, m in run_check_lines(dataset()))
+        self.assertNotIn("end before they start", normal)

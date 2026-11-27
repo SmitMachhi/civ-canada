@@ -36,6 +36,12 @@ def event_error(e, groups: set, pruids: set, n_cells: int) -> str | None:
     return None
 
 
+def early_ends(events: list[dict]) -> list[str]:
+    rows = sorted((e for e in events if e["end"] is not None and e["end"] < e["start"]),
+                  key=lambda e: e["id"])
+    return [f"{e['id']} ({e['start']} to {e['end']})" for e in rows]
+
+
 def province_errors(doc: dict, pruids: list) -> list[str]:
     if list(doc["provinces"]) != pruids:
         return ["provinces must hold all 13 pruids in world order"]
@@ -64,6 +70,11 @@ def check_disasters(web_dir) -> list[tuple[str, str]]:
         return out
     mapped = sum(e["cell"] is not None for e in events)
     per = {p: r["events"] for p, r in doc["provinces"].items()}
-    return [("PASS", f"disasters.json: {len(events)} events to {doc['last_event']}, {mapped} "
-                     f"drawn at their point; {dict(Counter(e['group'] for e in events))}"),
-            ("NOTE", f"disasters.json: events naming each province {per}")]
+    out = [("PASS", f"disasters.json: {len(events)} events to {doc['last_event']}, {mapped} "
+                    f"drawn at their point; {dict(Counter(e['group'] for e in events))}"),
+           ("NOTE", f"disasters.json: events naming each province {per}")]
+    early = early_ends(events)
+    if early:
+        out.append(("NOTE", f"disasters.json: {len(early)} events end before they start, "
+                            "dates kept as published: " + ", ".join(early)))
+    return out
