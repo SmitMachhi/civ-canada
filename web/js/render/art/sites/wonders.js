@@ -1,12 +1,8 @@
 // Wonder tiles: kinds, motifs and the wonder stamp on its plinth.
-import { paintBallpark, paintBrickHall, paintQuarter } from "./buildings.js";
-import { paintLandmark, paintUniversity } from "./campus.js";
-import { paintAdobe, paintCarved, paintMission, paintMound, paintStatue } from "./monuments.js";
+import { paintHistoric, paintUniversity } from "./campus.js";
+import { paintCoast } from "./coast.js";
 import { TAU, groundShadow, ink, stamp, star } from "./paint.js";
-import { paintCanyon, paintForest, paintPeak } from "./parks.js";
-import { paintCoast, paintDesert, paintGeyser } from "./parksDry.js";
-import { paintBridge, paintDam, paintSteelArch } from "./structures.js";
-import { paintFlight, paintGantry, paintSpike } from "./transport.js";
+import { paintForest, paintPeak } from "./parks.js";
 
 export const WONDER_KINDS = {
   natural: { name: "Natural wonder", ring: "#8fd07a", base: "#3f6a34", icon: "w-park" },
@@ -15,44 +11,30 @@ export const WONDER_KINDS = {
 };
 
 /**
- * Wonder motifs: what stands on the plinth. Each wonder gets the motif that says what the site is
- * (ext/layers/model.js maps wonder ids to motifs); `variant` only picks a fallback for an id it
- * does not know.
+ * Wonder motifs: what stands on the plinth, chosen from the wonder's own data
+ * (ext/layers/model.js wonderMotif): a park by its hex's relief and water, a marine area as coast,
+ * a historic site as a stone tower, a university as one of three halls.
  */
 export const WONDER_MOTIFS = {
-  natural: ["peak", "canyon", "forest", "desert", "geyser", "coast", "bridge", "dam", "arch",
-      "obelisk"],
+  natural: ["peak", "forest", "coast"],
   university: ["hall", "redhall", "spire"],
-  landmark: ["statue", "mission", "gantry", "mound", "adobe", "ballpark", "brickhall", "rotunda",
-      "carved", "quarter", "flight", "spike", "dam", "obelisk", "arch", "memorial"],
+  landmark: ["historic", "coast"],
 };
 
 export const MOTIF_LABELS = {
-  peak: "Snow peak", canyon: "Canyon", forest: "Forest", desert: "Desert",
-      geyser: "Hot springs & geysers", coast: "Coast & lighthouse",
-  bridge: "Bridge", dam: "Dam", arch: "Steel arch", obelisk: "Obelisk", hall: "Domed hall",
-      redhall: "Domed hall (red)",
-  spire: "Bell tower", statue: "Statue", mission: "Mission", gantry: "Launch tower",
-      mound: "Earth mound", adobe: "Pueblo",
-  ballpark: "Ballpark", brickhall: "Brick hall", rotunda: "Rotunda", carved: "Carved mountain",
-      quarter: "Old quarter",
-  flight: "First flight", spike: "Golden spike", memorial: "Memorial arch",
+  peak: "Snow peak", forest: "Forest", coast: "Coast & lighthouse", hall: "Domed hall",
+  redhall: "Domed hall (red)", spire: "Bell tower", historic: "Historic site",
 };
-
-const FALLBACK = { natural: ["peak", "forest", "canyon"], university: ["hall", "redhall", "spire"],
-    landmark: ["obelisk", "memorial", "rotunda"] };
 
 /**
  * A wonder tile: a raised round plinth with a gold rim (the wonder "seal"), and the wonder itself
- * on top, drawn from its `motif` (see WONDER_MOTIFS). Without a motif, `variant` picks one of three
- * generic ones for the kind.
+ * on top, drawn from its `motif` (see WONDER_MOTIFS).
  */
-export function drawWonder(ctx, kind, x, y, size, { variant = 0, rank = null, motif = null } = {}) {
-  const fb = FALLBACK[kind] || FALLBACK.landmark;
-  const mo = motif && MOTIF_LABELS[motif] ? motif : fb[((variant % 3) + 3) % 3];
+export function drawWonder(ctx, kind, x, y, size, { rank = null, motif } = {}) {
+  console.assert(MOTIF_PAINT[motif], `unknown wonder motif ${motif}`);
   const top = rank != null && rank <= 3 ? 1 : 0;
-  stamp(ctx, `site:wonder:${kind}:${mo}:${top}`, x, y, size,
-      { x0: -1.2, y0: -1.45, x1: 1.2, y1: 1.1 }, (g, upx) => paintWonder(g, upx, kind, mo, top));
+  stamp(ctx, `site:wonder:${kind}:${motif}:${top}`, x, y, size,
+      { x0: -1.2, y0: -1.45, x1: 1.2, y1: 1.1 }, (g, upx) => paintWonder(g, upx, kind, motif, top));
 }
 
 function plinth(g, upx, pal, top) {
@@ -79,7 +61,7 @@ function plinth(g, upx, pal, top) {
 function paintWonder(g, upx, kind, motif, top) {
   const pal = WONDER_KINDS[kind] || WONDER_KINDS.landmark;
   plinth(g, upx, pal, top);
-  (MOTIF_PAINT[motif] || MOTIF_PAINT.obelisk)(g, upx);
+  MOTIF_PAINT[motif](g, upx);
   if (top) {
     // a small gold star for the top three of a rule
     g.beginPath();
@@ -91,19 +73,8 @@ function paintWonder(g, upx, kind, motif, top) {
 }
 
 const MOTIF_PAINT = {
-  peak: paintPeak,
-  canyon: paintCanyon, forest: paintForest, desert: paintDesert, geyser: paintGeyser,
-      coast: paintCoast, bridge: paintBridge,
-  dam: paintDam, arch: paintSteelArch,
-  obelisk: (g, upx) => paintLandmark(g, upx, 0),
-  memorial: (g, upx) => paintLandmark(g, upx, 1),
-  rotunda: (g, upx) => paintLandmark(g, upx, 2),
+  peak: paintPeak, forest: paintForest, coast: paintCoast, historic: paintHistoric,
   hall: (g, upx) => paintUniversity(g, upx, 0),
   redhall: (g, upx) => paintUniversity(g, upx, 1),
   spire: (g, upx) => paintUniversity(g, upx, 2),
-  statue: paintStatue, mission: paintMission, gantry: paintGantry, mound: paintMound,
-      adobe: paintAdobe,
-  ballpark: paintBallpark, brickhall: paintBrickHall, carved: paintCarved, quarter: paintQuarter,
-      flight: paintFlight,
-  spike: paintSpike,
 };

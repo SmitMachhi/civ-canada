@@ -9,7 +9,8 @@ export const airportTier = (a) => CLASS_ORDER[a?.class] ?? 4;
 
 /**
  * An airfield: a diagonal runway with threshold bars and centre dashes, a terminal and tower for
- * hubs, a hangar for small and cargo fields, a parked plane for large and medium hubs.
+ * National Airports System, regional and Arctic airports, a hangar for the others, and a parked
+ * plane for the first two tiers and for an airport with no class.
  */
 export function drawAirport(ctx, x, y, size, { tier = 2 } = {}) {
   stamp(ctx, `imp:air:${tier}`, x, y, size, BOX, (g, upx) => paintAirport(g, upx, tier));
@@ -51,7 +52,7 @@ function paintAirport(g, upx, tier) {
   }
 }
 
-/** The runway with its centre line and threshold marks; a second runway for large hubs. */
+/** The runway with its centre line and threshold marks; a second runway for the top tiers. */
 function runways(g, upx, tier) {
   const len = tier <= 1 ? 1.12 : tier <= 3 ? 0.95 : 0.88, wid = tier <= 1 ? 0.2 : 0.15;
   g.save();
@@ -76,7 +77,7 @@ function runways(g, upx, tier) {
     g.moveTo(e * (len - 0.04), yy); g.lineTo(e * (len - 0.15), yy);
   }
   g.stroke();
-  // second runway for large hubs
+  // second runway for the top tiers
   if (tier === 0) {
     g.fillStyle = "#55555a";
     g.beginPath();

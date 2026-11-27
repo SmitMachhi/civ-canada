@@ -1,5 +1,5 @@
-// The university wonder and the generic landmark.
-import { TAU, ink } from "./paint.js";
+// The university wonder and the historic site (a Parks Canada national historic site).
+import { TAU, flag, ink } from "./paint.js";
 
 export function paintUniversity(g, upx, v) {
   const stone = "#e8dcc2", shade = "#c8b894";
@@ -47,73 +47,57 @@ export function paintUniversity(g, upx, v) {
   g.fillRect(-0.86, 0.32, 1.38, 0.08);
 }
 
-export function paintLandmark(g, upx, v) {
-  const stone = "#ece2cc";
-  if (v === 1) memorialArch(g, upx, stone);
-  else if (v === 2) rotunda(g, upx, stone);
-  else obelisk(g, upx, stone);
-}
-
-/** A tall memorial arch. */
-function memorialArch(g, upx, stone) {
+/**
+ * A historic site: a round stone tower of the kind that guards Kingston, Halifax and Québec (a
+ * Martello tower), with a parapet, a door and a red flag. One motif for every historic site: the
+ * data says "historic site", not what kind.
+ */
+export function paintHistoric(g, upx) {
+  const stone = "#ddd0b2", shade = "rgba(90,70,40,.28)";
+  // tapered round body, its top as an ellipse
   g.fillStyle = stone;
   g.beginPath();
-  g.moveTo(-0.7, 0.36); g.lineTo(-0.7, -0.72); g.lineTo(0.7, -0.72); g.lineTo(0.7, 0.36);
-  g.lineTo(0.3, 0.36);
-  g.lineTo(0.3, -0.1);
-  g.bezierCurveTo(0.3, -0.46, -0.3, -0.46, -0.3, -0.1);
-  g.lineTo(-0.3, 0.36);
+  g.moveTo(-0.56, 0.34);
+  g.lineTo(-0.46, -0.52);
+  g.ellipse(0, -0.52, 0.46, 0.14, 0, Math.PI, 0);
+  g.lineTo(0.56, 0.34);
+  g.ellipse(0, 0.34, 0.56, 0.16, 0, 0, Math.PI);
   g.closePath();
   g.fill();
   ink(g, upx, 1.1);
-  g.fillStyle = "#d6c8a8";
-  g.fillRect(-0.76, -0.86, 1.52, 0.16);
-  g.strokeStyle = "rgba(28,20,10,.9)";
-  g.lineWidth = 1 / upx;
-  g.strokeRect(-0.76, -0.86, 1.52, 0.16);
-}
-
-/** A domed rotunda memorial. */
-function rotunda(g, upx, stone) {
-  g.fillStyle = stone;
+  // shading on the right, stone courses
+  g.fillStyle = shade;
   g.beginPath();
-  g.rect(-0.72, -0.25, 1.44, 0.6);
-  g.fill();
-  ink(g, upx, 1);
-  g.fillStyle = "#cfc0a0";
-  for (let c = 0; c < 6; c++) g.fillRect(-0.62 + c * 0.24, -0.18, 0.08, 0.5);
-  g.fillStyle = "#e2d6bc";
-  g.beginPath();
-  g.moveTo(-0.62, -0.25); g.bezierCurveTo(-0.6, -1.0, 0.6, -1.0, 0.62, -0.25); g.closePath();
-  g.fill();
-  ink(g, upx, 1);
-}
-
-/** An obelisk in front of a low colonnade. */
-function obelisk(g, upx, stone) {
-  g.fillStyle = "#d8ccb0";
-  g.beginPath();
-  g.rect(-0.85, -0.05, 1.7, 0.4);
-  g.fill();
-  ink(g, upx, 0.9);
-  g.fillStyle = "#c4b694";
-  for (let c = 0; c < 7; c++) g.fillRect(-0.78 + c * 0.24, 0.02, 0.07, 0.3);
-  g.fillStyle = stone;
-  g.beginPath();
-  g.moveTo(-0.14, 0.36);
-  g.lineTo(-0.09, -0.98);
-  g.lineTo(0, -1.12);
-  g.lineTo(0.09, -0.98);
-  g.lineTo(0.14, 0.36);
+  g.moveTo(0.18, 0.48);
+  g.lineTo(0.16, -0.38);
+  g.lineTo(0.46, -0.52);
+  g.lineTo(0.56, 0.34);
   g.closePath();
   g.fill();
-  ink(g, upx, 1.1);
-  g.fillStyle = "rgba(0,0,0,.14)";
+  g.strokeStyle = "rgba(90,70,40,.45)";
+  g.lineWidth = Math.max(0.8 / upx, 0.03);
+  for (const y of [0.08, -0.2]) {
+    g.beginPath();
+    g.ellipse(0, y, 0.52 - (0.34 - y) * 0.1, 0.15, 0, 0, Math.PI);
+    g.stroke();
+  }
+  // parapet with embrasures
+  g.fillStyle = "#cbbd9c";
   g.beginPath();
-  g.moveTo(0, -1.12);
-  g.lineTo(0.09, -0.98);
-  g.lineTo(0.14, 0.36);
+  g.ellipse(0, -0.56, 0.5, 0.16, 0, 0, TAU);
+  g.fill();
+  ink(g, upx, 1);
+  g.fillStyle = "#3a3020";
+  for (const x of [-0.3, 0, 0.3]) {
+    g.fillRect(x - 0.05, -0.5, 0.1, 0.08);
+  }
+  // door
+  g.beginPath();
+  g.arc(-0.08, 0.2, 0.1, Math.PI, 0);
   g.lineTo(0.02, 0.36);
+  g.lineTo(-0.18, 0.36);
   g.closePath();
+  g.fillStyle = "#4a3624";
   g.fill();
+  flag(g, upx, 0.06, -0.62, 0.62, "#c8302c");
 }

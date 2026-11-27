@@ -23,13 +23,22 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const UNI_MOTIFS = ["hall", "redhall", "spire"];
 
-// The motif from what the data says the site is (its kind, its hex's relief and water); no
-// hand-kept table. Null: drawWonder picks a generic motif for the kind by variant.
+// The motif from what the data says the site is: its kind (wonders.json: natural, coastal,
+// monument = a national historic site, university) and, for a park, its hex's relief and water.
+// No hand-kept table of names.
 export function wonderMotif(w, x) {
-  if (x?.kind === "university") return UNI_MOTIFS[hashStr(x.id) % 3];
-  if (x?.kind === "coastal") return "coast";
-  if (x?.kind !== "natural") return null;
-  if (w.raw.relief?.[x.cell] >= 2) return "peak";
+  if (x.kind === "university") {
+    return UNI_MOTIFS[hashStr(x.id) % 3];
+  }
+  if (x.kind === "coastal") {
+    return "coast";
+  }
+  if (x.kind !== "natural") {
+    return "historic";
+  }
+  if (w.raw.relief?.[x.cell] >= 2) {
+    return "peak";
+  }
   return nearWater(w, x.cell) ? "coast" : "forest";
 }
 
@@ -72,9 +81,8 @@ function setInfrastructure(m, w, data) {
 
 function setMilitary(m, w, data) {
   m.installations = (data?.installations || []).filter(okCell(w)).map((f, k) => ({
-    kind: "fort", data: f, cell: f.cell, tier: f.tier, fort: "defence", prio: 200 + k,
+    kind: "fort", data: f, cell: f.cell, tier: f.tier, prio: 200 + k,
     minRpx: data.zoom?.[f.tier] ?? SITE_RULES.fort.minRpx(f), pref: 150,
-    coastal: nearWater(w, f.cell),
   }));
   m.ranges = m.installations.filter((f) => f.data.large)
     .map((f) => ({ range: f.data, ...prepareCellSet(w, [f.cell]) }));
@@ -85,7 +93,7 @@ function setWonders(m, w, data) {
   m.wonders = (data?.wonders || []).filter(okCell(w)).map((x, k) => ({
     kind: "wonder", data: x, cell: x.cell, wkind: ART_KIND[x.kind] || "landmark",
     prio: (x.rank || 99) * 4 + k * 0.01, minRpx: SITE_RULES.wonder.minRpx(),
-    pref: 90, variant: hashStr(x.id) % 3, motif: wonderMotif(w, x),
+    pref: 90, motif: wonderMotif(w, x),
   }));
   m.parks = (data?.wonders || []).filter((x) => x.rule === "national_park" && x.cells?.length > 1)
     .map((x) => ({ wonder: x, ...prepareCellSet(w, x.cells) }));

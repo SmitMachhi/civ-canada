@@ -1,6 +1,6 @@
 // Icons for the census division lenses, then the lens groups they belong to (ui/lens/picker.js and
 // ui/pedia/lists.js look up `g-<group id>`).
-import { circle, poly, rrect, star, S, F, T, D } from './shapes.js';
+import { circle, poly, rrect, S, F, T, D } from './shapes.js';
 
 export const DIVISION_LENS_ICONS = {
   'l-faith': {
@@ -37,14 +37,6 @@ export const DIVISION_LENS_ICONS = {
           [14.2, 12.6]])),
       F('M6.4 14.4a4.4 4.4 0 0 1-.6-8.8A6 6 0 0 1 17.2 4.6a4.7 4.7 0 0 1 .8 9.8Z'),
       D('M6.2 11.2h11', 1),
-    ],
-  },
-  'l-veterans': {
-    bg: '#3a4a6a',
-    paths: [
-      T(poly([[6.2, 1.6], [10.6, 1.6], [13.8, 9.6], [10.2, 10.4]])),
-      T(poly([[17.8, 1.6], [13.4, 1.6], [10.2, 9.6], [13.8, 10.4]])),
-      F(circle(12, 15.4, 6.8) + star(12, 15.6, 4, 0.42)),
     ],
   },
   // lens groups (ui/lens/picker.js and ui/pedia/lists.js look up `g-<group id>`)

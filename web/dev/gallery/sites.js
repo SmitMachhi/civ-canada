@@ -16,22 +16,13 @@ const GRASS = "rgb(150,170,92)";
 const MARKER_MODE = {
   cart: "truck", boat: "water", rail: "rail", plane: "air", barrel: "pipeline",
 };
-// Motifs a kind never uses on the map (ext/layers/model.js WONDER_MOTIF_BY_ID).
-const UNUSED_MOTIFS = { natural: ["obelisk"], landmark: ["dam", "obelisk"] };
+// Airport tiers in render/art airportTier order (infrastructure.json airport_classes).
+const AIRPORT_TIERS = ["National Airports System", "regional", "Arctic", "other", "no class"];
 
-const fort = (label, f, tier, o = {}) => ({ label, kind: "fort", f, tier, ...o });
 const GROUPS = [
-  { name: "Forts", items: [
-    ...["army", "navy", "air", "marines"]
-      .flatMap((k) => ["major", "base"].map((t) => fort(`${k} ${t}`, k, t))),
-    fort("navy inland", "navy", "base", { coastal: false }),
-    fort("naval air station", "navy", "major", { airfield: true }),
-    fort("guard site", "guard", "site"), fort("air guard", "air_guard", "base"),
-    fort("reserve site", "reserve", "site"), fort("joint", "army", "major", { joint: true }),
-    fort("caretaker", "air", "base", { muted: true }),
-  ] },
+  { name: "Forts", items: ["major", "base", "site"]
+    .map((tier) => ({ label: `fort ${tier}`, kind: "fort", tier })) },
   { name: "Wonders", items: Object.entries(WONDER_MOTIFS).flatMap(([k, motifs]) => motifs
-    .filter((mo) => !(UNUSED_MOTIFS[k] || []).includes(mo))
     .map((mo, j) => ({
       label: MOTIF_LABELS[mo] || mo, kind: "wonder", w: k, motif: mo, rank: j === 0 ? 1 : 9,
     }))) },
@@ -39,8 +30,7 @@ const GROUPS = [
     ...[0, 1, 2].map((t) => ({ label: `port tier ${t}`, kind: "port", tier: t, type: "coastal" })),
     { label: "Great Lakes", kind: "port", tier: 1, type: "great_lakes" },
     { label: "river port", kind: "port", tier: 2, type: "inland" },
-    ...["L", "M", "S", "N", "cargo"]
-      .map((h, t) => ({ label: `airport ${h}`, kind: "airport", tier: t })),
+    ...AIRPORT_TIERS.map((label, tier) => ({ label, kind: "airport", tier })),
     ...Object.keys(MARKER_MODE).map((mk) => ({ label: `marker ${mk}`, kind: "marker", mk })),
   ] },
 ];
@@ -48,11 +38,10 @@ const GROUPS = [
 export function renderSites() {
   const sec = section("sites", "Sites",
       "Every site glyph at the four zoom tiers, at the size the map uses "
-      + "(<code>ext/layers/model.js SITE_RULES</code>): forts by component and tier "
-      + "(<code>render/art/sites.js drawFort</code>; a gold ring = joint base, greyed = caretaker "
-      + "status), wonders by kind and motif (each wonder's motif is set by its id; gold star = "
-      + "top three of its rule), ports by tonnage tier, airports by hub class, trade-route "
-      + "markers, and a plaque.");
+      + "(<code>ext/layers/model.js SITE_RULES</code>): the National Defence fort by tier "
+      + "(<code>render/art/sites.js drawFort</code>), wonders by kind and motif (the motif comes "
+      + "from the wonder's kind and hex; gold star = top three of its rule), ports by tier, "
+      + "airports by class, trade-route markers, and a plaque.");
   for (const Rpx of TIERS) {
     const block = tierBlock(sec, tierName(Rpx));
     for (const grp of GROUPS) drawGroup(block, grp, Rpx);
@@ -84,11 +73,7 @@ function drawGroup(block, grp, Rpx) {
 function drawItem(ctx, it, Rpx, px, py) {
   const s = Rpx / R;
   if (it.kind === "fort") {
-    const o = {
-      tier: it.tier, joint: it.joint, muted: it.muted, coastal: it.coastal !== false,
-      airfield: !!it.airfield,
-    };
-    drawFort(ctx, it.f, 0, 0, SITE_RULES.fort.size(it.tier, Rpx) / s, o);
+    drawFort(ctx, 0, 0, SITE_RULES.fort.size(it.tier, Rpx) / s, { tier: it.tier });
   } else if (it.kind === "wonder") {
     const size = SITE_RULES.wonder.size(it.rank, Rpx) / s;
     drawWonder(ctx, it.w, 0, 0, size, { motif: it.motif, rank: it.rank });

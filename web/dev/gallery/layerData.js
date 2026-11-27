@@ -32,8 +32,8 @@ function infrastructure({ at, walk, links, site }) {
   ];
   const port = (cell, id, name, type, rank, tons) =>
     site(cell, { id, name, type, rank, tons, year: 2023 });
-  const airport = (cell, id, name, hub, enplanements, o = {}) =>
-    site(cell, { id, name, hub, enplanements, year: 2025, ...o });
+  const airport = (cell, id, name, cls, passengers, cargo) =>
+    site(cell, { id, name, class: cls, passengers, cargo_t: cargo, year: 2025 });
   return {
     roads, rail,
     ports: [
@@ -42,33 +42,29 @@ function infrastructure({ at, walk, links, site }) {
       port(at(6, 14), "p3", "River Landing", "inland", 12, 3e7),
     ],
     airports: [
-      airport(at(12, 9), "AAA", "Harbour City International", "L", 3e7),
-      airport(at(8, 15), "BBB", "Midtown Regional", "M", 5e6),
-      airport(at(4, 10), "CCC", "Pinefield Airfield", "N", 4e4),
-      airport(at(13, 22), "DDD", "Cargo Field", null, null, { cargo_lbs: 1e9 }),
+      airport(at(12, 9), "AAA", "Harbour City International", "nas", 3e7, 4e5),
+      airport(at(8, 15), "BBB", "Midtown Regional", "regional", 5e5, 2e3),
+      airport(at(4, 10), "CCC", "North Bay Airstrip", "arctic", 4e4, 300),
+      airport(at(13, 22), "DDD", "Pinefield Aerodrome", "other", null, null),
     ],
   };
 }
 
+// National Defence properties as military.json has them: a tier by land area and `large` for
+// 200 km² or more (drawn as restricted ground on its own hex).
 function military({ at, site }) {
-  const inst = (cell, id, component, tier, o = {}) => site(cell, {
-    id, name: id, component, tier, status: "act", joint: false, area_km2: 100, cells: null, ...o,
+  const prop = (cell, id, name, tier, area) => site(cell, {
+    id, name, tier, area_km2: area, large: area >= 200, parcels: 1, csd: "Scene County",
   });
   return {
-    components: [],
+    zoom: { major: 8, base: 22, site: 40 },
     installations: [
-      inst(at(13, 12), "Fort Alpha", "army", "major"),
-      inst(at(10, 5), "Naval Base Bay", "navy", "major", { joint: true }),
-      inst(at(6, 18), "Beta Air Base", "air_force", "major"),
-      inst(at(14, 9), "Camp Gamma", "marines", "base"),
-      inst(at(9, 20), "Militia Armoury", "army_guard", "site"),
-      inst(at(13, 16), "Air Reserve Station", "air_guard", "base"),
-      inst(at(3, 15), "Reserve Centre", "army_reserve", "site"),
+      prop(at(13, 12), "00001", "CFB Alpha", "major", 420),
+      prop(at(10, 5), "00002", "Dockyard", "base", 2.5),
+      prop(at(6, 18), "00003", "Wing Beta", "major", 30),
+      prop(at(9, 20), "00004", "Armoury", "site", 0.2),
+      prop(at(3, 15), "00005", "Training Site", "site", 0.6),
     ],
-    ranges: [{
-      id: "r1", name: "Proving Ground", component: "army", area_km2: 4000, province: "91",
-      cells: [at(4, 20), at(4, 21), at(5, 20), at(5, 21), at(5, 22), at(6, 21), at(6, 22)],
-    }],
   };
 }
 
@@ -85,8 +81,8 @@ function wonders({ at, site }) {
         rule: "research_university", rank: 4, metrics: {},
       }),
       site(at(9, 12), {
-        id: "nhs-1", name: "Old Memorial", short: "Old Memorial", kind: "landmark",
-        rule: "landmark", rank: 2, metrics: {}, curated: true,
+        id: "nhs-1", name: "Old Tower National Historic Site", short: "Old Tower",
+        kind: "monument", rule: "landmark", rank: 2, metrics: { type: null },
       }),
     ],
   };

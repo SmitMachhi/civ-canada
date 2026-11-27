@@ -12,7 +12,7 @@ export function renderLayers() {
       + "<code>render/art/improvements.js</code> and <code>render/art/sites.js</code>) on the "
       + "synthetic landscape with made-up data: a freeway (Hwy 1, Hwy 2), a major highway (dirt "
       + "track, from R 18px), rail (main and secondary; beside the road where they share links), "
-      + "ports, airports, forts by component, a restricted range (red hatching), a park with "
+      + "ports, airports, Defence forts by tier, large Defence land (red hatching), a park with "
       + "protected land, the three wonder kinds with plaques (from R 30px) and four trade arcs "
       + "(truck, pipeline, water, rail). Roads, rail and hubs start at R 10px.");
   const w = sceneWorld();

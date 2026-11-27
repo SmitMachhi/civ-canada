@@ -116,10 +116,7 @@ function fortsLayer(H) {
     id: "forts", z: 66, minRpx: 8, data: "military",
     visible: () => !!on.military && m.installations.length > 0,
   }, () => m.installations, (ctx, it, size) => {
-    drawFort(ctx, it.fort, it.x, it.y, size, {
-      tier: it.tier, joint: !!it.data.joint, muted: !!it.muted, coastal: it.coastal,
-      airfield: !!it.airfield,
-    });
+    drawFort(ctx, it.x, it.y, size, { tier: it.tier });
   }, (it) => moved(it, tips.fort?.(it.data, m) ?? null));
 }
 
@@ -129,9 +126,7 @@ function wondersLayer(H) {
     id: "wonders", z: 67, minRpx: 2.4, data: "wonders",
     visible: () => !!on.wonders && m.wonders.length > 0,
   }, () => m.wonders, (ctx, it, size) => {
-    drawWonder(ctx, it.wkind, it.x, it.y, size, {
-      variant: it.variant, motif: it.motif, rank: it.data.rank,
-    });
+    drawWonder(ctx, it.wkind, it.x, it.y, size, { motif: it.motif, rank: it.data.rank });
   }, (it) => moved(it, tips.wonder?.(it.data, m) ?? null));
 }
 

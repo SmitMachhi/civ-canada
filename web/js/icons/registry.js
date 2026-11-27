@@ -58,8 +58,6 @@ export const ALIASES = {
   // map-art ids that reuse a glyph
   't-port': 'd-harbor',
   't-airport': 'd-aerodrome',
-  'm-air_force': 'm-air-force',
-  'm-fort': 'm-army',
   'w-natural': 'w-park',
   'l-faith_tradition': 'l-faith-tradition',
   'd-commercial_hub': 'd-commercial-hub',

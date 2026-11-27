@@ -75,7 +75,7 @@ function blockedCells(w) {
  * nearby or one ring out, and only when that ring is all taken (a dense metro on a coast) two rings
  * out. Null-safe for sites without x/y.
  */
-const WATER_OK = new Set(["coast", "bridge", "dam"]);
+const WATER_OK = new Set(["coast"]);
 function chooseCell(m, it, blocked, load) {
   const { grid } = m.w;
   if (!blocked.has(it.cell)) return it.cell;

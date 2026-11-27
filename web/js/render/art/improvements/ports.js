@@ -1,8 +1,11 @@
-// Ports: tiers by tonnage, and the harbour stamp (water, timber quay, a coal barge or containers,
+// Ports: tiers, and the harbour stamp (water, timber quay, a coal barge or containers,
 // a gantry crane or a derrick, bollards).
 import { BOX, inkStroke, stamp } from "./stamp.js";
 
-/** 0: 100M+ short tons, 1: 25–100M, 2: under 25M (the research's tonnage tiers). */
+/**
+ * 0, 1 or 2 by a port's tonnage `tons` (100M+, 25–100M, less). infrastructure.json has no
+ * Canadian port yet and so no tier rule of its own: a port without `tons` is tier 2.
+ */
 export function portTier(p) {
   const t = p?.tons;
   return t == null ? 2 : t >= 1e8 ? 0 : t >= 2.5e7 ? 1 : 2;

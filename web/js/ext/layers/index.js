@@ -27,7 +27,7 @@ const TOGGLES = [
   { id: "hubs", label: "Airports", icon: "t-airport", def: true, layers: ["hubs"],
     title: "Airports with Statistics Canada passenger and cargo counts, 2025. "
       + "Port data is not available: no licensed public source." },
-  { id: "military", label: "Military", icon: "m-army", def: true, layers: ["forts", "restricted"],
+  { id: "military", label: "Military", icon: "m-fort", def: true, layers: ["forts", "restricted"],
     title: "National Defence properties (Directory of Federal Real Property) as forts, sized by "
       + "land area; properties of 200 km² or more hatch their own hex" },
   { id: "wonders", label: "Wonders", icon: "w-landmark", def: true,

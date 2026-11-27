@@ -83,7 +83,7 @@ function stagesOf(data) {
     { at: 1.75, on: { hubs: true }, chip: { icon: "t-airport",
         label: `${infra.airports.length} airports`,
       sub: `Passengers and cargo, Statistics Canada ${year}` } },
-    { at: 2.45, on: { military: true }, chip: { icon: "m-army",
+    { at: 2.45, on: { military: true }, chip: { icon: "m-fort",
       label: `${int(mil.installations.length)} Defence properties`,
           sub: stripParen(mil.vintage.properties) } },
     { at: 3.15, on: { wonders: true }, chip: { icon: "w-landmark",

@@ -1,5 +1,5 @@
-// National park wonders of rock and forest: snow peaks, canyons and forests.
-import { TAU, fillInk, ink, poly, roundTree } from "./paint.js";
+// National park wonders of rock and forest: snow peaks and forests.
+import { TAU, fillInk, ink, roundTree } from "./paint.js";
 
 export function pine(g, upx, x, y, h, col = "#2f5a32") {
   g.fillStyle = col;
@@ -73,39 +73,6 @@ function peakFoot(g, upx) {
   pine(g, upx, -0.62, 0.42, 0.52);
   pine(g, upx, -0.38, 0.48, 0.4, "#3a6a3a");
   pine(g, upx, 0.6, 0.44, 0.5);
-}
-
-export function paintCanyon(g, upx) {
-  // far butte, then two mesas with a gorge and a river between
-  poly(g, [-0.2, 0.1, -0.14, -0.86, 0.12, -0.92, 0.18, 0.1]);
-  fillInk(g, upx, "#c98256", 0.9);
-  const left = [-0.94, 0.36, -0.94, -0.3, -0.84, -0.44, -0.4, -0.44, -0.3, -0.3, -0.24, -0.1, -0.12,
-      0.36];
-  const right = [0.06, 0.36, 0.16, -0.5, 0.26, -0.66, 0.84, -0.66, 0.94, -0.5, 0.94, 0.36];
-  for (const pts of [left, right]) {
-    poly(g, pts);
-    g.fillStyle = "#b85a34";
-    g.fill();
-    g.save();
-    g.clip();
-    g.strokeStyle = "rgba(255,214,160,.6)";
-    g.lineWidth = Math.max(1 / upx, 0.05);
-    g.beginPath();
-    for (const y of [-0.42, -0.24, -0.04, 0.16]) { g.moveTo(-1, y); g.lineTo(1, y + 0.03); }
-    g.stroke();
-    g.fillStyle = "rgba(60,20,6,.22)";
-    g.fillRect(pts === left ? -0.4 : 0.6, -1, 0.4, 2);
-    g.restore();
-    poly(g, pts);
-    ink(g, upx, 1.1);
-  }
-  // gorge shadow and river
-  poly(g, [-0.12, 0.36, -0.2, -0.05, 0.12, -0.05, 0.06, 0.36]);
-  g.fillStyle = "#6a2e18";
-  g.fill();
-  poly(g, [-0.06, 0.36, -0.03, 0.02, 0.02, 0.02, 0.04, 0.36]);
-  g.fillStyle = "#5fa8d8";
-  g.fill();
 }
 
 export function paintForest(g, upx) {
