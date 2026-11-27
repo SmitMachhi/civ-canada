@@ -1,7 +1,8 @@
-// Extension loader. Each entry is a folder under web/js/ext/ whose index.js exports install(app) (sync or async).
-// `app` is the API object built in main.js (also window.__app). A missing folder is fine: it is reported with
-// console.info and skipped, so an extension can be left out without breaking the app. A failing install() is logged
-// as an error and does not stop the others. Modules are fetched in parallel and installed in list order.
+// Extension loader. Each entry is a folder under web/js/ext/ whose index.js exports install(app)
+// (sync or async). `app` is the API object built in main.js (also window.__app). A missing folder
+// is fine: it is reported with console.info and skipped, so an extension can be left out without
+// breaking the app. A failing install() is logged as an error and does not stop the others.
+// Modules are fetched in parallel and installed in list order.
 // layers/: roads, rail, airports (L2), trade routes (L5); cityView/: the City View (L8, L9);
 // advisors/: the council of advisors and the Explorer (A1 to A10).
 const MODULES = ["./layers/index.js", "./cityView/index.js", "./advisors/index.js"];

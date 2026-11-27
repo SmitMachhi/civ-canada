@@ -26,21 +26,30 @@ const ROWS = [
   ]],
 ];
 
+const FOOT = `<p class="help-foot">Every number traces back to public data: open the ` +
+  `<b>Almanac</b> for sources.
+      The link in the address bar always reopens this exact view.
+      Based on usaciv by Andrej Karpathy (MIT).</p>`;
+
+const keyRow = ([keys, what]) => {
+  const kbds = keys.map((k) => `<kbd>${k}</kbd>`).join("");
+  return `
+        <div class="help-row"><span class="keys">${kbds}</span><span>${what}</span></div>`;
+};
+
 export function initHelp() {
   const modal = document.getElementById("help");
   if (!modal) return { open() {}, close() {}, get isOpen() { return false; } };
   const card = modal.querySelector(".help-card");
   let restore = null;
+  const closeIcon = icon("close", "✕", { size: 13 });
   card.innerHTML = `
-    <button class="icon-btn help-close" data-close aria-label="Close help">${icon("close", "✕", { size: 13 })}</button>
+    <button class="icon-btn help-close" data-close aria-label="Close help">${closeIcon}</button>
     <h2 id="help-title">${icon("help", "?", { size: 22 })}<span>Controls</span></h2>
     <div class="help-cols">${ROWS.map(([title, rows]) => `
-      <section><h3>${title}</h3>${rows.map(([keys, what]) => `
-        <div class="help-row"><span class="keys">${keys.map((k) => `<kbd>${k}</kbd>`).join("")}</span><span>${what}</span></div>`).join("")}
+      <section><h3>${title}</h3>${rows.map(keyRow).join("")}
       </section>`).join("")}</div>
-    <p class="help-foot">Every number traces back to public data: open the <b>Almanac</b> for sources.
-      The link in the address bar always reopens this exact view.
-      Based on usaciv by Andrej Karpathy (MIT).</p>`;
+    ${FOOT}`;
 
   const close = () => {
     if (modal.hidden) return;

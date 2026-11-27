@@ -23,7 +23,11 @@ export class Minimap {
       const r = canvas.getBoundingClientRect();
       onJump((e.clientX - r.left) / this.k, (e.clientY - r.top) / this.k);
     };
-    canvas.addEventListener("pointerdown", (e) => { dragging = true; canvas.setPointerCapture(e.pointerId); jump(e); });
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      canvas.setPointerCapture(e.pointerId);
+      jump(e);
+    });
     canvas.addEventListener("pointermove", (e) => dragging && jump(e));
     canvas.addEventListener("pointerup", () => (dragging = false));
   }
@@ -43,7 +47,8 @@ export class Minimap {
     this.draw();
   }
 
-  // Called every map frame: repaints only when the view box moved (or rebuild() changed the thumbnail).
+  // Called every map frame: repaints only when the view box moved (or rebuild() changed the
+  // thumbnail).
   draw() {
     const v = this.cam.view();
     const sig = `${v.x0},${v.y0},${v.x1},${v.y1}`;

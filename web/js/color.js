@@ -3,7 +3,8 @@ export function parseHex(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-export const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const mix = (a, b, t) =>
+  [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 // k > 0 lightens toward white, k < 0 darkens toward black.
 export function shade(c, k) {
@@ -15,8 +16,10 @@ export function desaturate(c, t) {
   return mix(c, [g, g, g], t);
 }
 
-export const css = (c, a = 1) =>
-  a >= 1 ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+export function css(c, a = 1) {
+  const rgb = `${c[0] | 0},${c[1] | 0},${c[2] | 0}`;
+  return a >= 1 ? `rgb(${rgb})` : `rgba(${rgb},${a})`;
+}
 
 export function rampColor(stops, t) {
   t = Math.min(1, Math.max(0, t));

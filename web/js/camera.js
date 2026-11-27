@@ -1,8 +1,8 @@
-// 2D camera over the map (km). Screen = (world − centre) × scale + viewport/2.
-// Smooth motion: zoomBy() eases toward a target scale around an anchor, flyTo() animates centre + scale along
-// a van Wijk & Nuij "optimal" path (zoom out, travel, zoom in) and `pan` (px/s, set from held keys) moves the
-// view; step(dt) advances all of it. `fitScale` is the scale of the last fit() (the home view), handy for
-// encoding the zoom in a URL as a multiple of it.
+// 2D camera over the map (km). Screen = (world − centre) × scale + viewport/2. Smooth motion:
+// zoomBy() eases toward a target scale around an anchor, flyTo() animates centre + scale along a
+// van Wijk & Nuij "optimal" path (zoom out, travel, zoom in) and `pan` (px/s, set from held keys)
+// moves the view; step(dt) advances all of it. `fitScale` is the scale of the last fit() (the home
+// view), handy for encoding the zoom in a URL as a multiple of it.
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -28,8 +28,8 @@ export class Camera {
     this.h = h;
   }
 
-  // Frames the rectangle. Returns false (and changes nothing) while the viewport is too small to be real,
-  // e.g. a hidden tab or an iframe that is still being laid out.
+  // Frames the rectangle. Returns false (and changes nothing) while the viewport is too small to be
+  // real, e.g. a hidden tab or an iframe that is still being laid out.
   fit(x0, y0, x1, y1, pad = 40) {
     if (!(this.w > 2 * pad + 20 && this.h > 2 * pad + 20)) return false;
     const s = Math.min((this.w - 2 * pad) / (x1 - x0), (this.h - 2 * pad) / (y1 - y0));
@@ -86,8 +86,8 @@ export class Camera {
     this.clamp();
   }
 
-  // Animate to centre (x, y) at `scale`. `ms` is the minimum duration: long trips that need to zoom out get
-  // more time (up to ~2.4 s) so the motion keeps a steady perceived speed.
+  // Animate to centre (x, y) at `scale`. `ms` is the minimum duration: long trips that need to zoom
+  // out get more time (up to ~2.4 s) so the motion keeps a steady perceived speed.
   flyTo(x, y, scale = this.scale, ms = 700) {
     this.zoomTarget = null;
     const s1 = this.clampScale(scale);
@@ -154,9 +154,11 @@ export class Camera {
   }
 }
 
-// van Wijk & Nuij, "Smooth and efficient zooming and panning" (2003): the path through (centre, view width)
-// space that feels like constant speed. Returns p(t) → [x, y, viewWidth] for t in 0..1, with p.S its length.
-const RHO = 1.3; // < √2 zooms out a little less than the "optimal" path, which suits a map this size
+// van Wijk & Nuij, "Smooth and efficient zooming and panning" (2003): the path through (centre,
+// view width) space that feels like constant speed. Returns p(t) → [x, y, viewWidth] for t in 0..1,
+// with p.S its length.
+// < √2 zooms out a little less than the "optimal" path, which suits a map this size
+const RHO = 1.3;
 function zoomPath(x0, y0, w0, x1, y1, w1) {
   const dx = x1 - x0, dy = y1 - y0, d2 = dx * dx + dy * dy;
   const r2 = RHO * RHO, r4 = r2 * r2;
