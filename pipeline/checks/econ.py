@@ -13,7 +13,7 @@ ECON_KEYS = ["population", "employed", "yields", "jobs", "median_income", "media
              "growth_years"]
 GROWTH_MAX = 0.25  # the pipeline nulls |growth| above this (see pipeline/build/growth.py)
 RULES = ["cities", "principal", "point", "footprint", "capital", "fill", "centre",
-         "specialty"]
+         "specialty", "banners", "economy_scatter"]
 
 
 def check_econ(r: Report, what: str, obj: dict, yield_keys) -> None:
@@ -75,10 +75,25 @@ def check_growth(r: Report, docs: dict) -> None:
              f"and the nation have a rate")
 
 
+def check_banners(r: Report, banners, scatter) -> None:
+    """The banner rule (ranks rising with zoom, a few lifts) and the scatter floor."""
+    ranks = banners.get("ranks") if isinstance(banners, dict) else None
+    ok = (isinstance(ranks, list) and ranks and set(banners) == {"ranks", "lifts"}
+          and all(isinstance(s, list) and len(s) == 2 and all(is_int(v) and v > 0 for v in s)
+                  for s in ranks)
+          and all(a[0] < b[0] and a[1] < b[1] for a, b in zip(ranks, ranks[1:]))
+          and is_int(banners["lifts"]) and 0 <= banners["lifts"] <= 5)
+    if not ok:
+        r.fail("nation.json banners: must be {ranks: [[radius, count]] rising, lifts 0..5}")
+    if not (isinstance(scatter, dict) and set(scatter) == {"min_population"}
+            and is_int(scatter["min_population"]) and scatter["min_population"] > 0):
+        r.fail("nation.json economy_scatter: must be {min_population > 0}")
+
+
 def check_nation(r: Report, nat) -> list[str]:
     """Validate nation.json; returns the yield keys it defines (for the city/province checks)."""
     keys = ["vintage", "year", "gdp_vintage", "nation", "yields", "industries", "rules",
-            "specialty"]
+            "specialty", "banners", "economy_scatter"]
     if not need_keys(r, "nation.json", nat, keys):
         if not isinstance(nat, dict):
             return YIELD_KEYS
@@ -110,6 +125,7 @@ def check_nation(r: Report, nat) -> list[str]:
             and is_num(spec["min_share"]) and 0 < spec["min_share"] < 1
             and is_num(spec["min_lq"]) and spec["min_lq"] >= 1):
         r.fail("nation.json specialty: must be {min_share in (0, 1), min_lq >= 1}")
+    check_banners(r, nat["banners"], nat["economy_scatter"])
     if need_keys(r, "nation.json nation", nat["nation"], ECON_KEYS):
         check_econ(r, "nation.json nation", nat["nation"], out)
     if r.count("FAIL") == fails_before:

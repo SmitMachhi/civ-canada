@@ -22,7 +22,7 @@ export const DIVISION_LENS_ICONS = {
       D('M12 12V1.8M12 12l8.83 5.1M12 12L3.17 17.1', 1.4),
     ],
   },
-  'l-amenities': {
+  'l-wellbeing': {
     bg: '#8a3a4a',
     paths: [
       F('M12 21.4C5 16.6 1.6 12.6 1.6 8.4a5.3 5.3 0 0 1 10.4-1.6 5.3 5.3 0 0 1 10.4 1.6' +

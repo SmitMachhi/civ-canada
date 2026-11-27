@@ -87,7 +87,7 @@ def badge(dists: list[dict], capital: bool) -> dict | None:
         label = "Capital city"
     name, q = (d["sub"][sub], best["sub_lq"]) if use_sub else (d["name"], best["lq"])
     return {"id": d["badge"]["id"], "label": label, "district": d["id"],
-            "text": f"{name}: {q:.1f}× the national share of workers"}
+            "text": f"{name}: {q:.1f}× the national share of employed residents"}
 
 
 def top_industries(area: dict, nat: dict) -> list[dict]:

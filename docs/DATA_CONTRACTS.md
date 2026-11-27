@@ -312,6 +312,7 @@ value and no text label; its tooltip text comes from `estimates.json`.
 ```jsonc
 {
   "version": 3,
+  "sources": ["statcan_boundaries", "sgc_2021", "natural_earth", "etopo", "landcover_2020"],  // sources.json ids
   "grid": {"radius": 25, "cols": 135, "rows": 132},
   "width": 5793.3, "height": 4908.3, "margin": 200,
   "owner":  [int],   // -1 water, -2 foreign land (US with Alaska, Greenland, Saint Pierre and Miquelon, Iceland),
@@ -422,10 +423,21 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
               "unit": "labour_force|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
   "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "...",
-            "fill": "...", "centre": "...", "specialty": "..."},
-  "specialty": {"min_share": 0.02, "min_lq": 1.15}   // the banner badge rule the browser applies
+            "fill": "...", "centre": "...", "specialty": "...", "banners": "...", "economy_scatter": "..."},
+  "specialty": {"min_share": 0.02, "min_lq": 1.15},   // the banner badge rule the browser applies
+  "banners": {"ranks": [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]], "lifts": 3},
+  "economy_scatter": {"min_population": 250000},
+  "sources": ["statcan_boundaries", "sac_2021", "census_population", "cgndb", "…"]   // cities.json's too
 }
 ```
+
+`banners`: the banner de-cluttering rule the browser applies: `ranks` = [hex radius in css px below which, how many
+of the most populous cities in view may get a banner] (closer than the last step, every city), rising in both;
+`lifts` = how many plate rows a banner with no room beside its city may rise on a leader line. `economy_scatter`:
+the Economy advisor's city scatter hides cities under `min_population` unless "All" is chosen. Both have rule text
+in `rules`. `sources`: the sources of nation.json and of cities.json (a bare list, so its builder lists them here);
+the share image credits `world.json` `sources` and these for the base map and the cities. `check` FAILs on a
+falling step, `lifts` outside 0..5, a floor of 0 and a source id not in sources.json.
 
 `rules` states, as quotable text, every selection rule of "5. Metro equivalent" and the banner badge rule; the city
 panel and the Almanac show it. `specialty`: a city's badge is the industry with the highest location quotient (its
@@ -521,9 +533,9 @@ same split of each division's counts.
   census question; no CD table), `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
   no census division level; veterans are in military.json by province and by CMA or CA). `disasters`: disasters.json counts events by province or territory only; colouring every
   hex of a province with its count would read as local exposure, so there is no disasters lens.
-* Groups in order: people, prosperity, knowledge, life, faith, land. Icons as upstream where one exists (`l-income`,
-  `l-home`, `l-poverty` for `low_income`, `l-age`, `l-foreign-born` for `immigrants`, `l-degrees`, `l-commute`,
-  `l-homeownership`, `l-amenities` for `wellbeing`, `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
+* Groups in order: people, prosperity, knowledge, life, faith, land. Icons (`l-income`,
+  `l-home`, `l-low-income`, `l-age`, `l-immigrants`, `l-degrees`, `l-commute`,
+  `l-homeownership`, `l-wellbeing`, `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
   their emoji. Every lens has a `note`; the legend shows the source's vintage beside it.
 * lenses.json gains `"omitted": [{"id", "name", "reason"}]`. `check` requires every lens above.
 
@@ -780,7 +792,7 @@ Districts (fixed ids, in this order; NAICS 2017 codes as the census publishes th
   516 → 515, the government functions 921-926 → the levels of government 911-914, national security 928110 → 9111
   Defence services. Space research (927) has no Canadian code: no speciality, no "Space city". Local government (913)
   is left out as upstream left it out (it is everywhere). Ids stay upstream's (URLs, icons); names are Canadian.
-* **LQ** = (city workers in the district's codes ÷ city workers in all industries) ÷ (the same ratio for Canada). The
+* **LQ** = (the city's employed residents in the district's codes ÷ its employed residents in all industries) ÷ (the same ratio for Canada). The
   total is the table's "All industries" row of employed people aged 15 and over.
 * **Rule** (also in `rule.text`): upstream's thresholds unchanged. A district appears when its LQ ≥ 1.25 and it has ≥
   1,000 workers or ≥ 1% of the city's (`via: "broad"`), or when one of its specialities has LQ ≥ 3 with ≥ 5,000
@@ -1186,6 +1198,7 @@ const off = app.registerStaticLayer({
   click(item, ev) { return true; },             // optional; true consumes the click (see below)
   warm(ctx, vp, w, o) {},      // optional; paint sprites for vp's zoom in idle time (stamps may land anywhere)
   snapshot: true,              // default true: drawn into share images too
+  data: "military",            // optional: the web/data file the layer draws; the share image credits its `sources`
 });
 off();   // or app.unregisterStaticLayer("roads" | layer)
 ```

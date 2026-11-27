@@ -15,7 +15,7 @@ export const LENS_ICONS = {
     paths: [T('M15.8 3.4h2.8v6.2l-2.8-2.4Z'), F(HOUSE + 'M10.9 8.4h2.2v2.2h-2.2Z'),
         D('M6.2 13.2h3.4M14.4 13.2h3.4', 1)],
   },
-  'l-poverty': {
+  'l-low-income': {
     // an empty drawstring purse with a falling arrow cut through it
     bg: '#6b2f3a',
     paths: [
@@ -36,7 +36,7 @@ export const LENS_ICONS = {
       T('M9.9 7h4.2c-.5.9-1.2 1.6-2.1 2.4-.9-.8-1.6-1.5-2.1-2.4Z'),
     ],
   },
-  'l-foreign-born': {
+  'l-immigrants': {
     bg: '#245d7a',
     paths: [
       T(circle(12, 12, 8.4)),

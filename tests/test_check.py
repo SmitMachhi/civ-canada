@@ -24,7 +24,7 @@ ECON = {"population": 1000, "employed": 500, "yields": YIELDS,
         "gdp_year": 2022, "growth": 0.031, "growth_years": [2016, 2021]}
 RULES = {k: "rule text"
          for k in ("cities", "principal", "point", "footprint", "capital", "fill", "centre",
-                   "specialty")}
+                   "specialty", "banners", "economy_scatter")}
 
 
 def owner_of(i):
@@ -36,6 +36,7 @@ def world():
     land = [o >= 0 for o in owner]
     return {
         "version": 3, "grid": dict(GRID), "width": 5793.3, "height": 4908.3, "margin": 200,
+        "sources": ["landcover_2020"],
         "owner": owner, "division": [o if o >= 0 else -1 for o in owner],
         "elev": [10 if o != -1 else -50 for o in owner], "elev_max": [20 if g else 0 for g in land],
         "water": [0 if o != -1 else 1 for o in owner], "relief": [1 if g else 0 for g in land],
@@ -142,6 +143,8 @@ def dataset():
                                  {"code": "GS620", "name": "Government health", "sector": None}],
               "industries": {"agriculture": "Agriculture"}, "rules": RULES,
               "specialty": {"min_share": 0.02, "min_lq": 1.15},
+              "banners": {"ranks": [[5, 10], [70, 140]], "lifts": 3},
+              "economy_scatter": {"min_population": 250000}, "sources": ["census_population"],
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f",
                           "unit": "cad" if k == "gold" else "labour_force", "description": "d"}
                          for k in YIELD_KEYS]}
@@ -305,6 +308,9 @@ CASES = {
     "rules missing": lambda w: w[NAT].pop("rules"),
     "rule without text": setp([NAT, "rules"], "point", ""),
     "specialty share of 2": setp([NAT, "specialty"], "min_share", 2),
+    "banner ranks falling": setp([NAT, "banners"], "ranks", [[70, 140], [5, 10]]),
+    "scatter floor of 0": setp([NAT, "economy_scatter"], "min_population", 0),
+    "nation source unknown": lambda w: w[NAT].update(sources=["nowhere"]),
     "industry parts not the total": setp([P, 0, "gdp_by_industry"], "GS620", 80.0),
     "industry code missing": lambda w: w[NAT]["nation"]["gdp_by_industry"].pop("BS210"),
     "industry sector unknown": setp([NAT, "gdp_industries", 0], "sector", "mines"),

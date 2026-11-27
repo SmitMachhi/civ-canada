@@ -1,11 +1,7 @@
 // The share image's data credit: the publishers (sources.json) of what the image draws: the base
-// map, the lens, the resources and each map layer drawn at the image's zoom (a static layer names
-// its data file in `data`; that file's `sources` are credited).
-
-// The base map's own files (world.json, cities.json) list no sources yet, so its ids are here:
-// borders, relief, land cover, water and foreign land, and the city figures and points.
-const BASE = ["statcan_boundaries", "etopo", "landcover_2020", "natural_earth", "census_profile",
-  "cgndb"];
+// map (world.json `sources`), the cities (nation.json `sources`, the builder of cities.json), the
+// lens, the resources and each map layer drawn at the image's zoom (a static layer names its data
+// file in `data`; that file's `sources` are credited).
 
 const drawnAt = (l, Rpx) => l.snapshot !== false && !!l.data && (!l.visible || l.visible())
   && Rpx >= (l.minRpx ?? 0) && Rpx < (l.maxRpx ?? Infinity);
@@ -13,7 +9,7 @@ const drawnAt = (l, Rpx) => l.snapshot !== false && !!l.data && (!l.visible || l
 /** Publisher names for an image drawn at hex radius Rpx (css px), in first-credited order. */
 export function shareCredit(c, Rpx) {
   const { state, app } = c;
-  const ids = [...BASE, state.lens?.source];
+  const ids = [...c.world.sources, ...c.nation.sources, state.lens?.source];
   if (state.showResources) {
     ids.push(...(c.resources?.sources || []));
   }

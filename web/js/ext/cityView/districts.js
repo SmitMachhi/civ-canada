@@ -67,7 +67,8 @@ export function badgeHtml(m, dd) {
   const b = badgeOf(dd, m.city.id);
   if (!b) return "";
   return `<span class="cv-type${b.district ? "" : " plain"}" style="--tc:${esc(b.color)}" `
-    + `title="City type: ${esc(b.text)} (${esc(dd.vintage)}, workers by where they live)">`
+    + `title="City type: ${esc(b.text)} (${esc(dd.vintage)}, employed residents by where they `
+    + `live)">`
     + `<span class="cv-type-ic">${icon(b.icon, "•", { size: 13 })}</span>`
     + `${esc(b.label)}</span>`;
 }
@@ -75,7 +76,7 @@ export function badgeHtml(m, dd) {
 function lqTag(lq, tip) {
   if (lq == null) return "";
   const cls = lq >= 1.25 ? "hi" : lq <= 0.75 ? "lo" : "mid";
-  const t = tip || `Location quotient: ${lq.toFixed(2)}× Canada's share of workers`;
+  const t = tip || `Location quotient: ${lq.toFixed(2)}× Canada's share of employed residents`;
   return `<span class="cv-lq ${cls}" title="${esc(t)}">×${lq.toFixed(1)}</span>`;
 }
 
@@ -92,11 +93,11 @@ function campHtml(camp, mil) {
 
 function districtCard(d, mil) {
   const c = d.cat;
-  const facts = d.emp == null ? "" : `<div class="cv-dc-f"><div><span>Workers</span><b>`
+  const facts = d.emp == null ? "" : `<div class="cv-dc-f"><div><span>Employed</span><b>`
     + `${compact(d.emp)}</b><small>${pct(d.share, 1)} of the city</small></div>`
-    + `<div title="Workers above the national norm: workers − workers ÷ LQ (how districts are `
-    + `ranked)"><span>Above norm</span><b>${compact(Math.max(0, d.strength))}</b>`
-    + "<small>workers</small></div></div>";
+    + `<div title="Employed residents above the national norm: count − count ÷ LQ (how `
+    + `districts are ranked)"><span>Above norm</span><b>${compact(Math.max(0, d.strength))}</b>`
+    + "<small>employed</small></div></div>";
   const spec = !d.subName ? "" : `<p class="cv-dc-sub">${d.via === "specialty"
     ? "Qualifies through" : "Strongest speciality"}: <b>${esc(d.subName)}</b> ${lqTag(d.sub_lq)}`
     + ` <small>${compact(d.sub_emp)} workers</small>${d.via === "specialty" ? `<br><small>The `

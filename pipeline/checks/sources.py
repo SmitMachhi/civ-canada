@@ -9,6 +9,19 @@ KEYS = ["id", "title", "publisher", "homepage", "license", "license_url", "attri
 FILE_KEYS = {"file", "url", "retrieved", "sha256", "bytes"}
 
 
+def check_file_sources(r: Report, docs: dict, source_ids: set | None) -> None:
+    """world.json and nation.json name the sources of the base map and the city figures."""
+    for name in ("world.json", "nation.json"):
+        doc = docs[name]
+        if not isinstance(doc, dict):
+            continue
+        ids = doc.get("sources")
+        if not (isinstance(ids, list) and ids and all(isinstance(i, str) for i in ids)):
+            r.fail(f"{name}: sources must be a list of sources.json ids")
+        elif source_ids is not None and not set(ids) <= source_ids:
+            r.fail(f"{name}: sources not in sources.json: {sorted(set(ids) - source_ids)}")
+
+
 def check_sources(r: Report, doc) -> set | None:
     if not isinstance(doc, list):
         r.fail("sources.json: expected a list")

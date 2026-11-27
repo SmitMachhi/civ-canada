@@ -8,7 +8,7 @@ import { BIG_METRO_MIN, METRO_MIN, fin, fmtStat, ratio, signedPct, statDefs } fr
 // A related map lens for some reports (shown only when lenses.json has it). These are related
 // measures, not the report's own total, and the button says so.
 const LENS_FOR = {
-  population: "density", gold: "income", food: "farmland", unemployment: "poverty",
+  population: "density", gold: "income", food: "farmland", unemployment: "low_income",
 };
 
 /**

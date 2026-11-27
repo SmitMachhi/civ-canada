@@ -11,11 +11,12 @@
 // The lower tier shows when zoomed in, for big cities only.
 //
 // De-cluttering: the selected city and the national capital go first, then the most populous
-// cities in view, down to a rank that grows with zoom (BANNER_RANKS) and a count budget that scales
-// with the screen area. A plate that would touch a placed one first slides sideways, then (zoomed
-// out) rises up to three rows on a leader line, else it is dropped. Only the biggest few cities in
-// view (plus the selected and hovered ones) get the yield tier, and with it the city-type tab from
-// state.cityBadges (filled by the City View extension). state.bannerFocus fades the rest.
+// cities in view, down to a rank that grows with zoom (nation.json banners) and a count budget that
+// scales with the screen area. A plate that would touch a placed one first slides sideways, then
+// (zoomed out) rises a few rows on a leader line (banners.lifts), else it is dropped. Only the
+// biggest few cities in view (plus the selected and hovered ones) get the yield tier, and with it
+// the city-type tab from state.cityBadges (filled by the City View extension). state.bannerFocus
+// fades the rest.
 //
 // Each banner is painted once into an offscreen sprite (banner/sprites.js) and then blitted.
 import { measure } from "./banner/measure.js";
@@ -59,15 +60,12 @@ function badgeFor(badges, city) {
   return { label: b.label, color: b.color, rgb };
 }
 
-// [hex radius in css px below which, the most populous cities in view that may get a banner].
-// Canada has few big metros, so a population floor would leave the national view with three
-// names; a rank in view gives about eight at home zoom, as upstream shows. Closer than the last
-// step every city in view may show.
-const BANNER_RANKS = [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]];
-
-/** How many of the most populous cities in view may get a banner at hex radius Rpx. */
-export function rankLimit(Rpx) {
-  const step = BANNER_RANKS.find(([below]) => Rpx < below);
+/**
+ * How many of the most populous cities in view may get a banner at hex radius Rpx: the rule's
+ * first [radius, count] step above Rpx (nation.json banners.ranks), every city past the last.
+ */
+export function rankLimit(Rpx, nation) {
+  const step = nation.banners.ranks.find(([below]) => Rpx < below);
   return step ? step[1] : Infinity;
 }
 
@@ -81,7 +79,7 @@ function bannerFrame(ctx, cam, w, state, yields, nation) {
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   return {
     ctx, cam, w, yields, nation, Rpx, L, t,
-    maxRank: rankLimit(Rpx), showYields: Rpx > 24,
+    maxRank: rankLimit(Rpx, nation), showYields: Rpx > 24,
     budget: Math.max(6, Math.round(((cam.w * cam.h) / unit) * 0.3)),
     tierMax: Math.max(3, Math.min(TIER_MAX, Math.round((cam.w * cam.h) / TIER_AREA))),
     scale: t ? Math.max(0.5, Math.round(Math.hypot(t.a, t.b) * 4) / 4) : 1,

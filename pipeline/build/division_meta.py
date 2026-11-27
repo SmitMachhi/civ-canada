@@ -29,7 +29,7 @@ LENSES = [
          P, ["#0b2a2e", "#165a5c", "#2f8f83", "#7cc29a", "#d4ecb0", "#ffffe0"],
          "Median value of dwellings, as estimated by their owners, 2021.",
          "Owner-estimated values."),
-    lens("low_income", "low_income", "prosperity", "Low income (LIM-AT)", "l-poverty", "🥣",
+    lens("low_income", "low_income", "prosperity", "Low income (LIM-AT)", "l-low-income", "🥣",
          "share of people", "pct", "bad", P,
          ["#03051a", "#4c1d4b", "#a11a5b", "#e83f3f", "#f69c73", "#faebdd"],
          "Share of people in private households below the low-income measure after tax "
@@ -39,7 +39,7 @@ LENSES = [
     lens("age", "median_age", "people", "Median age", "l-age", "🎂", "years", "years", "neutral",
          P, ["#00224e", "#35456c", "#666970", "#948e77", "#c8b866", "#fee838"],
          "Median age of the population, 2021.", "2021 Census, 100% data."),
-    lens("immigrants", "immigrants", "people", "Immigrants", "l-foreign-born", "🌍",
+    lens("immigrants", "immigrants", "people", "Immigrants", "l-immigrants", "🌍",
          "share of residents", "pct", "neutral", P,
          ["#0b0405", "#382a54", "#395d9c", "#3497a9", "#60ceac", "#def5e5"],
          "Immigrants (people who are or have been landed immigrants or permanent residents) "
@@ -70,7 +70,7 @@ LENSES = [
          ["#1c1a05", "#45410f", "#76701d", "#a8a033", "#d4ce62", "#f8f6c4"],
          "Private households that own their dwelling, 2021.",
          "Band housing counts as not owned."),
-    lens("wellbeing", "wellbeing", "life", "Wellbeing", "l-amenities", "🎭",
+    lens("wellbeing", "wellbeing", "life", "Wellbeing", "l-wellbeing", "🎭",
          "index (100 = average division)", "float", "good", "cchs_health",
          ["#3b0a1e", "#7a1f3d", "#b9534f", "#e3a35c", "#c9d97a", "#7ecf8e"], "",
          "Canadian Community Health Survey estimates. Not a happiness measure."),

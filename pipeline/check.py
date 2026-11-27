@@ -28,7 +28,7 @@ from .checks.gdp_industry import check_gdp_industry
 from .checks.lenses import check_lenses
 from .checks.provinces import check_provinces
 from .checks.report import Report
-from .checks.sources import check_sources
+from .checks.sources import check_file_sources, check_sources
 from .checks.world import check_world
 from .core import lensfiles
 from .core.paths import INTERIM, WEB_DATA
@@ -102,6 +102,7 @@ def contracts(r: Report, docs: dict):
     source_ids, yield_keys = None, YIELD_KEYS
     if docs["sources.json"] is not None:
         source_ids = check_sources(r, docs["sources.json"])
+    check_file_sources(r, docs, source_ids)
     if docs["nation.json"] is not None:
         yield_keys = check_nation(r, docs["nation.json"])
     if docs["cities.json"] is not None:

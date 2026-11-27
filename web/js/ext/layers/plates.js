@@ -29,7 +29,7 @@ function bannerRects(ctx, m, o, vp, app) {
         || y > vp.y1 + pad) {
       continue;
     }
-    if (rank++ >= rankLimit(o.Rpx)) {
+    if (rank++ >= rankLimit(o.Rpx, nation)) {
       break;
     }
     const mm = measure(ctx, city, nation?.yields, nation, L);

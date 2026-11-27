@@ -35,7 +35,6 @@ export const ALIASES = {
   'l-degree': 'l-degrees',
   'l-bachelors': 'l-degrees',
   'l-homeowner': 'l-homeownership',
-  'l-foreign_born': 'l-foreign-born',
   'r-coal': 'r-coal_mine',
   'r-coal-mine': 'r-coal_mine',
   'r-coal-plant': 'r-coal_plant',

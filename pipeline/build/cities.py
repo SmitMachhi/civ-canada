@@ -31,6 +31,22 @@ SPECIALTY_RULE = (
     "(the industry's share of the city's labour force over its share of Canada's), among "
     f"industries holding at least {SPECIALTY['min_share']:.0%} of the city's labour force, shown "
     f"only when that quotient is at least {SPECIALTY['min_lq']:g}.")
+# Banners: [hex radius in css px below which, how many of the most populous cities in view may get
+# a banner]; closer than the last step every city in view may. Canada has few big metros, so a
+# population floor would leave the national view with three names.
+BANNERS = {"ranks": [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]], "lifts": 3}
+BANNER_RULE = (
+    "City banners: the selected city and the national capital first, then the most populous "
+    "cities in view, up to " + ", ".join(f"{n} below a hex radius of {r} px" for r, n
+                                          in BANNERS["ranks"])
+    + ", and every city closer in, within a count budget that grows with the screen. A banner "
+    f"with no room beside its city may rise up to {BANNERS['lifts']} rows on a leader line "
+    "while the yield rows are hidden; otherwise it is left out.")
+ECONOMY_SCATTER = {"min_population": 250000}
+ECONOMY_SCATTER_RULE = (
+    "The Economy advisor's city scatter shows cities of at least "
+    f"{ECONOMY_SCATTER['min_population']:,} people unless All is chosen: smaller cities crowd "
+    "the chart and most have no GDP.")
 
 
 def add_ranks(cities: list[dict]) -> None:
@@ -145,5 +161,8 @@ def build() -> None:
         "gdp_industries": gdp_industries.industries(by_industry["data"]),
         "nation": nation, "yields": YIELDS,
         "industries": {k: label for k, (_, label) in INDUSTRIES.items()},
-        "rules": {**metros.RULES, "specialty": SPECIALTY_RULE}, "specialty": SPECIALTY,
+        "rules": {**metros.RULES, "specialty": SPECIALTY_RULE, "banners": BANNER_RULE,
+                  "economy_scatter": ECONOMY_SCATTER_RULE},
+        "specialty": SPECIALTY, "banners": BANNERS, "economy_scatter": ECONOMY_SCATTER,
+        "sources": [s for s in REQUIRES if not s.startswith("_")],
     })

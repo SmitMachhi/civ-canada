@@ -54,10 +54,9 @@ export function placeBanner(F, city, sx, sy, m, tiered, badge0) {
   return blocked(F, p.rect) ? lifted(F, city, sx, sy, m, badge0, p) : p;
 }
 
-// Zoomed out (no yield rows yet): a plate with no room beside its city may rise up to three plate
-// rows, joined to the city by a leader line, so the crowded south (Toronto, Ottawa, Montréal)
-// still reads.
-const LIFTS = [1, 2, 3];
+// Zoomed out (no yield rows yet): a plate with no room beside its city may rise up to
+// nation.json banners.lifts plate rows, joined to the city by a leader line, so the crowded south
+// (Toronto, Ottawa, Montréal) still reads.
 
 const leaderStart = (p) => [p.x + (p.ptr ?? p.width / 2), p.y + p.height + POINTER];
 
@@ -87,7 +86,7 @@ function lifted(F, city, sx, sy, m, badge0, p) {
   const row = p.rect.h;
   // national views keep every big city, even with its leader under another plate
   const compact = F.L === LAYOUTS.compact;
-  for (const n of LIFTS) {
+  for (let n = 1; n <= F.nation.banners.lifts; n++) {
     for (const f of [0, -0.5, 0.5]) {
       const q = plateBox(F, city, sx, sy, m, false, badge0, f * p.width, n * row);
       if (!blocked(F, q.rect) && (compact || !crossesPlate(F, q))) {

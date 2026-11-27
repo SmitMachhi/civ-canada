@@ -108,7 +108,8 @@ def build() -> None:
     prov_out = [{"pruid": p["pruid"], "abbr": p["abbr"], "name": p["name"],
                  "territory": territory[p["pruid"]]} for p in provinces]
     write_web("world.json", {
-        "version": 3, "grid": grid.to_dict(), "width": round(width, 1), "height": round(height, 1),
+        "version": 3, "sources": REQUIRES, "grid": grid.to_dict(), "width": round(width, 1),
+        "height": round(height, 1),
         "margin": MARGIN_KM, "owner": owner, "division": division, "elev": elev,
         "elev_max": elev_max, "water": water, "relief": rel, "cover": cover, "pct": pct,
         "tables": tables, "provinces": prov_out,

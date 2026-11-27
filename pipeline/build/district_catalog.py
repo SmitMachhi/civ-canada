@@ -14,23 +14,24 @@ SERVING_SHARE, SERVING_COUNT, SERVING_COUNT_SHARE, FORTRESS_SHARE = 0.01, 2000, 
 CAMP_TIERS = ("major", "base")
 
 RULE_TEXT = (
-    "A district appears when the workers in its industries have a location quotient (the "
-    "city's share of workers in them divided by Canada's share) of at least "
-    f"{MIN_LQ:g} and number at least {MIN_JOBS:,} or {MIN_SHARE:.0%} of the city's workers, "
-    "or when one of its listed specialities has a location quotient of at least "
-    f"{SPECIALTY_LQ:g} with at least {SPECIALTY_JOBS:,} workers or {SPECIALTY_SHARE:.1%} of "
-    f"the city's (and never fewer than {MIN_JOBS:,}). Districts are ranked by how many "
-    "workers they have above the national norm (workers minus workers divided by the "
-    f"quotient); up to {MAX_PER_CITY} per city. A Harbour also needs a city hex on or next "
-    "to water or a mapped river. The city type is named after the strongest district, or "
-    f"after a listed district with a quotient of at least {BADGE_LQ:g} and at least "
-    f"{BADGE_SHARE:.0%} of the city's workers when there is one, and labelled by its "
-    "speciality when that passes; 'Capital city' goes only to the national capital's "
-    "Government plaza.")
+    "A district appears when the employed residents in its industries have a location quotient "
+    "(the city's share of employed residents in them divided by Canada's share) of at least "
+    f"{MIN_LQ:g} and number at least {MIN_JOBS:,} or {MIN_SHARE:.0%} of the city's employed "
+    "residents, or when one of its listed specialities has a location quotient of at least "
+    f"{SPECIALTY_LQ:g} with at least {SPECIALTY_JOBS:,} employed residents or "
+    f"{SPECIALTY_SHARE:.1%} of the city's (and never fewer than {MIN_JOBS:,}). Districts are "
+    "ranked by how many employed residents they have above the national norm (the count "
+    f"minus the count divided by the quotient); up to {MAX_PER_CITY} per city. A Harbour also "
+    "needs a city hex on or next to water or a mapped river. The city type is named after the "
+    "strongest district, or after a listed district with a quotient of at least "
+    f"{BADGE_LQ:g} and at least {BADGE_SHARE:.0%} of the city's employed residents when there "
+    "is one, and labelled by its speciality when that passes; 'Capital city' goes only to the "
+    "national capital's Government plaza.")
 RESIDENCE = (
-    "Workers are employed people aged 15 and over in May 2021, counted where they live, not "
-    "where they work (2021 Census, 25% sample, rounded to 5). Self-employed people and the "
-    "armed forces are included. There is no wage, change over time or ownership figure.")
+    "Employed residents are employed people aged 15 and over in May 2021, counted where they "
+    "live, not where they work (2021 Census, 25% sample, rounded to 5). Self-employed people "
+    "and the armed forces are included. There is no wage, change over time or ownership "
+    "figure.")
 DIVISION_NOTE = "Census division districts use the same rule without the Harbour water test."
 ENCAMPMENT = (
     "A city gets an Encampment when a Defence property of at least 1 km² (tier 'major' or "
