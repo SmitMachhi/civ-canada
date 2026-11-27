@@ -1,7 +1,7 @@
 // Commerce: the airports (Statistics Canada air traffic, placed on CanVec), ranked by passengers or
 // by cargo as upstream does, and what the map shows: airport circles, trade routes, or both.
 import { esc, fin } from "../core/util.js";
-import { count3, int } from "../core/fmt.js";
+import { count3, int, signedPct } from "../core/fmt.js";
 import { createTable } from "../core/table.js";
 import { segmented } from "../core/controls.js";
 import { section } from "../core/view.js";
@@ -26,7 +26,18 @@ function columns(T, mode) {
   return [{ key: "name", label: "Airport", align: "l", width: "minmax(0,1.8fr)",
     value: (a) => a.name,
     html: (a) => `${esc(a.name)} <span class="sub">${esc(cls[a.class] || "")}</span>` },
-  col("pax"), col("cargo")];
+  col("pax"), col("cargo"), changeColumn(T)];
+}
+
+/** Passengers enplaned against the year before (upstream's change on the year); blank unless
+ * both years have a count. */
+function changeColumn(T) {
+  const prev = (T.air.find((a) => fin(a.year))?.year ?? 0) - 1;
+  const ch = (a) => (fin(a.enplaned) && fin(a.enplaned_prev) && a.enplaned_prev > 0
+    ? a.enplaned / a.enplaned_prev - 1 : null);
+  return { key: "chg", label: `vs ${prev}`, value: ch,
+    text: (a) => (fin(ch(a)) ? signedPct(ch(a)) : ""),
+    title: `Passengers enplaned, change on ${prev}` };
 }
 
 /** Airport circles sized by the rank-by metric; a withheld count draws no circle. */
