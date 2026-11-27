@@ -1,5 +1,6 @@
 // Explorer: the scatter plot of any two columns of the chosen level, sized and coloured by two
-// more. Rows with no value on an axis are left out (and counted); the brush selects rows.
+// more. Only rows that pass the filters; those with no value on an axis are left out (and
+// counted). The brush selects rows.
 import { esc, fin, robustDomain } from "../core/util.js";
 import { RAMPS, colorScale } from "../core/color.js";
 import { fmtShort, fmtValue, int } from "../core/fmt.js";
@@ -35,7 +36,7 @@ function axis(lv, k) {
 export function draw(X) {
   const lv = X.lv(), a = X.axes;
   const has = (r) => fin(r.v[a.x]) && fin(r.v[a.y]);
-  const rows = lv.rows.filter(has);
+  const rows = X.shown.filter(has);
   const cf = a.c ? lv.field(a.c) : null;
   const dom = cf ? robustDomain(rows.map((r) => r.v[a.c]), 0.02) : null;
   const cs = dom ? colorScale({ type: "seq", domain: dom, ramp: RAMPS.seq }) : null;
@@ -50,8 +51,8 @@ export function draw(X) {
       .map((r) => r.key) });
   X.legend.innerHTML = cs ? rampLegend({ ramp: RAMPS.seq, domain: dom, label: cf.label,
     fmt: (v) => fmtShort(cf.format, v) }) : "";
-  const out = lv.rows.length - rows.length;
-  X.dropped.innerHTML = out ? `${int(out)} of ${int(lv.rows.length)} ${esc(lv.label
+  const out = X.shown.length - rows.length;
+  X.dropped.innerHTML = out ? `${int(out)} of ${int(X.shown.length)} ${esc(lv.label
     .toLowerCase())} have no data for an axis and are left out of the plot.` : "";
 }
 

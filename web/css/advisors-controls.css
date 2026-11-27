@@ -145,3 +145,8 @@
 .csl-olist li { margin: 2px 0; }
 .csl-olist b { font-weight: 600; color: var(--ink); }
 .csl-cols-chart svg { height: 110px; }
+.csl-fbuild { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+.csl-fbuild .csl-select select { max-width: 150px; }
+.csl-fbuild input[type="text"] { width: 104px; }
+.csl-presets { display: inline-flex; gap: 4px; }
+.csl-summary { margin: 6px 0 0; }

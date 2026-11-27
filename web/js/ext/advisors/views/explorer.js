@@ -1,5 +1,5 @@
 // Explorer advisor ("Cartographer"): any column of the provinces and territories, the cities or
-// the census divisions as a table and a scatter plot, with the selection highlighted on the map.
+// the census divisions as a filtered table and a scatter plot, highlighted on the map.
 // Every column the files have is offered; a null is "–" in the table and left out of the plot.
 import { esc } from "../core/util.js";
 import { count3, fmtCell, int } from "../core/fmt.js";
@@ -10,6 +10,7 @@ import { el } from "../core/dom.js";
 import { extendData } from "../core/extend.js";
 import { rowsHighlight } from "../core/data.js";
 import { chart, chartControls, draw } from "./explorerChart.js";
+import { chips, filterBar, filtered } from "./explorerFilters.js";
 
 const DEFAULTS = {
   provinces: { x: "median_income", y: "unemployment", s: "population", c: "growth" },
@@ -57,18 +58,39 @@ function setLevel(X, id) {
   X.level = id;
   X.axes = { ...DEFAULTS[id] };
   X.cols = new Set(Object.values(X.axes));
-  X.select(null);
+  X.filters = X.filters.filter((f) => X.lv().field(f.key));
   picker(X, X.pickHost);
+  X.filterUi();
   X.table.setColumns(columns(X), { key: X.axes.s, dir: "desc" });
-  X.table.setRows(X.lv().rows);
   chartControls(X);
+  X.refilter();
+}
+
+// With filters on and nothing selected, outline the rows that pass (when few enough to read).
+function filterLight(X, rows) {
+  const max = X.level === "divisions" ? 300 : 160;
+  if (!X.filters.length || !rows.length || rows.length > max) return null;
+  return rowsHighlight(X.lv(), rows, { dim: true, ringMax: 12 });
+}
+
+function refilter(X) {
+  const rows = filtered(X), lv = X.lv();
+  X.shown = rows;
+  chips(X);
+  X.table.setRows(rows);
+  X.summary.innerHTML = X.filters.length ? `<b>${int(rows.length)}</b> of ${int(lv.rows.length)}`
+    + ` ${esc(lv.label.toLowerCase())} pass · ${count3(rows.reduce((a, r) => a
+      + (r.v.population || 0), 0))} people` : "";
+  X.select(null);
+  draw(X);
 }
 
 function select(X, set) {
   const lv = X.lv();
   const sel = set ? lv.rows.filter((r) => set.has(r.key)) : [];
   X.selected = sel.length ? set : null;
-  X.link.base(sel.length ? rowsHighlight(lv, sel, { dim: true }) : null, { frame: sel.length > 1 });
+  X.link.base(sel.length ? rowsHighlight(lv, sel, { dim: true }) : filterLight(X, X.shown),
+    { frame: sel.length > 1 || (!sel.length && X.filters.length > 0) });
   X.table.setSelected(X.selected);
   if (!set) X.scatter?.setSelected(null);
   X.line.set(sel.length ? `<b>${int(sel.length)}</b> ${esc(lv.label.toLowerCase())} selected · `
@@ -77,12 +99,14 @@ function select(X, set) {
 
 export async function mount(ctx) {
   await extendData(ctx.data, ["military", "districts", "citizens", "disasters"]);
-  const X = { ...ctx, level: "provinces" };
+  const X = { ...ctx, level: "provinces", filters: [], shown: [] };
   X.lv = () => ctx.data.levels[X.level];
   X.hover = (r) => X.link.hover(r ? rowsHighlight(X.lv(), [r]) : null);
   X.select = (set) => select(X, set);
-  const body = section(X.el, { title: "Table", note: "Pick a level and the columns to show. "
-    + "Click a column to sort; hover a row to find it on the map; click it to fly there." });
+  X.refilter = () => refilter(X);
+  const body = section(X.el, { title: "Table", note: "Pick a level, filter it and choose the "
+    + "columns to show. Click a column to sort; hover a row to find it on the map; click it to "
+    + "fly there." });
   segmented(row(body), { label: "Level", value: X.level, options: [
     { value: "provinces", label: `Provinces and territories (${ctx.data.levels.provinces.rows
       .length})` }, { value: "cities", label: `Cities (${ctx.data.levels.cities.rows.length})` },
@@ -90,6 +114,7 @@ export async function mount(ctx) {
   onChange: (v) => setLevel(X, v) });
   X.pickHost = el("div");
   body.appendChild(X.pickHost);
+  filterBar(X, body);
   X.table = createTable(body, { caption: "Explorer table", rank: true, maxHeight: 340, rows: [],
     columns: [], search: "Search names", empty: "No rows.",
     onHover: (r) => {
