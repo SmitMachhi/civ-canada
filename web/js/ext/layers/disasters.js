@@ -20,7 +20,8 @@ function tooltip(e, doc) {
   const lines = [`<b>${esc(e.type_name || e.subgroup)}</b> ${muted(esc(when))}`,
     `${esc(e.place)}`, `${esc(e.category)} · ${esc(e.group)} · ${esc(e.subgroup)}`];
   if (people) lines.push(esc(people));
-  if (e.costs.total_cost != null) lines.push(`Total cost <b>${money(e.costs.total_cost)}</b>`);
+  lines.push(e.costs.total_cost != null ? `Total cost <b>${money(e.costs.total_cost)}</b>`
+    : muted("Total cost not reported"));
   lines.push(muted(`${esc(doc.notes.costs)} ${esc(doc.notes.end)}`));
   return lines.join("<br>");
 }
