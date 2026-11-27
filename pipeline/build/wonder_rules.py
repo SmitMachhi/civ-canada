@@ -49,8 +49,9 @@ def rules(years: dict) -> list[dict]:
         {"id": "research_university", "kind": "university", "kinds": ["university"],
          "count": N_UNIVERSITIES,
          "text": f"The {N_UNIVERSITIES} postsecondary institutions with the most federal research "
-                 f"council awards: NSERC {years['nserc']}, SSHRC {years['sshrc']} and CIHR "
-                 f"{years['cihr']}, each council's latest published year, summed. Left out: "
+                 f"council awards, each council's latest published year added together: NSERC "
+                 f"{years['nserc']}, SSHRC {years['sshrc']} and CIHR {years['cihr']}. These are "
+                 "three different fiscal years, so a total is not one year's awards. Left out: "
                  f"{left}, which only SSHRC's file carries for all three councils. Hospitals "
                  "and research institutes are not counted."},
         {"id": "placement", "kind": None, "kinds": [], "count": None,

@@ -1110,7 +1110,8 @@ About 40 kB.
   "rules": [{"id": "national_park", "kind": "natural", "kinds": ["natural"], "count": 15, "text": "…"},
             {"id": "landmark", "kind": "monument", "kinds": ["monument", "coastal"], "count": 15, "text": "…"},
             {"id": "research_university", "kind": "university", "kinds": ["university"], "count": 20,
-             "text": "…"},          // names the three councils' years and the programs left out
+             "text": "…"},          // names the three councils' years, says they are different
+                            // fiscal years, and the programs left out
             {"id": "placement", "text": "…"}, {"id": "names", "text": "…"}],
   "wonders": [{"id": "park-100014", "name": "Banff National Park", "short": "Banff",
                "kind": "natural|monument|coastal|university", "rule": "national_park", "rank": 1,

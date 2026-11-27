@@ -4,7 +4,8 @@ and scholarship paid in one fiscal year, summed per institution.
 One file per fiscal year; FY2025 is the latest published (FY2026 answers 404). The file's
 `FiscalYear` is kept as published. An amount is the award's payment in that year, in dollars.
 These are federal research awards from one council, not an institution's total research
-spending; never add councils whose fiscal years differ.
+spending. The wonders rule adds this to SSHRC's and CIHR's latest years, which are other
+fiscal years, and its rule text says so.
 
 Interim:
     {"fiscal_year": 2025, "total_cad": float, "awards": int,
@@ -58,7 +59,8 @@ class NsercAwards(Source):
         "NSERC Awards Data, Natural Sciences and Engineering Research Council of Canada.",
         description="Grants and scholarships paid by NSERC in the latest fiscal year, summed "
         "for each institution. Federal research awards from one council only, not total "
-        "research spending.",
+        "research spending. The wonders ranking adds it to the other two councils' latest "
+        "years, which are different fiscal years.",
         used_for=["Wonders: research awards per university"],
     )
 

@@ -80,7 +80,8 @@ class SshrcAwards(Source):
         "SSHRC's Expenditures File, Social Sciences and Humanities Research Council of Canada.",
         description="Grants, scholarships and institutional payments made by SSHRC in the "
         "latest published fiscal year, summed for each institution. Federal research awards "
-        "from one council only, not total research spending.",
+        "from one council only, not total research spending. The wonders ranking adds it to "
+        "the other two councils' latest years, which are different fiscal years.",
         used_for=["Wonders: research awards per university"],
     )
 

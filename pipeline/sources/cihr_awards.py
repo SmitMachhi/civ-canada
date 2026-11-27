@@ -78,7 +78,8 @@ class CihrAwards(Source):
         "CIHR Grants and Awards, Canadian Institutes of Health Research.",
         description="Amounts paid by CIHR on its grants and awards in the latest fiscal year, "
         "summed for each institution paid. Federal research awards from one council only, not "
-        "total research spending.",
+        "total research spending. The wonders ranking adds it to the other two councils' "
+        "latest years, which are different fiscal years.",
         used_for=["Wonders: research awards per university"],
     )
 
