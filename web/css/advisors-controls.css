@@ -104,6 +104,7 @@
 .csl-row .csl-framebtn { margin-left: 2px; }
 @media (max-width: 700px) {
   .csl-mappick .csl-seg button { padding: 4px 8px; }
+  .csl-seg { flex-wrap: wrap; max-width: 100%; }
 }
 /* ten advisors, detail cards, caveats */
 /* Ten medallions fit the header: smaller tabs, and the Council label hides when the dock is
