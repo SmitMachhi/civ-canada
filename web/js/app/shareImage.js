@@ -3,25 +3,11 @@
 import { drawIcon, hasIcon } from "../icons.js";
 import { drawMapleLeaf } from "../ui/emblem.js";
 
-// The address printed on shared images. Set it to the published site once there is one; when left
-// empty, the page's own host and path are used, except on a local dev server, where SITE_FALLBACK
-// is printed.
+// The address printed on shared images: the published site once there is one. While it is empty
+// no address is printed (not even the page's own host), only the project name.
 export const SITE_URL = "";
-const SITE_FALLBACK = "civ-canada";
 
-export function siteLabel() {
-  if (SITE_URL) return SITE_URL;
-  try {
-    const { hostname, host, pathname } = location;
-    const local = !hostname || /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(hostname)
-      || /\.(localhost|test|local)$/.test(hostname);
-    if (local || !/^https?:$/.test(location.protocol)) return SITE_FALLBACK;
-    const path = pathname.replace(/\/index\.html?$/, "/").replace(/\/$/, "");
-    return (host.replace(/^www\./, "") + path).slice(0, 60);
-  } catch {
-    return SITE_FALLBACK;
-  }
-}
+export const siteLabel = () => SITE_URL || "civ-canada";
 
 export const IMG_W = 1600;
 export const IMG_H = 900;
