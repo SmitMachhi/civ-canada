@@ -51,7 +51,9 @@ export function flag(g, upx, x, y, h, col) {
 
 export function poly(g, pts) {
   g.beginPath();
-  for (let k = 0; k < pts.length; k += 2) (k ? g.lineTo : g.moveTo).call(g, pts[k], pts[k + 1]);
+  for (let k = 0; k < pts.length; k += 2) {
+    (k ? g.lineTo : g.moveTo).call(g, pts[k], pts[k + 1]);
+  }
   g.closePath();
 }
 

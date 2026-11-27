@@ -12,7 +12,9 @@ export function paintUniversity(g, upx, v) {
   ink(g, upx, 1);
   // portico columns
   g.fillStyle = shade;
-  for (let c = 0; c < 5; c++) g.fillRect(-0.68 + c * 0.24, -0.08, 0.08, 0.42);
+  for (let c = 0; c < 5; c++) {
+    g.fillRect(-0.68 + c * 0.24, -0.08, 0.08, 0.42);
+  }
   // pediment
   g.fillStyle = stone;
   g.beginPath();

@@ -14,11 +14,15 @@ export function prepareCellSet(w, cells) {
   for (const i of set) {
     const x = grid.cx(i), y = grid.cy(i);
     path.moveTo(x + C[0][0], y + C[0][1]);
-    for (let k = 1; k < 6; k++) path.lineTo(x + C[k][0], y + C[k][1]);
+    for (let k = 1; k < 6; k++) {
+      path.lineTo(x + C[k][0], y + C[k][1]);
+    }
     path.closePath();
     for (let d = 0; d < 6; d++) {
       const j = grid.neighbour(i, d);
-      if (j >= 0 && set.has(j)) continue;
+      if (j >= 0 && set.has(j)) {
+        continue;
+      }
       // edge d runs from corner d to corner d+1
       edges.moveTo(x + C[d][0], y + C[d][1]);
       edges.lineTo(x + C[(d + 1) % 6][0], y + C[(d + 1) % 6][1]);
@@ -61,22 +65,32 @@ export function drawRestricted(ctx, sets, vp, o) {
   const s = vp.s;
   const pad = 2 * (o.Rpx / s);
   const vis = sets.filter((st) => inView(st.bbox, vp, pad));
-  if (!vis.length) return;
+  if (!vis.length) {
+    return;
+  }
   ctx.fillStyle = "rgba(150,60,40,.12)";
-  for (const st of vis) ctx.fill(st.path);
+  for (const st of vis) {
+    ctx.fill(st.path);
+  }
   if (o.Rpx >= 5) {
     ctx.fillStyle = hatchPattern(ctx, vp.dpr, s);
-    for (const st of vis) ctx.fill(st.path);
+    for (const st of vis) {
+      ctx.fill(st.path);
+    }
   }
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.strokeStyle = "rgba(40,10,6,.45)";
   ctx.lineWidth = Math.max(1.6, Math.min(3.4, o.Rpx * 0.1)) / s;
-  for (const st of vis) ctx.stroke(st.edges);
+  for (const st of vis) {
+    ctx.stroke(st.edges);
+  }
   ctx.strokeStyle = "rgba(214,92,62,.9)";
   ctx.lineWidth = Math.max(1, Math.min(2.2, o.Rpx * 0.06)) / s;
   ctx.setLineDash([5 / s, 3.5 / s]);
-  for (const st of vis) ctx.stroke(st.edges);
+  for (const st of vis) {
+    ctx.stroke(st.edges);
+  }
   ctx.setLineDash([]);
 }
 
@@ -85,17 +99,25 @@ export function drawProtected(ctx, sets, vp, o) {
   const s = vp.s;
   const pad = 2 * (o.Rpx / s);
   const vis = sets.filter((st) => inView(st.bbox, vp, pad));
-  if (!vis.length) return;
+  if (!vis.length) {
+    return;
+  }
   ctx.fillStyle = "rgba(90,170,90,.14)";
-  for (const st of vis) ctx.fill(st.path);
+  for (const st of vis) {
+    ctx.fill(st.path);
+  }
   ctx.lineCap = "round";
   ctx.strokeStyle = "rgba(10,40,10,.35)";
   ctx.lineWidth = Math.max(1.4, Math.min(3, o.Rpx * 0.09)) / s;
-  for (const st of vis) ctx.stroke(st.edges);
+  for (const st of vis) {
+    ctx.stroke(st.edges);
+  }
   ctx.strokeStyle = "rgba(170,230,150,.9)";
   ctx.lineWidth = Math.max(1, Math.min(2.2, o.Rpx * 0.06)) / s;
   ctx.setLineDash([0.1 / s, 4 / s]);
   ctx.lineWidth = Math.max(1.8, Math.min(3.2, o.Rpx * 0.08)) / s;
-  for (const st of vis) ctx.stroke(st.edges);
+  for (const st of vis) {
+    ctx.stroke(st.edges);
+  }
   ctx.setLineDash([]);
 }
