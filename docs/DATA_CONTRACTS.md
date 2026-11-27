@@ -416,6 +416,9 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   no file lists a plant in the province or territory (Nunavut), never zeros. Vintages mix: wind to 2025, NACEI 2017.
   `check` FAILs unless `total` is the sum of `by_type`, a type has MW exactly when it has plants, and at least one
   plant is counted.
+* **`faith`**: the share of residents of private households who report a religion (1 − "no religion and secular
+  perspectives" ÷ total), 2021 Census (`census_religion`), as published for the province or territory; null when
+  withheld. `check` FAILs unless it is null or 0..1.
 * **`minerals`**, **`crude_oil`**, **`research`** (`build/province_output.py`): province figures only, never shared
   out to sites or cities.
 
