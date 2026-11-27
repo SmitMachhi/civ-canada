@@ -31,6 +31,12 @@ class RowsTest(unittest.TestCase):
                           r["counts"]["service"]), (10, 10, 35))
         self.assertEqual(sum(r["figures"].values()), 20)
 
+    def test_a_difference_is_never_clamped(self):
+        rec = flat("workforce", 100, **{"2": 5, "20": 10, "6": 95})  # rounding: managers > all
+        r = citizen_rows.row("workforce", rec)
+        self.assertEqual(r["counts"]["engineer"], -5)
+        self.assertEqual(r["figures"]["engineer"], 0)  # an icon count cannot go below 0
+
     def test_a_null_member_or_total_nulls_the_row(self):
         self.assertIsNone(citizen_rows.row("origin", flat("origin", 10, **{"1515": None})))
         self.assertIsNone(citizen_rows.row("origin", flat("origin", None)))
@@ -99,6 +105,12 @@ class CheckTest(unittest.TestCase):
 
     def test_valid_file_passes(self):
         self.assertEqual({lvl for lvl, _ in run_check(dataset())}, {"PASS", "NOTE"})
+
+    def test_negative_difference_is_listed(self):
+        neg = citizen_rows.row("workforce", flat("workforce", 100, **{"2": 5, "20": 10, "6": 95}))
+        out = run_check(dataset(workforce=neg))
+        self.assertNotIn("FAIL", {lvl for lvl, _ in out})
+        self.assertTrue(any("535 workforce.engineer = -5" in m for _, m in out))
 
     def test_violations_fail(self):
         bad_fig = part("age")

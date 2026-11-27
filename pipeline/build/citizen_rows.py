@@ -64,7 +64,10 @@ def row(name: str, rec: dict | None) -> dict | None:
         plus, minus = summed(rec, g["_plus"]), summed(rec, g["_minus"])
         if plus is None or minus is None:
             return None
-        counts[g["key"]] = max(plus - minus, 0)
+        # The true difference, never clamped: a NOC broad category less its management (TEER 0)
+        # major group, or born in Canada less born in this province. Both cells are randomly
+        # rounded, so a small one could fall below 0; check_citizens lists any such case.
+        counts[g["key"]] = plus - minus
     out = {"total": total, "counts": counts,
            "shares": {k: round(v / total, 3) for k, v in counts.items()}}
     if name in FIGURES:

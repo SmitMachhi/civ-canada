@@ -842,7 +842,10 @@ Categories (NOC and table member names as published; codes are the source interi
   healer "Health workers" = 3 − 30; service "Sales & service workers" = 6 − 60; clerk "Business, finance & office
   workers" = 1 − 10; farmer "Farm, forest, fishing & mine workers" = 8 − 80; builder "Trades, transport & equipment
   operators" = 7 − 70; maker "Manufacturing & utilities workers" = 9 − 90. They sum to all occupations (within the
-  census's random rounding).
+  census's random rounding). A difference (here and born elsewhere in Canada = born in Canada − born in this
+  province) is kept as computed, never clamped: both cells are randomly rounded, so a small one could fall below 0;
+  `check` lists every count below 0 by area, row and category in a NOTE (none in the 2021 data: 1,224 differences),
+  and the icon figures count it as 0.
 * **age** (98-10-0020, single years): child under 18, young 18-34, midlife 35-64, elder 65+; `median` = "Median age".
 * **commute** (98-10-0457 modes of commuters, plus "Worked at home" of the Census Profile's place of work status):
   drove_alone = driver, only worker in vehicle; carpool = drivers with passengers + passengers; transit = public

@@ -27,8 +27,8 @@ def part_error(name: str, part) -> str | None:
     if list(part["counts"]) != keys or list(part["shares"]) != keys:
         return f"{name}: categories out of the groups' order"
     if not (is_int(part["total"]) and part["total"] > 0) \
-            or not all(is_int(v) and v >= 0 for v in part["counts"].values()) \
-            or not all(0 <= v <= 1 for v in part["shares"].values()):
+            or not all(is_int(v) for v in part["counts"].values()) \
+            or not all(-1 <= v <= 1 for v in part["shares"].values()):
         return f"{name}: counts or shares"
     if name in FIGURES and sum(part["figures"].values()) != FIGURES[name]:
         return f"{name}: figures must sum to {FIGURES[name]}"
@@ -75,4 +75,14 @@ def check_citizens(web_dir) -> list[tuple[str, str]]:
     rows = [r for r in doc["cities"].values() if r]
     cover = {name: sum(1 for r in rows if r[name]) for name in GROUPS}
     return [("PASS", f"citizens.json: {len(rows)} of {len(doc['cities'])} cities with rows"),
-            ("NOTE", f"citizens.json: cities per row {cover}")]
+            ("NOTE", f"citizens.json: cities per row {cover}"), negative_note(doc)]
+
+
+def negative_note(doc: dict) -> tuple[str, str]:
+    """Every count below 0 (a difference of two randomly rounded cells, kept as computed), by
+    area, row and category; the icon figures count it as 0."""
+    areas = {"Canada": doc["national"], **doc["cities"]}
+    neg = [f"{a} {name}.{k} = {v}" for a, r in areas.items() if r for name in GROUPS
+           if r[name] for k, v in r[name]["counts"].items() if v < 0]
+    return ("NOTE", f"citizens.json: {len(neg)} negative differences"
+            + (f" ({'; '.join(neg)})" if neg else " (none: no category is a difference below 0)"))
