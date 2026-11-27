@@ -45,7 +45,7 @@ function badges(data) {
 }
 
 // The small slice of the app API that the renderer, the layers and the City View map layer read.
-function appSlice(data, w, cam, state, layers) {
+function appSlice(data, w, cam, state, getLayers) {
   const overlays = [];
   const app = {
     data: { ...data, divisions: null }, w, cam, state,
@@ -57,7 +57,7 @@ function appSlice(data, w, cam, state, layers) {
       return () => {};
     },
     requestDraw() {}, invalidate() {},
-    staticLayers: () => layers,
+    staticLayers: getLayers,
   };
   return { app, overlays };
 }
@@ -150,14 +150,16 @@ export async function loadStage(base = "../data/") {
   const model = createModel(w);
   for (const n of ["infrastructure", "military", "wonders", "trade"]) model.setData(n, data[n]);
   const on = Object.fromEntries(LAYER_KEYS.map((k) => [k, false]));
-  const layers = makeLayers(model, on, { app: null });
   const cam = new Camera(data.world.width, data.world.height);
   const state = {
     cities: data.cities, lens: null, band: null, hoverCell: -1, selectedCity: null,
     selectedProvince: null, showResources: !!w.resources, highlight: null, resourceFilter: null,
     cityBadges: badges(data), bannerFocus: null,
   };
-  const { app, overlays } = appSlice(data, w, cam, state, layers);
+  let layers = null;
+  const { app, overlays } = appSlice(data, w, cam, state, () => layers);
+  // The layers get the app slice, so name plates keep clear of the banners (data.nation's rule).
+  layers = makeLayers(model, on, { app });
   const cvLayer = createMapLayer(app, {});
   let curLens; // undefined: no colours applied yet (prepareWorld leaves w.colors unset)
   const R = w.grid.R;
