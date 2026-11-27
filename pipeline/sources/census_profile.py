@@ -1,7 +1,8 @@
 """Census Profile, 2021 Census of Population, through StatCan's keyless SDMX API.
 
-One request per geography level: DF_PR (Canada, the provinces and territories) and DF_CMACA (the
-CMAs and CAs and their provincial parts), each for the characteristics in CHARACTERISTICS. Values
+One request per geography level: DF_PR (Canada, the provinces and territories), DF_CMACA (the
+CMAs and CAs and their provincial parts) and DF_CSD (every census subdivision), each for the
+characteristics in CHARACTERISTICS. Values
 are kept per DGUID and characteristic; an empty value or a "not available", "not applicable" or
 "too unreliable" flag is null.
 """
@@ -12,7 +13,7 @@ import io
 from ..core.source import Source, SourceInfo
 
 API = "https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{}/A5..1.{}.1"
-FLOWS = ("DF_PR", "DF_CMACA")
+FLOWS = ("DF_PR", "DF_CMACA", "DF_CSD")
 CHARACTERISTICS = {  # Census Profile characteristic code -> what it is
     "1": "Population, 2021", "2": "Population, 2016",
     "229": "Median total income of household in 2020 ($)",
@@ -56,8 +57,8 @@ class CensusProfile(Source):
         description="Population (2021 and 2016, on 2021 boundaries), median household income "
         "(income year 2020), median dwelling value, median monthly shelter cost of renters, "
         "labour force status and the labour force by industry (NAICS 2017 sectors, by place of "
-        "residence) for Canada, each province and territory and each CMA and CA. Income, "
-        "labour and housing come from the 25% long-form sample.",
+        "residence) for Canada, each province and territory, CMA, CA and census subdivision. "
+        "Income, labour and housing come from the 25% long-form sample.",
         used_for=["City, province and nation figures", "Yields (workers by industry)", "Growth"],
     )
 

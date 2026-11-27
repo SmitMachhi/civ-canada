@@ -135,14 +135,14 @@ def quality_null_yields(r: Report, name: str, rows: list, published: dict | None
 
 
 def published_city_yields(profile: dict | None) -> dict:
-    """{CMAUID: worker yields} recomputed from the census_profile interim: real zeros vs bugs."""
+    """{city id: worker yields} recomputed from the census_profile interim: real zeros vs bugs."""
     if not profile:
         return {}
     from ..build.yields import economy
 
     geos = profile.get("data", {}).get("geos") or {}
-    return {d[-3:]: economy(rec, None, 0)["yields"] for d, rec in geos.items()
-            if d[4:9] in ("S0503", "S0504")}
+    return {d[9:]: economy(rec, None, 0)["yields"] for d, rec in geos.items()
+            if d[4:9] in ("S0503", "S0504", "A0005")}
 
 
 def quality_growth(r: Report, name: str, rows: list) -> None:

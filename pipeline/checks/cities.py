@@ -102,9 +102,13 @@ def check_list(r: Report, cities: list) -> None:
     if dup:
         r.fail(f"cities.json: duplicate ids {sample(dup)}")
     bad_id = [c.get("id") for c in cities
-              if not (isinstance(c.get("id"), str) and re.fullmatch(r"\d{3}", c["id"]))]
+              if not (isinstance(c.get("id"), str) and re.fullmatch(r"\d{3}|\d{7}", c["id"]))]
     if bad_id:
-        r.fail(f"cities.json: ids must be 3-digit CMAUID strings: {sample(bad_id)}")
+        r.fail(f"cities.json: ids must be CMAUID (3 digits) or CSDUID strings: {sample(bad_id)}")
+    lone = [c.get("id") for c in cities if len(str(c.get("id"))) == 7
+            and (c.get("csds") != [c["id"]] or c.get("metro") is not False)]
+    if lone:
+        r.fail(f"cities.json: a CSDUID city must be one CSD and not a CMA: {sample(lone)}")
     pops = [c.get("population") for c in cities]
     if any(not is_num(p) or p <= 0 for p in pops):
         r.fail("cities.json: every city needs a positive population")
@@ -133,8 +137,14 @@ def check_cities(r: Report, cities, ctx: dict | None, yield_keys=YIELD_KEYS) -> 
             r.fail("cities.json: too many errors, stopping")
             return
     check_city_ranks(r, cities, CITY_RANK_BASE + list(yield_keys))
+    pruids = [p.get("pruid") for p in ctx["provinces"] if isinstance(p, dict)] if ctx else []
+    have = {p for c in cities if isinstance(c, dict) for p in c.get("provinces") or []}
+    if any(p not in have for p in pruids):
+        r.fail(f"cities.json: no city in {[p for p in pruids if p not in have]} (rule: fill)")
     if r.count("FAIL") == fails_before:
         metro = sum(1 for c in cities if c.get("metro") is True)
+        csd = sum(1 for c in cities if len(str(c.get("id"))) == 7)
         hexes = sum(len(c.get("footprint") or []) for c in cities)
-        r.ok(f"cities.json: {len(cities)} cities ({metro} CMAs, {len(cities) - metro} CAs), "
+        r.ok(f"cities.json: {len(cities)} cities ({metro} CMAs, {len(cities) - metro - csd} CAs, "
+             f"{csd} CSDs), every province or territory has one, "
              f"footprints {hexes} hexes, ranks are 1..N permutations")

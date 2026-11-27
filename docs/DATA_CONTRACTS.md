@@ -30,7 +30,7 @@ City economic fields come from three sources chosen from `docs/sources/people-ec
 
 | id | product (publisher) | fetch | used for |
 |---|---|---|---|
-| `census_profile` | Census Profile, 2021 Census of Population (Statistics Canada) | keyless SDMX API `https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{DF_PR or DF_CMACA}/A5..1.{characteristics}.1?format=csvfile`; one request per dataflow | population 2021 and 2016, income, rent, dwelling value, labour force, labour force by industry, growth |
+| `census_profile` | Census Profile, 2021 Census of Population (Statistics Canada) | keyless SDMX API `https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{DF_PR, DF_CMACA or DF_CSD}/A5..1.{characteristics}.1?format=csvfile`; one request per dataflow (DF_CSD: 18.6 MB) | population 2021 and 2016, income, rent, dwelling value, labour force, labour force by industry, growth |
 | `metro_gdp` | Table 36-10-0468-01, GDP at basic prices by CMA (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/36100468-eng.zip`; latest year (2022) | Gold: Canada, provinces, the 41 CMAs; CAs have none (null) |
 | `cma_estimates` | Table 17-10-0148-01, Population estimates, July 1, by CMA and CA, 2021 boundaries (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/17100148-eng.zip` (22.7 MB, CSV about 280 MB, streamed); 2001 to latest | city `pop_series` |
 
@@ -117,6 +117,12 @@ City economic fields come from three sources chosen from `docs/sources/people-ec
 - `footprint`: Canadian land cells where at least 4 of the 7 sample points (world.py offsets) fall inside the area's
   polygon (all REST parts with that `CMAUID`), plus the city's own `cell`.
 - `capital`: `CAPITAL_CMA = "505"` (Ottawa - Gatineau), the only hard-coded id, like upstream's Washington.
+- **Fill** (C3): a province or territory none of whose CSDs is a CMA or CA member gets one city: its most populous
+  CSD by `census_population` (2021; a null is never picked). Its `id` and only `csds` entry is that **CSDUID**
+  (7 digits), `metro` false, `capital` false, `name` = `full` = the CSD name, `principal` that CSD, the same point
+  rule; figures from the CSD's own Census Profile record (`2021A0005` + CSDUID); `gdp` and `pop_series` null (no
+  CSD-level GDP; Table 17-10-0148 has no CSDs); `footprint` = its own `cell` (no CMA polygon). Today: Nunavut →
+  Iqaluit (6204003). `check` FAILs when a province or territory has no city, or a CSDUID city is not one CSD.
 - These rules are stored as text in `nation.json` `rules` and shown in the app.
 
 ### 6. The North
@@ -246,8 +252,8 @@ FAILs on an empty `attribution`.
   Validate your file's shape against this document (keys, types, null rules, cell ranges against world.json) and add a
   short data-quality summary (counts, coverage) as PASS/NOTE lines.
 * **Census interims.** `census_profile`: `{year, characteristics, geos: {DGUID: {code: number|null}}}` for
-  Canada (`2021A000011124`), each PR (`2021A0002` + pruid) and each CMA (`2021S0503` + CMAUID) or CA (`2021S0504` +
-  CMAUID); codes 1 population 2021, 2 population 2016 (2021 boundaries), 229 median household income, 1474 median
+  Canada (`2021A000011124`), each PR (`2021A0002` + pruid), each CMA (`2021S0503` + CMAUID) or CA (`2021S0504` +
+  CMAUID) and each CSD (`2021A0005` + CSDUID); codes 1 population 2021, 2 population 2016 (2021 boundaries), 229 median household income, 1474 median
   dwelling value, 1480 median renter shelter cost, 2224/2225/2226 labour force / employed / unemployed, 2261 labour
   force by industry (all), 2262..2281 its 20 NAICS 2017 sectors (`build/yields.py` `INDUSTRIES`). `metro_gdp`:
   `{year, nation, provinces: {pruid: CAD}, cmas: {CMAUID: CAD}}` (Ottawa - Gatineau's two parts added).
@@ -292,11 +298,11 @@ rule: "8. Land cover" above. A cell's division must lie in its owner province: t
 
 ## cities.json
 
-A list of the 152 CMAs and CAs, sorted by population, descending:
+A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sorted by population, descending:
 
 ```jsonc
 {
-  "id": "505",                          // CMAUID
+  "id": "505",                          // CMAUID, or the CSDUID of a fill city
   "name": "Ottawa", "full": "Ottawa - Gatineau",
   "provinces": ["35", "24"], "metro": true, "capital": true,
   "principal": {"csduid": "3506008", "name": "Ottawa", "cgndb": "<CGNDB ID>"},
@@ -324,7 +330,7 @@ A list of the 152 CMAs and CAs, sorted by population, descending:
   null; the field is null for an area the table does not publish. They are estimates, so the 2021 value is not the
   census `population`. `gdp_by_industry` is null (no GDP by industry for CMAs). A field with no Canadian
   source for an area is `null`, never `0`, and `check` accepts that null.
-* **`ranks`**, **`peers`**: as upstream (rank among all 152, 1 = highest, `null` where the value is null; the 5 cities
+* **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest, `null` where the value is null; the 5 cities
   closest in population by |log(p / q)|).
 * Rules for `principal`, `x`/`y`, `cell`, `footprint`, `capital`: "5. Metro equivalent" above.
 
@@ -352,7 +358,8 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
               "unit": "workers|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
-  "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "..."}
+  "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "...",
+            "fill": "..."}
 }
 ```
 
@@ -906,7 +913,8 @@ the counties.json column and this file, so the three always agree.
 ## sources.json
 
 A list of `{id, title, publisher, homepage, license, license_url, attribution, description, used_for, vintage, files:
-[{file, url, retrieved, sha256, bytes}]}`. `attribution` is the exact credit text the licence asks for (see "11.
+[{file, url, retrieved, sha256, bytes}]}`, one per source that a builder `REQUIRES` (a fetched source no built layer
+uses yet is not listed). `attribution` is the exact credit text the licence asks for (see "11.
 Licences and attribution"); `check` FAILs when it is empty. `landcover_2020`'s file is a byte range: its manifest entry
 has a `partial` note and `sha256`/`bytes` of the saved block.
 `files` lists only files the latest `process()` used (`_files`), or every manifest entry if the source didn't say. A file

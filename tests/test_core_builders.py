@@ -100,6 +100,15 @@ class MetroRulesTest(unittest.TestCase):
         no_pop = metros.principal_csd(self.AREA, {"1307022": 5, "1307045": None})
         self.assertEqual(no_pop["csduid"], "1307022")  # a null population is never picked
 
+    def test_fill_gives_a_bare_province_its_largest_csd(self):
+        pop = {"1307022": 1500, "6204003": 7429, "6205017": 2975, "6205099": None}
+        names = {"6204003": "Iqaluit", "6205017": "Rankin Inlet"}
+        got = metros.fill_areas(["13", "62"], [self.AREA], pop, names)
+        self.assertEqual(got, [{"cmauid": "6204003", "title": "Iqaluit", "metro": False,
+                                "dguid": "2021A00056204003",
+                                "csds": [{"csduid": "6204003", "name": "Iqaluit"}]}])
+        self.assertEqual(metros.fill_areas(["13"], [self.AREA], pop, names), [])
+
     def test_names(self):
         self.assertEqual(metros.display_names("Kitchener - Cambridge - Waterloo"),
                          ("Kitchener", "Kitchener - Cambridge - Waterloo"))

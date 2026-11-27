@@ -21,7 +21,7 @@ ECON = {"population": 1000, "employed": 500, "yields": YIELDS,
         "jobs": {"agriculture": 10, "mining": None}, "median_income": 60000, "median_rent": 1200,
         "home_value": 300000, "unemployment": 0.05, "rent_burden": 0.24, "gdp": 3.5e9,
         "gdp_year": 2022, "growth": 0.031, "growth_years": [2016, 2021]}
-RULES = {k: "rule text" for k in ("cities", "principal", "point", "footprint", "capital")}
+RULES = {k: "rule text" for k in ("cities", "principal", "point", "footprint", "capital", "fill")}
 
 
 def owner_of(i):
@@ -63,7 +63,9 @@ def cities():
     ranks = {"population": 1, "gdp": 1, "gdp_per_capita": 2, "growth": 1,
              **{k: (None if v is None else 1) for k, v in YIELDS.items()}}
     small = {k: (None if v is None else (1 if k == "gdp_per_capita" else 2)) for k, v in ranks.items()}
-    return [city("001", "Big", 0, 1000, ranks, ["011"]), city("011", "Small", 14, 10, small, ["001"])]
+    big, lone = city("001", "Big", 0, 1000, ranks, ["011"]), city("011", "Small", 14, 10, small, ["001"])
+    lone["provinces"] = list(PRUIDS)  # so every province and territory has a city
+    return [big, lone]
 
 
 def provinces():
@@ -200,6 +202,8 @@ CASES = {
     "cities unsorted": lambda w: w[C].reverse(),
     "duplicate city id": setp([C, 1], "id", "001"),
     "CBSA-style id": setp([C, 0], "id", "47900"),
+    "CSDUID city with two CSDs": setp([C, 1], "id", "1001519"),
+    "a province without a city": setp([C, 1], "provinces", ["10"]),
     "bad yield key": setp([C, 0], "yields", {"food": 1}),
     "city in unknown province": setp([C, 0], "provinces", ["ZZ"]),
     "city with a postal code": setp([C, 0], "provinces", ["NL"]),

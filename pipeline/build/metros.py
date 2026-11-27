@@ -23,6 +23,9 @@ RULES = {
     "footprint": "A city covers the Canadian land hexes where at least 4 of 7 sample points fall "
     "inside its CMA or CA boundary, plus the hex of its banner.",
     "capital": "Ottawa - Gatineau is the capital region.",
+    "fill": "A province or territory with no CMA or CA gets one city: its most populous census "
+    "subdivision in the 2021 Census. That city's figures are the census subdivision's own Census "
+    "Profile; it has no GDP and no yearly estimate (null), and covers only its banner's hex.",
 }
 
 
@@ -34,6 +37,22 @@ def normal(name: str) -> str:
 def first_name(title: str) -> str:
     """The first name in an area title: cut at the first " - " or " / "."""
     return re.split(r" - | / ", title)[0]
+
+
+def fill_areas(pruids: list[str], areas: list[dict], population: dict, names: dict) -> list[dict]:
+    """The "fill" rule: one single-CSD area for each province with no CMA or CA member CSD.
+    Its id is the CSDUID, and `dguid` keys its Census Profile record."""
+    covered = {c["csduid"][:2] for a in areas for c in a["csds"]}
+    out = []
+    for pr in pruids:
+        if pr in covered:
+            continue
+        pool = [k for k, v in population.items() if k[:2] == pr and v is not None]
+        assert pool, f"{pr}: no census subdivision with a population"
+        top = max(pool, key=lambda k: population[k])
+        out.append({"cmauid": top, "title": names[top], "metro": False, "dguid": "2021A0005" + top,
+                    "csds": [{"csduid": top, "name": names[top]}]})
+    return out
 
 
 def principal_csd(area: dict, population: dict) -> dict:

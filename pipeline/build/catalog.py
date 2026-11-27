@@ -1,7 +1,8 @@
 """sources.json – the Almanac's bibliography, generated from the registry + manifests.
 
-Each source cites only the raw files its latest process() used (interim "files"),
-or every manifest entry if it did not say.
+Only sources some builder REQUIRES are listed: a source whose data reaches no web/data file (one
+fetched for a layer that is not built yet) is not cited. Each source cites only the raw files its
+latest process() used (interim "files"), or every manifest entry if it did not say.
 """
 
 from ..core.fetch import read_manifest
@@ -14,8 +15,11 @@ RUN_LAST = True
 
 
 def build() -> None:
+    from . import BUILDERS  # the package imports this module while it discovers builders
+
     out = []
-    for s in SOURCES:
+    used_ids = {r for mod in BUILDERS.values() for r in getattr(mod, "REQUIRES", [])}
+    for s in (s for s in SOURCES if s.id in used_ids):
         try:
             payload = load_interim_payload(s.id)
         except FileNotFoundError:

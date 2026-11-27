@@ -1,4 +1,5 @@
-"""Cities = the 152 CMAs and CAs, placed at the CGNDB point of their principal CSD.
+"""Cities = the 152 CMAs and CAs, plus the most populous census subdivision of each province or
+territory that has neither (metros.fill_areas), placed at the CGNDB point of their principal CSD.
 
 Each city keeps its true position (x, y) and gets one Canadian land cell for its banner (see
 placement.py), its member CSDs, a hex footprint from its CMA/CA boundary, the 2021 Census Profile
@@ -64,7 +65,7 @@ def city(area, proj, csd_pop, points, prname, profile, gdp) -> dict:
     x, y = proj(pt["lon"], pt["lat"])
     csds = sorted(c["csduid"] for c in area["csds"])
     provs = [pr] + sorted({c[:2] for c in csds} - {pr})
-    rec = profile[DGUID[area["metro"]] + area["cmauid"]]
+    rec = profile[area.get("dguid") or DGUID[area["metro"]] + area["cmauid"]]
     name, full = metros.display_names(area["title"])
     assert rec["1"], f"{full}: no 2021 population"
     return {
@@ -113,16 +114,17 @@ def build() -> None:
     proj = MapProjection(**world["projection"])
     points = metros.point_index(load_interim("cgndb")["places"])
     prname = {p["pruid"]: p["name"] for p in bounds["provinces"]}
-    csd_pop = load_interim("census_population")["csds"]
-    cities = [city(a, proj, csd_pop, points, prname, profile, gdp)
-              for a in load_interim("sac_2021")["areas"]]
+    census = load_interim("census_population")
+    areas = load_interim("sac_2021")["areas"]
+    areas += metros.fill_areas(world["provinces"], areas, census["csds"], census["names"])
+    cities = [city(a, proj, census["csds"], points, prname, profile, gdp) for a in areas]
     cities.sort(key=lambda c: -c["population"])
     estimates = load_interim("cma_estimates")["areas"]
     for c in cities:
         c["pop_series"] = pop_series(estimates.get(c["id"]), profile_payload["data"]["year"])
     place(cities, world, proj, bounds)
     add_ranks(cities)
-    print(f"    {len(cities)} cities; {sum(c['gdp'] is None for c in cities)} without GDP (CAs)")
+    print(f"    {len(cities)} cities; {sum(c['gdp'] is None for c in cities)} without GDP")
     nation = {**economy(profile["2021A000011124"], gdp["nation"], gdp["year"]),
               **growth(profile["2021A000011124"])}
     write_web("cities.json", cities)

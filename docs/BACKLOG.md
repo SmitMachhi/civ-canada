@@ -36,7 +36,7 @@ Done: `pipeline check` passes with a 135 x 132 grid, all 13 PRUIDs in order each
 
 ## C3 A city for Nunavut
 Goal: decide a rule from a real file (for example territorial capitals from a published list) so every province and territory has at least one city; Iqaluit is not a CMA or CA.
-Owns: `pipeline/build/cities.py`, its sources, `cities.json`. Done: every PRUID has a city by a rule stored in `nation.json`. Status: todo
+Owns: `pipeline/build/cities.py`, its sources, `cities.json`. Done: every PRUID has a city by a rule stored in `nation.json`. Status: done
 
 ## C4 Wood Buffalo banner
 Goal: Wood Buffalo's banner sits about 110 km from Fort McMurray under the CGNDB rule: find a rule from a real file that places it correctly without breaking the other 151.
