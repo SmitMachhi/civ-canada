@@ -16,7 +16,8 @@ export function openProvincePanel(idx, ctx) {
   let st = ctx.provinces?.[idx];
   if (st && geo.pruid && st.pruid && st.pruid !== geo.pruid) st = ctx.provinces.find((s) => s.pruid === geo.pruid);
   st = st || { ...geo };
-  const name = st.name || geo.name || "State";
+  const name = st.name || geo.name || "Province";
+  const unit = st.territory ? "territory" : "province";
   const abbr = st.abbr || geo.abbr || "";
   const count = ctx.provinces?.length || w.raw.provinces.length;
 
@@ -32,24 +33,25 @@ export function openProvincePanel(idx, ctx) {
             <span class="cr-pop">${popShort(c.population)}</span><span class="cr-go" aria-hidden="true">›</span></button>`;
         })
         .join("")}</div>`
-    : `<p class="muted">No metro or micro areas in this state's data.</p>`;
+    : `<p class="muted">No census metropolitan area or agglomeration in this ${unit}.</p>`;
 
   const hasEcon = st.population != null || st.yields;
   showPanel({
     kind: "province",
+    territory: !!st.territory,
     stripe: css(w.provinceColor[idx] || [190, 190, 190]),
     title: name,
-    sub: `${esc(abbr)}${geo.pruid ? ` · FIPS ${esc(geo.pruid)}` : ""}`,
+    sub: `${esc(abbr)}${geo.pruid ? ` · PRUID ${esc(geo.pruid)}` : ""}`,
     headExtra: hasEcon ? popLine(st, growthSpan(st, n)) : "",
     sections: [
-      st.yields && { title: "Yields · rank among states", html: `<div class="yield-grid">${yieldGrid(nation, st.yields, st.ranks, count)}</div>` },
+      st.yields && { title: "Yields · rank among provinces and territories", html: `<div class="yield-grid">${yieldGrid(nation, st.yields, st.ranks, count)}</div>` },
       hasEcon && { title: "Amenities &amp; Housing", html: amenities(st, n) + gdpRow(st) },
-      st.jobs && { title: "Top industries · where people work", html: industries(st, nation, 8) },
+      st.jobs && { title: "Top industries · labour force", html: industries(st, nation, 8) },
       { title: "Biggest cities", html: cityRows },
       hasEcon && energySection(st.energy),
-      !hasEcon && { title: "Data", html: `<p class="muted">State statistics are not in this data build (provinces.json is missing).</p>` },
+      !hasEcon && { title: "Data", html: `<p class="muted">Statistics are not in this data build (provinces.json is missing).</p>` },
     ],
-    foot: `Source: ${esc(nation.vintage)}${nation.gdp_vintage ? `; GDP: ${esc(nation.gdp_vintage)}` : ""}. Ranks are among the ${count} mapped states + DC (1 = largest).`,
+    foot: `Source: ${esc(nation.vintage)}${nation.gdp_vintage ? `; GDP: ${esc(nation.gdp_vintage)}` : ""}. Ranks are among the ${count} provinces and territories (1 = largest).`,
     onClose: ctx.onClose,
     onPedia: ctx.onPedia,
     wire(panel) {

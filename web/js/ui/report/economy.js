@@ -10,12 +10,12 @@ const GDP_ROWS = 8; // industries shown before "Show all"
 export function reportGold(rep, nation, n, st, metros) {
   const gdp = (o) => o.gdp ?? o.yields?.gold ?? null;
   const pp = ratio(rep.total, n.population);
-  // GDP and population can come from different years (BEA GDP lags the ACS by a year): say which.
+  // GDP (2022, Table 36-10-0468) and population (2021 Census) come from different years: say which.
   const popYear = fin(nation.year) ? nation.year : null;
   const years = n.gdp_year && popYear && n.gdp_year !== popYear
     ? `${n.gdp_year} GDP ÷ ${popYear} residents` : "GDP ÷ residents";
   if (pp != null) rep.context.push(`${money(pp)} per person (${years})`);
-  if (n.gdp_year) rep.context.push(`Year ${n.gdp_year}, current dollars`);
+  if (n.gdp_year) rep.context.push(`Year ${n.gdp_year}, current Canadian dollars`);
 
   const rows = Object.entries(n.gdp_by_industry || {})
     .filter(([, v]) => fin(v))
@@ -36,7 +36,7 @@ export function reportGold(rep, nation, n, st, metros) {
   rep.boards.modes = [
     { id: "abs", label: "Largest GDP", provinces: rank(st, gdp, o), metros: rank(metros, gdp, o) },
     {
-      id: "rel", label: "Per person", hint: `${years}; metros of ${compact(METRO_MIN)}+ people.`,
+      id: "rel", label: "Per person", hint: `${years}; CMAs of ${compact(METRO_MIN)}+ people.`,
       provinces: rank(st, perPerson, o), metros: rank(metros, perPerson, { ...o, min: METRO_MIN }),
     },
   ];
@@ -55,8 +55,8 @@ function jobsContext(rep, inds, nation, n) {
     const year = n.gdp_year ? `, ${n.gdp_year}` : "";
     rep.context.push(`${who} ${money(sum)} of GDP (${pct(sum / n.gdp)}${year})`);
   }
-  // Worker counts are ACS (where people live); the GDP figures are BEA (where the work is done):
-  // credit both.
+  // Worker counts are the census labour force (where people live); GDP is counted where the work
+  // is done: credit both.
   const gdpSource = nation.gdp_vintage && nation.gdp_vintage !== rep.source;
   if (inds.some((k) => fin(n.gdp_by_industry?.[k])) && gdpSource) {
     rep.source = `${rep.source ? `${rep.source} (workers); ` : ""}${nation.gdp_vintage} (GDP)`;
@@ -104,8 +104,8 @@ export function reportJobs(rep, def, nation, n, st, metros) {
     { id: "abs", label: "Most workers", provinces: rank(st, y), metros: rank(metros, y) },
     {
       id: "rel", label: "Specialisation",
-      hint: `Share of the area's employed in ${what} jobs ÷ the U.S. share (${pct(nShare)}); `
-        + `metros of ${compact(METRO_MIN)}+ people.`,
+      hint: `Share of the area's labour force in ${what} ÷ Canada's share (${pct(nShare)}); `
+        + `CMAs of ${compact(METRO_MIN)}+ people.`,
       provinces: rank(st, lq, o), metros: rank(metros, lq, { ...o, min: METRO_MIN }),
     },
   ];

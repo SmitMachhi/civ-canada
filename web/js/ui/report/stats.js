@@ -48,14 +48,14 @@ export function statDefs(nation) {
   return [
     {
       key: "population", label: "Population", name: "Population", color: "#e8dcc0", iconId: "pop",
-      emoji: "👥", unit: "people", description: "Residents (ACS B01003).",
+      emoji: "👥", unit: "people", description: "Residents, 2021 Census.",
       source: nation?.vintage || "", value: n.population ?? null,
     },
     ...yields,
     {
       key: "unemployment", label: "Unemployment", name: "Unemployment rate", color: "#e8dcc0",
       iconId: "unemployment", emoji: "😐", unit: "rate",
-      description: "Unemployed ÷ civilian labour force (ACS B23025).",
+      description: "Unemployed ÷ labour force aged 15+, 2021 Census.",
       source: nation?.vintage || "", value: n.unemployment ?? null,
     },
   ];

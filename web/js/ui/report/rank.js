@@ -35,25 +35,17 @@ export function rank(list, valueOf, opts = {}) {
     }));
 }
 
-// Which rows the "States" rankings cover (provinces.json, all on the map); when the national total
-// includes people outside them (Alaska and Hawaii are not on the map), say so rather than imply
-// all 50 are ranked.
+// Which rows the "Provinces" rankings cover (provinces.json: all 13 are on the map); when the
+// national total includes people outside them, say so rather than imply everyone is ranked.
 export function stateScope(n, st) {
-  const abbrs = new Set(st.map((r) => r.o.abbr).filter(Boolean));
-  const hasDC = abbrs.has("DC");
   const sum = st.reduce((a, r) => a + (fin(r.o.population) ? r.o.population : 0), 0);
   const gap = fin(n.population) && n.population > 0 ? (n.population - sum) / n.population : 0;
-  const label = hasDC ? "States & DC" : "States";
+  const label = "Provinces and territories";
   if (!st.length || gap < 0.001) return { label, note: "" };
-  const missing = [["AK", "Alaska"], ["HI", "Hawaii"]].filter(([a]) => !abbrs.has(a))
-    .map(([, name]) => name);
-  const outside = missing.length ? missing.join(" and ")
-    : `${compact(n.population - sum)} residents`;
-  const what = `${st.length - (hasDC ? 1 : 0)} states on the map${hasDC ? " + DC" : ""}`;
-  const verb = missing.length > 1 ? "are" : "is";
   return {
-    label, inMap: `${hasDC ? "Map states & DC" : "Map states"}`,
-    note: `Ranks the ${what}; ${outside} ${verb} in the U.S. total but not ranked.`,
+    label, inMap: label,
+    note: `Ranks the ${st.length} provinces and territories; `
+      + `${compact(n.population - sum)} residents are in the Canada total but not ranked.`,
   };
 }
 

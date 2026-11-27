@@ -35,8 +35,9 @@ export function buildReport(key, { nation, provinces, cities, lenses, lensVintag
   const lensId = LENS_FOR[key];
   const lens = lensId && Array.isArray(lenses) ? lenses.find((l) => l.id === lensId) : null;
   if (lens) {
-    const acs = lens.source && /^acs/i.test(lens.source);
-    const vintage = acs && typeof lensVintage === "string" ? lensVintage : "";
+    // lenses.json `vintage` ("2021 Census") dates only the census-based lenses
+    const census = lens.source && /^(census|profile|commute|education)_/.test(lens.source);
+    const vintage = census && typeof lensVintage === "string" ? lensVintage : "";
     rep.lens = { id: lens.id, name: lens.name || lens.id, unit: lens.unit || "", vintage };
   }
 
@@ -58,7 +59,7 @@ function growthGroups(n, st, metros) {
   if (fin(n.growth)) {
     const tone = n.growth >= 0 ? "good" : "bad";
     const text = signedPct(n.growth);
-    const us = { label: "United States", value: n.growth, text, tone, strong: true };
+    const us = { label: "Canada", value: n.growth, text, tone, strong: true };
     groups.push({ rows: [us] });
   }
   const extremes = (list, what) => {
@@ -72,8 +73,8 @@ function growthGroups(n, st, metros) {
       rows: bottom.map((x) => row(x)),
     });
   };
-  extremes(sorted(st, g), "states");
-  extremes(sorted(metros, g, METRO_MIN), `metros (${compact(METRO_MIN)}+)`);
+  extremes(sorted(st, g), "provinces and territories");
+  extremes(sorted(metros, g, METRO_MIN), `CMAs (${compact(METRO_MIN)}+)`);
   return groups;
 }
 
@@ -81,7 +82,7 @@ function reportPopulation(rep, n, st, metros) {
   const yrs = Array.isArray(n.growth_years) && n.growth_years.length === 2 ? n.growth_years : null;
   const since = yrs ? ` since ${yrs[0]}` : "";
   if (fin(n.growth)) {
-    rep.context.push(`${signedPct(n.growth)}${since} (Census population estimates)`);
+    rep.context.push(`${signedPct(n.growth)}${since} (census counts)`);
   }
   const emp = ratio(n.employed, n.population);
   if (emp != null) rep.context.push(`${compact(n.employed)} employed, ${pct(emp)} of residents`);
@@ -100,7 +101,7 @@ function reportPopulation(rep, n, st, metros) {
     },
     {
       id: "rel", label: "Fastest growing",
-      hint: `Population change${since}; metros of ${compact(METRO_MIN)}+ people.`,
+      hint: `Population change${since}; CMAs of ${compact(METRO_MIN)}+ people.`,
       provinces: rank(st, g, o), metros: rank(metros, g, { ...o, min: METRO_MIN }),
     },
   ];
@@ -130,17 +131,17 @@ function reportUnemployment(rep, n, st, metros) {
   const groups = [];
   if (fin(n.unemployment)) {
     const text = pct(n.unemployment);
-    const us = { label: "United States", value: n.unemployment, text, strong: true };
+    const us = { label: "Canada", value: n.unemployment, text, strong: true };
     groups.push({ rows: [us] });
   }
   const sRows = spread(ss), mRows = spread(sorted(metros, u, BIG_METRO_MIN));
   if (sRows.length) groups.push({ title: rep.scope.label, rows: sRows });
   if (mRows.length) {
-    groups.push({ title: `Large metros (${compact(BIG_METRO_MIN)}+)`, rows: mRows });
+    groups.push({ title: `Large CMAs (${compact(BIG_METRO_MIN)}+)`, rows: mRows });
   }
   if (groups.length) rep.breakdown = { title: "Spread", note: rep.scope.note, groups };
 
-  const hint = `Metros of ${compact(BIG_METRO_MIN)}+ people.`;
+  const hint = `CMAs of ${compact(BIG_METRO_MIN)}+ people.`;
   const o = { fmt: pct, exact: (v) => pct(v, 2) };
   const big = { ...o, min: BIG_METRO_MIN };
   rep.boards.modes = [

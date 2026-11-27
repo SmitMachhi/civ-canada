@@ -1,12 +1,13 @@
 // The share image: the map with a caption strip (emblem and title, the lens and its ramp, the
 // selection, the data credit and the site address) in a thin gold frame.
 import { drawIcon, hasIcon } from "../icons.js";
+import { drawMapleLeaf } from "../ui/emblem.js";
 
-// The address printed on shared images. Set it to the published site (e.g.
-// "example.com/us-atlas"); when left empty, the page's own host and path are used, except on a
-// local dev server, where SITE_FALLBACK is printed.
-export const SITE_URL = "karpathy.ai/usaciv";
-const SITE_FALLBACK = "usaciv";
+// The address printed on shared images. Set it to the published site once there is one; when left
+// empty, the page's own host and path are used, except on a local dev server, where SITE_FALLBACK
+// is printed.
+export const SITE_URL = "";
+const SITE_FALLBACK = "civ-canada";
 
 export function siteLabel() {
   if (SITE_URL) return SITE_URL;
@@ -27,7 +28,7 @@ export const IMG_H = 900;
 export const CAPTION_H = 118;
 const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
-const CREDIT = "Data: Census ACS, BEA, NOAA, USGS/MRLC, EIA, Natural Earth";
+const CREDIT = "Data: Statistics Canada, Natural Resources Canada, NOAA, Natural Earth";
 
 function spaced(ctx, px) {
   if ("letterSpacing" in ctx) ctx.letterSpacing = px + "px";
@@ -38,18 +39,6 @@ function fit(ctx, text, maxW) {
   let t = text;
   while (t.length > 3 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
   return t + "…";
-}
-
-function star(ctx, x, y, R, r, color) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const rr = i % 2 ? r : R;
-    ctx[i ? "lineTo" : "moveTo"](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-  }
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
 }
 
 /** The map, rendered into its own canvas by info.renderMap and copied in on success. */
@@ -86,18 +75,18 @@ function paintStrip(ctx, y0, imgH) {
 /** Emblem and title on the caption's centre line cy. */
 function paintTitle(ctx, cy) {
   const ex = 64;
-  for (const [r, fill] of [[30, "#120d06"], [28, "#c9a45c"], [24.5, "#2a4d8f"]]) {
+  for (const [r, fill] of [[30, "#120d06"], [28, "#c9a45c"], [24.5, "#a5262c"]]) {
     ctx.beginPath();
     ctx.arc(ex, cy, r, 0, Math.PI * 2);
     ctx.fillStyle = fill;
     ctx.fill();
   }
-  star(ctx, ex, cy + 1, 14, 6, "#f8f0d8");
+  drawMapleLeaf(ctx, ex, cy, 34, "#f8f0d8");
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#ecd08e";
   ctx.font = `bold 36px ${SERIF}`;
   spaced(ctx, 5);
-  ctx.fillText("UNITED STATES", 112, cy + 2);
+  ctx.fillText("CANADA", 112, cy + 2);
   spaced(ctx, 0);
   ctx.fillStyle = "#b9ab88";
   ctx.font = `italic 17px ${SERIF}`;
@@ -148,7 +137,8 @@ function paintCredits(ctx, info, cy) {
     ctx.font = `13px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
     spaced(ctx, 2);
-    ctx.fillText(sel.kind === "province" ? "STATE" : "CITY", rx, cy - 30);
+    const kind = sel.kind === "city" ? "CITY" : sel.territory ? "TERRITORY" : "PROVINCE";
+    ctx.fillText(kind, rx, cy - 30);
     spaced(ctx, 0);
     ctx.font = `bold 24px ${SERIF}`;
     ctx.fillStyle = "#f3e6c4";

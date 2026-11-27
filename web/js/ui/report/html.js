@@ -106,8 +106,8 @@ function boardsHtml(modes, v) {
   return `<section class="yr-sec"><h3>Leaderboards</h3>
         <div class="yr-controls">
           <div class="yr-tabs" role="tablist" aria-label="Areas">
-            ${tabBtn("states", "States", hasStates)}
-            ${tabBtn("metros", "Metros", hasMetros)}
+            ${tabBtn("states", "Provinces", hasStates)}
+            ${tabBtn("metros", "CMAs", hasMetros)}
           </div>
           ${modeBtns}
         </div>
