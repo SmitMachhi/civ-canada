@@ -883,12 +883,12 @@ country test). About 200 kB.
   "port_zoom": 15,                                      // every port drawn from this hex radius (css px), one size
   "ports": [{"id": "1730…", "name": "Vancouver", "scalerank": 3, "tonnes": null, "website": "…" | null,
              "lon": -123.07, "lat": 49.30, "x": …, "y": …, "cell": …, "snap_km": 0.0, "province": "59",
-             "division": "5915" | null, "cma": "933" | null}],   // by province, then name
+             "division": "5915", "cma": "933" | null}],   // by province, then name
   "ports_foreign": [{"name": "Vancouver", "country": "United States of America", "km_to_canada": 300.4}],
   "airports": [{"id": "CYYZ", "name": "Toronto/Lester B Pearson International", "aerodrome": "…", "city": "Toronto",
                 "class": "nas|regional|arctic|other", "enplaned": 22934955 | null, "enplaned_prev": … | null,
                 "passengers": … | null, "cargo_t": … | null, "year": 2025, "cargo_year": 2025,
-                "x": …, "y": …, "cell": …, "province": "35", "division": "3521" | null, "cma": "535" | null,
+                "x": …, "y": …, "cell": …, "province": "35", "division": "3521", "cma": "535" | null,
                 "placed_by": "exact name|name words|name part",
                 "missing": {"cargo_t": {"status": "no row", "last_year": 2024 | null}}}],  // by enplaned, desc; ids unique
   "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null,
@@ -948,8 +948,14 @@ country test). About 200 kB.
   `null`. Only `x` reads "withheld"; the app says each other case as it is (`airportMissing.js`). An airport is listed
   when either table has a row for it in its newest year or the one before. `class` is
   CanVec's airport class (no FAA hub equivalent exists).
-* A site's `cell` is the Canadian land cell at its point, else the nearest within 2 rings; `x`/`y` stay the true
-  position. `division` = the cduid of that cell, `cma` = the most populous cities.json city whose footprint holds it.
+* An airport's `cell` is the Canadian land cell at its point, else the nearest within 2 rings (a port's: the rule
+  above); `x`/`y` stay the true position. The hex is only where the site is drawn: `division` and `cma` describe the
+  true point (`infra_where.py`). `division` = the 2021 census division of the site's own province or territory whose
+  boundary (`statcan_boundaries`) is nearest the point, 0 km inside (the generalised boundaries leave some shore
+  points just outside every division), so it is never null and always of the site's province. `cma` = the
+  cities.json city whose 2021 CMA/CA boundary holds the point, else null; a city with no such boundary (Iqaluit, one
+  census subdivision) is matched instead when its footprint holds the site's `cell`. `check` FAILs on an airport or
+  port whose `division` is null, unknown or not of its province.
 * `infrastructure.py` defines `check(web_dir)`: link shape and ends, duplicates, airport keys, land cells, counts
   null or whole, `missing` naming exactly the null counts with a known status, the same `missing` as the
   `airport_traffic` interim (re-read, as trade.json's check re-reads cfaf), references, the port rules above, and a

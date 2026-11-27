@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from pipeline.build import hexlinks, infra_airports, infra_check, infra_network, infra_ports
+from pipeline.build import infra_where
 from pipeline.core.hexgrid import HexGrid
 
 GRID = HexGrid(10.0, 12, 10)
@@ -186,6 +187,37 @@ class AirportTest(unittest.TestCase):
         self.assertIs(type(unplaced[0]["enplaned"]), int)
 
 
+def lonlat_square(x0, y0, x1, y1):
+    return [[(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]]
+
+
+class WhereTest(unittest.TestCase):
+    """Division and city from the point; the drawn hex only for a boundary-less city."""
+
+    def locate(self, x, y, province="35", cell=0):
+        site = {"x": x, "y": y, "province": province, "cell": cell}
+        divisions = [{"cduid": "3501", "pruid": "35", "rings": lonlat_square(0, 0, 10, 10)},
+                     {"cduid": "3502", "pruid": "35", "rings": lonlat_square(10, 0, 20, 10)},
+                     {"cduid": "2401", "pruid": "24", "rings": lonlat_square(0, 11, 20, 20)}]
+        cmas = [{"cmauid": "505", "rings": lonlat_square(1, 1, 4, 4)},
+                {"cmauid": "999", "rings": lonlat_square(5, 5, 8, 8)}]  # not a city
+        cities = [{"id": "505", "population": 9, "footprint": [1]},
+                  {"id": "6204003", "population": 5, "footprint": [7]}]
+        infra_where.locate_sites([site], divisions, cmas, cities, lambda lon, lat: (lon, lat))
+        return site["division"], site["cma"]
+
+    def test_point_inside(self):
+        self.assertEqual(self.locate(2, 2, cell=7), ("3501", "505"))
+        self.assertEqual(self.locate(15, 5), ("3502", None))
+
+    def test_outside_every_division_takes_the_nearest_of_its_province(self):
+        self.assertEqual(self.locate(5, 10.8), ("3501", None))  # 2401 is nearer, wrong province
+
+    def test_city_without_a_boundary_by_its_hex(self):
+        self.assertEqual(self.locate(6, 6, cell=7), ("3501", "6204003"))
+        self.assertEqual(self.locate(6, 6, cell=1), ("3501", None))  # 505's hex, not its shape
+
+
 def dataset(doc):
     a = GRID.index(3, 3)
     b = GRID.neighbours(a)[0]
@@ -259,6 +291,8 @@ class CheckTest(unittest.TestCase):
             "last year on a suppressed count": {
                 "airports": [dict(apt, missing={**MISSING, "passengers": {"status": "x",
                                                                           "last_year": 2024}})]},
+            "division of another province": {"airports": [dict(apt, division="2481")]},
+            "no division": {"airports": [dict(apt, division=None)]},
             "unplaced null without a reason": {
                 "unplaced": [{"name": "Firebag", "province": "48", "reason": "r",
                               "enplaned": None, "missing": {}}]},
@@ -274,6 +308,13 @@ class CheckTest(unittest.TestCase):
         self.assertIn("FAIL", levels(dataset({}), told))  # source: suppressed, file: no row
         gone = {"airports": SOURCE["airports"][1:]}
         self.assertIn("FAIL", levels(dataset({}), gone))  # airport not in the source
+
+    def test_port_division_must_be_of_its_province(self):
+        world = {"cduids": {"1215", "2401"}}
+        port = {"name": "Cap-aux-Meules", "province": "24", "division": "2401", "cma": None}
+        self.assertIsNone(infra_check.place_error(port, world, set()))
+        for bad in ("1215", None, "2499"):
+            self.assertIsNotNone(infra_check.place_error(dict(port, division=bad), world, set()))
 
     def test_link_dead_ending_on_water_fails_unless_listed(self):
         files = dataset({})

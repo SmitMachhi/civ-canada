@@ -64,9 +64,16 @@ def airport_error(a, grid, world, city_ids, classes) -> str | None:
     pruids = [p["pruid"] for p in world["provinces"]]
     if a["province"] not in pruids or a["class"] not in classes or a["placed_by"] not in HOW:
         return "province, class or placed_by"
-    if (a["cma"] is not None and a["cma"] not in city_ids) or \
-            (a["division"] is not None and a["division"] not in world["cduids"]):
-        return "cma or division"
+    return place_error(a, world, city_ids)
+
+
+def place_error(s: dict, world: dict, city_ids: set) -> str | None:
+    """An airport's or port's division is a known one of its own province; its cma a city."""
+    d = s.get("division")
+    if not (isinstance(d, str) and d in world["cduids"] and d.startswith(s.get("province", "-"))):
+        return "division missing, unknown or outside its province"
+    if s.get("cma") is not None and s["cma"] not in city_ids:
+        return "cma is not a city"
     return None
 
 
@@ -105,6 +112,8 @@ def check_infrastructure(web_dir, traffic: dict | None = None) -> list[tuple[str
     world["grid_obj"] = grid
     taken = city_hexes(grid, cities) | {w["cell"] for w in wonders}
     out += [("FAIL", f"infrastructure.json ports: {e}") for e in port_errors(doc, world, taken)]
+    out += [("FAIL", f"infrastructure.json port {p.get('name')}: {e}") for p in doc["ports"]
+            if isinstance(p, dict) and (e := place_error(p, world, city_ids))]
     out += unplaced_errors(doc)
     out += [] if out else interim_errors(doc, world["provinces"], traffic)
     return out or summary(doc, world["owner"]) + missing_notes(doc)
