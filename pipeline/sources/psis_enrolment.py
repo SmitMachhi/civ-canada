@@ -3,8 +3,12 @@
 The full table is 104 MB, so two filtered downloads are used. First the SDMX data of every
 member of "Geography and institutions" (geography left open, so new institutions are never
 missed); then StatCan's "download selected data" CSV for exactly those members, which carries
-the names. Kept: all students (every program, registration status, student status, gender),
-total and "Doctoral or equivalent", by institution type (total, university, college).
+the names (the table viewer's public download link, not the documented WDS API; the SDMX code
+list lacks two current institutions, so it cannot name them). Members whose last value is in an
+earlier year (closed institutions) are not asked for. A combination with no row (University of
+Toronto's `college`) is null, not 0. Kept: all students (every program, registration status,
+student status, gender), total and "Doctoral or equivalent", by institution type (total,
+university, college).
 
 PSIS counts headcount on a snapshot date, not a 12-month unduplicated count. Each institution
 is filed under a province: its name ends in ", <province>", which is matched to the province
@@ -90,7 +94,7 @@ class PsisEnrolment(Source):
         license="Statistics Canada Open Licence",
         license_url="https://www.statcan.gc.ca/en/terms-conditions/open-licence",
         attribution="Adapted from Statistics Canada, Table 37-10-0232-01 Postsecondary "
-        "enrolments, by institution, latest academic year. This does not constitute an "
+        "enrolments, by institution, 2024/2025. This does not constitute an "
         "endorsement by Statistics Canada of this product.",
         description="Students enrolled at each public college and university (Postsecondary "
         "Student Information System), all students and doctoral students, latest academic "
