@@ -1,6 +1,6 @@
-// Hover tooltips for the map-art layers (HTML strings; every data value is escaped). Each says where the number comes
-// from and the caveat that matters for it (suppressed counts are withheld; CFAF covers three modes
-// and understates air; the trade arc is a drawing aid).
+// Hover tooltips for the map-art layers (HTML strings; every data value is escaped). Each says
+// where the number comes from and the caveat that matters for it (suppressed counts are withheld;
+// CFAF covers three modes and understates air; the trade arc is a drawing aid).
 import { esc, compact, int } from "../../format.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
@@ -21,7 +21,8 @@ const rule = (m, id) => m.data.military?.rules?.[id] || "";
 
 const withheld = muted("withheld (suppressed by Statistics Canada)");
 
-/** A route end's largest partner that is not drawn as a route (a rest-of-province zone, or too close). */
+/** A route end's largest partner that is not drawn as a route (a rest-of-province zone, or too
+ * close). */
 function undrawn(zone, t) {
   const drawn = new Set((t.routes || []).flatMap((r) => [`${r.a}|${r.b}`, `${r.b}|${r.a}`]));
   const p = (zone?.partners || []).find(([other]) => !drawn.has(`${zone.id}|${other}`));
@@ -78,7 +79,8 @@ export const tips = {
         lines.push(`${int(mt.enrolment)} students enrolled (${esc(mt.enrolment_year)})`);
       }
     } else {
-      const what = x.rule === "national_park" ? "National park" : esc(mt.type || "Parks Canada place");
+      const what = x.rule === "national_park" ? "National park"
+        : esc(mt.type || "Parks Canada place");
       lines.push(`${what} · #${esc(x.rank)} by visits`);
       lines.push(`<b>${num(mt.visits)}</b> visits in fiscal year ${esc(mt.year)}`);
       if (mt.area_km2 != null) lines.push(`${int(mt.area_km2)} km²`);
