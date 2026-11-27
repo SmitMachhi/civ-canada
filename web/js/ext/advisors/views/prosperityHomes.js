@@ -58,7 +58,25 @@ export function afford(H) {
     const b = lensButton(H.app, id, label);
     if (b) ctl.appendChild(b);
   }
-  H.scatter = createScatter(body, { height: 310, points: [],
+  H.scatter = affScatter(H, body);
+  body.insertAdjacentHTML("beforeend", rampLegend({ ramp: RAMPS.heat, domain: RATIO_DOM,
+    fmt: (v) => `×${v}`, label: "Home value ÷ income" }));
+  H.line = selLine(body, () => H.clearSel());
+  H.clearSel = () => {
+    const had = !!H.scatter.selected;
+    H.scatter.setSelected(null);
+    H.table?.setSelected(null);
+    H.link.base(null);
+    H.line.set("");
+    return had;
+  };
+  body.insertAdjacentHTML("beforeend", h4("Affordability table"));
+  H.table = affTable(H, body);
+  drawAfford(H);
+}
+
+function affScatter(H, body) {
+  return createScatter(body, { height: 310, points: [],
     x: { label: "Median household income", fmt: money, log: true },
     y: { label: "Median dwelling value", fmt: money, log: true },
     size: { label: "Population", fmt: count3, max: 14, min: 1.4 },
@@ -78,20 +96,6 @@ export function afford(H) {
       H.line.set(sel.length ? `<b>${int(sel.length)}</b> places · `
         + `${count3(sel.reduce((a, r) => a + (r.v.population || 0), 0))} people` : "");
     } });
-  body.insertAdjacentHTML("beforeend", rampLegend({ ramp: RAMPS.heat, domain: RATIO_DOM,
-    fmt: (v) => `×${v}`, label: "Home value ÷ income" }));
-  H.line = selLine(body, () => H.clearSel());
-  H.clearSel = () => {
-    const had = !!H.scatter.selected;
-    H.scatter.setSelected(null);
-    H.table?.setSelected(null);
-    H.link.base(null);
-    H.line.set("");
-    return had;
-  };
-  body.insertAdjacentHTML("beforeend", h4("Affordability table"));
-  H.table = affTable(H, body);
-  drawAfford(H);
 }
 
 export function lowIncome(H) {
