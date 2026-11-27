@@ -1070,7 +1070,9 @@ Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/
   promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military`,
   `wonders` and `trade` are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and
   `divisions`) only when something calls `loadData`. `app.loadDivisions()` = `app.loadData("divisions")`.
-* `ext/index.js` installs `layers` (back with L2 and L5); `advisors` (A1) and `cityView` (L9) wait for their items.
+* `ext/index.js` installs `layers`, `cityView` and `advisors`. The advisors (`web/js/ext/advisors/registry.js` lists
+  the ones ported so far) build one data model (`core/data.js`) over three levels: the 13 provinces and territories,
+  the 153 cities and the 293 census divisions, after `app.loadDivisions()`. Their CSS is `web/css/advisors*.css`.
   `main.js` `EAGER_DATA` is `["infrastructure", "military", "wonders", "trade"]`. `ext/layers`
   wraps `app.panels.province` to add a section per loaded layer file (`provinceExtras.js`).
 
@@ -1146,7 +1148,8 @@ hash), e.g. an advisor's "show roads, rail and forts" button; false if no toggle
   `{kind: "fort"|"range"|"port"|"airport"|"wonder"|"route", data}` (route items: `data.route` with `a`/`b`); the
   advisors rely on that shape for map-to-dashboard links, so keep it.
 
-**Who reads which fields.** The advisors read every divisions.json column after `cduid`, military.json `provinces`, districts.json
+**Who reads which fields.** The advisors read every divisions.json column after `cduid`, nation.json `gdp_industries`
+and the GDP-by-industry fields of nation.json and provinces.json, military.json `provinces`, districts.json
 `cities` and `divisions`, and citizens.json `cities`; the City View reads citizens.json, districts.json (with
 `encampments`), military.json `installations` (names), divisions.json (`cduid`, `name`, `province`, `population`,
 `density`, `income`) and resources.json `cma`. Update `web/js/ext/advisors` and `web/js/ext/cityView`

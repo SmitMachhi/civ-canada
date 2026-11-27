@@ -1,0 +1,27 @@
+// The council: one entry per advisor that is ported to Canada (backlog items A1 to A10).
+// load() imports its view: a module exporting mount(ctx) → {onMapHover?, onMapClick?, onEscape?,
+// destroy?}.
+
+export const ADVISORS = [
+  { id: "economy", name: "Economy", role: "Treasurer", color: "#c9a43a", dark: "#3a2c08",
+    blurb: "Who makes what: GDP by industry and the cities that lead it.",
+    load: () => import("./views/economy.js") },
+];
+
+// The council picker groups its advisors (an advisor not listed here joins the last group).
+const GROUPS = [
+  { label: "Wealth and work", ids: ["economy", "prosperity", "commerce", "energy"] },
+  { label: "People and land", ids: ["people", "knowledge", "culture", "land"] },
+  { label: "Defence", ids: ["military"] },
+  { label: "Your own questions", ids: ["explorer"] },
+];
+
+export const byId = new Map(ADVISORS.map((a) => [a.id, a]));
+
+export function councilGroups() {
+  const listed = new Set(GROUPS.flatMap((g) => g.ids));
+  const extra = ADVISORS.filter((a) => !listed.has(a.id)).map((a) => a.id);
+  return GROUPS.map((g, i) => ({ label: g.label,
+    ids: [...g.ids, ...(i === GROUPS.length - 1 ? extra : [])].filter((id) => byId.has(id)) }))
+    .filter((g) => g.ids.length);
+}

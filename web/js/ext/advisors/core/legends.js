@@ -1,0 +1,35 @@
+// Chart and map legends as HTML strings: a colour ramp, swatches and circle sizes.
+import { esc } from "./util.js";
+
+export function rampLegend({ ramp, domain, fmt = String, label = "", log = false, mid = null }) {
+  const stops = ramp.map((c, i) => `${c} ${((i / (ramp.length - 1)) * 100).toFixed(1)}%`).join(",");
+  const m = mid != null ? mid : log ? Math.sqrt(domain[0] * domain[1]) : null;
+  const midTxt = m != null ? `<span class="mid">${esc(fmt(m))}</span>` : "";
+  return `<div class="csl-legend ramp">${label ? `<span class="t">${esc(label)}</span>` : ""}
+    <span class="g" style="background:linear-gradient(90deg,${stops})"></span>
+    <span class="ends"><span>${esc(fmt(domain[0]))}</span>${midTxt}
+    <span>${esc(fmt(domain[1]))}</span></span></div>`;
+}
+
+export function swatchLegend(items, label = "") {
+  const it = (x) => `<span class="it"><i style="background:${esc(x.color)}"></i>
+    ${esc(x.label)}</span>`;
+  return `<div class="csl-legend sw">${label ? `<span class="t">${esc(label)}</span>` : ""}
+    ${items.map(it).join("")}</div>`;
+}
+
+/** Circles for values (e.g. [100, 1000, 4000]) with radius fn r(v) (px). */
+export function sizeLegend(values, r, fmt = String, label = "") {
+  const rs = values.map((v) => Math.max(1.5, r(v)));
+  const H = Math.ceil(Math.max(...rs, 2) * 2 + 4);
+  let x = 4;
+  const circles = values.map((v, i) => {
+    const cx = x + rs[i];
+    x += rs[i] * 2 + 26;
+    return `<circle cx="${cx.toFixed(1)}" cy="${(H - rs[i] - 2).toFixed(1)}"
+      r="${rs[i].toFixed(1)}"/><text x="${(cx + rs[i] + 3).toFixed(1)}"
+      y="${H - 3}">${esc(fmt(v))}</text>`;
+  }).join("");
+  return `<div class="csl-legend size">${label ? `<span class="t">${esc(label)}</span>` : ""}
+    <svg width="${x + 20}" height="${H}" aria-hidden="true">${circles}</svg></div>`;
+}

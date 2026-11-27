@@ -70,7 +70,7 @@ Goal: districts from industry specialisation, city-type badge. Owns: `pipeline/b
 Goal: citizen rows and the whole City View. Owns: `pipeline/build/citizens.py`, `citizens.json`, `web/js/ext/cityView/`, `web/js/render/art/people.js`, `tests/test_citizens.py`, `tests/test_city_view.py`. Done: L* rule; City View opens for every city. Status: done (six rows from the 2021 Census, birthplace for the 41 CMAs only, Iqaluit null; no GDP by industry for any city; opens for all 153)
 
 ## A1 Advisor core and Economy
-Owns: `web/js/ext/advisors/index.js`, `core/`, `views/economy.js`, `web/css/advisors.css`. Done: advisor opens at serve, linked to the map, sources footer lists Canadian sources. Status: todo
+Owns: `web/js/ext/advisors/index.js`, `core/`, `views/economy.js`, `web/css/advisors.css`. Done: advisor opens at serve, linked to the map, sources footer lists Canadian sources. Status: done (core rebuilt over provinces, 153 cities, 293 divisions; Economy: GDP by industry 36-10-0487 for Canada and each province, CMA GDP circles, leaders, LQ by census sector, growth against output; no GDP for CAs or by industry for any city)
 
 ## A2-A9 One advisor each
 A2 People, A3 Prosperity, A4 Knowledge, A5 Land, A6 Energy (after L1), A7 Military (after L3), A8 Commerce (after L2, L5), A9 Culture (after L4, L7).

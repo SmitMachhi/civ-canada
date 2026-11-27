@@ -1,28 +1,28 @@
 // Framing the map around what an advisor is showing.
 //
-// The advisors' dock covers the left ~460 px of the map (the bottom 55% on phones). These helpers work out the part
-// of the screen that is really free (whether or not app.visibleArea() already accounts for docks) and fit world
-// boxes into it:
-//   mapArea(app)                  → {x0, y0, x1, y1} css px of map not under the top bar, docks or a sheet
-//   landBox(app)                  → km bbox of the lower 48 (cached)
+// The dock covers the left ~460 px of the map (the bottom 55% on phones). These helpers work out
+// the part of the screen that is really free and fit world boxes into it:
+//   mapArea(app)                  → {x0, y0, x1, y1} css px of map not under a bar, dock or sheet
+//   landBox(app)                  → km bbox of Canadian land (cached)
 //   frameBox(app, box, opts)      fly so the km box fits the free area (opts: pad, maxScale, ms)
 //   frameNation(app)              the whole country beside the dock
 //   focusPoint(app, x, y, scale)  centre a km point in the free area
-//   hiddenShare(app, box)         0..1: how much of the box is off the free area (at the camera's destination)
 //   frameIfHidden(app, box, k)    frameBox when more than k (default 30%) of the box is hidden
 import { fin } from "./util.js";
 
 const isPhone = () => matchMedia("(max-width: 700px)").matches;
+const dockRect = (side) =>
+  Math.round(document.querySelector(`.app-dock-${side}`)?.getBoundingClientRect().width || 0);
 
 export function mapArea(app) {
-  const cam = app.cam;
+  const cam = app.cam, ui = app.ui;
   const a = { ...(app.visibleArea?.() || { x0: 0, y0: 0, x1: cam.w, y1: cam.h }) };
-  const ui = app.ui;
+  const open = (side) => ui?.isDockOpen?.(side);
   if (isPhone()) {
-    if (ui?.isDockOpen?.("left") || ui?.isDockOpen?.("right")) a.y1 = Math.min(a.y1, cam.h * 0.45);
+    if (open("left") || open("right")) a.y1 = Math.min(a.y1, cam.h * 0.45);
   } else {
-    const dl = ui?.isDockOpen?.("left") ? ui.dockWidth("left") || dockRect("left") : 0;
-    const dr = ui?.isDockOpen?.("right") ? ui.dockWidth("right") || dockRect("right") : 0;
+    const dl = open("left") ? ui.dockWidth("left") || dockRect("left") : 0;
+    const dr = open("right") ? ui.dockWidth("right") || dockRect("right") : 0;
     a.x0 = Math.max(a.x0, dl);
     a.x1 = Math.min(a.x1, cam.w - dr);
   }
@@ -30,7 +30,6 @@ export function mapArea(app) {
   if (a.y1 - a.y0 < 120) a.y1 = Math.min(cam.h, a.y0 + 120);
   return a;
 }
-const dockRect = (side) => Math.round(document.querySelector(`.app-dock-${side}`)?.getBoundingClientRect().width || 0);
 
 let land = null;
 export function landBox(app) {
@@ -40,22 +39,22 @@ export function landBox(app) {
   for (let i = 0; i < g.size; i++) {
     if (!(own[i] >= 0)) continue;
     const x = g.cx(i), y = g.cy(i);
-    if (x < x0) x0 = x;
-    if (x > x1) x1 = x;
-    if (y < y0) y0 = y;
-    if (y > y1) y1 = y;
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
   }
-  const box = fin(x0) ? { x0: x0 - g.R, y0: y0 - g.R, x1: x1 + g.R, y1: y1 + g.R } : { x0: 0, y0: 0, x1: app.w.raw.width, y1: app.w.raw.height };
+  const box = fin(x0) ? { x0: x0 - g.R, y0: y0 - g.R, x1: x1 + g.R, y1: y1 + g.R }
+    : { x0: 0, y0: 0, x1: app.w.raw.width, y1: app.w.raw.height };
   land = { w: app.w, box };
   return box;
 }
 
-/** Fly so that the km box fills the free map area (with `pad` css px around it). Returns the target scale. */
+/** Fly so that the km box fills the free map area (`pad` css px around it). */
 export function frameBox(app, box, { pad = 28, maxScale = 2.4, ms = 750 } = {}) {
   if (!box || !app.fitBounds) return null;
   const a = app.visibleArea?.() || { x0: 0, y0: 0, x1: app.cam.w, y1: app.cam.h };
   const m = mapArea(app);
-  // app.fitBounds() frames inside app.visibleArea(); the extra padding is whatever our free area takes off it.
   return app.fitBounds(box.x0, box.y0, box.x1, box.y1, {
     padLeft: pad + Math.max(0, m.x0 - a.x0), padRight: pad + Math.max(0, a.x1 - m.x1),
     padTop: pad + Math.max(0, m.y0 - a.y0), padBottom: pad + Math.max(0, a.y1 - m.y1),
@@ -67,19 +66,24 @@ export function frameBox(app, box, { pad = 28, maxScale = 2.4, ms = 750 } = {}) 
 export function focusPoint(app, x, y, scale = app.cam.scale) {
   const m = mapArea(app);
   const hw = (m.x1 - m.x0) / 2 / scale, hh = (m.y1 - m.y0) / 2 / scale;
-  return frameBox(app, { x0: x - hw, y0: y - hh, x1: x + hw, y1: y + hh }, { pad: 0, maxScale: scale });
+  const box = { x0: x - hw, y0: y - hh, x1: x + hw, y1: y + hh };
+  return frameBox(app, box, { pad: 0, maxScale: scale });
 }
+
+/** A close-up scale for one site: at least 3× the home fit. */
+export const siteScale = (app, k = 3) =>
+  Math.min(app.cam.maxScale, Math.max(app.cam.scale, (app.cam.fitScale || 1) * k));
 
 export function frameNation(app, ms = 750) {
   return frameBox(app, landBox(app), { pad: 16, maxScale: Infinity, ms });
 }
 
-/** Where the camera is heading (its flight's end), or where it is. */
 function destination(cam) {
   const f = cam.flight;
   return f ? { x: f.x1, y: f.y1, s: f.s1 } : { x: cam.x, y: cam.y, s: cam.scale };
 }
 
+/** 0..1: how much of the box is off the free area (at the camera's destination). */
 export function hiddenShare(app, box) {
   if (!box) return 0;
   const cam = app.cam, d = destination(cam), m = mapArea(app);
@@ -88,7 +92,6 @@ export function hiddenShare(app, box) {
   const bw = Math.max(1e-6, box.x1 - box.x0), bh = Math.max(1e-6, box.y1 - box.y0);
   const iw = Math.max(0, Math.min(box.x1, vx1) - Math.max(box.x0, vx0));
   const ih = Math.max(0, Math.min(box.y1, vy1) - Math.max(box.y0, vy0));
-  // A box much larger than the view counts as hidden too: we want to see all of it.
   return 1 - (iw * ih) / (bw * bh);
 }
 
@@ -96,4 +99,11 @@ export function frameIfHidden(app, box, k = 0.3, opts = {}) {
   if (!box || hiddenShare(app, box) <= k) return false;
   frameBox(app, box, opts);
   return true;
+}
+
+/** Frame the cells of a highlight (a province, a division) with some room around them. */
+export function frameCells(app, cells, { pad = 30, maxScale = 2.6 } = {}) {
+  const b = app.highlightBounds({ cells: new Set(cells) });
+  if (b) frameBox(app, b, { pad, maxScale });
+  return !!b;
 }
