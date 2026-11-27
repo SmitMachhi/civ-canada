@@ -346,17 +346,22 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
 
 ```jsonc
 "land": {"forest": 0.31, "crop": 0.05, "grass": 0.02, "shrub": 0.04, "wetland": 0.12, "developed": 0.004, "tundra": 0.0},
-"energy": {"unit": "MW", "total": 34794, "by_type": {"nuclear": 10350, "hydro": 8000, "...": 0},
-           "sites": {"nuclear": 3, "hydro": 20, "...": 0}, "note": "Totals of the mapped sites only ..."}
+"energy": {"unit": "MW", "total": 92.0, "by_type": {"hydro": 92.0, "wind": 0.0, "...": 0},
+           "plants": {"hydro": 4, "wind": 0, "...": 0}, "note": "Every plant of the two NACEI files ..."} | null
 ```
 
 * **`land`**: the mean of world.json `pct` over the province's cells (`owner == index`) with `cover > 0`, as 0..1
   fractions, keys as world.json `pct`.
-* **`energy`**: MW summed from resources.json items filed under the province (`province == pruid`), for every type
-  with unit `MW` (all appear; `0` = no mapped site, a real zero for the map, not for the province), with the site
-  counts and resources.json's summary note. It counts only the mapped sites (plants of 100 MW or more, hexes with at
-  least 100 MW of wind or solar) and mixes vintages: wind to 2025, other plants NACEI's 2017 snapshot. `check` FAILs
-  unless `total` is the sum of `by_type` and a type has MW exactly when it has sites. `null` only before L1 runs.
+* **`energy`** (`build/energy.py`): MW, one decimal, summed over **every** plant of the two downloaded NACEI files
+  (`nacei_plants`: file A, every plant of 100 MW or more; file B, renewable plants of 1 MW or more), split by
+  fuel column (nuclear, hydro, pumped_storage, coal_plant, gas_plant, oil_plant, biomass_plant, solar, tidal,
+  other_source), plus every project of `wind_turbines` (wind only from there: NACEI's wind MW is dropped). `plants`
+  counts the plants (or wind projects) with MW of that type; every type key appears (`0` = no plant of that type in
+  the files). Fossil plants under 100 MW are in neither file (most northern diesel), so it is not a province's full
+  capacity; the `note` says so and that the map's power sites (resources.json) are the 100 MW subset. **`null`** when
+  no file lists a plant in the province or territory (Nunavut), never zeros. Vintages mix: wind to 2025, NACEI 2017.
+  `check` FAILs unless `total` is the sum of `by_type`, a type has MW exactly when it has plants, and at least one
+  plant is counted.
 
 ## nation.json
 

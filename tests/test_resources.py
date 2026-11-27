@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pipeline.build import resource_check, resource_mines, resource_place, resource_power
+from pipeline.build import energy, resource_check, resource_mines, resource_place, resource_power
 from pipeline.build.resource_types import RULES, TYPES, mine_type
 from pipeline.core.hexgrid import HexGrid
 
@@ -138,13 +138,19 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(s["national"]["iron"], {"count": 1, "value": None, "unit": None})
         self.assertEqual(set(s["provinces"]), {"24", "35"})
 
-    def test_energy_by_province_has_zeros_for_none_mapped(self):
-        types = [t for t in TYPES if t["id"] in ("hydro", "iron")]
-        e = resource_place.energy_by_province(
-            {"types": types, "items": [item("hydro", 300), item("iron", None)]}, ["24", "62"])
-        self.assertEqual((e["24"]["total"], e["24"]["sites"]), (300, {"hydro": 1}))
-        self.assertEqual(e["62"]["by_type"], {"hydro": 0})
-
+    def test_energy_counts_every_plant_and_null_where_none(self):
+        nacei = {"plants": [plant("Big", "Hydroelectric", 300, {"hydroelectric": 300}),
+                            plant("Small", "Hydroelectric", 12.5, {"hydroelectric": 12.5}),
+                            plant("Mix", "Wind", 9, {"wind": 6, "petroleum": 3})]}
+        turbines = {"projects": [{"name": "W", "province": "Quebec", "mw": 50.0}]}
+        e = energy.energy_by_province(nacei, turbines, {"24": "Québec", "62": "Nunavut"},
+                                      ["24", "62"])
+        q = e["24"]
+        self.assertEqual((q["total"], q["by_type"]["hydro"], q["plants"]["hydro"]),
+                         (365.5, 312.5, 2))
+        self.assertEqual((q["by_type"]["wind"], q["plants"]["wind"]), (50.0, 1))
+        self.assertEqual((q["by_type"]["oil_plant"], q["by_type"]["nuclear"]), (3, 0))
+        self.assertIsNone(e["62"])
 
 def dataset(items):
     types = [t for t in TYPES if t["id"] in {i["type"] for i in items}]

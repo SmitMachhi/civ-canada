@@ -1,25 +1,22 @@
 """Provinces and territories: the same economic profile as a city (2021 Census Profile + GDP),
 growth, ranks, land-cover shares and a label anchor (see labels.py).
 
-Ranks are among the 13 (1 = largest). `energy` sums the MW of the mapped power sites of
-resources.json in each province (resource_place.energy_by_province).
+Ranks are among the 13 (1 = largest). `energy` sums the MW of every plant of the downloaded
+NACEI files and every wind project (energy.energy_by_province); null where no file lists one.
 """
 
 from __future__ import annotations
 
-import json
-
 from ..core.hexgrid import HexGrid
-from ..core.paths import WEB_DATA
 from ..core.store import load_interim, write_web
 from .growth import growth
 from .labels import label_anchor
 from .landcover import PCT
-from .resource_place import energy_by_province
+from .energy import SOURCES as ENERGY_SOURCES, energy_by_province
 from .yields import YIELDS, economy
 
 REQUIRES = ["_world", "statcan_boundaries", "sgc_2021", "census_profile", "metro_gdp",
-            "resources.json"]
+            *ENERGY_SOURCES]
 PRODUCES = ["provinces.json"]
 
 
@@ -51,8 +48,8 @@ def build() -> None:
     grid = HexGrid(**world["grid"])
     meta = {p["pruid"]: p for p in load_interim("statcan_boundaries")["provinces"]}
     territory = {p["pruid"]: p["territory"] for p in load_interim("sgc_2021")["provinces"]}
-    resources = json.loads((WEB_DATA / "resources.json").read_text(encoding="utf-8"))
-    energy = energy_by_province(resources, world["provinces"])
+    energy = energy_by_province(*(load_interim(s) for s in ENERGY_SOURCES),
+                                {p: m["name"] for p, m in meta.items()}, world["provinces"])
     rows = []
     for i, pruid in enumerate(world["provinces"]):
         rec = profile["2021A0002" + pruid]

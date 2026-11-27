@@ -108,19 +108,3 @@ SUMMARY_NOTE = ("Totals of the mapped sites only: plants of 100 MW or more and h
                 "capacity. Wind is current to 2025; the other plants are NACEI's 2017 snapshot. "
                 "Mines and fields are counted, never sized.")
 
-
-def energy_by_province(resources: dict, pruids: list[str]) -> dict[str, dict]:
-    """pruid -> {unit, total, by_type, sites, note} from the items of every MW type; a province
-    without a mapped site gets zeros (none mapped, not none built)."""
-    mw_types = [t["id"] for t in resources["types"] if t["unit"] == "MW"]
-    out = {p: {"unit": "MW", "total": 0, "by_type": dict.fromkeys(mw_types, 0),
-               "sites": dict.fromkeys(mw_types, 0), "note": SUMMARY_NOTE} for p in pruids}
-    for it in resources["items"]:
-        if it["type"] in mw_types:
-            row = out[it["province"]]
-            row["by_type"][it["type"]] += it["value"]
-            row["sites"][it["type"]] += 1
-    for row in out.values():
-        row["by_type"] = {k: round(v) for k, v in row["by_type"].items()}
-        row["total"] = sum(row["by_type"].values())
-    return out

@@ -1,6 +1,7 @@
 import { css } from "../color.js";
 import { esc, popShort } from "../format.js";
 import { isCapital } from "../world.js";
+import { energySection } from "./provinceEnergy.js";
 import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, showPanel } from "./infoPanel.js";
 
 /**
@@ -45,6 +46,7 @@ export function openProvincePanel(idx, ctx) {
       hasEcon && { title: "Amenities &amp; Housing", html: amenities(st, n) + gdpRow(st) },
       st.jobs && { title: "Top industries · where people work", html: industries(st, nation, 8) },
       { title: "Biggest cities", html: cityRows },
+      hasEcon && energySection(st.energy),
       !hasEcon && { title: "Data", html: `<p class="muted">State statistics are not in this data build (provinces.json is missing).</p>` },
     ],
     foot: `Source: ${esc(nation.vintage)}${nation.gdp_vintage ? `; GDP: ${esc(nation.gdp_vintage)}` : ""}. Ranks are among the ${count} mapped states + DC (1 = largest).`,

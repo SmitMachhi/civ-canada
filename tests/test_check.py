@@ -78,7 +78,8 @@ def provinces():
                      "label": {"x": 10, "y": 10, "angle": 0, "size": 14},
                      "land": {key: (0.5 if key == "forest" else 0.0) for key in PCT_KEYS},
                      "energy": {"unit": "MW", "total": 4 * k, "by_type": {"hydro": 4 * k},
-                                "sites": {"hydro": min(k, 1)}, "note": "Mapped sites only."}})
+                                "plants": {"hydro": min(k, 1)}, "note": "All plants."}
+                     if k else None})
     return rows
 
 
@@ -251,9 +252,11 @@ CASES = {
     "land missing key": lambda w: w[P][0]["land"].pop("tundra"),
     "energy missing fields": setp([P, 0], "energy", {"unit": "MW"}),
     "energy total not the sum": setp([P, 0], "energy", {
-        "unit": "MW", "total": 5, "by_type": {"hydro": 4}, "sites": {"hydro": 1}, "note": "n"}),
-    "energy MW without a site": setp([P, 0], "energy", {
-        "unit": "MW", "total": 4, "by_type": {"hydro": 4}, "sites": {"hydro": 0}, "note": "n"}),
+        "unit": "MW", "total": 5, "by_type": {"hydro": 4}, "plants": {"hydro": 1}, "note": "n"}),
+    "energy MW without a plant": setp([P, 0], "energy", {
+        "unit": "MW", "total": 4, "by_type": {"hydro": 4}, "plants": {"hydro": 0}, "note": "n"}),
+    "energy zero for no plant": setp([P, 0], "energy", {
+        "unit": "MW", "total": 0, "by_type": {"hydro": 0}, "plants": {"hydro": 0}, "note": "n"}),
     # nation.json
     "string population": setp([NAT, "nation"], "population", "1000"),
     "nation missing econ fields": lambda w: [w[NAT]["nation"].pop(k) for k in ("population", "gdp")],

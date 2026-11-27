@@ -10,17 +10,20 @@ KEYS = ["pruid", "abbr", "name", "territory", "ranks", "label", "land", "energy"
 
 
 def energy_ok(e) -> bool:
-    """null, or MW per mapped power type of resources.json with matching site counts."""
+    """null, or MW per energy type with matching plant counts (see provinces.json energy)."""
     if e is None:
         return True
-    if not (isinstance(e, dict) and set(e) == {"unit", "total", "by_type", "sites", "note"}):
+    if not (isinstance(e, dict) and set(e) == {"unit", "total", "by_type", "plants", "note"}):
         return False
-    by_type, sites = e["by_type"], e["sites"]
+    by_type, plants = e["by_type"], e["plants"]
     return (e["unit"] == "MW" and isinstance(e["note"], str) and e["note"]
-            and isinstance(by_type, dict) and isinstance(sites, dict) and set(by_type) == set(sites)
-            and all(is_int(v) and v >= 0 for v in [*by_type.values(), *sites.values()])
-            and all((by_type[k] > 0) == (sites[k] > 0) for k in by_type)
-            and e["total"] == sum(by_type.values()))
+            and isinstance(by_type, dict) and isinstance(plants, dict)
+            and set(by_type) == set(plants)
+            and all(is_num(v) and v >= 0 for v in by_type.values())
+            and all(is_int(v) and v >= 0 for v in plants.values())
+            and all((by_type[k] > 0) == (plants[k] > 0) for k in by_type)
+            and sum(plants.values()) > 0 and is_num(e["total"])
+            and abs(e["total"] - sum(by_type.values())) < 0.05)
 
 
 def check_row(r: Report, what: str, p: dict, n: int, yield_keys) -> None:
@@ -40,8 +43,8 @@ def check_row(r: Report, what: str, p: dict, n: int, yield_keys) -> None:
         keys = ", ".join(PCT_KEYS)
         r.fail(f"{what}: land must be null or {{{keys}}} 0..1 fractions, got {land!r}"[:240])
     if not energy_ok(p["energy"]):
-        r.fail(f"{what}: energy must be null or {{unit: MW, total, by_type, sites, note}} with "
-               f"total = the sum of by_type, got {p['energy']!r}"[:240])
+        r.fail(f"{what}: energy must be null or {{unit: MW, total, by_type, plants, note}} "
+               f"with total = the sum of by_type and at least one plant, got {p['energy']!r}"[:240])
     if not isinstance(p["territory"], bool):
         r.fail(f"{what}: territory must be true/false")
 
