@@ -137,6 +137,7 @@ async function lensValues(base, lenses) {
   lenses.forEach((l, i) => {
     if (!Array.isArray(files[i].values)) throw new Error(`lenses/${l.id}.json: no values`);
     l.values = files[i].values;
+    l.residents = files[i].residents; // density only: the people of each hex (City View tiles)
   });
 }
 
