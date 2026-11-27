@@ -9,7 +9,7 @@ const cad = (v, st) => (v == null ? `<span class="muted">${STATUS[st] || "no fig
   : `<b>${money(v)}</b>`);
 const row = (label, html) => `<div class="stat-row"><span>${esc(label)}</span><span>${html}</span>`
   + "</div>";
-const bpd = (v) => `${Math.round(v).toLocaleString("en-CA")} b/d`;
+const bpd = (v) => (v == null ? "–" : `${Math.round(v).toLocaleString("en-CA")} b/d`);
 
 export function mineralSection(m) {
   if (!m) return null;
