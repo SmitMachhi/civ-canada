@@ -8,7 +8,7 @@ import { cacheKey, renderStatic, record } from "./mapCache.js";
 import { scheduleWarm } from "./warm.js";
 import { dockState, isMobile } from "./framing.js";
 
-const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
+const SELECT_ANIM_MS = 33; // ~30 fps while a province's border highlight animates
 
 // Re-render the cache when it misses the view, when the zoom has settled, or when a zoom-in gets
 // too blurry. A pinch counts as moving: the scale changes every pointer event, and re-rendering
@@ -89,7 +89,7 @@ function frame(c, now) {
   }
   if (moving) requestDraw(c);
   else if (isAnimating(c.state) && !document.hidden && !c.animTimer) {
-    // Keep the selected state's border highlight animating, at a gentle frame rate.
+    // Keep the selected province's border highlight animating, at a gentle frame rate.
     c.animTimer = setTimeout(() => {
       c.animTimer = 0;
       requestDraw(c);

@@ -100,7 +100,7 @@ function onTap(c, e, mx, my) {
   c.input.pendingTap = setTimeout(() => {
     // Extensions (e.g. a mode) may take the click: a "mapclick" handler returning true consumes it.
     const ev = {
-      cell, city: city || null, resource, state: owner >= 0 ? owner : null, x: mx, y: my,
+      cell, city: city || null, resource, province: owner >= 0 ? owner : null, x: mx, y: my,
       pointerType: e.pointerType, layer: lh?.layer.id ?? null, item: lh?.item ?? null,
     };
     clickAt(c, ev, lh, city, owner);
@@ -126,7 +126,7 @@ function clickAt(c, ev, lh, city, owner) {
   if (modes.mode && layerClick()) return;
   if (city) selectCity(c, city);
   else if (owner >= 0) {
-    // On phones the bottom sheet would hide the state, so bring it into the visible part.
+    // On phones the bottom sheet would hide the province, so bring it into the visible part.
     if (owner !== state.selectedProvince) selectProvince(c, owner, { fly: isMobile() });
   } else if (state.selectedCity || state.selectedProvince != null) clearSelection(c);
 }

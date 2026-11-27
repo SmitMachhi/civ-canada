@@ -60,7 +60,7 @@ let dimPath = null, dimFor = -1, dimWorld = null;
 function drawSelectedProvince(ctx, cam, w, si, t) {
   const s = cam.scale;
   const o = provinceOutline(w, si);
-  // Everything outside the state, as one even-odd path: a big rectangle with the loops cut out.
+  // Everything outside the province, as one even-odd path: a big rectangle with the loops cut out.
   if (dimFor !== si || dimWorld !== w) {
     dimPath = new Path2D();
     dimPath.rect(-1e5, -1e5, 2e5 + w.raw.width, 2e5 + w.raw.height);

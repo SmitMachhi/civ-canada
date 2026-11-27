@@ -26,7 +26,7 @@ export function initTopbar(c) {
     cities: c.cities,
     provinces: c.w.raw.provinces.map((s, i) => ({
       name: c.provinces?.[i]?.name || s.name, abbr: s.abbr,
-      population: c.provinces?.[i]?.population,
+      population: c.provinces?.[i]?.population, territory: !!c.provinces?.[i]?.territory,
     })),
     onPick(r) {
       if (r.kind === "city") selectCity(c, r.city, { fly: true });

@@ -10,13 +10,13 @@ function announce(text) {
 }
 
 export const provinceName = (c, idx) => {
-  return c.provinces?.[idx]?.name || c.w.raw.provinces[idx]?.name || "State";
+  return c.provinces?.[idx]?.name || c.w.raw.provinces[idx]?.name || "Province";
 };
 
 export function describeCanvas(c) {
   const { state } = c;
   const parts = [
-    "Hex map of the contiguous United States",
+    "Hex map of Canada",
     state.lens ? `coloured by the ${state.lens.name} lens` : "showing terrain",
   ];
   if (state.selectedCity) parts.push(`${state.selectedCity.name} selected`);

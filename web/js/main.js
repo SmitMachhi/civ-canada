@@ -61,7 +61,7 @@ function createContext(data) {
     lastHover: { cell: -1, city: null, resource: null, layer: null, item: null },
     cameraEmit: { at: 0, timer: 0 },
     lastDocks: NO_DOCKS,
-    stateBoxes: new Map(),
+    provinceBoxes: new Map(),
     lastSelSig: "",
   };
 }

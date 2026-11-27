@@ -112,7 +112,10 @@ export function initShareMap(c) {
     formatValue: (lens, t) => formatLensValue(lens, lensValueAt(lens, t)),
     selection: state.selectedCity ? { kind: "city", name: state.selectedCity.name }
       : state.selectedProvince != null
-        ? { kind: "province", name: provinceName(c, state.selectedProvince) } : null,
+        ? {
+          kind: "province", name: provinceName(c, state.selectedProvince),
+          territory: !!c.provinces?.[state.selectedProvince]?.territory,
+        } : null,
   });
   c.share = initShare({
     button: document.getElementById("btn-share"),
@@ -120,7 +123,7 @@ export function initShareMap(c) {
     beforeCopy: () => c.url.flush(),
     fileName: () => {
       const sel = c.shareInfo().selection;
-      return `united-states-${state.lens?.id || "terrain"}${sel ? "-" + slug(sel.name) : ""}.png`;
+      return `canada-${state.lens?.id || "terrain"}${sel ? "-" + slug(sel.name) : ""}.png`;
     },
     onToast: c.toast,
   });
