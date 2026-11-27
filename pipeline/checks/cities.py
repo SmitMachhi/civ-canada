@@ -6,6 +6,7 @@ import re
 from collections import Counter
 
 from .econ import ECON_KEYS, GDP_RANK_KEYS, YIELD_KEYS, check_econ
+from .ranks import competition_errors
 from .report import Report, is_int, is_num, sample
 
 CITY_RANK_BASE = ["population", "gdp", "gdp_per_capita", "growth"]
@@ -85,8 +86,9 @@ def estimated_gdp_ranks(r: Report, rows: list) -> None:
 
 
 def check_city_ranks(r: Report, cities: list, keys: list) -> None:
-    """ranks: exactly `keys`; per key the non-null ranks are a permutation of 1..N, null exactly
-    where the value is null or (GDP_RANK_KEYS) the GDP is an estimate, 1 = highest."""
+    """ranks: exactly `keys`; per key competition ranks (1 + the number of higher values; ties
+    share a rank), null exactly where the value is null or (GDP_RANK_KEYS) the GDP is an
+    estimate."""
     def value(c, k):
         if k in GDP_RANK_KEYS and (c.get("estimates") or {}).get("gdp"):
             return None  # shown with its mark, never ranked
@@ -102,13 +104,12 @@ def check_city_ranks(r: Report, cities: list, keys: list) -> None:
     for k in keys:
         ranked = [(c["ranks"][k], value(c, k), c.get("id")) for c in rows]
         mismatch = [i for rk, v, i in ranked if (rk is None) != (v is None)]
-        have = sorted((rk, v) for rk, v, _ in ranked if is_int(rk) and is_num(v))
         if mismatch:
             r.fail(f"cities.json ranks.{k}: rank and value disagree on null for {sample(mismatch)}")
-        if [rk for rk, _ in have] != list(range(1, len(have) + 1)):
-            r.fail(f"cities.json ranks.{k}: not a permutation of 1..{len(have)}")
-        elif any(a[1] < b[1] - 1e-9 * abs(b[1]) for a, b in zip(have, have[1:])):
-            r.fail(f"cities.json ranks.{k}: rank order does not follow the value (1 = highest)")
+        off = competition_errors([x for x in ranked if is_num(x[1]) and x[0] is not None])
+        if off:
+            r.fail(f"cities.json ranks.{k}: not 1 + the number of higher values (equal values "
+                   f"share a rank) for {sample(off)}")
 
 
 def check_list(r: Report, cities: list) -> None:
@@ -166,4 +167,4 @@ def check_cities(r: Report, cities, ctx: dict | None, yield_keys=YIELD_KEYS) -> 
         hexes = sum(len(c.get("footprint") or []) for c in cities)
         r.ok(f"cities.json: {len(cities)} cities ({metro} CMAs, {len(cities) - metro - csd} CAs, "
              f"{csd} CSDs), every province or territory has one, "
-             f"footprints {hexes} hexes, ranks are 1..N permutations")
+             f"footprints {hexes} hexes, competition ranks, no estimated GDP ranked")

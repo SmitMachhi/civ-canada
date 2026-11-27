@@ -24,7 +24,7 @@ ECON = {"population": 1000, "employed": 500, "yields": YIELDS,
         "gdp_year": 2022, "growth": 0.031, "growth_years": [2016, 2021]}
 RULES = {k: "rule text"
          for k in ("cities", "principal", "point", "footprint", "capital", "fill", "centre",
-                   "specialty", "banners", "economy_scatter", "seat", "gdp_ranks")}
+                   "specialty", "banners", "economy_scatter", "seat", "gdp_ranks", "ranks")}
 
 
 def owner_of(i):
@@ -67,11 +67,10 @@ def city(cid, name, cell, pop, ranks, peers):
 
 
 def cities():
-    # Equal values keep population order; Small has the higher GDP per person.
+    # Equal values share a rank; Small has the higher GDP per person and fewer people.
     ranks = {"population": 1, "gdp": 1, "gdp_per_capita": 2, "growth": 1,
              **{k: (None if v is None else 1) for k, v in YIELDS.items()}}
-    small = {k: (None if v is None else (1 if k == "gdp_per_capita" else 2))
-             for k, v in ranks.items()}
+    small = {**ranks, "population": 2, "gdp_per_capita": 1}
     big = city("001", "Big", 0, 1000, ranks, ["011"])
     lone = city("011", "Small", 14, 10, small, ["001"])
     lone["provinces"] = list(PRUIDS)  # so every province and territory has a city
@@ -278,6 +277,8 @@ CASES = {
                                            setp([C, 1, "ranks"], "gdp_per_capita", 2)(w)),
     "city rank on null yield": setp([C, 0, "ranks"], "culture", 1),
     "estimated gdp ranked": setp([C, 1], "estimates", {"gdp": ["gdp_share"]}),
+    "equal values ranked apart": setp([C, 1, "ranks"], "food", 2),
+    "rank rule missing": lambda w: w[NAT]["rules"].pop("ranks"),
     "gdp_ranks without its label": setp([NAT, "gdp_ranks"], "unranked", ""),
     "gdp per person on the census count": setp([C, 0], "gdp_per_capita", 3.5e9 / 999),
     "gdp per person from another year": setp([C, 0, "pop_series"], "2022", None),

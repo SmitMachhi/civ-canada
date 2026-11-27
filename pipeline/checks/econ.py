@@ -13,7 +13,7 @@ ECON_KEYS = ["population", "employed", "yields", "jobs", "median_income", "media
              "growth_years"]
 GROWTH_MAX = 0.25  # the pipeline nulls |growth| above this (see pipeline/build/growth.py)
 RULES = ["cities", "principal", "point", "footprint", "capital", "fill", "centre",
-         "specialty", "banners", "economy_scatter", "seat", "gdp_ranks"]
+         "specialty", "banners", "economy_scatter", "seat", "gdp_ranks", "ranks"]
 GDP_RANK_KEYS = ["gdp", "gdp_per_capita", "gold"]  # nation.json gdp_ranks.keys
 DESCRIPTIONS = ["gdp_per_capita"]  # nation.json descriptions: field text the browser shows
 

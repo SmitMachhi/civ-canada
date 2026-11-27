@@ -412,7 +412,10 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   so no estimate flag; null (never 0) when either cell is null or suppressed. `check` FAILs on a value that is not a
   positive int. Shown as "Total income" in the city panel, the City View economy section, the Economy advisor's
   leading cities table and the Explorer's cities level.
-* **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest, `null` where the value is null, and for
+* **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest; equal values share a rank and the next
+  one skips, standard competition ranking, `build/ranking.py`, nation.json `rules.ranks`: census counts are
+  randomly rounded to a multiple of 5, so ties are common; `check` FAILs on a rank that is not 1 + the number of
+  higher values; `null` where the value is null, and for
   nation.json `gdp_ranks.keys` also where the GDP is an estimate; the 5 cities closest in population by
   |log(p / q)|).
 * Rules for `principal`, `x`/`y`, `cell`, `footprint`, `capital`: "5. Metro equivalent" above.
@@ -429,7 +432,7 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
 ## provinces.json
 
 A list in world.json `provinces` order (13 rows), each with `pruid`, `abbr`, `name`, `territory`, the same economic
-fields as a city, the GDP-by-industry fields (nation.json "GDP by industry"), `growth`/`growth_years`, `ranks: {yieldKey: 1..13 | null}` (1 = largest), and `label: {x, y, angle,
+fields as a city, the GDP-by-industry fields (nation.json "GDP by industry"), `growth`/`growth_years`, `ranks: {yieldKey: 1..13 | null}` (1 = largest, competition ranks as cities.json), and `label: {x, y, angle,
 size}` (never null: every province owns land cells; the 14 km minimum may exceed PEI, so the frontend clamps). Also:
 
 ```jsonc
@@ -496,7 +499,7 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
   "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "...",
             "fill": "...", "centre": "...", "specialty": "...", "banners": "...", "economy_scatter": "...",
-            "seat": "...", "gdp_ranks": "..."},
+            "seat": "...", "gdp_ranks": "...", "ranks": "..."},
   "specialty": {"min_share": 0.02, "min_lq": 1.15},   // the banner badge rule the browser applies
   "banners": {"ranks": [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]], "lifts": 3},
   "economy_scatter": {"min_population": 250000},

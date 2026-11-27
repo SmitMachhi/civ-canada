@@ -12,7 +12,7 @@ from __future__ import annotations
 from ..core.geo import MapProjection, Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
-from . import centres, city_ranks, gdp_industries, gdp_shares, metros, placement, seats
+from . import centres, city_ranks, gdp_industries, gdp_shares, metros, placement, ranking, seats
 from .growth import growth
 from .yields import INDUSTRIES, PER_CAPITA, YIELDS, economy, per_capita, total_income
 
@@ -155,7 +155,7 @@ def nation_doc(profile_payload: dict, gdp_payload: dict, canada: dict) -> dict:
         "industries": {k: label for k, (_, label) in INDUSTRIES.items()},
         "rules": {**metros.RULES, "specialty": SPECIALTY_RULE, "banners": BANNER_RULE,
                   "economy_scatter": ECONOMY_SCATTER_RULE, "seat": seats.RULE,
-                  "gdp_ranks": city_ranks.GDP_RANK_RULE},
+                  "gdp_ranks": city_ranks.GDP_RANK_RULE, "ranks": ranking.RULE},
         "specialty": SPECIALTY, "banners": BANNERS, "economy_scatter": ECONOMY_SCATTER,
         "gdp_ranks": city_ranks.GDP_RANKS,
         "sources": [s for s in REQUIRES if not s.startswith("_")],

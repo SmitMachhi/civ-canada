@@ -5,7 +5,7 @@ import unittest
 from collections import Counter
 
 from pipeline.build import centres, cities, city_ranks, growth, landcover, lenses, metros
-from pipeline.build import ownership, placement
+from pipeline.build import ownership, placement, ranking
 from pipeline.build import provinces, relief, yields
 from pipeline.core.geo import Shape
 from pipeline.core.hexgrid import HexGrid
@@ -177,10 +177,14 @@ class RanksTest(unittest.TestCase):
         self.assertEqual([r[i]["population"] for i in "ABCD"], [1, 2, 3, 4])
         self.assertEqual([r[i]["gdp_per_capita"] for i in "ABCD"], [2, 1, None, 3])
         self.assertEqual([r[i]["growth"] for i in "ABCD"], [3, None, 1, 2])
-        self.assertEqual([r[i]["food"] for i in "ABCD"], [2, 1, 3, 4])  # C/D tie: population order
+        self.assertEqual([r[i]["food"] for i in "ABCD"], [2, 1, 3, 3])  # C/D tie: one rank
         self.assertIsNone(r["A"]["science"])
         self.assertEqual(set(r["A"]), set(cities.RANK_KEYS))
         self.assertEqual(cs[1]["peers"][:2], ["C", "A"])  # by ratio: 450/500 beats 1000/500
+
+    def test_competition_ranking(self):
+        got = ranking.competition({"a": 690, "b": 700, "c": 690, "d": None, "e": 690, "f": 5})
+        self.assertEqual(got, {"b": 1, "a": 2, "c": 2, "e": 2, "f": 5})
 
     def test_estimated_gdp_is_never_ranked(self):
         cs = [self.city("A", 1000, 100.0, 0.01, 5), self.city("B", 500, 900.0, 0.02, 9),

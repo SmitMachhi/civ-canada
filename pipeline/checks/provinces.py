@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .econ import ECON_KEYS, YIELD_KEYS, check_econ
+from .ranks import competition_errors
 from .report import Report, is_int, is_num, need_keys, sample
 from .world import PCT_KEYS
 
@@ -50,21 +51,20 @@ def check_row(r: Report, what: str, p: dict, n: int, yield_keys) -> None:
 
 
 def check_ranks(r: Report, rows: list, yield_keys) -> None:
-    """Per yield key: ranks of rows with a yield are a permutation of 1..N, null where the yield is
-    null, 1 = largest."""
+    """Per yield key: competition ranks (1 + the number of larger yields; ties share a rank),
+    null where the yield is null."""
     rows = [p for p in rows if isinstance(p, dict) and isinstance(p.get("ranks"), dict)
             and isinstance(p.get("yields"), dict)]
     for k in yield_keys:
         ranked = [(p["ranks"].get(k), p["yields"].get(k), p.get("pruid")) for p in rows]
         mismatch = [a for rk, y, a in ranked if (rk is None) != (y is None)]
-        have = sorted((rk, y, a) for rk, y, a in ranked if is_int(rk) and is_num(y))
         if mismatch:
             r.fail(f"provinces.json ranks.{k}: rank and yield disagree on null for "
                    f"{sample(mismatch)}")
-        if [rk for rk, _, _ in have] != list(range(1, len(have) + 1)):
-            r.fail(f"provinces.json ranks.{k}: not a permutation of 1..{len(have)}")
-        elif any(have[i][1] < have[i + 1][1] for i in range(len(have) - 1)):
-            r.fail(f"provinces.json ranks.{k}: rank order does not follow the yield (1 = largest)")
+        off = competition_errors([x for x in ranked if is_num(x[1]) and x[0] is not None])
+        if off:
+            r.fail(f"provinces.json ranks.{k}: not 1 + the number of larger yields (equal "
+                   f"yields share a rank) for {sample(off)}")
 
 
 def check_provinces(r: Report, rows, ctx: dict | None, yield_keys=YIELD_KEYS) -> None:
@@ -85,5 +85,5 @@ def check_provinces(r: Report, rows, ctx: dict | None, yield_keys=YIELD_KEYS) ->
             return
     check_ranks(r, rows, yield_keys)
     if r.count("FAIL") == fails_before:
-        r.ok(f"provinces.json: {len(rows)} provinces and territories, ranks are 1..N permutations "
-             f"ordered by yield")
+        r.ok(f"provinces.json: {len(rows)} provinces and territories, competition ranks by "
+             f"yield")

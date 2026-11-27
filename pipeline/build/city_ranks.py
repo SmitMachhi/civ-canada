@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import math
 
+from .ranking import competition
+
 PEERS = 5
 GDP_KEYS = ["gdp", "gdp_per_capita", "gold"]  # ranks on GDP or derived from it
 GDP_RANKS = {"keys": GDP_KEYS, "unranked": "not ranked: estimate"}
@@ -28,20 +30,18 @@ def value(c: dict, key: str):
 
 
 def add_ranks(cities: list[dict], keys: list[str]) -> None:
-    """ranks: 1 = highest, null where the value is null and, for GDP_KEYS, where the GDP is an
-    estimate. Equal values keep population order. peers: the PEERS closest in population."""
+    """ranks: competition ranks (ranking.py: 1 = highest, ties share a rank), null where the
+    value is null and, for GDP_KEYS, where the GDP is an estimate. peers: the PEERS closest in
+    population."""
     for c in cities:
         c["ranks"] = {}
     for key in keys:
         def ranked(c):
-            return value(c, key) is not None and not (
-                key in GDP_KEYS and (c.get("estimates") or {}).get("gdp"))
-        have = [c for c in cities if ranked(c)]
-        have.sort(key=lambda c: -value(c, key))  # stable: ties keep population order
-        for r, c in enumerate(have, 1):
-            c["ranks"][key] = r
-        for c in cities:
-            c["ranks"].setdefault(key, None)
+            return value(c, key) if not (
+                key in GDP_KEYS and (c.get("estimates") or {}).get("gdp")) else None
+        got = competition({i: ranked(c) for i, c in enumerate(cities)})
+        for i, c in enumerate(cities):
+            c["ranks"][key] = got.get(i)
     for i, c in enumerate(cities):
         lp = math.log(c["population"])
         near = sorted((abs(math.log(o["population"]) - lp), j)
