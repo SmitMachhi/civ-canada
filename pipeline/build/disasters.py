@@ -36,7 +36,9 @@ NOTES = {
                  "events that name one province publish no death count.",
 }
 
-LABELS = {"dead": "dead in events naming it alone, a lower bound"}
+LABELS = {"dead": "dead in events naming it alone, a lower bound",
+          # an event whose published end date is before its start date (shown, never corrected)
+          "end_before_start": "dates as published: the end is before the start"}
 
 
 def published_costs(costs: dict) -> dict:

@@ -1284,7 +1284,8 @@ map switch is first turned on.
               "x": … | null, "y": … | null, "cell": … | null}],   // the published point, in the map frame
   "provinces": {"48": {"events": 123, "disasters": 99, "by_group": {"Natural": 90, "Technology": 30, "Conflict": 3},
                        "dead": 400, "dead_unknown": 9, "since_2000": 40}},  // all 13; events listing the province
-  "labels": {"dead": "dead in events naming it alone, a lower bound"},       // quoted in the app next to `dead`
+  "labels": {"dead": "dead in events naming it alone, a lower bound",       // quoted in the app next to `dead`
+             "end_before_start": "dates as published: …"},  // tags an event whose end date is before its start
   "national": {"events": 1489, "mapped": 1330, "by_group": {…}, "international": 19, "no_province": 16,
                "dead_unknown": 122}
 }

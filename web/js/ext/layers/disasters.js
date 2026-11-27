@@ -15,9 +15,12 @@ const count = (n, what) => (n == null ? null : `${int(n)} ${what}`);
 
 function tooltip(e, doc) {
   const when = e.end && e.end !== e.start ? `${e.start} to ${e.end}` : e.start;
+  // an end before the start is the database's own pair: shown as published, and said so
+  const odd = e.end && e.end < e.start && doc.labels?.end_before_start;
+  const tag = odd ? ` <i class="muted">(${esc(doc.labels.end_before_start)})</i>` : "";
   const people = [count(e.dead, "dead"), count(e.injured, "injured"),
     count(e.evacuated, "evacuated")].filter(Boolean).join(" · ");
-  const lines = [`<b>${esc(e.type_name || e.subgroup)}</b> ${muted(esc(when))}`,
+  const lines = [`<b>${esc(e.type_name || e.subgroup)}</b> ${muted(esc(when))}${tag}`,
     `${esc(e.place)}`, `${esc(e.category)} · ${esc(e.group)} · ${esc(e.subgroup)}`];
   if (people) lines.push(esc(people));
   lines.push(e.costs.total_cost != null ? `Total cost <b>${money(e.costs.total_cost)}</b>`
