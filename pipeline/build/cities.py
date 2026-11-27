@@ -157,7 +157,8 @@ def build() -> None:
     by_industry = load_interim_payload("gdp_industry")
     nation = {**economy(profile["2021A000011124"], gdp["nation"], gdp["year"]),
               **gdp_industries.fields(by_industry["data"], by_industry["data"]["nation"]),
-              **growth(profile["2021A000011124"])}
+              **growth(profile["2021A000011124"]),
+              "low_income": round(profile["2021A000011124"]["331"] / 100, 3)}
     write_web("cities.json", cities)
     write_web("nation.json", {
         "vintage": profile_payload["vintage"], "year": profile_payload["data"]["year"],

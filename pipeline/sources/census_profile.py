@@ -28,11 +28,15 @@ CHARACTERISTICS = {  # Census Profile characteristic code -> what it is
     "2261": "Labour force by industry: all industries",
     **{str(c): "Labour force by industry: one NAICS 2017 sector" for c in range(2262, 2282)},
 }
+# Asked of DF_PR only (Canada, the provinces and territories), in a file of its own so the
+# cached answers above stay as fetched.
+PR_EXTRA = {"331": "Prevalence of low income, low-income measure after tax (LIM-AT) (%)"}
+PR_EXTRA_FILE = "DF_PR_low_income.csv"
 NULL_FLAGS = {"1", "2", "4"}  # .. not available, ... not applicable, F too unreliable
 
 
-def url(flow: str) -> str:
-    return API.format(flow, "+".join(CHARACTERISTICS)) + "?format=csvfile"
+def url(flow: str, codes=CHARACTERISTICS) -> str:
+    return API.format(flow, "+".join(codes)) + "?format=csvfile"
 
 
 def values(text: str) -> dict[str, dict[str, float | None]]:
@@ -69,17 +73,20 @@ class CensusProfile(Source):
     )
 
     def fetch(self, force=False):
-        for flow in FLOWS:
-            path = self.download(url(flow), f"{flow}.csv", force=force)
+        files = [(url(flow), f"{flow}.csv") for flow in FLOWS]
+        for link, name in files + [(url("DF_PR", PR_EXTRA), PR_EXTRA_FILE)]:
+            path = self.download(link, name, force=force)
             try:
                 values(path.read_text(encoding="utf-8"))
             except (ValueError, KeyError):
-                self.discard(f"{flow}.csv")
+                self.discard(name)
                 raise
 
     def process(self):
         geos = {}
-        for flow in FLOWS:
-            geos.update(values((self.raw_dir / f"{flow}.csv").read_text(encoding="utf-8")))
-        return {"vintage": "2021 Census", "year": 2021, "_files": [f"{f}.csv" for f in FLOWS],
-                "characteristics": CHARACTERISTICS, "geos": geos}
+        files = [f"{f}.csv" for f in FLOWS] + [PR_EXTRA_FILE]
+        for name in files:
+            for geo, row in values((self.raw_dir / name).read_text(encoding="utf-8")).items():
+                geos.setdefault(geo, {}).update(row)
+        return {"vintage": "2021 Census", "year": 2021, "_files": files,
+                "characteristics": {**CHARACTERISTICS, **PR_EXTRA}, "geos": geos}

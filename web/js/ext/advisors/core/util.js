@@ -118,19 +118,6 @@ export function topBy(rows, f, opts = {}) {
     .slice(0, n);
 }
 
-/** Population-weighted mean of a row field (an estimate when the field is a median or a rate). */
-export function weighted(rows, key) {
-  let a = 0, w = 0;
-  for (const r of rows) {
-    const v = r.v[key], p = r.v.population;
-    if (fin(v) && fin(p)) {
-      a += v * p;
-      w += p;
-    }
-  }
-  return w ? a / w : null;
-}
-
 export function medianOf(rows, key) {
   const s = rows.map((r) => r.v[key]).filter(fin).sort((a, b) => a - b);
   return s.length ? quantile(s, 0.5) : null;

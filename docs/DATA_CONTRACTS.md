@@ -304,7 +304,6 @@ value and no text label; its tooltip text comes from `estimates.json`.
 |---|---|
 | `even_spread` | `density` lens (`values`, and `residents` in `lenses/density.json`); City View residents per hex |
 | `health_regions` | `wellbeing` lens; divisions.json `wellbeing`, `health_fair_poor`, `mental_fair_poor`, `mood_disorder` |
-| `division_weighted` | advisors' figures for a whole level taken as the population-weighted mean of its divisions' rates |
 
 ## world.json
 
@@ -456,7 +455,8 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   "gdp_industry_vintage": "GDP at basic prices by industry, 2023",
   "gdp_industries": [{"code": "BS210", "name": "Mining, quarrying, and oil and gas extraction",
                       "sector": "mining" | null}],   // 32 rows, the table's order
-  "nation": { /* same economic shape as a city: Canada, plus the GDP-by-industry fields */ },
+  "nation": { /* same economic shape as a city: Canada, plus the GDP-by-industry fields and
+              "low_income": 0.111, Census Profile characteristic 331 (LIM-AT prevalence) for Canada */ },
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
               "unit": "labour_force|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)

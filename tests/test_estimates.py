@@ -60,7 +60,6 @@ class EstimatesCheckTest(unittest.TestCase):
         used = set()
         for p in WEB_JS.rglob("*.js"):
             used |= set(re.findall(r'estMark\(\s*"([a-z_]+)"', p.read_text(encoding="utf-8")))
-        self.assertTrue(used, "no estMark(\"id\") call found in web/js")
         self.assertLessEqual(used, ids)
 
 

@@ -13,8 +13,7 @@ from pathlib import Path
 
 from ..core.store import load_interim, load_interim_payload, write_web
 
-REQUIRES = ["census_population", "statcan_boundaries", "cchs_health", "health_regions_2023",
-            "profile_divisions"]
+REQUIRES = ["census_population", "statcan_boundaries", "cchs_health", "health_regions_2023"]
 PRODUCES = ["estimates.json"]
 SPREAD_INPUTS = ["census_population", "statcan_boundaries"]
 
@@ -41,12 +40,6 @@ def methods(period: str) -> dict:
             "value hold under half its people has none.",
             "inputs": ["cchs_health", "health_regions_2023"],
             "vintage": f"Canadian Community Health Survey {period}; 2021 Census populations"},
-        "division_weighted": {
-            "label": "Mean of the divisions",
-            "method": "Not published for this area: the mean of its census divisions' rates "
-            "weighted by each division's 2021 population. A rate's own base (people in private "
-            "households with a known status) differs a little from the population.",
-            "inputs": ["profile_divisions", "census_population"], "vintage": "2021 Census"},
     }
 
 

@@ -1,5 +1,5 @@
 // Prosperity: what a home costs (home value against income) and low income by division.
-import { esc, fin, topBy, weighted } from "../core/util.js";
+import { esc, fin, topBy } from "../core/util.js";
 import { RAMPS, colorScale, rampAt } from "../core/color.js";
 import { count3, fmtShort, int, money, pct } from "../core/fmt.js";
 import { histogram } from "../core/histogram.js";
@@ -9,7 +9,6 @@ import { createScatter } from "../core/scatter.js";
 import { lensButton, segmented } from "../core/controls.js";
 import { h4, row, section, selLine } from "../core/view.js";
 import { rowsHighlight } from "../core/data.js";
-import { estMark } from "../../../ui/estimate.js";
 
 const RATIO_DOM = [2, 12];
 const ratioColor = colorScale({ type: "seq", domain: RATIO_DOM, ramp: RAMPS.heat });
@@ -97,7 +96,8 @@ export function lowIncome(H) {
     + "Hover a bar to outline those divisions; the table lists them all." });
   const b = lensButton(H.app, "low_income", "Low income lens");
   if (b) row(body).appendChild(b);
-  const ca = weighted(dv.rows, "low_income");
+  // Canada's own published rate (Census Profile), not a mean of the divisions
+  const ca = H.app.data.nation.nation.low_income;
   H.hist = histogram(body, { values: dv.rows.map((r) => ({ key: r.key, v: r.v.low_income })),
     bins: 30, domain: [0, 0.4], height: 120, fmt: (v) => fmtShort("pct", v),
     unitLabel: "divisions", label: "Census divisions by low-income share",
@@ -105,8 +105,8 @@ export function lowIncome(H) {
     onHover: (bin) => H.link.hover(bin ? rowsHighlight(dv, bin.keys.map((k) => dv.byKey.get(k)),
       { dim: true }) : null) });
   if (fin(ca)) {
-    body.insertAdjacentHTML("beforeend", `<p class="csl-note">Canada overall: <b>${pct(ca)}</b>`
-      + `${estMark("division_weighted")}</p>`);
+    body.insertAdjacentHTML("beforeend", `<p class="csl-note">Canada: <b>${pct(ca)}</b> `
+      + "(Census Profile, 2021)</p>");
   }
   createTable(body, { caption: "Low income by division", rank: true, maxHeight: 240,
     search: "Search divisions", rows: dv.rows, sort: { key: "low", dir: "desc" }, columns: [
