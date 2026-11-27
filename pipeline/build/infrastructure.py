@@ -64,12 +64,13 @@ def build() -> None:
         d = world["division"][a["cell"]]
         a["division"] = world["divisions"][d] if d >= 0 else None
         a["cma"] = cma.get(a["cell"])
+    rules = {k: v.format(as_of=canvec["data"]["as_of"]) for k, v in RULES.items()}
     write_web("infrastructure.json", {
         "version": 1,
         "vintage": {"roads": canvec["vintage"], "rail": canvec["vintage"], "ports": None,
                     "airports": traffic["vintage"]},
         "sources": ["canvec_transport", "airport_traffic"],
-        "rules": {**RULES, "ports": PORTS, "airports": RULE, "zoom": ZOOM_RULE}, "zoom": ZOOM,
+        "rules": {**rules, "ports": PORTS, "airports": RULE, "zoom": ZOOM_RULE}, "zoom": ZOOM,
         "road_classes": ROAD_CLASSES, "rail_tiers": RAIL_TIERS, "airport_classes": CLASSES,
         "roads": roads, "rail": rail, "water_ends": {"roads": road_ends, "rail": rail_ends},
         "ports": [], "airports": airports, "unplaced": unplaced})

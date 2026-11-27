@@ -110,7 +110,8 @@ class CanvecTransport(Source):
         description="Canada's roads (with the National Highway System flag and route numbers), "
         "railways (main and connecting lines, carrier class) and aerodromes (ICAO code, "
         "National Airports System class) at 1:1M scale, from the Atlas of Canada. The road "
-        "and rail lines date from the 2018 release; newer routes are missing.",
+        "and rail lines are as of the date the downloaded files carry (the vintage); newer "
+        "routes are missing.",
         used_for=["Roads and railways on the map", "Airport positions"],
     )
 

@@ -760,7 +760,7 @@ and 23-10-0254-01). About 200 kB.
 ```jsonc
 {
   "version": 1,
-  "vintage": {"roads": "CanVec 1:1M Transport, files of 2019-07-24", "rail": "…", "ports": null,
+  "vintage": {"roads": "CanVec 1:1M Transport, files of 2018-07-20", "rail": "…", "ports": null,
               "airports": "Statistics Canada air traffic 2025, cargo 2025; CanVec 1:1M aerodromes"},
   "sources": ["canvec_transport", "airport_traffic"],
   "rules": {"roads": "…", "rail": "…", "ports": "Not available: …", "airports": "…", "zoom": "…"},   // quoted in the UI

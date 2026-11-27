@@ -29,9 +29,8 @@ RULES = {
              "Class 1: every other segment CanVec ranks as a multi-lane highway, where no class 0 "
              "link joins the same two hexes; the map draws it only when zoomed in. Other "
              "expressway-highways, principal and secondary highways, winter, major and local "
-             "roads are left out. The network dates from CanVec's 2019 "
-             "file; newer roads are missing. Where a road steps into lake or sea hexes along a "
-             "shore, it "
+             "roads are left out. The network is that of the CanVec files ({as_of}); newer "
+             "roads are missing. Where a road steps into lake or sea hexes along a shore, it "
              "follows the nearest chain of land hexes instead, and a stub that ends on water is "
              "dropped unless the road really ends there.",
     "rail": "CanVec 1:1M track segments in Canada, sampled every 4 km and snapped to "

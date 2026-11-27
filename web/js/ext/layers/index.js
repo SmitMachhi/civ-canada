@@ -19,11 +19,11 @@ import { installDisasters } from "./disasters.js";
 
 const TOGGLES = [
   { id: "roads", label: "Roads", icon: "t-road", def: true, layers: ["roads"],
-    title: "National Highway System and freeways; other multi-lane highways when zoomed in "
-      + "(CanVec 1:1M, 2019)" },
+    title: "National Highway System and freeways; other multi-lane highways when zoomed in",
+    vintage: "roads" },
   { id: "rail", label: "Railways", icon: "t-rail", def: true, layers: ["rail"],
-    title: "Main lines; other Class 1, passenger and commuter lines when zoomed in "
-      + "(CanVec 1:1M, 2019)" },
+    title: "Main lines; other Class 1, passenger and commuter lines when zoomed in",
+    vintage: "rail" },
   { id: "hubs", label: "Airports", icon: "t-airport", def: true, layers: ["hubs"],
     title: "Airports with Statistics Canada passenger and cargo counts, 2025. "
       + "Port data is not available: no licensed public source." },
@@ -49,19 +49,27 @@ export function install(app) {
   const layers = makeLayers(model, on, { tips, app }).filter((l) => ids.has(l.id));
   for (const l of layers) app.registerStaticLayer(l);
 
+  // A toggle with a `vintage` key is added again once infrastructure.json names its source's date.
+  const addToggle = (t, vintage) => app.ui.addMapToggle({
+    id: t.id, label: t.label, icon: t.icon, default: t.def,
+    title: vintage ? `${t.title} (${vintage})` : t.title,
+    get: () => on[t.id],
+    set: (v) => {
+      on[t.id] = !!v;
+      app.requestDraw();
+    },
+  });
   for (const t of TOGGLES) {
-    app.ui.addMapToggle({
-      id: t.id, label: t.label, icon: t.icon, title: t.title, default: t.def,
-      get: () => on[t.id],
-      set: (v) => {
-        on[t.id] = !!v;
-        app.requestDraw();
-      },
-    });
+    addToggle(t);
   }
 
   const apply = (name, data) => {
     model.setData(name, data);
+    if (name === "infrastructure" && data) {
+      for (const t of TOGGLES.filter((x) => x.vintage)) {
+        addToggle(t, data.vintage[t.vintage]);
+      }
+    }
     app.requestDraw();
   };
   for (const name of DATA) {
