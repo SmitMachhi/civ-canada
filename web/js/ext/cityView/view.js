@@ -50,10 +50,27 @@ function handlers(V, m) {
   };
 }
 
-export function show(V, city, { fit = true } = {}) {
+// Residents per hex read the density lens, which loads on demand: once its values arrive the
+// open view is built again, dock and all.
+function loadDensity(V, city) {
+  const { app, cv } = V;
+  if (app.data["lenses/density"] !== undefined) {
+    return;
+  }
+  app.loadData("lenses/density").then(() => {
+    if (cv.city === city && cv.dock && !cv.dock.hidden) {
+      show(V, city, { fit: false, fresh: true });
+    }
+  });
+}
+
+export function show(V, city, { fit = true, fresh = false } = {}) {
   const { app, cv, layer, banners } = V;
-  if (!city) return;
-  const same = cv.city === city && cv.dock && !cv.dock.hidden;
+  if (!city) {
+    return;
+  }
+  loadDensity(V, city);
+  const same = !fresh && cv.city === city && cv.dock && !cv.dock.hidden;
   cv.city = city;
   const m = buildModel(app, city);
   m.cityList = app.data.cities;

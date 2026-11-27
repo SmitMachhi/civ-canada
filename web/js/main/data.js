@@ -24,8 +24,8 @@ export function loadCoreData() {
 // Optional data files (docs/DATA_CONTRACTS.md). Small map-layer files are fetched right after the
 // first frame; the others only when something asks for them (app.loadData(name)). A missing file
 // (404) loads as null.
-// lenses/density: the City View's residents per hex (density × hex area) read it.
-const EAGER_DATA = ["infrastructure", "military", "wonders", "trade", "lenses/density"];
+// The first frame draws no lens: lens values (lenses/<id>) load when a lens or the City View asks.
+const EAGER_DATA = ["infrastructure", "military", "wonders", "trade"];
 const DATA_NAME = /^(lenses\/)?[a-z0-9_-]+$/; // "lenses/<id>": one lens's values
 
 /** app.loadData(name) → Promise<data | null>: one cached promise per name; emits "data". */
