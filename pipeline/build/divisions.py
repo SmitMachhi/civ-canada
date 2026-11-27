@@ -14,6 +14,7 @@ from ..core.store import load_interim, load_interim_payload, write_web
 from .division_check import check_divisions
 from .division_columns import COLUMNS, FIELDS, cells, city_of
 from .division_cover import cover_shares
+from .division_health import INDICATORS, coverage
 from .division_lenses import SOURCES as DIVISION_SOURCES, division_metrics
 
 REQUIRES = ["_world", "statcan_boundaries", "census_population", "landcover_2020",
@@ -43,7 +44,10 @@ def build() -> None:
                "density": round(people / f["land_km2"], 2) if people and f["land_km2"] else None,
                **f, **land[k], "cma": city_of(c, people, csd_pop, csd_city), "cell": hexes[k]}
         rows.append([row[col] for col in COLUMNS])
-    write_web("divisions.json", {"vintage": pop["vintage"], "fields": FIELDS, "columns": COLUMNS,
+    note = coverage(load_interim("cchs_health"))
+    fields = [{**f, "description": f"{f['description']} {note}"} if f["key"] in INDICATORS
+              else f for f in FIELDS]
+    write_web("divisions.json", {"vintage": pop["vintage"], "fields": fields, "columns": COLUMNS,
                                  "rows": rows})
     print(f"    {len(rows)} divisions, {sum(1 for r in rows if r[-2])} in a city")
 

@@ -122,6 +122,29 @@ class RuleTextTest(unittest.TestCase):
             self.assertEqual("carries the estimate mark" in desc, flagged, meta["id"])
 
 
+META = ('"Cube Title","Product Id","Cube Notes"\n"T","1","1;4"\n\n"Note ID","Note"\n'
+        '"1","Source: CCHS."\n'
+        '"3","Excluded from the survey\'s coverage are: x (not a cube note)."\n'
+        '"4","The survey covers adults.  Excluded from the survey\'s coverage are: people on '
+        'reserves."\n')
+
+
+class CoverageTest(unittest.TestCase):
+    def test_the_cube_note_on_coverage_is_read_from_the_metadata(self):
+        from pipeline.sources.cchs_health import coverage
+        want = ("The survey covers adults. Excluded from the survey's coverage are: people on "
+                "reserves.")
+        self.assertEqual(coverage(META), {"note": "4", "text": want})
+        self.assertIsNone(coverage(META.replace("Excluded from", "Left out of")))
+
+    def test_the_provider_lens_attributes_the_newer_table_note(self):
+        cchs = {"period": "2023/2024", "coverage": {"table": "13-10-0972-01", "note": "4",
+                                                   "text": "Excluded: x."}}
+        text = division_health.provider_coverage({"coverage": None}, cchs)
+        self.assertIn("do not say", text)
+        self.assertTrue(text.endswith("Table 13-10-0972-01, note 4: Excluded: x."))
+
+
 class ColumnsTest(unittest.TestCase):
     def test_city_holds_more_than_half(self):
         csd_city = {"1001001": "x", "1001002": "y", "1002001": "x"}

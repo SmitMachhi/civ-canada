@@ -618,6 +618,14 @@ keep the `even_spread` estimate.
   wellbeing rule (`division_health.by_division`). The method text (built from the same verification) says what was
   and was not verified: exact outlines are not (a small transfer of area passes both tests). 2021: 35 divisions
   and 23.9% of land hexes are null.
+* **Who the survey leaves out**: `cchs_health` reads the table's own coverage note from the zip's
+  `13100972_MetaData.csv` (the cube note saying who is "Excluded from the survey's coverage", note 4: people on
+  reserves and other Aboriginal settlements in the provinces, full-time members of the Canadian Forces, the
+  institutionalized population, and the Quebec health regions of Nunavik and Terres-Cries-de-la-Baie-James) into
+  interim `coverage` {table, note, text}; `process` fails without it. The `wellbeing` note and the divisions.json
+  descriptions of `health_fair_poor`, `mental_fair_poor` and `mood_disorder` end with it, verbatim. `health_provider`
+  reads 13-10-0113's metadata the same way; its notes state no coverage (`coverage: null`), so the `provider` note
+  says so and quotes 13-10-0972's note, attributed to that table (which covers adults 18+, 2023/2024).
 * **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
   no census division level; veterans are in military.json by province and by CMA or CA). `disasters`: disasters.json counts events by province or territory only; colouring every
   hex of a province with its count would read as local exposure, so there is no disasters lens.

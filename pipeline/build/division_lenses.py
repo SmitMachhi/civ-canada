@@ -14,7 +14,7 @@ from ..core import lensfiles
 from ..core.store import load_interim
 from .division_faith import categories, faith_figures
 from .division_fields import division_figures
-from .division_health import INDICATORS, convert, wellbeing
+from .division_health import INDICATORS, convert, coverage, provider_coverage, wellbeing
 from .division_meta import FAITH_TRADITION, LENSES, OMITTED, wellbeing_description
 from .division_provider import figures as provider_figures
 from .resource_check import load
@@ -56,14 +56,22 @@ def division_lenses(world: dict) -> tuple[list, list]:
             vals = [None if v is None else ids.index(v) for v in vals]
             lens.update(FAITH_TRADITION(cats))
         lens["values"] = by_hex(world["division"], vals)
-        if lens["id"] == "wellbeing":
-            period = load_interim("cchs_health")["period"]
-            lens["description"] = wellbeing_description(stats, period)
-        if lens["id"] == "broadband":
-            lens["note"] += f" Reference date: {load_interim('broadband')['reference']}."
-        out.append(lens)
+        out.append(annotate(lens, stats))
     assert set(INDICATORS) <= set(figs[cduids[0]])
     return out, OMITTED
+
+
+def annotate(lens: dict, stats: dict) -> dict:
+    """The lens with the text that comes from its sources' files (period, coverage, reference)."""
+    cchs = load_interim("cchs_health")
+    if lens["id"] == "wellbeing":
+        lens["description"] = wellbeing_description(stats, cchs["period"])
+        lens["note"] += " " + coverage(cchs)
+    if lens["id"] == "provider":
+        lens["note"] += " " + provider_coverage(load_interim("health_provider"), cchs)
+    if lens["id"] == "broadband":
+        lens["note"] += f" Reference date: {load_interim('broadband')['reference']}."
+    return lens
 
 
 def mismatches(world: dict, divisions: dict, lens: dict, column: str) -> list[int]:
