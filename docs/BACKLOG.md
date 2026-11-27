@@ -41,7 +41,7 @@ Every layer item (L*) is done only when: its sources are in `sources.json` with 
 - R0 Split art and icon files, pixel-identical: done
 
 ## D2 Trailer
-Owns: `web/dev/trailer.html`, `web/dev/trailer/`. Done: `/dev/trailer.html` renders a Canadian 30 s MP4. Status: todo
+Owns: `web/dev/trailer.html`, `web/dev/trailer/`. Done: `/dev/trailer.html` renders a Canadian 30 s MP4. Status: done
 
 ## R1 Ratchet to empty
 Goal: every file under the size limits. Owns: whatever `tests/limits_baseline.json` lists. Done: the baseline file is `{}`. Status: todo

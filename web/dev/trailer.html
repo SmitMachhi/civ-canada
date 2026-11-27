@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trailer renderer — United States atlas (dev)</title>
+  <title>Trailer renderer — civ-canada (dev)</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:,">
   <style>
@@ -53,7 +53,9 @@
     <p class="note">Renders the 30-second announcement trailer frame by frame (1920×1080, 30 fps, H.264) with the app's own
       renderer and data, entirely in this tab (WebCodecs + a small MP4 writer, no installs). With Sound on, the score
       (<code>dev/trailer/score.js</code>, synthesised in code and timed to the storyboard) is mixed in as AAC. Rendering is not real time;
-      leave the tab open until it finishes. The title, tagline and URL are set at the top of <code>dev/trailer/storyboard.js</code>.</p>
+      leave the tab open until it finishes. The title and tagline are set at the top of
+      <code>dev/trailer/storyboard.js</code>; the end card prints the site address from
+      <code>SITE_URL</code> in <code>js/app/shareImage.js</code> (empty until there is one).</p>
   </main>
   <script type="module" src="trailer/main.js"></script>
 </body>

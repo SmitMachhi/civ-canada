@@ -27,7 +27,7 @@ export function endCard(ctx, W, H, cfg, lines, alpha, k = 1) {
   ctx.globalAlpha = alpha;
   const cy = H * 0.42;
   emblem(ctx, W / 2, cy - 160, 36);
-  goldText(ctx, cfg.title.toUpperCase(), W / 2, cy, 104, { track: 0.11 });
+  goldText(ctx, cfg.name, W / 2, cy, 104, { track: 0.06 });
   ornament(ctx, W / 2, cy + 40, 340);
   if (cfg.subtitle) plainText(ctx, cfg.subtitle, W / 2, cy + 102, `italic 42px ${SERIF}`, INK,
       { track: 0.4 });

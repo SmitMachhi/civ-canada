@@ -1,6 +1,7 @@
 // Paint helpers for the trailer's overlays, in output pixels: fonts and colours, letter spacing,
 // frame treatments (vignette, darken, a shade behind captions), the emblem, an ornamental rule and
 // gold or plain text.
+import { drawMapleLeaf } from "../../js/ui/emblem.js";
 
 export const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 export const SANS = '-apple-system, "Helvetica Neue", "Segoe UI", system-ui, sans-serif';
@@ -35,27 +36,15 @@ export function bottomShade(ctx, W, H, h, a) {
   ctx.fillRect(0, H - h, W, h);
 }
 
-// A small gold star emblem, as on the app's share images.
-function star(ctx, cx, cy, R, r, fill) {
-  ctx.beginPath();
-  for (let k = 0; k < 10; k++) {
-    const a = -Math.PI / 2 + (k * Math.PI) / 5;
-    const rr = k % 2 ? r : R;
-    ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-  }
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-}
-
+// The app's emblem (as on its share images): a maple leaf on a red disc in a gold ring.
 export function emblem(ctx, x, y, r) {
   ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.fillStyle = "#120d06"; ctx.fill();
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
   const g = ctx.createLinearGradient(x, y - r, x, y + r);
   g.addColorStop(0, "#f1d690"); g.addColorStop(1, "#9c7633");
   ctx.fillStyle = g; ctx.fill();
-  ctx.beginPath(); ctx.arc(x, y, r * 0.84, 0, Math.PI * 2); ctx.fillStyle = "#2a4d8f"; ctx.fill();
-  star(ctx, x, y + r * 0.04, r * 0.5, r * 0.21, "#f8f0d8");
+  ctx.beginPath(); ctx.arc(x, y, r * 0.84, 0, Math.PI * 2); ctx.fillStyle = "#a5262c"; ctx.fill();
+  drawMapleLeaf(ctx, x, y, r * 1.2, "#f8f0d8");
 }
 
 // An ornamental rule: line – diamond – line.
