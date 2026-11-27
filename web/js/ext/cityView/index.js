@@ -1,11 +1,11 @@
 // City View: a Civ-style city screen as an app mode ("city").
 //
-//   * Clicking a city on the map opens it directly; the quick city panel (search, reports, state lists) gets an
+//   * Clicking a city on the map opens it directly; the quick city panel (search, reports, province lists) gets an
 //     "Open City View" button. Esc or the ✕ leaves it and flies back to the camera from before.
 //   * URL: #city=<id>&view=city round-trips (the "view" hash key); Back leaves the view.
-//   * Map: the metro footprint is outlined in its state colour with a glow, the rest is dimmed; each hex shows
-//     estimated residents and its main land use; the metro's resource sites are labelled; its real districts
-//     (districts.json, BLS QCEW, plus military.json's Encampment) stand on nearby hexes at schematic positions.
+//   * Map: the city footprint is outlined in its province colour with a glow, the rest is dimmed; each hex shows
+//     estimated residents and its main land use; the city's resource sites are labelled; its real districts
+//     (districts.json, 2021 Census, with its Encampment) stand on nearby hexes at schematic positions.
 //   * Screen: a right-hand dock (a bottom sheet on phones), see screen.js.
 //   * Banners: zoomed in, the banners that show their yield row also carry the city-type badge (districts.json),
 //     handed to render/banners.js as app.state.cityBadges; districts.json loads the first time the map is zoomed in
@@ -57,20 +57,20 @@ export async function install(app) {
     b.type = "button";
     b.className = "cv-open";
     b.innerHTML = `<span class="cv-open-ic" aria-hidden="true">${icon("layers", "▦", { size: 15 })}</span><span>Open City View</span><span class="cv-open-go" aria-hidden="true">›</span>`;
-    b.title = `Open ${city.name} in the City View: its metro on the map, citizens, economy, workforce, resources and peers`;
+    b.title = `Open ${city.name} in the City View: the city on the map, citizens, economy, workforce, resources and peers`;
     b.onclick = () => openCityView(city);
     head.appendChild(b);
     addDistrictsLink(panel, city);
   }
 
-  // The quick panel's industry list (ACS C24030: where residents work) is not the City View's Districts (BLS QCEW:
-  // industries concentrated in the metro's own jobs). A line under it says so and opens the Districts tab.
+  // The quick panel's industry list (labour force by sector) is not the City View's Districts (employed residents
+  // by detailed industry, concentrated against Canada). A line under it says so and opens the Districts tab.
   function addDistrictsLink(panel, city) {
     const sec = [...panel.querySelectorAll(".cp-section")].find((s) => /where (people|residents) work/i.test(s.querySelector("h3")?.textContent || ""));
     if (!sec || sec.querySelector(".cv-plink")) return;
     const p = document.createElement("p");
     p.className = "cv-plink";
-    p.innerHTML = `These are residents' industries (ACS). The metro's specialised districts, from jobs counted at employers (BLS QCEW), are in the City View. <button type="button">Districts ›</button>`;
+    p.innerHTML = `These are the labour force's industry sectors. The city's specialised districts, from employed residents by detailed industry, are in the City View. <button type="button">Districts ›</button>`;
     p.querySelector("button").onclick = () => openCityView(city, { section: "districts" });
     sec.appendChild(p);
   }
@@ -87,10 +87,10 @@ export async function install(app) {
 
   // The quick panel's callbacks, for when it was opened before this extension installed (a #city= link).
   const fallbackCtx = () => ({
-    w: app.w, nation: app.data.nation, states: app.data.states, cities: app.data.cities,
+    w: app.w, nation: app.data.nation, provinces: app.data.provinces, cities: app.data.cities,
     onClose: () => app.clearSelection(),
     onPedia: () => app.pedia?.open?.("Yields"),
-    onState: (idx) => app.selectState(idx, { fly: true }),
+    onProvince: (idx) => app.selectProvince(idx, { fly: true }),
     onCity: (c) => app.selectCity(c, { fly: true }),
   });
 
@@ -125,12 +125,11 @@ export async function install(app) {
     if (!same) {
       render(cv.dock, m, {
         onClose: () => leave(true),
-        onState: (idx) => { leave(false); app.selectState(idx, { fly: true }); },
+        onProvince: (idx) => { leave(false); app.selectProvince(idx, { fly: true }); },
         onPeer: (id) => openCityView(app.cityById.get(id)),
         onSite: (s) => flyToSite(s),
         onSiteHover: (s) => layer.focus(s ? s.item.cell ?? -1 : cv.pinned),
         onPedia: () => app.pedia?.open?.("Yields"),
-        loadCounties: () => app.loadCounties(),
         loadData: (name) => app.loadData(name),
         onDistricts: (list) => {
           if (cv.model !== m) return;
@@ -149,7 +148,7 @@ export async function install(app) {
       cells: new Set(m.footprint),
       resources: new Set(m.sites.map((s) => s.index)),
       dimOthers: true,
-      color: `rgb(${m.stateRGB.map((v) => v | 0).join(",")})`,
+      color: `rgb(${m.provinceRGB.map((v) => v | 0).join(",")})`,
     };
     app.setHighlight(cv.highlight);
     updateLegend(m);
@@ -208,17 +207,17 @@ export async function install(app) {
       });
       document.body.appendChild(cv.legend);
     }
-    const col = `rgb(${m.stateRGB.map((v) => v | 0).join(",")})`;
+    const col = `rgb(${m.provinceRGB.map((v) => v | 0).join(",")})`;
     const n = m.footprint.length;
-    cv.legend.setAttribute("aria-label", `${m.city.name} metro on the map`);
+    cv.legend.setAttribute("aria-label", `${m.city.name} on the map`);
     cv.legend.innerHTML = `
       <div class="cv-ml-t"><i class="cv-ml-sw" style="--sc:${col}"></i><b title="${esc(m.city.full || m.city.name)}">${esc(m.city.name)}</b><span class="cv-ml-k">· ${n} hex${n === 1 ? "" : "es"}</span><button type="button" class="cv-ml-i" aria-controls="cv-ml-body" title="Map key">i</button></div>
       <div class="cv-ml-sch">${icon("layers", "▦", { size: 11 })}District positions are schematic</div>
       <div class="cv-ml-body" id="cv-ml-body">
         <div class="cv-ml-r"><span class="cv-ml-pill">${icon("pop", "👥", { size: 11 })}≈</span>residents per hex <small>(density × area)</small></div>
         <div class="cv-ml-r"><span class="cv-ml-pill">${icon("l-developed", "▦", { size: 11 })}%</span>main land use</div>
-        <div class="cv-ml-r"><span class="cv-ml-hex" aria-hidden="true"></span>districts: real specialisations <small>(BLS QCEW)</small></div>
-        <p class="cv-ml-n">The districts are real (industries with a high share of the metro's jobs), but their positions are schematic: they are not where the jobs are.</p>
+        <div class="cv-ml-r"><span class="cv-ml-hex" aria-hidden="true"></span>districts: real specialisations <small>(2021 Census)</small></div>
+        <p class="cv-ml-n">The districts are real (industries with a high share of the city's employed residents), but their positions are schematic: they are not where the jobs are.</p>
       </div>`;
     setLegendOpen(legendOpen ?? false);
   }
@@ -376,7 +375,7 @@ export async function install(app) {
     },
   });
 
-  // The selection moved elsewhere (a state, nothing, Back in the browser): leave without flying back.
+  // The selection moved elsewhere (a province, nothing, Back in the browser): leave without flying back.
   app.on("select", (sel) => {
     if (app.mode !== MODE || cv.exiting) return;
     if (sel?.kind === "city") return; // app.panels.city already switched the view
@@ -400,7 +399,7 @@ export async function install(app) {
       return true;
     }
     const m = cv.model;
-    if (e.resource && m && e.resource.cbsa === m.city.id) {
+    if (e.resource && m && e.resource.cma === m.city.id) {
       const s = m.sites.find((x) => x.item === e.resource);
       if (s) {
         cv.pinned = s.item.cell ?? -1;

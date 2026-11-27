@@ -19,8 +19,8 @@
 //          dim = false (greyed, for a figure that is "not there"), disk = null | colour (a round
 //          backing), title = "" (SVG only: accessible name), shadow = true}
 // Every figure has the same neutral, stylised skin tone (SKIN): the citizen rows describe
-// occupations, ages, journeys, schooling and birthplace, never race, so figures must not suggest
-// one. Do not vary it by position in a row.
+// occupations, ages, journeys, schooling, origin and birthplace, never race, so figures must not
+// suggest one. Do not vary it by position in a row.
 import { bucketPx, deviceScale, getSprite, drawSprite } from "./sprites.js";
 import { WORK_KINDS } from "./people/work.js";
 import { LIFE_KINDS } from "./people/life.js";
@@ -42,10 +42,8 @@ const ALIAS = {
   "c-child": "child", "c-young": "young", "c-midlife": "midlife", "c-elder": "elder",
   "c-car": "drove_alone", "c-carpool": "carpool", "c-transit": "transit", "c-walk": "walk",
       "c-bike": "other", "c-home": "home",
-  "c-edu0": "less_than_hs", "c-edu1": "high_school", "c-edu2": "some_college",
+  "c-edu0": "less_than_hs", "c-edu1": "high_school", "c-edu2": "college",
       "c-edu3": "bachelors", "c-edu4": "graduate",
-  "c-local": "born_in_state", "c-newcomer": "other_state", "c-abroad": "native_abroad",
-      "c-immigrant": "foreign_born",
   car: "drove_alone", bike: "other", artist: "scholar", worker: "maker", adult: "midlife",
       senior: "elder",
 };
@@ -125,6 +123,7 @@ export const CITIZEN_ROWS = {
       "maker"],
   age: ["child", "young", "midlife", "elder"],
   commute: ["drove_alone", "carpool", "transit", "walk", "other", "home"],
-  education: ["less_than_hs", "high_school", "some_college", "bachelors", "graduate"],
-  nativity: ["born_in_state", "other_state", "native_abroad", "foreign_born"],
+  education: ["less_than_hs", "high_school", "trades", "college", "bachelors", "graduate"],
+  origin: ["non_immigrant", "immigrant", "non_permanent"],
+  birthplace: ["born_in_province", "other_province", "outside_canada"],
 };

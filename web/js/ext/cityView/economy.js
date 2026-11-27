@@ -1,0 +1,80 @@
+// The City View's Economy (GDP, yields, the GDP-by-industry panel) and Workforce sections.
+import { esc, int, pct } from "../../format.js";
+import { compact, money, yieldValue } from "./fmt.js";
+import { icon, glyph } from "../../ui/icon.js";
+import { areaKind, countOf } from "./header.js";
+
+export function lqBadge(lq) {
+  if (lq == null) return "";
+  const tip = `Location quotient: this share is ${lq.toFixed(2)}× Canada's share`;
+  const cls = lq >= 1.25 ? "hi" : lq <= 0.75 ? "lo" : "mid";
+  return `<span class="cv-lq ${cls}" title="${esc(tip)}">×${lq.toFixed(1)}</span>`;
+}
+
+function gdpBlock(c, n, cities) {
+  if (c.gdp == null) {
+    return `<p class="cv-lead">Statistics Canada publishes GDP for the 41 census metropolitan areas
+      only; ${esc(c.name)} is a ${esc(areaKind(c).toLowerCase())}, so it has no GDP figure.</p>`;
+  }
+  const perCap = c.gdp / c.population, natPerCap = n.gdp / n.population;
+  return `<div class="cv-gdp">
+    <div><span class="lbl">GDP (${c.gdp_year})</span><b>${money(c.gdp)}</b>
+      <small>#${c.ranks.gdp} of ${countOf(cities, "gdp")}</small></div>
+    <div><span class="lbl">GDP per person</span><b>${money(perCap)}</b>
+      <small class="${perCap >= natPerCap ? "good" : "bad"}">Canada ${money(natPerCap)}</small>
+    </div>
+    <div><span class="lbl">Share of Canada's GDP</span><b>${pct(c.gdp / n.gdp, 2)}</b>
+      <small>${pct(c.population / n.population, 2)} of people</small></div></div>`;
+}
+
+export function economySection(m) {
+  const c = m.city, nat = m.nation;
+  const yields = nat.yields.map((y) => {
+    const rk = c.ranks[y.key];
+    return `<div class="cv-yield" style="--yc:${esc(y.color)}" title="${esc(y.label)}: `
+      + `${esc(y.description)}"><div class="ico">${glyph(y, 20)}</div>`
+      + `<div class="val">${yieldValue(y, c.yields[y.key])}</div>`
+      + `<div class="lbl">${esc(y.key === "gold" ? "GDP" : y.label)}</div>`
+      + `${rk != null ? `<div class="rk">#${rk} <small>of ${countOf(m.cityList, y.key)}</small>`
+        + "</div>" : ""}</div>`;
+  }).join("");
+  return `
+  <section class="cv-sec" id="cv-economy" data-sec="economy" aria-labelledby="cv-h-economy">
+    <h3 id="cv-h-economy">${icon("y-gold", "💰", { size: 15 })}Economy</h3>
+    ${gdpBlock(c, nat.nation, m.cityList)}
+    <h4 class="cv-h4">Yields <span class="muted">rank among cities</span></h4>
+    <div class="cv-yields">${yields}</div>
+    <h4 class="cv-h4">GDP by industry</h4>
+    <p class="muted cv-note">Not published. Statistics Canada publishes no GDP by industry for any
+      city: Table 36-10-0468 gives each census metropolitan area's total only. Province figures
+      are not shown in its place; the Workforce section below shows what residents do.</p>
+    <p class="cv-note">${esc(nat.gdp_vintage)}, current dollars, Statistics Canada Table
+      36-10-0468.</p>
+  </section>`;
+}
+
+function medallion(id, fallback, bg, size = 18) {
+  return `<span class="cv-med" style="--bg:${esc(bg)}">${icon(id, fallback, { size })}</span>`;
+}
+
+export function workforceSection(m) {
+  const cards = m.inds.map((d) => {
+    const spec = d.lq != null && d.lq >= 1.25;
+    const tip = `${d.label}: ${int(d.jobs)} residents (${pct(d.share)}; Canada ${pct(d.natShare)})`;
+    return `<div class="cv-bld${spec ? " spec" : ""}" title="${esc(tip)}">
+      ${medallion(d.icon, "•", d.color, 17)}
+      <div class="cv-bld-t"><span class="cv-bld-n">${esc(d.short)}</span>
+        <span class="cv-bld-v">${compact(d.jobs)} <small>${pct(d.share, 1)}</small></span></div>
+      ${lqBadge(d.lq)}</div>`;
+  }).join("");
+  return `
+  <section class="cv-sec" id="cv-workforce" data-sec="workforce" aria-labelledby="cv-h-workforce">
+    <h3 id="cv-h-workforce">${icon("y-production", "⚙️", { size: 15 })}Workforce</h3>
+    <p class="cv-lead">The labour force of ${esc(m.city.name)} by industry sector, by where people
+      live. <span class="cv-lq hi">×N</span> compares a sector's share with Canada's.</p>
+    <div class="cv-blds">${cards || `<p class="muted cv-note">No industry data.</p>`}</div>
+    <p class="cv-note">${esc(m.nation.vintage)}, Census Profile (NAICS 2017 sectors). The labour
+      force includes unemployed people whose last job was in the sector. Districts use employed
+      people by detailed industry: see Districts.</p>
+  </section>`;
+}

@@ -115,15 +115,15 @@ export function createMapLayer(app, { focusRect = () => null } = {}) {
     draw(ctx, cam) {
       if (!view) return;
       const s = cam.scale;
-      const col = view.model.stateRGB;
+      const col = view.model.provinceRGB;
       const t = animTime();
       const pulse = t >= 0 ? 0.5 + 0.5 * Math.sin(t / 520) : 0.6;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
-      // A faint wash of the state colour lifts the metro off the dimmed map.
+      // A faint wash of the province colour lifts the metro off the dimmed map.
       ctx.fillStyle = css(col, 0.07);
       ctx.fill(view.fill);
-      // Glow: wide soft strokes in the state colour, then a crisp bronze-and-colour line.
+      // Glow: wide soft strokes in the province colour, then a crisp bronze-and-colour line.
       ctx.strokeStyle = css(col, 0.14 + 0.08 * pulse);
       ctx.lineWidth = 16 / s;
       ctx.stroke(view.edge);

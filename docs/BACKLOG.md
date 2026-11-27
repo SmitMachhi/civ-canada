@@ -64,10 +64,10 @@ Goal: `counties.json` equivalent and its lenses. Owns: `pipeline/build/counties.
 Goal: disaster lens and records. Owns: `pipeline/build/disasters.py`, its sources, `disasters.json`. Done: L* rule. Status: done (all 1,489 CDD events to December 2022, 1,321 drawn at their published point, counts by province; no county declarations lens: no Canadian source)
 
 ## L8 Districts and city-type badges
-Goal: districts from industry specialisation, city-type badge. Owns: `pipeline/build/districts.py`, its sources, `districts.json`, `web/js/ext/cityView/districts.js`, `tests/test_districts.py`. Done: L* rule. Status: doing
+Goal: districts from industry specialisation, city-type badge. Owns: `pipeline/build/districts.py`, its sources, `districts.json`, `web/js/ext/cityView/districts.js`, `tests/test_districts.py`. Done: L* rule. Status: done (2021 Census employed residents by NAICS 2017, 152 of 153 cities, Iqaluit null; plaques in the City View, badges on banners; no wages, change or ownership)
 
 ## L9 Citizens and City View
-Goal: citizen rows and the whole City View. Owns: `pipeline/build/citizens.py`, `citizens.json`, `web/js/ext/cityView/`, `web/js/render/art/people.js`, `tests/test_citizens.py`, `tests/test_city_view.py`. Done: L* rule; City View opens for every city. Status: todo
+Goal: citizen rows and the whole City View. Owns: `pipeline/build/citizens.py`, `citizens.json`, `web/js/ext/cityView/`, `web/js/render/art/people.js`, `tests/test_citizens.py`, `tests/test_city_view.py`. Done: L* rule; City View opens for every city. Status: done (six rows from the 2021 Census, birthplace for the 41 CMAs only, Iqaluit null; no GDP by industry for any city; opens for all 153)
 
 ## A1 Advisor core and Economy
 Owns: `web/js/ext/advisors/index.js`, `core/`, `views/economy.js`, `web/css/advisors.css`. Done: advisor opens at serve, linked to the map, sources footer lists Canadian sources. Status: todo

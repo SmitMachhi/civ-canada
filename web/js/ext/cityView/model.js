@@ -30,15 +30,16 @@ export const industryIcon = (k) => `i-${k === "government" ? "public_admin" : k}
 // Land-use groups shown as a hex's "tile yield" (world.json pct keys → group). Cover ids give the map colour.
 export const LAND = [
   { key: "built", label: "Built-up", icon: "l-developed", cover: 9, keys: ["developed"] },
-  { key: "farm", label: "Farmland", icon: "l-farmland", cover: 7, keys: ["crop", "pasture"] },
+  { key: "farm", label: "Farmland", icon: "l-farmland", cover: 7, keys: ["crop"] },
   { key: "forest", label: "Forest", icon: "l-forest", cover: 3, keys: ["forest"] },
-  { key: "open", label: "Open land", icon: null, cover: 4, keys: ["grass", "shrub", "wetland"] },
+  { key: "open", label: "Open land", icon: null, cover: 4,
+    keys: ["grass", "shrub", "wetland", "tundra"] },
 ];
 
 const sum = (o) => Object.values(o || {}).reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0);
 const HEX_AREA = (R) => (3 * Math.sqrt(3) / 2) * R * R; // km² of one hex
 
-/** Industries by jobs (ACS C24030, where residents work) with location quotients vs the nation. */
+/** Industries of the labour force (2021 Census, by residence) with location quotients vs Canada. */
 export function jobIndustries(city, nation) {
   const n = nation.nation;
   const total = city.employed || sum(city.jobs) || 1;
@@ -55,40 +56,6 @@ export function jobIndustries(city, nation) {
       };
     })
     .sort((a, b) => b.jobs - a.jobs);
-}
-
-/** GDP by industry (BEA CAGDP2) with shares and location quotients vs U.S. GDP shares. */
-export function gdpIndustries(city, nation) {
-  const g = city.gdp_by_industry;
-  const ng = nation.nation.gdp_by_industry || {};
-  if (!g) return [];
-  // Shares of the metro's whole GDP (not of the disclosed industries only), so a withheld sector cannot inflate
-  // the others.
-  const total = Number.isFinite(city.gdp) && city.gdp > 0 ? city.gdp : sum(g) || 1;
-  const nTotal = Number.isFinite(nation.nation.gdp) && nation.nation.gdp > 0 ? nation.nation.gdp : sum(ng) || 1;
-  const est = new Set(city.gdp_estimated || []);
-  const rows = Object.entries(g)
-    .filter(([, v]) => Number.isFinite(v) && v > 0)
-    .map(([key, value]) => {
-      const share = value / total, natShare = (ng[key] || 0) / nTotal;
-      return {
-        key, value, share, natShare, lq: natShare > 0 ? share / natShare : null, estimated: est.has(key),
-        label: key === "government" ? "Government" : nation.industries?.[key] || key,
-        short: INDUSTRY[key]?.short || key, color: INDUSTRY[key]?.color || "#3a4a5e", icon: industryIcon(key),
-      };
-    })
-    .sort((a, b) => b.value - a.value);
-  // What BEA still withholds after recovery, as its own grey row.
-  const und = Number.isFinite(city.gdp_undisclosed) ? city.gdp_undisclosed
-    : Object.values(g).some((v) => v == null) && Number.isFinite(city.gdp) ? Math.max(0, city.gdp - sum(g)) : 0;
-  if (und > 0) {
-    const missing = Object.entries(g).filter(([, v]) => v == null).map(([k]) => k);
-    rows.push({
-      key: "undisclosed", value: und, share: und / total, natShare: 0, lq: null, undisclosed: true, missing,
-      label: "Undisclosed by BEA", short: "Undisclosed", color: "#4a5260", icon: "lock",
-    });
-  }
-  return rows;
 }
 
 function landOf(w, cell) {
@@ -114,19 +81,19 @@ export function buildModel(app, city) {
   const grid = w.grid;
   const N = cities.length;
   const owner = w.raw.owner;
-  const stateIdx = city.cell != null ? owner[city.cell] : -1;
-  const stateRGB = w.stateColor[stateIdx] || [201, 164, 92];
+  const provinceIdx = city.cell != null ? owner[city.cell] : -1;
+  const provinceRGB = w.provinceColor[provinceIdx] || [201, 164, 92];
 
   const footprint = (Array.isArray(city.footprint) && city.footprint.length ? city.footprint : [city.cell])
     .filter((c) => c != null && c >= 0);
   const mask = new Set(footprint);
 
-  // Resource sites of the metro (resources.json items tagged with this cbsa), biggest first per type.
+  // Resource sites of the city (resources.json items tagged with this cma), biggest first per type.
   const items = resources?.items || [];
   const typeById = new Map((resources?.types || []).map((t) => [t.id, t]));
   const sites = [];
   items.forEach((it, index) => {
-    if (it.cbsa === city.id) sites.push({ item: it, index, type: typeById.get(it.type) || null });
+    if (it.cma === city.id) sites.push({ item: it, index, type: typeById.get(it.type) || null });
   });
   const catRank = { energy: 0, mineral: 1, agri: 2 };
   sites.sort((a, b) => (catRank[a.type?.category] ?? 3) - (catRank[b.type?.category] ?? 3)
@@ -151,10 +118,9 @@ export function buildModel(app, city) {
     };
   });
 
-  // Industries (ACS) and GDP by industry (BEA). The map's districts are the real ones from districts.json (BLS
-  // QCEW), placed by placeDistricts() once that file arrives; until then there are none.
+  // Industries of the labour force. The map's districts come from districts.json, placed by
+  // placeDistricts() once that file arrives; until then there are none.
   const inds = jobIndustries(city, nation);
-  const gdpInds = gdpIndustries(city, nation);
   // District plaques go on footprint hexes near the centre that have no resource site and no other city; the rest
   // (small metros) sit in a row inside the city's own hex.
   const cx = grid.cx(city.cell), cy = grid.cy(city.cell);
@@ -177,17 +143,17 @@ export function buildModel(app, city) {
   }
 
   const peers = (city.peers || []).map((id) => app.cityById.get(id)).filter(Boolean);
-  const states = (city.states || []).map((abbr) => {
-    const i = w.raw.states.findIndex((s) => s.abbr === abbr);
-    return { abbr, index: i, name: i >= 0 ? (app.data.states?.[i]?.name || w.raw.states[i].name) : abbr };
+  const provinces = city.provinces.map((pruid) => {
+    const i = w.raw.provinces.findIndex((s) => s.pruid === pruid);
+    return { pruid, index: i, abbr: w.raw.provinces[i].abbr, name: w.raw.provinces[i].name };
   });
   const residentsSum = tiles.reduce((a, t) => a + (t.residents || 0), 0);
 
   return {
-    city, N, nation, stateIdx, hexArea: area, stateRGB, states, footprint, mask, tiles, residentsSum,
-    sites, siteCells, inds, gdpInds, free, districts: [], placed: [], inCity: [],
-    bbox: Number.isFinite(x0) ? { x0, y0, x1, y1 } : null,
-    peers,
+    city, N, nation, provinceIdx, hexArea: area, provinceRGB, provinces, footprint, mask, tiles,
+    residentsSum, sites, siteCells, inds, free, districts: [], placed: [], inCity: [],
+    abbr: new Map(w.raw.provinces.map((p) => [p.pruid, p.abbr])),
+    bbox: Number.isFinite(x0) ? { x0, y0, x1, y1 } : null, peers,
   };
 }
 
@@ -230,8 +196,5 @@ export function resourceValue(item, type, compact) {
   if (!Number.isFinite(v)) return "";
   const u = type?.unit || "";
   if (u === "MW") return v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} GW` : `${Math.round(v)} MW`;
-  if (u === "employees") return `${compact(v)} workers`;
-  if (/tons/.test(u)) return `${compact(v)} t/yr`;
-  if (/km²/.test(u)) return `${compact(v)} km² play`;
   return `${compact(v)} ${u}`.trim();
 }

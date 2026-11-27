@@ -1118,8 +1118,9 @@ hash), e.g. an advisor's "show roads, rail and forts" button; false if no toggle
   advisors rely on that shape for map-to-dashboard links, so keep it.
 
 **Who reads which fields.** The advisors read every counties.json column after `cell`, military.json `provinces`, districts.json
-`cities` and `divisions`, and citizens.json `cities`; the City View reads citizens.json, districts.json, military.json
-`cities`, trade.json zones and infrastructure.json `cbsa`. Update `web/js/ext/advisors` and `web/js/ext/cityView`
+`cities` and `divisions`, and citizens.json `cities`; the City View reads citizens.json, districts.json (with
+`encampments`), military.json `installations` (names), divisions.json (`cduid`, `name`, `province`, `population`,
+`density`, `income`) and resources.json `cma`. Update `web/js/ext/advisors` and `web/js/ext/cityView`
 when renaming a field in those files.
 
 **Lenses.** Legend ticks print numbers only (plus short units: %, $, min, /km²); a longer `unit` is printed once under
