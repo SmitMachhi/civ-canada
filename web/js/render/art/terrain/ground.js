@@ -1,4 +1,4 @@
-// Flat ground covers: marsh pools, ice and dry cracked earth.
+// Flat ground covers: marsh pools and ice.
 import { rng } from "../sprites.js";
 import { TAU, blobPath, hexClip, poly } from "./paint.js";
 
@@ -124,34 +124,4 @@ export function paintIce(g, upx, v) {
       g.fill();
     }
   }
-}
-
-export function paintCracks(g, upx, v) {
-  const r = rng(v * 467 + 13);
-  const px = 1 / upx;
-  hexClip(g, 0.92);
-  const gr = g.createRadialGradient(-0.2, -0.2, 0.05, 0, 0, 0.9);
-  gr.addColorStop(0, "rgba(255,250,236,.22)");
-  gr.addColorStop(1, "rgba(255,250,236,0)");
-  g.fillStyle = gr;
-  g.fillRect(-1, -1.1, 2, 2.2);
-  const walk = (x, y, a, n, depth) => {
-    const pts = [[x, y]];
-    for (let k = 0; k < n; k++) {
-      a += (r() - 0.5) * 1.1;
-      pts.push([(x += Math.cos(a) * 0.09), (y += Math.sin(a) * 0.09)]);
-      if (depth < 2 && r() < 0.25) walk(x, y, a + (r() < 0.5 ? 1.2 : -1.2), 3, depth + 1);
-    }
-    for (const [col, off] of [["rgba(255,250,235,.3)", px], ["rgba(80,64,48,.4)", 0]]) {
-      g.beginPath();
-      pts.forEach(([px2, py2], k) => {
-        if (k) g.lineTo(px2 + off, py2 + off);
-        else g.moveTo(px2 + off, py2 + off);
-      });
-      g.strokeStyle = col;
-      g.lineWidth = Math.max(px, 0.008);
-      g.stroke();
-    }
-  };
-  for (let k = 0; k < 5; k++) walk((r() - 0.5) * 1.4, (r() - 0.5) * 1.6, r() * TAU, 7, 0);
 }

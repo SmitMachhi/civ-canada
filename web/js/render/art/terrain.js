@@ -1,7 +1,7 @@
 // Land-tile art: a painterly texture over the flat tile colours, then per-cell "stamps" for land
-// cover (forests, farmland patchwork, prairie grass, shrubland, tundra, marsh, suburbs, barren
-// rock, ice) and relief (rolling hills, mountain ranges, snowy peaks, desert mesas), combined
-// sensibly (forested hills, desert mountains...).
+// cover (forests, farmland, prairie grass, shrubland, tundra, marsh, suburbs, frost-shattered
+// barren rock, ice) and relief (rolling hills, mountain ranges, snowy peaks), combined sensibly
+// (forested hills, bare rock ranges...).
 //
 // Interface (used by render/map.js and web/dev/gallery.js):
 //
@@ -25,37 +25,36 @@
 //
 // How it is drawn (fast enough to re-render the static layer on every zoom settle):
 //   1. Texture: one world-anchored repeating pattern per texture family (grass strokes, canopy
-//      dapples, shrub dots, tundra mottling, rock speckle, marsh streaks, snow), filled through
-//      one Path2D of hexes per family.
-//   2. Fields: cropland is one world-anchored patchwork pattern (big fields, furrows, windbreaks),
-//      so fields run on across neighbouring hexes. Its orientation follows the survey grid: west of
-//      ~82.5°W the fields are squared to the meridians (the township-and-range grid), rotated per
-//      3° band by the projection's convergence; in the East each ~280 km region gets its own
-//      irregular direction.
+//      dapples, shrub dots, tundra mottling, rock speckle, fellfield, marsh streaks, snow), filled
+//      through one Path2D of hexes per family.
+//   2. Fields: cropland is one world-anchored pattern (fields, furrows, windbreaks), so fields run
+//      on across neighbouring hexes. West of ~95.15°W (the prairie survey grid) it is square
+//      sections squared to the meridians, rotated per 3° band by the projection's convergence;
+//      further east it is an irregular patchwork, each ~280 km region in its own direction.
 //   3. Stamps: every piece of art is a sprite (render/art/sprites.js) painted once per (kind,
 //      variant, zoom bucket) in "R units" (1 unit = the hex radius) and blitted with drawImage.
-//      Ground-level stamps (meadows, tundra, marsh pools, centre pivots) go first; upright stamps
-//      (trees, shrubs, hills, mountains, houses) are then sorted by their base line so nearer
-//      things overlap farther ones, also across cells.
+//      Ground-level stamps (meadows, tundra, fellfield, marsh pools, centre pivots) go first;
+//      upright stamps (trees, shrubs, hills, mountains, houses) are then sorted by their base line
+//      so nearer things overlap farther ones, also across cells.
 //   Relief is composed per cell, not stamped once: 1–3 jittered, rescaled massifs or mounds, plus
 //   "bridge" stamps on the edges shared with neighbours of the same relief so ranges run on across
 //   hexes. Wooded hills are earthy mounds strung along the local ridge direction (Appalachian
-//   Valley-and-Ridge) with single trees on their crests and flanks; desert ranges are grey-brown
-//   fault-block mountains, lined up north–south and broken by sage basins in the Great Basin; snow
-//   follows the highest sample (elev_max); mesas and buttes only appear on the Colorado Plateau
-//   between 1,400 and 2,400 m.
+//   Valley-and-Ridge) with single trees on their crests and flanks; barren ranges are bare grey
+//   rock; snow follows the highest sample (elev_max) against a snowline that falls with latitude
+//   (terrain/geo.js snowLine). Centre pivots stand on dry cropland only (cover.js).
 //   Sprites are never mirrored: the light always comes from the upper left, so variety comes from
 //   variants, jitter, scale and composition instead.
 //   LOD: far = texture, fields, mountains, hills and one clump per forest; mid = + marsh, suburbs,
-//   sparse shrubs, tundra patches and thaw ponds; near = full composition, meadows, tundra
-//   hummocks; close = denser clusters, farmsteads, flowers, ice-wedge polygons and lichen.
+//   sparse shrubs, tundra patches and thaw ponds, block-field stones; near = full composition,
+//   meadows, tundra hummocks, sorted stone circles; close = denser clusters, farmsteads, flowers,
+//   ice-wedge polygons, frost cracks and lichen.
 //   Sprite detail (furrows, windows, cattails) also scales with the sprite's pixel size.
 //   Everything is deterministic per cell (hash01(cell, salt)), so tiles never shimmer between
 //   renders.
 //
 // Geography: lon/lat come from the world projection (world.json `projection` {min_x, max_y, margin}
-// when present, else the constants of the shipped grid). Worlds without one (the dev gallery) fall
-// back to hash-based choices.
+// when present, else the constants of the shipped grid). Worlds without one (the dev gallery) get
+// the 3,000 m snowline and the irregular field patchwork.
 import { lodFor } from "./lod.js";
 import { bucketPx, deviceScale, drawSprite, spriteStats } from "./sprites.js";
 import { drawFields } from "./terrain/fields.js";

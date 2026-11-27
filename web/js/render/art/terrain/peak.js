@@ -1,5 +1,4 @@
-// One mountain peak: a lit and a shaded face split by a ridge, gullies or desert bedding, and a
-// jagged snow cap.
+// One mountain peak: a lit and a shaded face split by a ridge, gullies, and a jagged snow cap.
 import { css, mix } from "../../../color.js";
 import { C, poly } from "./paint.js";
 
@@ -10,7 +9,7 @@ export function drawPeak(g, p, S, r, px) {
   const col = (c) => css(p.haze ? mix(C(c), HAZE, p.haze) : C(c));
   const sh = peakShape(p, r);
   peakFaces(g, sh, p, S, px, col);
-  peakGullies(g, sh, p, S, r, px, col);
+  peakGullies(g, sh, S, r, px, col);
   const snowF = peakSnow(g, sh, p, S, r);
   // Sunlit ridge highlight near the summit.
   const { L, top } = sh;
@@ -68,22 +67,8 @@ function peakFaces(g, { by, sx, sy, lit, shd, sil }, p, S, px, col) {
   g.fill();
 }
 
-/** Strata for desert rock; gullies on both faces. */
-function peakGullies(g, { by, sx, sy, ridge, sil }, p, S, r, px, col) {
-  if (S.strata) {
-    g.save();
-    poly(g, sil);
-    g.clip();
-    for (let yy = sy + p.h * 0.3, k = 0; yy < by - 0.04; yy += 0.09 + r() * 0.05, k++) {
-      g.beginPath();
-      g.moveTo(sx - p.wl - 0.1, yy);
-      g.quadraticCurveTo(sx, yy + (r() - 0.5) * 0.05, sx + p.wr + 0.1, yy + 0.02);
-      g.strokeStyle = k % 2 ? "rgba(255,214,160,.13)" : "rgba(90,36,14,.13)";
-      g.lineWidth = 0.014;
-      g.stroke();
-    }
-    g.restore();
-  }
+/** Gullies on both faces. */
+function peakGullies(g, { ridge }, S, r, px, col) {
   g.lineWidth = Math.max(px, 0.012);
   for (let k = 1; k < ridge.length - 1; k++) {
     const [rx, ry] = ridge[k];

@@ -6,7 +6,7 @@ import { cityIsDot, metroSpill } from "../city.js";
 import { atLeast } from "../lod.js";
 import { planCover, planScatter } from "./cover.js";
 import { FOREIGN_ALPHA } from "./fill.js";
-import { inGreatBasin } from "./geo.js";
+import { snowLine } from "./geo.js";
 import { sprite } from "./registry.js";
 import { planHills, planMountains } from "./relief.js";
 
@@ -44,12 +44,6 @@ export function planCell(env, i) {
     return;
   }
   const c = cellTraits(env, i, city, s);
-  // Basin and range: in the Great Basin about a third of the "mountain" hexes are drawn as the
-  // basin between two ranges (sage flats and a dry lake), so the ranges read as separate
-  // north–south ridges, not a carpet of peaks.
-  if (c.rel >= 2 && c.desert && !c.snowy && !city && inGreatBasin(w, i) && c.h(61) < 0.32) {
-    return planBasin(c);
-  }
   if (c.rel >= 2) return planMountains(c);
   // tops: spots on the hills where small stamps can sit ([x, y, z, spread]); null on flat ground.
   const tops = c.rel === 1 ? planHills(c) : null;
@@ -89,30 +83,19 @@ function cellTraits(env, i, city, { h, vary, up, flat }) {
   const elev = w.raw.elev[i];
   const isForest = cv === COVER.DECIDUOUS || cv === COVER.EVERGREEN || cv === COVER.MIXED;
   const forestPct = w.pct?.forest ? w.pct.forest[i] || 0 : isForest ? 70 : 0;
-  const desert = cv === COVER.BARREN;
-  // Snow from absolute height: the highest sample in the hex (world.json elev_max) catches ranges
-  // like the Sierra Nevada whose mean is held down by their valleys. Arid ranges stay bare below
-  // ~3200 m.
+  const barren = cv === COVER.BARREN;
+  // Snow from absolute height against the latitude snowline: the highest sample in the hex
+  // (world.json elev_max) catches ranges whose mean is held down by their valleys.
   const emax = w.raw.elev_max ? w.raw.elev_max[i] : elev;
-  const snowy = cv === COVER.ICE || rel === 3
-    || (desert ? elev > 3000 || emax > 3200 : elev > 2400 || emax > 3000);
+  const line = snowLine(w, i);
+  const snowy = cv === COVER.ICE || rel === 3 || elev > line - 600 || emax > line;
   // the tallest summits get the big snow-capped peak
   const alpine = rel === 3 || (rel === 2 && emax > 3500);
   const near = atLeast(lod, "near"), mid = atLeast(lod, "mid"), close = lod === "close";
   return {
-    w, i, h, vary, up, flat, rel, cv, elev, alpine, isForest, forestPct, desert, snowy,
+    w, i, h, vary, up, flat, rel, cv, elev, alpine, isForest, forestPct, barren, snowy,
     near, mid, close, lod, city, bridges: env.bridges,
   };
-}
-
-function planBasin({ h, vary, up, flat, mid, lod }) {
-  flat("cracks", "", vary(62, 6), (h(63) - 0.5) * 0.3, (h(64) - 0.5) * 0.3, 0.7 + h(65) * 0.3);
-  if (!mid) return;
-  const n = lod === "mid" ? 2 : lod === "near" ? 4 : 6;
-  for (let k = 0; k < n; k++) {
-    const px = (h(80 + k) - 0.5) * 1.1, py = (h(90 + k) - 0.5) * 1.0;
-    up(h(66 + k) < 0.8 ? "sage" : "rocks", "", vary(70 + k, 6), px, py, 0.8 + h(100 + k) * 0.3);
-  }
 }
 
 /** Adds onHill, onTops(n, salt, fn) (spots on the hill tops) and spots(n, salt, start) to c. */

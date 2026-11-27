@@ -1,22 +1,22 @@
-// Lon/lat of a cell from the world projection, and the regions the art keys on (Colorado Plateau,
-// Great Basin, centre-pivot country).
-import { hash01 } from "../../../hex.js";
+// Lon/lat of a cell from the world projection, and the geography the art keys on: the latitude
+// snowline and the meridian-aligned survey grid of the prairie farmland.
 
-// Albers equal-area conic of the pipeline (pipeline/core/geo.py Albers + MapProjection); keep in
-// sync.
+// Spherical Albers equal-area conic, Canada Albers 50/70/40/-96 (docs/DATA_CONTRACTS.md, C1
+// "1. Projection"). Mirrors pipeline/core/geo.py CANADA_ALBERS, Albers and MapProjection; keep the
+// two in sync.
 export const RAD = Math.PI / 180;
 
 export const ALBERS = (() => {
-  const RE = 6371.0088, p1 = 29.5 * RAD, p2 = 45.5 * RAD, p0 = 37.5 * RAD;
+  const RE = 6371.0088, p1 = 50 * RAD, p2 = 70 * RAD, p0 = 40 * RAD;
   const n = (Math.sin(p1) + Math.sin(p2)) / 2;
   const c = Math.cos(p1) ** 2 + 2 * n * Math.sin(p1);
   return { RE, n, c, rho0: (RE * Math.sqrt(c - 2 * n * Math.sin(p0))) / n, lon0: -96 };
 })();
 
-// The shipped grid's projection (data/interim/_world.json), used when world.json does not carry
-// `projection`.
+// The shipped grid's frame (data/interim/_world.json `projection`), used when world.json does not
+// carry `projection`.
 const SHIPPED_PROJ = {
-  min_x: -2350.109311515341, max_y: 1559.2228881834299, margin: 200, grid: [25, 117, 90],
+  min_x: -2308.9906598172875, max_y: 4802.23203137776, margin: 200, grid: [25, 135, 132],
 };
 
 const geoTables = new WeakMap();
@@ -35,7 +35,8 @@ function geoTable(w) {
 }
 
 /**
- * The geo table with cell i's lon/lat filled in, or null when the world has no known projection.
+ * The geo table with cell i's lon/lat filled in, or null when the world has no known projection
+ * (the dev gallery's synthetic worlds).
  */
 export function geo(w, i) {
   const t = geoTable(w);
@@ -50,28 +51,23 @@ export function geo(w, i) {
   return t;
 }
 
-/** Colorado Plateau (canyon country): the only place mesas and buttes are drawn. */
-export function onPlateau(w, i) {
-  const e = w.raw.elev[i];
-  if (e < 1400 || e > 2400) return false; // tablelands, not the high ranges or the low desert
-  const t = geo(w, i);
-  if (!t) return hash01(i, 97) < 0.5; // synthetic worlds (the dev gallery): some high desert
-  const lon = t.lon[i], lat = t.lat[i];
-  return lat > 35.8 && lat < 38.6 && lon > -112.6 && lon < -107.8;
-}
-
 /**
- * The Great Basin (Nevada, western Utah, eastern Oregon and California): basin-and-range country.
+ * Height (m) above which a range carries snow: about 3,000 m at 50°N in the southern Rockies,
+ * falling with latitude to 1,000 m in the high Arctic. 3,000 m where the latitude is unknown.
  */
-export function inGreatBasin(w, i) {
+export function snowLine(w, i) {
   const t = geo(w, i);
-  if (!t) return false;
-  const lon = t.lon[i], lat = t.lat[i];
-  return lat > 36.2 && lat < 43.6 && lon > -120.3 && lon < -111.8;
+  if (!t) return 3000;
+  return Math.max(1000, Math.min(3000, 3000 - (t.lat[i] - 50) * 90));
 }
 
-/** Centre-pivot irrigation belongs to the dry High Plains and the West (west of ~98°W). */
-export function pivotCountry(w, i) {
+// The Dominion Land Survey's square township grid covers the prairies, west of about 95.15°W (the
+// Manitoba–Ontario boundary at Lake of the Woods); farmland east of it was surveyed in lots and
+// concessions of many directions.
+const SECTION_GRID_LON = -95.15;
+
+/** True when cell i lies in section-grid country (false when the longitude is unknown). */
+export function sectionGrid(w, i) {
   const t = geo(w, i);
-  return !t || t.lon[i] < -98;
+  return !!t && t.lon[i] < SECTION_GRID_LON;
 }

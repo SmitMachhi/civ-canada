@@ -5,19 +5,20 @@ import { rng } from "../sprites.js";
 import { COOL, TAU, WARM, softShadow } from "./paint.js";
 
 /**
- * Hill colours from the cover colour: pulled toward olive (green covers) or ochre (dry ones) and
- * darkened, so a hill never reads as pale snow; highlights stay well below white.
+ * Hill colours from the cover colour: pulled toward olive (green covers) or frost-shattered grey
+ * rock (barren) and darkened, so a hill never reads as pale snow; highlights stay below white.
  */
 function hillPalette(cv, c) {
-  const dry = cv === COVER.BARREN, shrubby = dry || cv === COVER.SCRUB;
+  const stony = cv === COVER.BARREN, shrubby = cv === COVER.SCRUB;
   const ice = cv === COVER.ICE;
   // Unknown / foreign land keeps its own (elevation-ramp) hue, only darkened.
   const pull = cv === COVER.NONE ? 0 : 0.38;
   const base = ice ? shade(c, -0.08)
-    : shade(mix(c, dry ? [170, 128, 72] : [100, 116, 54], pull), -0.1);
+    : shade(mix(c, stony ? [128, 126, 120] : [100, 116, 54], pull), -0.1);
   return {
     hi: mix(shade(base, 0.24), WARM, 0.22), light: mix(shade(base, 0.12), WARM, 0.12), base,
-    dark: mix(shade(base, -0.3), COOL, 0.14), deep: mix(shade(base, -0.5), COOL, 0.2), shrubby, ice,
+    dark: mix(shade(base, -0.3), COOL, 0.14), deep: mix(shade(base, -0.5), COOL, 0.2),
+    shrubby, stony, ice,
   };
 }
 
@@ -64,9 +65,10 @@ function paintMound(g, { x, y, w, h }, T, r, px, upx) {
   g.save();
   g.clip(path);
   moundShading(g, x, y, w, h, top, T);
-  // Surface: shrub dots on dry and shrubland hills, grass strokes on the others.
+  // Surface: shrub dots on shrubland hills, boulders on barren ones, grass strokes on the others.
   if (upx * w > 20 && !T.ice) {
-    if (T.shrubby) moundSage(g, x, y, w, h, T, r, px);
+    if (T.shrubby) moundDots(g, x, y, w, h, T, r, px, SHRUB_DOTS);
+    else if (T.stony) moundDots(g, x, y, w, h, T, r, px, STONE_DOTS);
     else moundGrass(g, x, y, w, h, T, r, px);
   }
   g.restore();
@@ -104,7 +106,11 @@ function moundShading(g, x, y, w, h, top, T) {
   g.fillRect(x - w, y - h * 0.35, w * 2.2, h * 0.5);
 }
 
-function moundSage(g, x, y, w, h, T, r, px) {
+// Dot colours [main, alternate, highlight] for shrub crowns and for lichen-grey boulders.
+const SHRUB_DOTS = ["#7a8352", "#5d6942", "rgba(205,212,160,.6)"];
+const STONE_DOTS = ["#9a968c", "#77746c", "rgba(236,234,226,.6)"];
+
+function moundDots(g, x, y, w, h, T, r, px, [main, alt, hi]) {
   for (let k = 0, n = 6 + Math.floor(r() * 6); k < n; k++) {
     const t = r(), gx = x - w * 0.8 + t * w * 1.6;
     const gy = y - h * (0.15 + r() * 0.7) * moundProfile(t);
@@ -113,12 +119,12 @@ function moundSage(g, x, y, w, h, T, r, px) {
     g.beginPath();
     g.arc(gx + br * 0.5, gy + br * 0.35, br, 0, TAU);
     g.fill();
-    g.fillStyle = k % 3 ? "#7a8352" : "#5d6942";
+    g.fillStyle = k % 3 ? main : alt;
     g.beginPath();
     g.arc(gx, gy, br, 0, TAU);
     g.fill();
     if (br / px > 3) {
-      g.fillStyle = "rgba(205,212,160,.6)";
+      g.fillStyle = hi;
       g.beginPath();
       g.arc(gx - br * 0.35, gy - br * 0.35, br * 0.35, 0, TAU);
       g.fill();

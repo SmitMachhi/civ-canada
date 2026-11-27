@@ -1,4 +1,4 @@
-// Small dry-land stamps: grass tufts, sagebrush and boulders.
+// Small ground stamps: grass tufts and boulders.
 import { rng } from "../sprites.js";
 import { TAU, poly, softShadow } from "./paint.js";
 
@@ -29,33 +29,6 @@ export function paintTuft(g, upx, v, kind) {
       g.arc(tx, ty, Math.max(0.014, px * 1.4), 0, TAU);
       g.fill();
     }
-  }
-}
-
-export function paintSage(g, upx, v) {
-  const r = rng(v * 151 + 9);
-  const px = 1 / upx;
-  const blobs = [];
-  const n = 3 + Math.floor(r() * 2);
-  for (let k = 0; k < n; k++) blobs.push([(r() - 0.5) * 0.18, -(r() * 0.04), 0.035 + r() * 0.025]);
-  blobs.sort((p, q) => p[1] - q[1]);
-  for (const [bx, by, br] of blobs) {
-    softShadow(g, bx + br * 0.8, by + 0.005, br * 1.4, br * 0.45, 0.28);
-  }
-  for (const [bx, by, br] of blobs) {
-    const cy = by - br * 0.8;
-    g.beginPath();
-    g.arc(bx, cy, br + px * 1.1, 0, TAU);
-    g.fillStyle = "rgba(48,52,28,.75)";
-    g.fill();
-    const gr = g.createRadialGradient(bx - br * 0.4, cy - br * 0.45, br * 0.05, bx, cy, br);
-    gr.addColorStop(0, "#d2d6a4");
-    gr.addColorStop(0.45, "#97a06d");
-    gr.addColorStop(1, "#5c6743");
-    g.fillStyle = gr;
-    g.beginPath();
-    g.arc(bx, cy, br, 0, TAU);
-    g.fill();
   }
 }
 

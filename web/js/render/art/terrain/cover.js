@@ -1,7 +1,6 @@
 // Ground-cover planning for a land cell that is not forest: farmland, marsh, suburbs, ice, barren
 // rock, shrubland, grassland and tundra, then scattered trees.
 import { COVER } from "../../../terrain.js";
-import { pivotCountry } from "./geo.js";
 
 /** Ground cover of a cell (mid zoom and closer). c: the cell traits of plan.js, with its spots. */
 export function planCover(c) {
@@ -45,10 +44,15 @@ export function planCover(c) {
   }
 }
 
-function planCrop({ w, i, h, vary, up, flat, elev, near, onHill, onTops }) {
-  // The fields themselves are the world-anchored patchwork (drawFields); here: pivots and
+// Centre pivots: on dry cropland, where native grass still covers a quarter of the hex (the
+// semi-arid southern prairie, where irrigation pays), about one hex in four; elsewhere rare.
+const PIVOT_GRASS = 25, PIVOT_DRY = 0.25, PIVOT_ELSEWHERE = 0.02;
+
+function planCrop({ w, i, h, vary, up, flat, near, onHill, onTops }) {
+  // The fields themselves are the world-anchored pattern (drawFields); here: pivots and
   // farmsteads.
-  if (!onHill && pivotCountry(w, i) && h(105) < (elev > 700 ? 0.5 : 0.3)) {
+  const grass = w.pct?.grass ? w.pct.grass[i] : 0;
+  if (!onHill && h(105) < (grass >= PIVOT_GRASS ? PIVOT_DRY : PIVOT_ELSEWHERE)) {
     const two = h(106) < 0.35;
     const P = two ? [[-0.3, -0.16], [0.3, 0.24]] : [[0, 0.04]];
     P.forEach(([px, py], k) => {
@@ -62,9 +66,10 @@ function planCrop({ w, i, h, vary, up, flat, elev, near, onHill, onTops }) {
   }
 }
 
-function planBarren({ h, vary, up, flat, near, close, onHill, onTops, spots }) {
+// Barren: Arctic and alpine rock, frost-shattered ground and boulders (barren.js), never desert.
+function planBarren({ h, vary, up, flat, lod, near, close, onHill, onTops, spots }) {
   if (!onHill) {
-    flat("cracks", "", vary(150, 6));
+    flat("fellfield", lod, vary(150, 6));
     spots(near ? (close ? 4 : 3) : 1, 160).forEach(([px, py], k) => {
       up("rocks", "", vary(170 + k, 6), px, py, 0.9 + h(180 + k) * 0.3);
     });

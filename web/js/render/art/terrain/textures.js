@@ -1,9 +1,10 @@
 // Terrain textures: one world-anchored repeating pattern per texture family (grass strokes, canopy
-// dapples, shrub dots, tundra mottling, rock speckle, marsh streaks, snow), filled through one path
-// per family.
+// dapples, shrub dots, tundra mottling, rock speckle, frost-shattered fellfield, marsh streaks,
+// snow), filled through one path per family.
 import { COVER } from "../../../terrain.js";
 import { FOREIGN } from "../../../world.js";
 import { makePattern, wrapDraw, rng } from "../sprites.js";
+import { paintFellfieldTexture } from "./barren.js";
 import { isFieldCell } from "./fields.js";
 import { FOREIGN_ALPHA, bakedAlpha, hexRunsPath } from "./fill.js";
 import { TAU, blotches, speckle } from "./paint.js";
@@ -22,7 +23,7 @@ function texFamily(w, i) {
     case COVER.TUNDRA: return "tundra";
     case COVER.WETLAND: return "marsh";
     case COVER.URBAN: return "grass";
-    case COVER.BARREN: return "rock";
+    case COVER.BARREN: return "fellfield";
     case COVER.NONE: return w.raw.elev[i] > 1500 ? "rock" : "grass";
     default: return "grass";
   }
@@ -166,6 +167,7 @@ const TEXTURES = {
     }
     speckle(g, S, r, 260, "rgba(48,58,28,.15)", "rgba(242,240,214,.17)");
   },
+  fellfield: paintFellfieldTexture,
   snow(g, S) {
     const r = rng(61);
     blotches(g, S, r, 24, 10, 28, "rgba(255,255,255,.12)", "rgba(110,140,190,.07)");

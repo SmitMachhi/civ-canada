@@ -1,12 +1,10 @@
-// Mountain massifs: a main peak with shoulders and spurs, in green, rock, arid, desert or snow.
+// Mountain massifs: a main peak with shoulders and spurs, in green, rock or snow.
 import { rng } from "../sprites.js";
-import { TAU, softShadow } from "./paint.js";
+import { softShadow } from "./paint.js";
 import { drawPeak } from "./peak.js";
 import { CONIF, conifTree } from "./trees.js";
 
-// Rock palettes. arid = Great Basin fault-block ranges (grey-brown, sage on the lower slopes, no
-// snow); desert = the red rock of the Colorado Plateau (faint bedding only, so nothing reads as a
-// striped pyramid).
+// Rock palettes: bare rock, rock under snow, alpine peaks, and forested ranges.
 const MTN = {
   rock: {
     lit: "#b9a990", lit2: "#8d7d68", sh: "#5f5246", sh2: "#43392f",
@@ -19,14 +17,6 @@ const MTN = {
   peak: {
     lit: "#b3aea7", lit2: "#8a847c", sh: "#5c5956", sh2: "#3e3c3a",
     line: "#211f1d", snow: 0.6, h: 1.24,
-  },
-  arid: {
-    lit: "#c3b296", lit2: "#9a876b", sh: "#6b6052", sh2: "#4a4239",
-    line: "#2b241c", snow: 0, h: 0.84, sage: true,
-  },
-  desert: {
-    lit: "#cf9a6c", lit2: "#a8754e", sh: "#7b4c34", sh2: "#583626",
-    line: "#361f13", snow: 0, h: 0.82, strata: true, sage: true,
   },
   green: {
     lit: "#a59b85", lit2: "#6c7a4a", sh: "#4f5442", sh2: "#2e3a25",
@@ -75,24 +65,7 @@ export function paintMountain(g, upx, v, style) {
   g.fillStyle = gr;
   g.fillRect(-1.3, -0.3, 2.6, 0.6);
   g.restore();
-  if (S.sage && upx > 24) slopeSage(g, r, px);
   if (S.trees) slopeTrees(g, S, r, px);
-}
-
-/** Sparse sagebrush and juniper dots on the lower slopes. */
-function slopeSage(g, r, px) {
-  for (let k = 0, n = 7 + Math.floor(r() * 6); k < n; k++) {
-    const x = (r() - 0.5) * 1.05, y = -0.02 - r() * 0.16 * (1 - Math.abs(x));
-    const br = Math.max(px * 1.4, 0.014 + r() * 0.01);
-    g.fillStyle = "rgba(40,44,24,.55)";
-    g.beginPath();
-    g.arc(x + br * 0.4, y + br * 0.3, br, 0, TAU);
-    g.fill();
-    g.fillStyle = k % 3 ? "#7d8656" : "#5f6b45";
-    g.beginPath();
-    g.arc(x, y, br, 0, TAU);
-    g.fill();
-  }
 }
 
 /** A row of conifers along the foot of a green range. */
