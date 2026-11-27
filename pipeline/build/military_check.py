@@ -13,7 +13,7 @@ from .military_sites import tier
 from .resource_check import load
 
 KEYS = {"version", "vintage", "sources", "rules", "zoom", "caveats", "installations", "unplaced",
-        "provinces", "national", "cities"}
+        "provinces", "national", "divisions", "cities"}
 ITEM_KEYS = {"id", "name", "tier", "area_km2", "large", "parcels", "csd", "x", "y", "cell",
              "province", "division", "cma"}
 PROV_KEYS = {"serving", "persons_17plus", "serving_share", "veterans", "veterans_share",
@@ -71,6 +71,24 @@ def people_errors(doc: dict, world: dict, city_ids: set) -> list[str]:
     return out
 
 
+def division_errors(doc: dict) -> list[str]:
+    """One defence-employment row per division holding a property, its count matching."""
+    count = Counter(it["division"] for it in doc["installations"])
+    divs, out = doc["divisions"], []
+    if set(divs) != set(count):
+        out.append("divisions must have a row for exactly the divisions holding a property")
+    bad = [d for d, r in divs.items() if not isinstance(r, dict)
+           or set(r) != {"defence_employed", "properties"} or r["properties"] != count.get(d)
+           or not null_or(r["defence_employed"], lambda v: is_int(v) and v >= 0)]
+    if bad:
+        out.append(f"division rows malformed: {bad[:5]}")
+    nat = doc["national"].get("defence_employed")
+    known = sum(r["defence_employed"] or 0 for r in divs.values() if isinstance(r, dict))
+    if not (is_int(nat) and known <= nat):
+        out.append("national defence_employed must be a count at least the divisions' sum")
+    return out
+
+
 def check_military(web_dir) -> list[tuple[str, str]]:
     doc = load(web_dir, "military.json")
     if doc is None:
@@ -85,6 +103,7 @@ def check_military(web_dir) -> list[tuple[str, str]]:
     bad = Counter(e for e in (item_error(it, world, city_ids) for it in items) if e)
     out = [("FAIL", f"military.json: {n} installations: {e}") for e, n in bad.items()]
     out += [("FAIL", f"military.json: {e}") for e in people_errors(doc, world, city_ids)]
+    out += [("FAIL", f"military.json: {e}") for e in division_errors(doc)]
     if set(doc["rules"]) != set(RULES) or not all(doc["rules"].values()) or doc["zoom"] != ZOOM:
         out.append(("FAIL", f"military.json: rules must state {sorted(RULES)} and zoom {ZOOM}"))
     if len({it["id"] for it in items} | {u["id"] for u in doc["unplaced"]}) \
@@ -97,6 +116,8 @@ def check_military(web_dir) -> list[tuple[str, str]]:
     return [("PASS", f"military.json: {len(items)} Defence properties placed "
                      f"({', '.join(f'{t} {tiers[t]}' for t in TIERS)}), "
                      f"{sum(it['large'] for it in items)} large, {len(doc['unplaced'])} unplaced"),
+            ("NOTE", f"military.json: {len(doc['divisions'])} divisions hold a property; defence "
+                     f"services employ {doc['national']['defence_employed']:,} in Canada"),
             ("NOTE", f"military.json: placed by province {dict(sorted(provs.items()))}; "
                      f"{sum(1 for r in doc['cities'].values() if r is None)} cities without a "
                      "census row")]

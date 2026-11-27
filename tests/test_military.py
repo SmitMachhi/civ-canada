@@ -105,7 +105,9 @@ def dataset(**edit):
            "value_added_cad": None, "value_added_share": None, "properties": 1, "area_km2": 300}
     doc = {"version": 1, "vintage": {}, "sources": [], "rules": RULES, "zoom": ZOOM,
            "caveats": "c", "installations": [item], "unplaced": [],
-           "provinces": {"24": row, "35": row}, "national": {}, "cities": {"462": None}}
+           "provinces": {"24": row, "35": row}, "national": {"defence_employed": 900},
+           "divisions": {"2466": {"defence_employed": 600, "properties": 1}},
+           "cities": {"462": None}}
     w = {"owner": [0, -1], "provinces": [{"pruid": "24"}, {"pruid": "35"}]}
     return {"military.json": doc, "world.json": w, "cities.json": [{"id": "462"}]}
 
@@ -131,3 +133,20 @@ class CheckTest(unittest.TestCase):
                      {"cma": "999"}, {"division": "3501"}):
             out = run_check(dataset(**edit))
             self.assertIn("FAIL", {lvl for lvl, _ in out}, edit)
+
+    def test_division_figure_is_one_row_per_division(self):
+        files = dataset()
+        files["military.json"]["divisions"]["2466"]["properties"] = 2
+        self.assertIn("FAIL", {lvl for lvl, _ in run_check(files)})
+        files = dataset()
+        files["military.json"]["divisions"]["2466"]["defence_employed"] = 0.5
+        self.assertIn("FAIL", {lvl for lvl, _ in run_check(files)})
+        files = dataset()
+        files["military.json"]["divisions"]["2466"]["defence_employed"] = None  # suppressed
+        self.assertEqual({lvl for lvl, _ in run_check(files)}, {"PASS", "NOTE"})
+
+    def test_divisions_block_counts_properties_and_shares_the_figure(self):
+        items = [{"division": "2466"}, {"division": "2466"}, {"division": "3506"}]
+        out = military_people.divisions_block(items, {"2466": 600, "3506": None, "1001": 5})
+        self.assertEqual(out, {"2466": {"defence_employed": 600, "properties": 2},
+                               "3506": {"defence_employed": None, "properties": 1}})

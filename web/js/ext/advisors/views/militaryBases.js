@@ -22,6 +22,9 @@ export function visible(M) {
 }
 
 const abbr = (M, p) => M.app.data.provinces.find((x) => x.pruid === p)?.abbr || p;
+// People employed in defence services living in the property's census division: a division
+// figure that every property there shares.
+const divEmployed = (M, r) => M.mil.divisions?.[r.division]?.defence_employed ?? null;
 
 function table(M, body) {
   return createTable(body, { caption: "National Defence properties", rank: true,
@@ -30,12 +33,16 @@ function table(M, body) {
       { key: "name", label: "Property", align: "l", width: "minmax(0,1.9fr)",
         value: (r) => r.name, html: (r) => `${esc(r.name)} <span class="sub">${esc(r.csd
           || "")}</span>` },
-      { key: "tier", label: "Tier", align: "l", width: "50px",
+      { key: "tier", label: "Tier", align: "l", width: "50px", hideBelow: 460,
         value: (r) => ({ major: 0, base: 1, site: 2 })[r.tier], text: (r) => TIER[r.tier] },
       { key: "prov", label: "Prov.", align: "l", width: "46px", value: (r) => abbr(M, r.province),
         text: (r) => abbr(M, r.province) },
       { key: "area", label: "Land", width: "minmax(0,.8fr)", value: (r) => r.area_km2,
-        text: (r) => (fin(r.area_km2) ? `${count3(r.area_km2)} km²` : "–") }],
+        text: (r) => (fin(r.area_km2) ? `${count3(r.area_km2)} km²` : "–") },
+      { key: "div", label: "Defence employed in division", short: "Division defence",
+        width: "minmax(0,.9fr)", hideBelow: 330, value: (r) => divEmployed(M, r),
+        text: (r) => (fin(divEmployed(M, r)) ? count3(divEmployed(M, r)) : "withheld"),
+        title: M.mil.rules?.defence_employed }],
     onHover: (r) => {
       M.link.hover(r ? { cells: new Set([r.cell]), label: r.name } : null);
       M.circles.setHot(r ? r.key : null);
@@ -46,7 +53,8 @@ function table(M, body) {
 export function properties(M) {
   const body = section(M.el, { title: "Defence properties", kicker: M.mil.vintage?.properties,
     note: `${esc(M.mil.rules?.properties || "")} ${esc(M.mil.rules?.tier || "")} Circle area `
-      + `follows the property's land (capped at ${int(AREA_CAP)} km²).` });
+      + `follows the property's land (capped at ${int(AREA_CAP)} km²). The last column: `
+      + `${esc(M.mil.rules?.defence_employed || "")}` });
   segmented(row(body), { label: "Size", value: M.st.tier, options: [{ value: "major",
     label: "Major" }, { value: "big", label: "Major and bases" }, { value: "all",
     label: "Every property" }], onChange: (v) => {

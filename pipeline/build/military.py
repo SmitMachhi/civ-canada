@@ -14,8 +14,8 @@ from collections import Counter
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, load_interim_payload, write_web
 from .military_check import check_military
-from .military_people import cities_block, national_block, provinces_block
-from .military_rules import CAVEATS, RULES, SOURCES, ZOOM
+from .military_people import cities_block, divisions_block, national_block, provinces_block
+from .military_rules import CAVEATS, DEFENCE_CODE, RULES, SOURCES, ZOOM
 from .military_sites import city_of_csd, installations
 from .resource_place import Placer
 
@@ -28,7 +28,8 @@ def vintages() -> dict:
             "serving": load_interim_payload("census_military")["vintage"],
             "veterans": load_interim_payload("census_veterans")["vintage"],
             "civilians": load_interim_payload("defence_civilians")["vintage"],
-            "value_added": load_interim_payload("defence_gdp")["vintage"]}
+            "value_added": load_interim_payload("defence_gdp")["vintage"],
+            "defence_employed": load_interim_payload("industry_divisions")["vintage"]}
 
 
 def build() -> None:
@@ -42,13 +43,17 @@ def build() -> None:
     gdp = load_interim("defence_gdp")
     csd_names = load_interim("census_population")["names"]
     items, unplaced = installations(defence, place, names, csd_names, city_of_csd(cities))
+    ind = load_interim("industry_divisions")
+    employed = {d: row[DEFENCE_CODE] for d, row in ind["divisions"].items()}
+    national = {**national_block(census, vets, civilians, gdp, defence, items),
+                "defence_employed": ind["nation"][DEFENCE_CODE]}
     for it in items:
         it["x"], it["y"] = round(it["x"], 1), round(it["y"], 1)
     write_web("military.json", {
         "version": 1, "vintage": vintages(), "sources": SOURCES, "rules": RULES, "zoom": ZOOM,
         "caveats": CAVEATS, "installations": items, "unplaced": unplaced,
         "provinces": provinces_block(world["provinces"], census, vets, civilians, gdp, defence),
-        "national": national_block(census, vets, civilians, gdp, defence, items),
+        "national": national, "divisions": divisions_block(items, employed),
         "cities": cities_block(cities, census, vets, items)})
     tiers = Counter(it["tier"] for it in items)
     print(f"    {len(items)} properties placed {dict(tiers)}, "

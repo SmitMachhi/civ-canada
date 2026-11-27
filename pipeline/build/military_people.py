@@ -68,3 +68,12 @@ def cities_block(cities: list[dict], census: dict, vets: dict, items: list[dict]
             **serving_row(rec, vets["cmas"].get(c["id"])), "properties": props[c["id"]][:8],
             "property_count": len(props[c["id"]])}
     return out
+
+
+def divisions_block(items: list, employed: dict) -> dict:
+    """cduid -> people employed in defence services living there (one figure per division, shared
+    by its properties) and how many placed properties it holds; only divisions with one."""
+    count = defaultdict(int)
+    for it in items:
+        count[it["division"]] += 1
+    return {d: {"defence_employed": employed[d], "properties": count[d]} for d in sorted(count)}

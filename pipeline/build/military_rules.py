@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from .resource_place import SNAP_RINGS
 
-SOURCES = ["dfrp", "census_military", "census_veterans", "defence_civilians", "defence_gdp"]
+SOURCES = ["dfrp", "census_military", "census_veterans", "defence_civilians", "defence_gdp",
+           "industry_divisions"]
+DEFENCE_CODE = "9111"  # NAICS 2017 Defence services
 MAJOR_KM2, BASE_KM2 = 10.0, 1.0  # tier cuts on the directory's land area
 LARGE_KM2 = 200.0  # large-ground marker
 ZOOM = {"major": 8, "base": 22, "site": 40}  # drawn from this hex radius (css px) in
@@ -46,6 +48,13 @@ RULES = {
                  "March. Ontario and Quebec exclude the National Capital Region, which is "
                  "counted on its own; a province or territory with no row in the file has no "
                  "figure.",
+    "defence_employed": "People employed in defence services (Canadian Armed Forces and "
+                        "National Defence civilians) living in this census division, 2021 "
+                        "Census (NAICS 9111, employed, by place of residence, 25% sample, "
+                        "rounded to 5). It is a figure for the census division, not for the "
+                        "property: properties in the same division show the same, shared "
+                        "figure. A division with no row in the table counts 0; a suppressed "
+                        "count has no figure.",
     "value_added": "Value added (GDP at basic prices, current dollars) of the industry Defence "
                    "services: mostly the pay of the Forces and the department. It is not "
                    "defence spending: purchases, contracts and grants are not in it.",

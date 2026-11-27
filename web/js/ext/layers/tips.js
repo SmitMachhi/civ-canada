@@ -21,6 +21,19 @@ const rule = (m, id) => m.data.military?.rules?.[id] || "";
 
 const withheld = muted("withheld (suppressed by Statistics Canada)");
 
+/** The property's census division figure: people employed in defence services living there. */
+function defenceLine(f, m) {
+  const d = m.data.military?.divisions?.[f.division];
+  if (!d) return "";
+  const name = m.w.raw.divisions.find((x) => x.cduid === f.division)?.name || f.division;
+  const n = d.defence_employed == null ? withheld : `<b>${int(d.defence_employed)}</b>`;
+  const shared = d.properties > 1 ? `shared by the ${int(d.properties)} properties there`
+    : "not the property's own";
+  const note = muted(`· a census division figure, ${shared}`);
+  return `${n} people employed in defence services (Armed Forces and National Defence `
+    + `civilians) live in ${esc(name)}, 2021 Census ${note}`;
+}
+
 /** A route end's largest partner that is not drawn as a route (a rest-of-province zone, or too
  * close). */
 function undrawn(zone, t) {
@@ -87,6 +100,7 @@ export const tips = {
       `National Defence · ${esc(tier[f.tier] || "")}`];
     const land = `${num2(f.area_km2)} km² of land (${esc(f.parcels)} parcels)`;
     if (f.area_km2 != null) lines.push(land);
+    lines.push(defenceLine(f, m));
     const ref = `Directory of Federal Real Property, no. ${esc(f.id)}.`;
     lines.push(muted(`${ref} ${esc(rule(m, "tier"))}`));
     return lines.join("<br>");

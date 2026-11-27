@@ -960,10 +960,11 @@ Defence properties as forts, and the people and value added of defence by provin
 {
   "version": 1,
   "vintage": {"properties": "Directory of Federal Real Property, file of 2026-11-26", "serving": "2021 Census",
-              "veterans": "2021 Census", "civilians": "Federal public service, March 2026", "value_added": "GDP at basic prices by industry, 2023"},
-  "sources": ["dfrp", "census_military", "census_veterans", "defence_civilians", "defence_gdp"],
+              "veterans": "2021 Census", "civilians": "Federal public service, March 2026", "value_added": "GDP at basic prices by industry, 2023",
+              "defence_employed": "2021 Census"},
+  "sources": ["dfrp", "census_military", "census_veterans", "defence_civilians", "defence_gdp", "industry_divisions"],
   "rules": {"properties": "…", "tier": "…", "zoom": "…", "large_ground": "…", "placement": "…", "serving": "…",
-            "veterans": "…", "civilians": "…", "value_added": "…"},          // every rule as quotable text
+            "veterans": "…", "civilians": "…", "defence_employed": "…", "value_added": "…"},   // quotable text
   "zoom": {"major": 8, "base": 22, "site": 40},           // a tier is drawn from this hex radius (css px) in
   "caveats": "…",                                         // shown wherever properties or people appear
   "installations": [{"id": "05846",                       // DFRP property number (names repeat)
@@ -984,7 +985,8 @@ Defence properties as forts, and the people and value added of defence by provin
                "veterans": 444520, "veterans_share": 0.0151,
                "civilians": {"total": 31838, "ncr": 14149, "outside_canada": 11, "unknown": 58, "year": 2026},
                "value_added_cad": …, "value_added_scope": "the sum of the 13 provinces and territories …",
-               "properties": 614, "placed": 580},
+               "properties": 614, "placed": 580, "defence_employed": 112835},
+  "divisions": {"3506": {"defence_employed": 15405 | null, "properties": 12}},   // divisions holding a property
   "cities": {"205": {"serving": 6995, "persons_17plus": …, "serving_share": 0.018,
                      "veterans": 16670 | null, "veterans_share": 0.0436 | null, "properties": ["…"], "property_count": 26} | null}   // every cities.json id; null: no CMA/CA row
 }
@@ -1018,6 +1020,14 @@ Defence properties as forts, and the people and value added of defence by provin
 * **Value added** (never "spending"): GDP at basic prices of Defence services (NAICS 9111), current dollars, in CAD;
   `value_added_share` = ÷ all industries. The table has no Canada row: `national.value_added_cad` is the sum of the
   13 and says so.
+* **Defence employed** (`divisions`, the base-size measure): people employed in NAICS 9111 Defence services
+  (Canadian Armed Forces and National Defence civilians) living in the census division, 2021 Census
+  (`industry_divisions`, Table 98-10-0592-01, by place of residence, rounded to 5; a division with no row counts
+  0, a suppressed count is null). One row per division that holds a placed property, so the figure is stored once
+  and properties sharing a division share it; the tooltip and the Military advisor say it is a division figure and
+  when it is shared. `national.defence_employed` is the table's Canada row. It is a real measure under its true
+  name, not an estimate. It does not set `tier`: the fort art's size slot is the land-area tier, and a division
+  figure would give every lot in a division the same size.
 * Not ported (no Canadian source): service components, per-site status, restricted-ground outlines, contracts and
   grants by place, top vendors, the City View Encampment tier (returns with L9).
 * `military.py` defines `check(web_dir)`: keys, tiers against the area rule, cells on Canadian land, references,
