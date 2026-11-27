@@ -150,7 +150,8 @@ def dataset():
               "banners": {"ranks": [[5, 10], [70, 140]], "lifts": 3},
               "economy_scatter": {"min_population": 250000}, "sources": ["census_population"],
               "gdp_ranks": {"keys": ["gdp", "gdp_per_capita", "gold"], "unranked": "estimate"},
-              "descriptions": {"gdp_per_capita": "GDP ÷ estimate", "pop_status": "note"},
+              "descriptions": {"gdp_per_capita": "GDP ÷ estimate", "pop_status": "note",
+                               "rent_burden": "medians"},
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f",
                           "unit": "cad" if k == "gold" else "labour_force", "description": "d"}
                          for k in YIELD_KEYS]}

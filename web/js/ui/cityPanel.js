@@ -55,8 +55,9 @@ export function openCityPanel(city, ctx) {
     sections: [
       { title: "Yields", html: `<div class="yield-grid">`
         + `${yieldGrid(nation, city.yields, null, 0, city.estimates?.gdp)}</div>` },
-      { title: "Amenities &amp; Housing", html: amenities(city, n) + gdpRow(city)
-        + totalIncomeRow(city) },
+      { title: "Amenities &amp; Housing",
+        html: amenities(city, n, nation.descriptions?.rent_burden) + gdpRow(city)
+          + totalIncomeRow(city) },
       { title: "Labour force by industry", html: industries(city, nation), id: "industries" },
     ],
     foot: `Source: Census Profile, ${esc(nation.vintage)}${gdp}.

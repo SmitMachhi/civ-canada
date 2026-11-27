@@ -16,7 +16,7 @@ RULES = ["cities", "principal", "point", "footprint", "capital", "fill", "centre
          "specialty", "banners", "economy_scatter", "seat", "gdp_ranks", "ranks"]
 GDP_RANK_KEYS = ["gdp", "gdp_per_capita", "gold"]  # nation.json gdp_ranks.keys
 # nation.json descriptions: field text the browser shows
-DESCRIPTIONS = ["gdp_per_capita", "pop_status"]
+DESCRIPTIONS = ["gdp_per_capita", "pop_status", "rent_burden"]
 
 
 def check_econ(r: Report, what: str, obj: dict, yield_keys) -> None:

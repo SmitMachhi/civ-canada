@@ -14,7 +14,8 @@ from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
 from . import centres, city_ranks, gdp_industries, gdp_shares, metros, placement, ranking, seats
 from .growth import growth
-from .yields import INDUSTRIES, PER_CAPITA, YIELDS, economy, per_capita, total_income
+from .yields import INDUSTRIES, PER_CAPITA, YIELDS, economy, per_capita, rent_burden_text
+from .yields import total_income
 
 REQUIRES = ["_world", "statcan_boundaries", "sac_2021", "census_population", "cgndb",
             "census_profile", "metro_gdp", "gdp_industry", "cma_estimates", "natural_earth_places",
@@ -162,6 +163,8 @@ def nation_doc(profile_payload: dict, gdp_payload: dict, estimates: dict) -> dic
         "gdp_industries": gdp_industries.industries(by_industry["data"]),
         "nation": nation, "yields": YIELDS,
         "descriptions": {"gdp_per_capita": PER_CAPITA.format(year=gdp["year"]),
+                         "rent_burden": rent_burden_text(profile_payload["data"]["characteristics"],
+                                                         profile_payload["data"]["year"]),
                          "pop_status": POP_STATUS.format(note=estimates["status_note"])},
         "industries": {k: label for k, (_, label) in INDUSTRIES.items()},
         "rules": {**metros.RULES, "specialty": SPECIALTY_RULE, "banners": BANNER_RULE,

@@ -71,6 +71,18 @@ PER_CAPITA = (
     "a mix of years. A city whose GDP is an estimate carries its mark here too.")
 
 
+def rent_burden_text(names: dict, year: int) -> str:
+    """The rent-burden description, naming the two Census Profile characteristics it divides
+    (`names`: census_profile `characteristics`, code -> the publisher's name; `year`: the
+    census year, whose income question asks about the year before)."""
+    return (f"12 × the median monthly shelter cost of renter households ÷ the median total income "
+            f"of all households, owners included: Census Profile {RENT} \"{names[RENT]}\" ÷ "
+            f"{INCOME} \"{names[INCOME]}\". The income is for {year - 1} and the shelter costs "
+            f"are those reported in the {year} Census, a year apart; and they are medians of "
+            "different households, so this is not what renters themselves pay of their own "
+            "income.")
+
+
 def per_capita(gdp: float | None, series: dict | None, year: int) -> int | None:
     """GDP ÷ the population estimate of the GDP's own year (dollars), or None."""
     pop = (series or {}).get(str(year))

@@ -58,7 +58,7 @@ export function econFields(nation, perCapita = "") {
     F("rent_burden", RENT_BURDEN.label, "pct", {
       unit: "12 × renters' shelter cost ÷ all households' income", higher_is: "bad",
       source: CP, group: "Prosperity",
-      description: RENT_BURDEN.description }),
+      description: nation.descriptions?.rent_burden || "" }),
     F("unemployment", "Unemployment", "pct", { unit: "unemployed ÷ labour force",
       higher_is: "bad", source: CP, group: "Prosperity",
       description: `Unemployed ÷ labour force aged 15+, May 2021, during COVID-19 (${v}).` }),

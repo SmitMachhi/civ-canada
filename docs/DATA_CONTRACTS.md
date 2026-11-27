@@ -390,7 +390,10 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   last job was in that sector), the four worker yields, `median_income` (household, income year 2020), `median_rent`
   (median monthly shelter cost of renters), `home_value` (median dwelling value), `unemployment` (unemployed ÷ labour
   force) and `rent_burden` (12 × the median shelter cost of renter households ÷ the median income of all
-  households, owners included: two medians of different households, so it is not renters' own burden);
+  households, owners included: two medians of different households, so it is not renters' own burden; and a year
+  apart, income in 2020 against shelter costs reported in the 2021 Census. The fetched Census Profile files carry
+  codes only, no definitions, so the text, nation.json `descriptions.rent_burden`, quotes the two characteristic
+  names and states the years);
   `metro_gdp` for `gdp`/gold (`gdp_year` 2022): published for the 41 CMAs; for every other city an estimate,
   method `gdp_share` (row flag `"estimates": {"gdp": ["gdp_share"]}`, "Estimates" below), which also covers the gold
   yield, GDP per person and a share of Canada's GDP; such a city has no `gdp`, `gdp_per_capita` or `gold` rank

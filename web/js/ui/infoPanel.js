@@ -6,12 +6,9 @@ import { icon, glyph } from "./icon.js";
 
 // Rent burden's name and caveat, one text for the panels, the City View and the advisors
 // (ext/advisors/core/fields.js): cities.json `rent_burden` is a ratio of two medians.
-export const RENT_BURDEN = {
-  label: "Renters' cost ÷ all households' income",
-  description: "12 × the median monthly shelter cost of renter households ÷ the median total "
-    + "income of all households, owners included: a ratio of two medians from different "
-    + "households, not what renters themselves pay of their own income.",
-};
+// The rent burden's label; its description is data (nation.json descriptions.rent_burden: the
+// two Census Profile characteristics, a year apart).
+export const RENT_BURDEN = { label: "Renters' cost ÷ all households' income" };
 
 // Industry → a "district" glyph: SVG icons i-<key> from icons.js; these emoji are only the
 // fallback.
@@ -59,7 +56,8 @@ export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood, title = "
   return `<div class="stat-row"${tip}>${head}<span><b>${fmt(v)}</b>${cmp}</span></div>`;
 }
 
-export function amenities(o, n) {
+/** o: the area, n: Canada's figures, rentText: nation.json descriptions.rent_burden. */
+export function amenities(o, n, rentText = "") {
   return `
     ${statRow("unemployment", "😐", "Unemployment", o.unemployment, n.unemployment,
       (x) => pct(x), false)}
@@ -69,7 +67,7 @@ export function amenities(o, n) {
     ${statRow("l-homeownership", "🔑", "Median renter cost / mo", o.median_rent, n.median_rent,
       dollars, false)}
     ${statRow("l-rent-burden", "•", RENT_BURDEN.label, o.rent_burden, n.rent_burden,
-      (x) => pct(x), false, RENT_BURDEN.description)}`;
+      (x) => pct(x), false, rentText)}`;
 }
 
 /** The labour force aged 15+ with an industry: the sum of `jobs` (null when there is none). */

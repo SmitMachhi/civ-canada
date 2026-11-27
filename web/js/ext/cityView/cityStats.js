@@ -20,7 +20,7 @@ function stat(ic, fb, label, v, nat, fmt, better, max,
     + `${meter(v, tick, max ?? Math.max(v || 0, nat || 0) * 1.35, better)}</div>`;
 }
 
-function stats(c, n) {
+function stats(c, n, rentText) {
   const share = c.employed / c.population, natShare = n.employed / n.population;
   const empSub = `${pct(share)} of residents · Canada ${pct(natShare)}`;
   return `<div class="cv-stats">
@@ -35,7 +35,7 @@ function stats(c, n) {
     ${stat("l-home", "•", "Median dwelling value", c.home_value, n.home_value, dollars, null)}
     ${stat("l-rent-burden", "•", RENT_BURDEN.label, c.rent_burden, n.rent_burden,
       (x) => pct(x), "low").replace('class="cv-stat"',
-      `class="cv-stat" title="${esc(RENT_BURDEN.description)}"`)}
+      `class="cv-stat" title="${esc(rentText)}"`)}
   </div>`;
 }
 
@@ -104,7 +104,7 @@ export function citizensSection(m) {
       <p class="cv-note">Statistics Canada population estimates (July 1, 2021 boundaries). They
         differ from the 2021 Census count above.</p>
     </div>
-    ${stats(c, n)}
+    ${stats(c, n, m.nation.descriptions?.rent_burden || "")}
     ${tileLegend(m)}
     <h4 class="cv-h4">Census divisions <span class="muted">(${cityDivisions(c).length})</span></h4>
     <div class="cv-divisions" data-divisions><p class="muted cv-note">Loading census
