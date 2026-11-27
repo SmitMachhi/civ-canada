@@ -1,5 +1,4 @@
 {
-  "pipeline/__main__.py": {"file_lines_over": 5, "long_lines": 9},
   "pipeline/build/__init__.py": {"long_lines": 2},
   "pipeline/build/world.py": {"long_lines": 1},
   "pipeline/core/hexgrid.py": {"long_lines": 2},
@@ -7,7 +6,6 @@
   "pipeline/core/store.py": {"long_lines": 2},
   "tests/make_hex_fixture.py": {"long_lines": 7, "open_no_encoding": 1},
   "tests/test_builder_checks.py": {"long_lines": 5},
-  "tests/test_builders.py": {"long_lines": 9, "open_no_encoding": 6},
   "tests/test_check.py": {"long_lines": 23},
   "tests/test_hexgrid.py": {"long_lines": 2, "open_no_encoding": 1},
   "tests/test_store.py": {"long_lines": 1, "open_no_encoding": 2},

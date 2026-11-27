@@ -9,6 +9,7 @@ from types import ModuleType
 from unittest import mock
 
 import pipeline.__main__ as cli
+from pipeline import staleness
 from pipeline.build import BUILDERS, _order
 
 
@@ -23,9 +24,9 @@ def fake(name, requires, produces, run_last=False, file=None, log=None):
         if log is not None:
             log.append(name)
         for out in produces:
-            p = cli.output_path(out)
+            p = staleness.output_path(out)
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text("{}")
+            p.write_text("{}", encoding="utf-8")
 
     m.build = build
     return m
@@ -46,7 +47,8 @@ class RealRegistryTest(unittest.TestCase):
         for n, m in BUILDERS.items():
             for req in m.REQUIRES:
                 if req in producer and producer[req] != n:
-                    self.assertLess(names.index(producer[req]), names.index(n), f"{producer[req]} before {n}")
+                    up = producer[req]
+                    self.assertLess(names.index(up), names.index(n), f"{up} before {n}")
         last = [n for n, m in BUILDERS.items() if getattr(m, "RUN_LAST", False)]
         self.assertEqual(names[len(names) - len(last):], last)
 
@@ -55,7 +57,11 @@ class PlanningTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
-        for p in (mock.patch.object(cli, "INTERIM", root / "interim"), mock.patch.object(cli, "WEB_DATA", root / "web")):
+        patches = (
+            mock.patch.object(staleness, "INTERIM", root / "interim"),
+            mock.patch.object(staleness, "WEB_DATA", root / "web"),
+        )
+        for p in patches:
             p.start()
             self.addCleanup(p.stop)
         self.addCleanup(self.tmp.cleanup)
@@ -63,24 +69,25 @@ class PlanningTest(unittest.TestCase):
         self.log = []
         code = root / "code"
         code.mkdir()
-        (code / "helper.py").write_text("X = 1\n")
-        (code / "a.py").write_text("from .helper import X\n")
-        (code / "b.py").write_text("import json\n")
-        (code / "c.py").write_text("from . import helper\n")
+        (code / "helper.py").write_text("X = 1\n", encoding="utf-8")
+        (code / "a.py").write_text("from .helper import X\n", encoding="utf-8")
+        (code / "b.py").write_text("import json\n", encoding="utf-8")
+        (code / "c.py").write_text("from . import helper\n", encoding="utf-8")
         mods = {
             "c": fake("c", ["_b", "src2"], ["c.json"], file=code / "c.py", log=self.log),
-            "cat": fake("cat", [], ["sources.json"], run_last=True, file=code / "b.py", log=self.log),
+            "cat": fake(
+                "cat", [], ["sources.json"], run_last=True, file=code / "b.py", log=self.log),
             "a": fake("a", ["src1"], ["_a", "a.json"], file=code / "a.py", log=self.log),
             "b": fake("b", ["_a"], ["_b"], file=code / "b.py", log=self.log),
         }
         self.builders = {n: mods[n] for n in _order(mods)}
         self.code = code
         for src in ("src1", "src2"):
-            self._touch(cli.output_path(src), -100)
+            self._touch(staleness.output_path(src), -100)
 
     def _touch(self, path, age=0.0):
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("{}")
+        path.write_text("{}", encoding="utf-8")
         t = time.time() + age
         os.utime(path, (t, t))
 
@@ -105,14 +112,16 @@ class PlanningTest(unittest.TestCase):
             cli.select_builders(["nope"], self.builders)
 
     def test_output_paths(self):
-        self.assertEqual(cli.output_path("_world"), self.root / "interim" / "_world.json")
-        self.assertEqual(cli.output_path("acs_5yr"), self.root / "interim" / "acs_5yr.json")
-        self.assertEqual(cli.output_path("world.json"), self.root / "web" / "world.json")
+        self.assertEqual(staleness.output_path("_world"), self.root / "interim" / "_world.json")
+        self.assertEqual(staleness.output_path("acs_5yr"), self.root / "interim" / "acs_5yr.json")
+        self.assertEqual(staleness.output_path("world.json"), self.root / "web" / "world.json")
 
     def test_helper_files(self):
-        self.assertEqual(cli.helper_files(self.code / "a.py"), {self.code / "a.py", self.code / "helper.py"})
-        self.assertEqual(cli.helper_files(self.code / "c.py"), {self.code / "c.py", self.code / "helper.py"})
-        self.assertEqual(cli.helper_files(self.code / "b.py"), {self.code / "b.py"})
+        code = self.code
+        helper = code / "helper.py"
+        self.assertEqual(staleness.helper_files(code / "a.py"), {code / "a.py", helper})
+        self.assertEqual(staleness.helper_files(code / "c.py"), {code / "c.py", helper})
+        self.assertEqual(staleness.helper_files(code / "b.py"), {code / "b.py"})
 
     def test_staleness(self):
         for f in self.code.iterdir():
@@ -121,25 +130,28 @@ class PlanningTest(unittest.TestCase):
         self.assertEqual(self._build(), ["cat"], "up to date; RUN_LAST always runs")
         self.assertEqual(self._build(force=True), ["a", "b", "c", "cat"])
 
-        self._touch(cli.output_path("src2"), +50)  # newer input for c only
+        self._touch(staleness.output_path("src2"), +50)  # newer input for c only
         self.assertEqual(self._build(), ["c", "cat"])
 
-        os.utime(self.code / "helper.py", (time.time() + 100, time.time() + 100))  # helper changed → a and c
-        self.assertEqual(self._build(), ["a", "b", "c", "cat"], "a's new _a makes b stale, b's _b makes c stale")
+        # helper changed → a and c
+        os.utime(self.code / "helper.py", (time.time() + 100, time.time() + 100))
+        self.assertEqual(
+            self._build(), ["a", "b", "c", "cat"], "a's new _a makes b stale, b's _b makes c stale")
 
-        cli.output_path("c.json").unlink()  # missing output
+        staleness.output_path("c.json").unlink()  # missing output
         self.assertEqual(self._build(["c"]), ["c"])
 
     def test_missing_input_is_stale(self):
-        cli.output_path("src1").unlink()
-        self.assertTrue(cli.is_stale(self.builders["a"]))
+        staleness.output_path("src1").unlink()
+        self.assertTrue(staleness.is_stale(self.builders["a"]))
 
 
 
 class OfflineCliTest(unittest.TestCase):
     def test_offline_fetch_checks_the_cache(self):
-        """--offline: 'fetch' (and the fetch step of 'all') calls each source with fetch.OFFLINE set, so
-        it only confirms the cache; a source with a missing file stops 'all' before processing."""
+        """--offline: 'fetch' (and the fetch step of 'all') calls each source with fetch.OFFLINE
+        set, so it only confirms the cache; a source with a missing file stops 'all' before
+        processing."""
         calls = []
 
         def ok(force=False):
@@ -154,7 +166,8 @@ class OfflineCliTest(unittest.TestCase):
                 mock.patch.object(cli.fetch, "OFFLINE", False):
             cli.main(["fetch", "--offline"])
             self.assertEqual(calls, [("ok", True, False)])
-            with mock.patch.object(cli, "cmd_process") as proc, mock.patch.object(cli, "cmd_build") as build, \
+            with mock.patch.object(cli, "cmd_process") as proc, \
+                    mock.patch.object(cli, "cmd_build") as build, \
                     mock.patch.object(cli, "cmd_check", return_value=0):
                 cli.main(["all", "--offline"])
             proc.assert_called_once()

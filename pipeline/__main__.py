@@ -23,19 +23,18 @@ before processing anything when a file is missing. (--force can't be combined.)
 from __future__ import annotations
 
 import argparse
-import ast
 import functools
 import http.server
 import sys
 import time
-from pathlib import Path
 from types import ModuleType
 
 from .build import BUILDERS
 from .core import fetch
-from .core.paths import INTERIM, WEB, WEB_DATA
+from .core.paths import WEB
 from .core.store import save_interim
 from .sources import BY_ID, SOURCES
+from .staleness import is_stale, output_path
 
 
 def _pick(names, registry, kind):
@@ -62,7 +61,8 @@ def cmd_fetch(names, force=False):
             print(f"    ! {exc}")
             missing.append(sid)
     if missing:
-        sys.exit(f"--offline: raw files missing for {', '.join(missing)} (run fetch without --offline)")
+        listed = ", ".join(missing)
+        sys.exit(f"--offline: raw files missing for {listed} (run fetch without --offline)")
 
 
 def cmd_process(names):
@@ -73,16 +73,6 @@ def cmd_process(names):
         # save_interim moves "_files" (raw files used) into the payload for the catalog.
         save_interim(sid, data, vintage=data.pop("vintage", None))
         print(f"    done in {time.time() - t:.1f}s")
-
-
-# ---------------------------------------------------------------- build planning
-
-
-def output_path(name: str) -> Path:
-    """Where a REQUIRES/PRODUCES name lives: "_x" and sources → data/interim, "x.json" → web/data."""
-    if name.startswith("_") or not name.endswith(".json"):
-        return INTERIM / f"{name}.json"
-    return WEB_DATA / name
 
 
 def select_builders(names, builders: dict[str, ModuleType], with_deps: bool = False) -> list[str]:
@@ -102,31 +92,6 @@ def select_builders(names, builders: dict[str, ModuleType], with_deps: bool = Fa
                     chosen.add(up)
                     todo.append(up)
     return [n for n in builders if n in chosen]
-
-
-def helper_files(module_file: Path, seen: set[Path] | None = None) -> set[Path]:
-    """The module file plus sibling modules it imports relatively (e.g. build/yields.py), transitively."""
-    module_file = Path(module_file)
-    seen = set() if seen is None else seen
-    if module_file in seen or not module_file.exists():
-        return seen
-    seen.add(module_file)
-    for node in ast.walk(ast.parse(module_file.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.ImportFrom) and node.level == 1:
-            names = [node.module] if node.module else [a.name for a in node.names]
-            for n in names:
-                helper_files(module_file.parent / f"{n.split('.')[0]}.py", seen)
-    return seen
-
-
-def is_stale(mod: ModuleType, rebuilt=frozenset()) -> bool:
-    """True if an output is missing, an input is in rebuilt, or an input or code file is newer."""
-    outs = [output_path(p) for p in mod.PRODUCES]
-    inputs = [output_path(r) for r in getattr(mod, "REQUIRES", [])]
-    if not outs or rebuilt.intersection(inputs) or not all(p.exists() for p in outs + inputs):
-        return True  # a missing input lets build() fail with its own clear message
-    inputs += helper_files(Path(mod.__file__))
-    return max((p.stat().st_mtime for p in inputs), default=0) > min(p.stat().st_mtime for p in outs)
 
 
 def cmd_build(names, force=False, with_deps=False, builders=None):
@@ -167,12 +132,20 @@ def cmd_serve(port=8765):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="pipeline", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("command", choices=["fetch", "process", "build", "check", "all", "list", "serve", "package"])
+    p = argparse.ArgumentParser(
+        prog="pipeline", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    commands = ["fetch", "process", "build", "check", "all", "list", "serve", "package"]
+    p.add_argument("command", choices=commands)
     p.add_argument("names", nargs="*")
-    p.add_argument("--force", action="store_true", help="fetch: re-download even if cached; build: rebuild even if up to date")
-    p.add_argument("--deps", action="store_true", help="build: also run upstream builders of the named ones")
-    p.add_argument("--offline", action="store_true", help="use cached downloads only; never touch the network")
+    p.add_argument(
+        "--force", action="store_true",
+        help="fetch: re-download even if cached; build: rebuild even if up to date")
+    p.add_argument(
+        "--deps", action="store_true",
+        help="build: also run upstream builders of the named ones")
+    p.add_argument(
+        "--offline", action="store_true",
+        help="use cached downloads only; never touch the network")
     p.add_argument("--port", type=int, default=8765)
     a = p.parse_args(argv)
     fetch.OFFLINE = a.offline
