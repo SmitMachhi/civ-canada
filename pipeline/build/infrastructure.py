@@ -53,8 +53,8 @@ def build() -> None:
     provinces = load_interim("statcan_boundaries")["provinces"]
     cities = json.loads((WEB_DATA / "cities.json").read_text(encoding="utf-8"))
     cma = cma_of(cities)
-    roads = build_roads(grid, proj, owner, canvec["data"]["roads"])
-    rail = build_rail(grid, proj, owner, canvec["data"]["rail"])
+    roads, road_ends = build_roads(grid, proj, owner, canvec["data"]["roads"])
+    rail, rail_ends = build_rail(grid, proj, owner, canvec["data"]["rail"])
     aeros = canvec["data"]["aerodromes"]
     aero_prov = aerodrome_provinces(aeros, provinces, proj, grid, owner, world["provinces"])
     airports, unplaced = build_airports(traffic["data"], aeros, aero_prov,
@@ -70,7 +70,8 @@ def build() -> None:
         "sources": ["canvec_transport", "airport_traffic"],
         "rules": {**RULES, "ports": PORTS, "airports": RULE},
         "road_classes": ROAD_CLASSES, "rail_tiers": RAIL_TIERS, "airport_classes": CLASSES,
-        "roads": roads, "rail": rail, "ports": [], "airports": airports, "unplaced": unplaced})
+        "roads": roads, "rail": rail, "water_ends": {"roads": road_ends, "rail": rail_ends},
+        "ports": [], "airports": airports, "unplaced": unplaced})
     report(roads, rail, airports, unplaced, owner, len(aero_prov) - aero_prov.count(None))
 
 

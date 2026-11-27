@@ -9,6 +9,7 @@ import re
 from collections import Counter, defaultdict
 
 from .hexlinks import line_links
+from .shorelinks import onshore, true_ends
 
 # Class 0: the NHS flag (isnathi_en) or a freeway (rdcls_en); class 1: a multi-lane highway
 # (rdsc_en). CanVec 1:1M leaves Ontario's 401 and QEW off the NHS flag but classes them freeways.
@@ -58,12 +59,13 @@ def route_key(name: str) -> tuple:
 
 
 def keep(owner: list, a: int, b: int) -> bool:
-    """A link with one end on Canadian land and none on foreign land."""
-    return (owner[a] >= 0 or owner[b] >= 0) and owner[a] != -2 and owner[b] != -2
+    """A link with no end on foreign land (shorelinks.onshore then keeps it on Canadian land)."""
+    return owner[a] != -2 and owner[b] != -2
 
 
 def build_roads(grid, proj, owner, segments: list[dict]) -> list[list]:
-    """[a, b, class, route name or null] per link, the best class winning."""
+    """([a, b, class, route name or null] per link, the best class winning; water hexes where a
+    road really ends)."""
     cls_of: dict[tuple, int] = {}
     names: dict[tuple, Counter] = defaultdict(Counter)
     for r in segments:
@@ -80,8 +82,10 @@ def build_roads(grid, proj, owner, segments: list[dict]) -> list[list]:
                     names[link].clear()
                 if cls == cls_of[link] and name:
                     names[link][name] += 1
+    kept = [r for r in segments if road_class(r) is not None]
+    offshore = onshore(grid, owner, cls_of, names, true_ends(grid, proj, kept))
     return [[a, b, cls, min(names[(a, b)], key=route_key) if names[(a, b)] else None]
-            for (a, b), cls in sorted(cls_of.items())]
+            for (a, b), cls in sorted(cls_of.items())], offshore
 
 
 def rail_tier(t: dict) -> int | None:
@@ -91,7 +95,7 @@ def rail_tier(t: dict) -> int | None:
 
 
 def build_rail(grid, proj, owner, tracks: list[dict]) -> list[list]:
-    """[a, b, tier] per link, the best tier winning."""
+    """([a, b, tier] per link, the best tier winning; water hexes where a line really ends)."""
     tier_of: dict[tuple, int] = {}
     for t in tracks:
         tier = rail_tier(t)
@@ -101,4 +105,6 @@ def build_rail(grid, proj, owner, tracks: list[dict]) -> list[list]:
             for link in line_links(grid, proj, line):
                 if keep(owner, *link):
                     tier_of[link] = min(tier, tier_of.get(link, 9))
-    return [[a, b, t] for (a, b), t in sorted(tier_of.items())]
+    kept = [t for t in tracks if rail_tier(t) is not None]
+    offshore = onshore(grid, owner, tier_of, None, true_ends(grid, proj, kept))
+    return [[a, b, t] for (a, b), t in sorted(tier_of.items())], offshore

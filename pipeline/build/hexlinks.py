@@ -88,17 +88,19 @@ def straighten(grid: HexGrid, run: list[int]) -> list[int]:
     return out
 
 
-def links_of(grid: HexGrid, run: list[int]) -> list[tuple[int, int]]:
-    """Neighbour links (a < b) along a run of cells."""
+def path_of(grid: HexGrid, run: list[int]) -> list[int]:
+    """The run as a chain of neighbouring cells: gaps walked, corner clips dropped."""
     if len(run) < 2:
-        return []
+        return list(run)
     filled = [run[0]] + [c for a, b in zip(run, run[1:]) for c in hex_walk(grid, a, b)[1:]]
     cells = straighten(grid, filled)
-    out = []
-    for a, b in zip(cells, cells[1:]):
-        path = hex_walk(grid, a, b)
-        out += [(min(u, v), max(u, v)) for u, v in zip(path, path[1:]) if u != v]
-    return out
+    return [cells[0]] + [c for a, b in zip(cells, cells[1:]) for c in hex_walk(grid, a, b)[1:]]
+
+
+def links_of(grid: HexGrid, run: list[int]) -> list[tuple[int, int]]:
+    """Neighbour links (a < b) along a run of cells."""
+    path = path_of(grid, run)
+    return [(min(u, v), max(u, v)) for u, v in zip(path, path[1:]) if u != v]
 
 
 def line_links(grid: HexGrid, proj, line: list) -> list[tuple[int, int]]:

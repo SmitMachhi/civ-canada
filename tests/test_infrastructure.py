@@ -61,7 +61,8 @@ class NetworkTest(unittest.TestCase):
                     road(False, "Freeway", ["402"], row=2),
                     road(False, "Expressway-Highway", ["8"], row=8, rank="Principal Highway"),
                     road(False, None, ["9"], row=1), road(False, "Winter", [], row=3)]
-        roads = infra_network.build_roads(GRID, ident, owner, segments)
+        roads, ends = infra_network.build_roads(GRID, ident, owner, segments)
+        self.assertEqual(ends, [])
         self.assertEqual(len({(a, b) for a, b, *_ in roads}), len(roads))
         rows = {GRID.col_row(a)[1]: (cls, name) for a, b, cls, name in roads
                 if GRID.col_row(a)[1] == GRID.col_row(b)[1]}
@@ -72,6 +73,32 @@ class NetworkTest(unittest.TestCase):
         self.assertNotIn(3, rows)
         self.assertNotIn(8, rows)
         self.assertFalse(any(foreign in (a, b) for a, b, *_ in roads))
+
+    def test_shore_road_stays_on_land_and_water_stubs_go(self):
+        owner = [0] * GRID.size
+        for col in range(4, 7):
+            owner[GRID.index(col, 5)] = -1  # a bay on the road's row; row 4 is land
+        roads, ends = infra_network.build_roads(GRID, ident, owner, [road(True, None, ["17"])])
+        cells = {c for a, b, *_ in roads for c in (a, b)}
+        self.assertFalse(any(owner[c] < 0 for c in cells))
+        self.assertIn(GRID.index(3, 5), cells)
+        self.assertIn(GRID.index(7, 5), cells)
+        self.assertEqual(ends, [])
+
+    def test_a_road_that_really_ends_in_water_keeps_its_end(self):
+        owner = [0] * GRID.size
+        for col in range(8, 12):
+            for row in range(GRID.rows):
+                owner[GRID.index(col, row)] = -1  # open water east of column 8
+        seg = road(True, None, ["1"])
+        seg["lines"] = [[(1.0, row_y(5)), (centre(GRID.index(8, 5))[0], row_y(5))]]
+        roads, ends = infra_network.build_roads(GRID, ident, owner, [seg])
+        self.assertEqual(ends, [GRID.index(8, 5)])
+        junction = road(True, None, ["2"])
+        junction["lines"] = [[(centre(GRID.index(8, 5))[0], row_y(5)), (1.0, row_y(5))]]
+        roads, ends = infra_network.build_roads(GRID, ident, owner, [seg, junction])
+        self.assertEqual(ends, [])
+        self.assertFalse(any(owner[c] < 0 for a, b, *_ in roads for c in (a, b)))
 
     def test_route_names(self):
         self.assertEqual(infra_network.route_name(road(True, None, ["403", "QEW"], "Queen "
@@ -86,7 +113,7 @@ class NetworkTest(unittest.TestCase):
                    "lines": [[(1.0, row_y(4)), (180.0, row_y(4))]]},
                   {"cls": "Connecting", "owner_cls": "Short Line-Regional Carrier",
                    "lines": [[(1.0, row_y(6)), (180.0, row_y(6))]]}]
-        rail = infra_network.build_rail(GRID, ident, [0] * GRID.size, tracks)
+        rail, _ = infra_network.build_rail(GRID, ident, [0] * GRID.size, tracks)
         tiers = {GRID.col_row(b)[0]: t for a, b, t in rail}
         self.assertEqual((tiers[1], tiers[max(tiers)]), (0, 1))
         self.assertFalse(any(GRID.col_row(a)[1] == 6 for a, b, t in rail))
@@ -157,6 +184,7 @@ def dataset(doc):
         "road_classes": infra_network.ROAD_CLASSES, "rail_tiers": infra_network.RAIL_TIERS,
         "airport_classes": infra_airports.CLASSES,
         "roads": [[min(a, b), max(a, b), 0, "Route 1"]], "rail": [[min(a, b), max(a, b), 1]],
+        "water_ends": {"roads": [], "rail": []},
         "ports": [], "unplaced": [{"name": "Firebag", "province": "48", "reason": "none"}],
         "airports": [{"id": "CYYZ", "name": "P", "aerodrome": "P", "city": None, "class": "nas",
                       "enplaned": None, "enplaned_prev": 0, "passengers": None, "cargo_t": None,
@@ -196,6 +224,14 @@ class CheckTest(unittest.TestCase):
         for name, change in cases.items():
             with self.subTest(name):
                 self.assertIn("FAIL", levels(dataset(change)))
+
+    def test_link_dead_ending_on_water_fails_unless_listed(self):
+        files = dataset({})
+        b = files["infrastructure.json"]["rail"][0][1]
+        files["world.json"]["owner"][b] = -1
+        self.assertIn("FAIL", levels(files))
+        files["infrastructure.json"]["water_ends"] = {"roads": [b], "rail": [b]}
+        self.assertNotIn("FAIL", levels(files))
 
 
 if __name__ == "__main__":

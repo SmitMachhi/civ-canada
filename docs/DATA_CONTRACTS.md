@@ -765,6 +765,7 @@ and 23-10-0254-01). About 200 kB.
   "airport_classes": {"nas": "National Airports System", "regional": "…", "arctic": "…", "other": "Other airport"},
   "roads": [[3721, 3722, 0, "Queen Elizabeth Way"]],   // [cell a, cell b, class index, route name or null]; a < b, neighbours, unique pair
   "rail": [[3721, 3845, 0]],                            // [a, b, tier index]; a < b, neighbours, unique pair
+  "water_ends": {"roads": [12539], "rail": []},         // water hexes where a source line really ends
   "ports": [],                                          // always empty: see rules.ports
   "airports": [{"id": "CYYZ", "name": "Toronto/Lester B Pearson International", "aerodrome": "…", "city": "Toronto",
                 "class": "nas|regional|arctic|other", "enplaned": 22934955 | null, "enplaned_prev": … | null,
@@ -777,7 +778,11 @@ and 23-10-0254-01). About 200 kB.
 
 * **Links** join **neighbouring** cells, at least one end on Canadian land (`owner >= 0`) and neither end foreign
   (`owner == -2`). Each CanVec segment in Canada (`ctry_en == "Canada"`) is sampled every 4 km; gaps are filled by a
-  hex line walk, and a cell the line only clips at a corner is dropped. A pair appears once, with its best class.
+  hex line walk, and a cell the line only clips at a corner is dropped. A stretch of water hexes between two Canadian
+  land hexes is replaced by a chain over Canadian land when one exists with at most one more step (a road along a
+  shore stays on the shore). Then a link that dead-ends on a water hex is dropped, repeatedly, unless a source line
+  really ends in that hex (a line end no other line of the network shares, not a junction); those hexes are
+  `water_ends`, and `check` FAILs on any other link ending on water. A pair appears once, with its best class.
 * **Road classes**: 0 = every segment flagged as part of the **National Highway System** (`isnathi_en`) and every
   segment CanVec classes as Freeway (`rdcls_en`: CanVec 1:1M leaves Ontario's 401 and QEW off the NHS flag); 1 =
   every other segment CanVec ranks as Multi Lane Highway (`rdsc_en`). Other expressway-highways, principal and
