@@ -10,6 +10,7 @@ entries, fixed timestamps), so rebuilding from unchanged files gives byte-identi
 from __future__ import annotations
 
 import shutil
+import subprocess
 import zipfile
 from pathlib import Path
 
@@ -57,6 +58,16 @@ def _zip(path: Path, files, base: Path, prefix: str) -> int:
     return path.stat().st_size
 
 
+def dirty_paths() -> list[str]:
+    """Uncommitted or untracked paths under SOURCE_ITEMS, from git; [] outside a git checkout."""
+    cmd = ["git", "status", "--porcelain", "--untracked-files=all", "--", *SOURCE_ITEMS]
+    try:
+        run = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    except FileNotFoundError:
+        return []
+    return [line[3:] for line in run.stdout.splitlines()] if run.returncode == 0 else []
+
+
 def cmd_package() -> None:
     need = ("data/cities.json", "data/world.json", "index.html")
     missing = [p for p in need if not (WEB / p).exists()]
@@ -78,7 +89,14 @@ def cmd_package() -> None:
         shutil.copy2(f, dst)
         n_site += 1
 
-    # 2. The source code, beside the site (not linked from the app until the address is set).
+    # 2. The source code, beside the site (not linked from the app until the address is set). It
+    # is read from the working tree, so uncommitted edits would ship: say which.
+    dirty = dirty_paths()
+    if dirty:
+        print(f"WARNING: {len(dirty)} uncommitted or untracked paths go into the package "
+              "(commit or revert them first if they should not be published):")
+        for p in dirty:
+            print(f"    {p}")
     src_files = list(_files(ROOT, SOURCE_ITEMS))
     src_size = _zip(SITE / SOURCE_ZIP, src_files, ROOT, NAME)
 
