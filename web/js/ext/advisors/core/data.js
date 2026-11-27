@@ -7,6 +7,7 @@
 import { fin } from "./util.js";
 import { citiesLevel, provincesLevel } from "./levels.js";
 import { divisionsLevel } from "./divisionLevel.js";
+import { addBreakdowns } from "./breakdowns.js";
 
 function cellIndex(app) {
   const { cities = [] } = app.data;
@@ -59,16 +60,13 @@ export function buildData(app) {
   const idx = { ...cellIndex(app), mwByCity: powerByCity(resources),
     provLand: provinceLand(app, divisions) };
   const byId = new Map(sources.map((s) => [s.id, s]));
+  const levels = { provinces: provincesLevel(app, idx), cities: citiesLevel(app, idx),
+    divisions: divisionsLevel(app, idx, divisions) };
+  const typeById = new Map((resources?.types || []).map((t) => [t.id, t]));
+  addBreakdowns(app, levels, typeById);
   return {
     app, nation, nat: nation.nation || {}, vintage: nation.vintage || "2021 Census",
-    levels: {
-      provinces: provincesLevel(app, idx),
-      cities: citiesLevel(app, idx),
-      divisions: divisionsLevel(app, idx, divisions),
-    },
-    cellCity: idx.cellCity,
-    items: resources?.items || [],
-    typeById: new Map((resources?.types || []).map((t) => [t.id, t])),
+    levels, cellCity: idx.cellCity, items: resources?.items || [], typeById,
     source: (id) => byId.get(id) || null,
     extended: new Set(),
   };

@@ -8,7 +8,7 @@ import { missing, section, sourcesHtml, tiles } from "../core/view.js";
 import { el } from "../core/dom.js";
 import { focusPoint, siteScale } from "../core/frame.js";
 import { extendData } from "../core/extend.js";
-import { disasters, faith, wellbeing } from "./cultureLife.js";
+import { disasters, events, faith, wellbeing } from "./cultureLife.js";
 
 const measure = (w) => (w.kind === "university" ? money(w.metrics?.awards_cad)
   : `${count3(w.metrics?.visits)} visits`);
@@ -74,7 +74,10 @@ export async function mount(ctx) {
   wonders(C);
   faith(C);
   wellbeing(C);
-  if (dis) disasters(C, dis);
+  if (dis) {
+    disasters(C, dis);
+    events(C, dis);
+  }
   C.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, [...won.sources, "census_religion",
     "cchs_health", "health_regions_2023", ...(dis?.sources || [])], [
     "Health figures are survey estimates by health region, converted to census divisions by "

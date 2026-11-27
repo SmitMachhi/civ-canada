@@ -73,3 +73,23 @@ export function disasters(C, dis) {
     + `${int(n.mapped)} drawn at a published point (switch on Disasters in the Map menu); `
     + `${int(n.international)} abroad and ${int(n.no_province)} with no province.</p>`);
 }
+
+/** Every event of the database, newest first; one drawn at a point lights its hex. */
+export function events(C, dis) {
+  const body = section(C.el, { title: "Disaster events", open: false, note: "Every event of "
+    + "the Canadian Disaster Database, as published. Hover one drawn at a point to find it." });
+  const rows = (dis.events || []).map((e) => ({ ...e, key: String(e.id) }));
+  createTable(body, { caption: "Disaster events", rank: false, maxHeight: 300, rows,
+    search: "Search events and places", sort: { key: "start", dir: "desc" },
+    searchText: (e) => `${e.place} ${e.type_name} ${e.subgroup}`, columns: [
+      { key: "start", label: "Start", align: "l", width: "82px", value: (e) => e.start,
+        text: (e) => e.start },
+      { key: "type", label: "Type", align: "l", width: "minmax(0,1fr)", value: (e) => e.type_name,
+        text: (e) => e.type_name },
+      { key: "place", label: "Place", align: "l", width: "minmax(0,1.4fr)", value: (e) => e.place,
+        text: (e) => e.place },
+      { key: "dead", label: "Dead", value: (e) => e.dead, text: (e) => (fin(e.dead)
+        ? int(e.dead) : "–") }],
+    onHover: (e) => C.link.hover(e && e.cell != null ? { cells: new Set([e.cell]),
+      label: `${e.type_name}, ${e.start.slice(0, 4)}` } : null) });
+}

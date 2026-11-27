@@ -84,6 +84,8 @@ export async function mount(ctx) {
   return {
     onMapHover(h) {
       if (h.item?.kind === "airport") T.airTable.setHot(h.item.data?.id);
+      const r = h.item?.kind === "route" ? h.item.data?.route : null;
+      T.routeBars.setHot(r ? `${r.a}-${r.b}` : null);
     },
   };
 }

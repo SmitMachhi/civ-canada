@@ -103,3 +103,19 @@ export function legend(vMax) {
   return sizeLegend([250, 1000, 4000].filter((v) => v <= vMax * 1.2),
     (v) => 24 * Math.sqrt(v / vMax), (v) => `${int(v)} MW`, "Circle area = capacity");
 }
+
+/** Each resource type, what puts a site on the map, and its source. */
+export function explainer(G) {
+  const body = section(G.el, { title: "What the symbols mean", open: false, note: "Each "
+    + "resource type, the rule that maps it, and where the data comes from." });
+  const nat = G.res.summary?.national || {};
+  body.innerHTML = G.groups.map((g) => `<h4 class="csl-h4">${esc(g.label)}</h4>${g.types.map(
+    (t) => {
+      const ty = G.typeById.get(t), src = G.data.source(ty.source), s = nat[t] || {};
+      return `<div class="csl-explain" style="--cc:${esc(ty.color)}"><span class="ic">
+        ${glyphOf(ty, 22)}</span><div><b>${esc(ty.name)}</b> <span class="sub">${int(s.count
+        || 0)} mapped${fin(s.value) ? ` · ${mw(s.value)}` : " · unranked"}</span>
+        <p>${esc(ty.description || "")}</p><span class="src">Source: ${esc(src ? src.title
+        : ty.source)}</span></div></div>`;
+    }).join("")}`).join("");
+}

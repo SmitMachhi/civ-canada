@@ -144,14 +144,13 @@ export async function mount(ctx) {
   largeGround(M);
   M.apply();
   M.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, mil.sources, [esc(mil.caveats
-    || ""), esc(n.value_added_scope || "")], [
+    || ""), esc(n.value_added_scope || ""), "Veterans are published for provinces, CMAs and CAs "
+    + "(Table 98-10-0142) but are not in this app's data yet, so this view does not show them."],
+  [
     "Service branches (Army, Navy, Air Force) and Regular against Reserve: not published by "
       + "province or base, so there are no branch colours or chips.",
     "Defence spending, contracts and grants by province: no public table; value added (mostly "
       + "pay) is shown instead and labelled as such.",
-    "Veterans: Statistics Canada publishes them for provinces, CMAs and CAs only (98-10-0142), "
-      + "not by division; that table is not in web/data yet, so the veterans map and table are "
-      + "not shown.",
     "Property outlines and status: the directory gives a point and a land area only.",
   ]));
   return api(M);

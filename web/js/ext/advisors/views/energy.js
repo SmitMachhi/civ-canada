@@ -7,7 +7,7 @@ import { shareBar } from "../core/shares.js";
 import { missing, section, sourcesHtml, tiles } from "../core/view.js";
 import { glyphOf } from "../core/dom.js";
 import { frameCells } from "../core/frame.js";
-import { chipHtml, filters, flyTo, legend, sites, visible } from "./energySites.js";
+import { chipHtml, explainer, filters, flyTo, legend, sites, visible } from "./energySites.js";
 
 const GROUPS = [
   { id: "thermal", label: "Thermal and nuclear",
@@ -126,6 +126,7 @@ export function mount(ctx) {
   filters(G);
   sites(G);
   provinces(G);
+  explainer(G);
   G.circles = G.bubbles("sites", { rMax: 24, tip: (b) => `<b>${esc(b.it.name)}</b><br>`
     + `${esc(G.typeById.get(b.it.type).name)} · <b>${mw(b.it.value)}</b>${b.it.detail
       ? `<br><span class="sub">${esc(b.it.detail)}</span>` : ""}`,

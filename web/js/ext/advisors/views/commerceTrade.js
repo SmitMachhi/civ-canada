@@ -1,6 +1,6 @@
 // Commerce: the freight trade routes (CFAF 2017) and the freight zones.
 import { esc, fin } from "../core/util.js";
-import { money } from "../core/fmt.js";
+import { count3, money } from "../core/fmt.js";
 import { stackedBars } from "../core/bars.js";
 import { createTable } from "../core/table.js";
 import { section } from "../core/view.js";
@@ -21,6 +21,15 @@ export function zoneHighlight(T, zones, label) {
   return { cells, cities, provinces, dimOthers: true, label };
 }
 
+function routeDetail(T, row) {
+  const r = row.r, t = T.trade;
+  const mode = (t.modes || []).find((m) => m.id === r.top_mode)?.name || r.top_mode;
+  return `<b>${esc(row.label)}</b>: ${money(r.value_mcad * MCAD)}${r.lower_bound ? " (at least)"
+    : ""}, ${count3(r.tonnes_k * 1000)} tonnes, ${count3(r.tkm_m * 1e6)} tonne-km, `
+    + `${count3(r.dist_km)} km apart. Mostly ${esc(mode)}; largest commodity group: `
+    + `${esc(t.commodities?.[r.top_commodity] || "–")}.`;
+}
+
 export function routes(T) {
   const t = T.trade, modes = t.modes || [];
   const body = section(T.el, { title: "Trade routes", kicker: t.vintage, note: `${esc(t.rule
@@ -32,11 +41,18 @@ export function routes(T) {
     + ` – ${T.zone(r.b)?.short}`, total: v(r), r,
   parts: Object.fromEntries(keys.map((k) => [k.key, (r.modes?.[k.key] || 0) * v(r)])),
   text: `${money(r.value_mcad * MCAD)}${r.lower_bound ? "+" : ""}` }));
-  stackedBars(body, { rows, keys, fmt: (v) => money(v), ariaLabel: "Largest freight flows",
+  T.routeBars = stackedBars(body, { rows, keys, fmt: (v) => money(v),
+    ariaLabel: "Largest freight flows",
     onHover: (x) => T.link.hover(x ? zoneHighlight(T, [T.zone(x.row.r.a), T.zone(x.row.r.b)],
       x.row.label) : null),
-    onClick: (x) => T.link.base(zoneHighlight(T, [T.zone(x.row.r.a), T.zone(x.row.r.b)],
-      x.row.label), { frame: true }) });
+    onClick: (x) => {
+      T.link.base(zoneHighlight(T, [T.zone(x.row.r.a), T.zone(x.row.r.b)], x.row.label),
+        { frame: true });
+      T.detail.innerHTML = routeDetail(T, x.row);
+    } });
+  T.detail = document.createElement("p");
+  T.detail.className = "csl-note";
+  body.appendChild(T.detail);
   body.insertAdjacentHTML("beforeend", swatchLegend(keys, "Mode") + `<p class="csl-note">`
     + `${esc(t.scope || "")} A + marks a lower bound (some cells suppressed).</p>`);
   if ((t.listed || []).length) {
