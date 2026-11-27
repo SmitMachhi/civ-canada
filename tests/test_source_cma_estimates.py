@@ -14,7 +14,8 @@ def row(dguid, year, value, status="", gender="Total - gender", age="All ages"):
 class CmaEstimatesTest(unittest.TestCase):
     def test_keeps_whole_area_totals(self):
         rows = [
-            row("2021A00001124", "2021", "100"),        # Canada: left out
+            row("2021A00001124", "2021", "100"),        # Canada: kept apart
+            row("2021A00001124", "2021", "3", age="0 years"),
             row("2021S0503535", "2021", "70"),
             row("2021S0503535", "2022", "", ".."),       # null symbol
             row("2021S0503535", "2022", "40", gender="Men+"),
@@ -24,7 +25,8 @@ class CmaEstimatesTest(unittest.TestCase):
             row("", "2021", "8"),                       # aggregate: left out
         ]
         self.assertEqual(cma_estimates.series(rows),
-                         {"535": {"2021": 70, "2022": None}, "995": {"2021": 21}})
+                         ({"535": {"2021": 70, "2022": None}, "995": {"2021": 21}},
+                          {"2021": 100}))
 
     def test_no_areas_fails(self):
         with self.assertRaises(ValueError):

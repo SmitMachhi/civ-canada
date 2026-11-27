@@ -11,7 +11,7 @@ from .report import Report, is_int, is_num, sample
 CITY_RANK_BASE = ["population", "gdp", "gdp_per_capita", "growth"]
 PEERS = 5
 KEYS = ["id", "name", "full", "provinces", "metro", "capital", "principal", "x", "y", "cell",
-        "csds", "footprint"] + ECON_KEYS
+        "csds", "footprint", "gdp_per_capita"] + ECON_KEYS
 
 
 def check_place(r: Report, what: str, c: dict, ctx: dict | None) -> None:
@@ -59,6 +59,12 @@ def check_city_view(r: Report, what: str, c: dict, ctx: dict | None, ids: set) -
                                and all(re.fullmatch(r"\d{4}", str(y)) for y in ps)
                                and all(v is None or (is_num(v) and v > 0) for v in ps.values())):
         r.fail(f"{what}: pop_series must be null or {{year: positive number|null}}")
+    year, gdp = c.get("gdp_year"), c.get("gdp")
+    pop = (ps or {}).get(str(year)) if isinstance(ps, dict) else None
+    want = round(gdp / pop) if is_num(gdp) and is_num(pop) and pop else None
+    if c.get("gdp_per_capita") != want:
+        r.fail(f"{what}: gdp_per_capita must be gdp ÷ pop_series[gdp_year] ({want}), or null "
+               f"without that year's estimate, got {c.get('gdp_per_capita')!r}")
     ti = c.get("total_income")
     if (ti is not None and not (is_int(ti) and ti > 0)) or (
             "total_income" in c and not is_int(c.get("total_income_year"))):
@@ -84,9 +90,6 @@ def check_city_ranks(r: Report, cities: list, keys: list) -> None:
     def value(c, k):
         if k in GDP_RANK_KEYS and (c.get("estimates") or {}).get("gdp"):
             return None  # shown with its mark, never ranked
-        if k == "gdp_per_capita":
-            ok = is_num(c.get("gdp")) and is_num(c.get("population")) and c["population"]
-            return c["gdp"] / c["population"] if ok else None
         return c.get(k) if k in CITY_RANK_BASE else (c.get("yields") or {}).get(k)
 
     rows = [c for c in cities if isinstance(c, dict)]

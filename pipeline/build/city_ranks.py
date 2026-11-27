@@ -22,9 +22,7 @@ GDP_RANK_RULE = (
 
 
 def value(c: dict, key: str):
-    if key == "gdp_per_capita":
-        return c["gdp"] / c["population"] if c["gdp"] is not None else None
-    if key in ("population", "gdp", "growth"):
+    if key in ("population", "gdp", "gdp_per_capita", "growth"):
         return c[key]
     return c["yields"][key]
 

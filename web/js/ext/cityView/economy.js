@@ -2,6 +2,7 @@
 import { esc, int, pct } from "../../format.js";
 import { compact, money, yieldValue } from "./fmt.js";
 import { estMark } from "../../ui/estimate.js";
+import { gdpPerPerson } from "../../ui/infoPanel.js";
 import { icon, glyph } from "../../ui/icon.js";
 import { areaKind, countOf } from "./header.js";
 
@@ -24,13 +25,16 @@ function gdpBlock(c, nat, cities) {
     return `<p class="cv-lead">Statistics Canada publishes GDP for the 41 census metropolitan areas
       only; ${esc(c.name)} is a ${esc(areaKind(c).toLowerCase())}, so it has no GDP figure.</p>`;
   }
-  const perCap = c.gdp / c.population, natPerCap = n.gdp / n.population;
+  const perCap = c.gdp_per_capita, natPerCap = gdpPerPerson(n);
   const mark = estMark(c.estimates?.gdp);
+  const pcTip = esc(nat.descriptions?.gdp_per_capita || "");
   return `<div class="cv-gdp">
     <div><span class="lbl">GDP (${c.gdp_year})</span><b>${money(c.gdp)}${mark}</b>
       <small>${gdpRank(c, "gdp", cities, nat)}</small></div>
-    <div><span class="lbl">GDP per person</span><b>${money(perCap)}${mark}</b>
-      <small class="${perCap >= natPerCap ? "good" : "bad"}">Canada ${money(natPerCap)}</small>
+    <div title="${pcTip}"><span class="lbl">GDP per person</span>
+      <b>${perCap == null ? "–" : money(perCap)}${perCap == null ? "" : mark}</b>
+      <small class="${perCap == null ? "" : perCap >= natPerCap ? "good" : "bad"}">Canada
+        ${money(natPerCap)}</small>
     </div>
     <div><span class="lbl">Share of Canada's GDP</span><b>${pct(c.gdp / n.gdp, 2)}${mark}</b>
       <small>${pct(c.population / n.population, 2)} of people</small></div></div>`;

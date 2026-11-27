@@ -39,7 +39,7 @@ export function resourcesSection(m) {
 const COMPARE = {
   size: [
     ["Population", (c) => c.population, (v) => popShort(v)],
-    ["GDP / person", (c) => (c.gdp != null ? c.gdp / c.population : null), money,
+    ["GDP / person", (c) => c.gdp_per_capita ?? null, money,
       (c) => c.estimates?.gdp ?? null],
     ["Income", (c) => c.median_income, money],
     ["Growth", (c) => (Number.isFinite(c.growth) ? c.growth : null), (v) => signed(v)],

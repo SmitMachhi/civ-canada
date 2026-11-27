@@ -2,8 +2,9 @@
 census agglomeration (CA), 2021 boundaries, every year of the vintage.
 
 The CSV unzips to about 280 MB, so it is streamed. Only the total rows (all genders, all ages) of
-whole CMAs (DGUID `2021S0503` + CMAUID) and CAs (`2021S0504` + CMAUID) are kept; provincial parts,
-aggregates and Canada are left out. An empty value or a null symbol is null.
+whole CMAs (DGUID `2021S0503` + CMAUID) and CAs (`2021S0504` + CMAUID) are kept, and Canada's
+apart (`canada`, the denominator of Canada's GDP per person); provincial parts and aggregates are
+left out. An empty value or a null symbol is null.
 """
 
 import csv
@@ -17,22 +18,26 @@ FILE = "17100148-eng.zip"
 MEMBER = "17100148.csv"
 NULL = {"..", "...", "x", "F"}
 AREAS = ("2021S0503", "2021S0504")  # DGUID prefix of a whole CMA / CA
+CANADA = "2021A00001124"
 TOTAL = {"Gender": "Total - gender", "Age group": "All ages"}
 
 
-def series(rows) -> dict:
-    """{CMAUID: {year: int|None}} from the table's rows (dicts), total rows of whole areas."""
+def series(rows) -> tuple[dict, dict]:
+    """({CMAUID: {year: int|None}}, Canada's {year: int|None}) from the table's rows (dicts),
+    total rows of whole areas and of Canada."""
     out: dict = {}
+    canada: dict = {}
     for r in rows:
-        if r["DGUID"][:9] not in AREAS or any(r[k] != v for k, v in TOTAL.items()):
+        whole = r["DGUID"][:9] in AREAS
+        if not (whole or r["DGUID"] == CANADA) or any(r[k] != v for k, v in TOTAL.items()):
             continue
         assert r["UOM"] == "Persons" and r["SCALAR_FACTOR"] == "units", r["UOM"]
         v = None if r["VALUE"] == "" or r["STATUS"] in NULL else int(float(r["VALUE"]))
         year = r["REF_DATE"][:4]
-        out.setdefault(r["DGUID"][9:], {})[year] = v
+        (out.setdefault(r["DGUID"][9:], {}) if whole else canada)[year] = v
     if not out:
         raise ValueError("no CMA or CA total rows in Table 17-10-0148")
-    return out
+    return out, canada
 
 
 class CmaEstimates(Source):
@@ -58,7 +63,8 @@ class CmaEstimates(Source):
     def process(self):
         with zipfile.ZipFile(self.raw_dir / FILE) as z, z.open(MEMBER) as f:
             text = io.TextIOWrapper(f, encoding="utf-8-sig", newline="")
-            out = series(csv.DictReader(text))
+            out, canada = series(csv.DictReader(text))
         last = max(y for s in out.values() for y in s)
         first = min(y for s in out.values() for y in s)
-        return {"vintage": f"July 1 estimates, {first}-{last}", "_files": [FILE], "areas": out}
+        return {"vintage": f"July 1 estimates, {first}-{last}", "_files": [FILE], "areas": out,
+                "canada": canada}

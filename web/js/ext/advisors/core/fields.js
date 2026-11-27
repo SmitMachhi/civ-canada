@@ -23,8 +23,9 @@ const LAND_LENS = { forest: "forest", crop: "farmland", developed: "developed" }
 
 const CP = "census_profile";
 
-/** The economic profile of a province or a city (2021 Census Profile, GDP of 36-10-0468). */
-export function econFields(nation) {
+/** The economic profile of a province or a city (2021 Census Profile, GDP of 36-10-0468).
+ * perCapita: the GDP per person text of a level whose rows carry `gdp_per_capita` (cities). */
+export function econFields(nation, perCapita = "") {
   const v = nation.vintage || "2021 Census";
   const g = nation.nation?.growth_years || [];
   const yields = (nation.yields || []).filter((y) => y.unit === "labour_force").map((y) =>
@@ -41,7 +42,7 @@ export function econFields(nation) {
         + "CMAs; every other city's GDP is an estimate (marked in each row)." }),
     F("gdp_pc", "GDP per person", "cad", { unit: "$ per resident", higher_is: "good",
       source: "metro_gdp", group: "Economy",
-      description: "GDP (2022) ÷ residents (2021 Census): numbers a year apart." }),
+      description: perCapita || "GDP (2022) ÷ residents (2021 Census): numbers a year apart." }),
     F("median_income", "Income", "cad", { unit: "median household income", higher_is: "good",
       source: CP, group: "Prosperity", lens: "income",
       description: `Median total household income, income year 2020 (${v}).` }),

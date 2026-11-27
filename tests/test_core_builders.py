@@ -165,6 +165,7 @@ class PlacementTest(unittest.TestCase):
 class RanksTest(unittest.TestCase):
     def city(self, id, pop, gdp, growth, food):
         return {"id": id, "population": pop, "gdp": gdp, "growth": growth,
+                "gdp_per_capita": None if gdp is None else gdp / pop,
                 "yields": {"food": food, "production": 1, "gold": gdp, "science": None,
                            "culture": 1}}
 

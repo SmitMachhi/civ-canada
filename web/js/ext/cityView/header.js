@@ -68,8 +68,10 @@ function gdpHtml(c) {
       + `${esc(areaKind(c).toLowerCase())}</span></div>`;
   }
   const mark = estMark(c.estimates?.gdp);
+  const pp = c.gdp_per_capita;
   return `<div class="cv-big">${lbl} ${c.gdp_year}</span><b>${money(c.gdp)}${mark}</b>`
-    + `<span class="cv-sub">${money(c.gdp / c.population)} per person${mark}</span></div>`;
+    + `<span class="cv-sub">${pp == null ? "–" : money(pp)} per person${pp == null ? ""
+      : mark}</span></div>`;
 }
 
 export function header(m) {

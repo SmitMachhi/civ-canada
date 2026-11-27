@@ -14,7 +14,7 @@ from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
 from . import centres, city_ranks, gdp_industries, gdp_shares, metros, placement, seats
 from .growth import growth
-from .yields import INDUSTRIES, YIELDS, economy, total_income
+from .yields import INDUSTRIES, PER_CAPITA, YIELDS, economy, per_capita, total_income
 
 REQUIRES = ["_world", "statcan_boundaries", "sac_2021", "census_population", "cgndb",
             "census_profile", "metro_gdp", "gdp_industry", "cma_estimates", "natural_earth_places",
@@ -129,19 +129,29 @@ def build() -> None:
     for c in cities:
         c["seat"] = seat.get(c["id"])
     estimated = gdp_shares.fill(cities, profile, gdp)
+    for c in cities:
+        c["gdp_per_capita"] = per_capita(c["gdp"], c["pop_series"], c["gdp_year"])
     city_ranks.add_ranks(cities, RANK_KEYS)
     print(f"    {len(cities)} cities; {estimated} with estimated GDP")
+    write_web("cities.json", cities)
+    write_web("nation.json", nation_doc(profile_payload, gdp_payload,
+                                        load_interim("cma_estimates")["canada"]))
+
+
+def nation_doc(profile_payload: dict, gdp_payload: dict, canada: dict) -> dict:
+    profile, gdp = profile_payload["data"]["geos"], gdp_payload["data"]
     by_industry = load_interim_payload("gdp_industry")
     nation = {**economy(profile["2021A000011124"], gdp["nation"], gdp["year"]),
+              "gdp_per_capita": per_capita(gdp["nation"], canada, gdp["year"]),
               **gdp_industries.fields(by_industry["data"], by_industry["data"]["nation"]),
               **growth(profile["2021A000011124"]),
               "low_income": round(profile["2021A000011124"]["331"] / 100, 3)}
-    write_web("cities.json", cities)
-    write_web("nation.json", {
+    return {
         "vintage": profile_payload["vintage"], "year": profile_payload["data"]["year"],
         "gdp_vintage": gdp_payload["vintage"], "gdp_industry_vintage": by_industry["vintage"],
         "gdp_industries": gdp_industries.industries(by_industry["data"]),
         "nation": nation, "yields": YIELDS,
+        "descriptions": {"gdp_per_capita": PER_CAPITA.format(year=gdp["year"])},
         "industries": {k: label for k, (_, label) in INDUSTRIES.items()},
         "rules": {**metros.RULES, "specialty": SPECIALTY_RULE, "banners": BANNER_RULE,
                   "economy_scatter": ECONOMY_SCATTER_RULE, "seat": seats.RULE,
@@ -149,4 +159,4 @@ def build() -> None:
         "specialty": SPECIALTY, "banners": BANNERS, "economy_scatter": ECONOMY_SCATTER,
         "gdp_ranks": city_ranks.GDP_RANKS,
         "sources": [s for s in REQUIRES if not s.startswith("_")],
-    })
+    }

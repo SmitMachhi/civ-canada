@@ -62,7 +62,8 @@ def city(cid, name, cell, pop, ranks, peers):
             "capital": cid == "001", "principal": principal,
             "x": 1.0, "y": 1.0, "cell": cell, "csds": ["1001519", "1001542"], **ECON,
             "population": pop, "footprint": sorted({cell, 13}), "ranks": ranks, "peers": peers,
-            "pop_series": {"2016": 990, "2021": pop}}
+            "pop_series": {"2016": 990, "2021": pop, "2022": pop},
+            "gdp_per_capita": round(ECON["gdp"] / pop)}
 
 
 def cities():
@@ -147,6 +148,7 @@ def dataset():
               "banners": {"ranks": [[5, 10], [70, 140]], "lifts": 3},
               "economy_scatter": {"min_population": 250000}, "sources": ["census_population"],
               "gdp_ranks": {"keys": ["gdp", "gdp_per_capita", "gold"], "unranked": "estimate"},
+              "descriptions": {"gdp_per_capita": "GDP ÷ estimate"},
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f",
                           "unit": "cad" if k == "gold" else "labour_force", "description": "d"}
                          for k in YIELD_KEYS]}
@@ -277,6 +279,9 @@ CASES = {
     "city rank on null yield": setp([C, 0, "ranks"], "culture", 1),
     "estimated gdp ranked": setp([C, 1], "estimates", {"gdp": ["gdp_share"]}),
     "gdp_ranks without its label": setp([NAT, "gdp_ranks"], "unranked", ""),
+    "gdp per person on the census count": setp([C, 0], "gdp_per_capita", 3.5e9 / 999),
+    "gdp per person from another year": setp([C, 0, "pop_series"], "2022", None),
+    "descriptions missing": lambda w: w[NAT].pop("descriptions"),
     # provinces.json
     "province rows reversed": lambda w: w[P].reverse(),
     "province row missing": lambda w: w[P].pop(),

@@ -109,13 +109,22 @@ export function industries(o, nation, limit = 0) {
     .join("");
 }
 
+/**
+ * GDP per person: a city's and Canada's `gdp_per_capita` (GDP ÷ the same year's population
+ * estimate, nation.json descriptions.gdp_per_capita; null without that year's estimate); a
+ * province has no such field, so GDP ÷ its census count.
+ */
+export function gdpPerPerson(o) {
+  if (o && "gdp_per_capita" in o) return o.gdp_per_capita ?? null;
+  return o?.gdp != null && o.population ? o.gdp / o.population : null;
+}
+
 export function gdpRow(o) {
   if (o.gdp == null) return "";
   const year = o.gdp_year ? ` (${o.gdp_year})` : "";
   const mark = estMark(o.estimates?.gdp);
-  const per = o.population
-    ? `<span class="cmp">${money(o.gdp / o.population)} per person</span>${mark}`
-    : "";
+  const pp = gdpPerPerson(o);
+  const per = pp != null ? `<span class="cmp">${money(pp)} per person</span>${mark}` : "";
   return `<div class="stat-row"><span class="sl">${icon("y-gold", "💰", { size: 14 })}GDP${year}` +
     `</span><span><b>${money(o.gdp)}</b>${mark}${per}</span></div>`;
 }
