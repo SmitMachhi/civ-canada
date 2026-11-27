@@ -1,5 +1,4 @@
 {
-  "web/css/style.css": {"file_lines_over": 349, "long_lines": 168},
   "web/dev/trailer.html": {"long_lines": 9},
-  "web/index.html": {"long_lines": 16}
+  "web/index.html": {"long_lines": 4}
 }

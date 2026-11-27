@@ -1,0 +1,53 @@
+/* Palette, page base and the shared panel and icon-button looks. The stylesheets load in
+   index.html order; that order is the cascade. */
+:root {
+  --ink: #efe4c6;
+  --ink-dim: #b9ab88;
+  --gold: #c9a45c;
+  --gold-bright: #ecd08e;
+  --panel: rgba(16, 25, 35, 0.98);
+  --panel-2: rgba(28, 41, 56, 0.98);
+  --line: rgba(201, 164, 92, 0.55);
+  --serif: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: -apple-system, "Segoe UI", system-ui, sans-serif;
+  --topbar-h: 40px;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #0d2a47; color: var(--ink);
+  font-family: var(--sans);
+}
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.muted { color: var(--ink-dim); }
+svg.icon { display: inline-block; flex: none; }
+.emoji { display: inline-block; line-height: 1; vertical-align: middle; }
+:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+#map {
+  position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; display: block;
+  touch-action: none;
+}
+#map.dragging { cursor: grabbing; }
+
+.panel {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 8px 24px rgba(0,0,0,.45),
+      inset 0 1px 0 rgba(255,235,190,.08);
+  border-radius: 6px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.icon-btn {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; cursor: pointer;
+  background: rgba(0,0,0,.3); border: 1px solid rgba(201,164,92,.45); border-radius: 50%;
+  color: var(--ink-dim);
+}
+.icon-btn:hover { color: var(--gold-bright); border-color: var(--gold); }
