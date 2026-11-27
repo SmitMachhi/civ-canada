@@ -1,5 +1,5 @@
 // Ground-cover planning for a land cell that is not forest: farmland, marsh, suburbs, ice, barren
-// rock, desert scrub and grassland, then scattered trees.
+// rock, shrubland, grassland and tundra, then scattered trees.
 import { COVER } from "../../../terrain.js";
 import { pivotCountry } from "./geo.js";
 
@@ -37,6 +37,9 @@ export function planCover(c) {
     case COVER.GRASS:
       planGrass(c);
       break;
+    case COVER.TUNDRA:
+      planTundra(c);
+      break;
     default:
       break;
   }
@@ -72,25 +75,39 @@ function planBarren({ h, vary, up, flat, near, close, onHill, onTops, spots }) {
   }
 }
 
-function planScrub({ h, vary, up, elev, lod, near, close, onHill, onTops, spots }) {
+function planScrub({ h, vary, up, flat, lod, near, close, onHill, onTops, spots }) {
+  // Northern and temperate shrubland: willow and alder clumps, dwarf shrubs and a few boulders.
   if (onHill) {
-    // The hill sprite already carries sage; add a bush or a boulder up close.
     if (!near) return;
     onTops(close ? 3 : 2, 200, (px, py, z, k) => {
-      const kind = h(220 + k) < 0.75 ? "sage" : "rocks";
+      const kind = h(220 + k) < 0.8 ? "shrub" : "rocks";
       up(kind, "", vary(240 + k, 6), px, py, 0.8 + h(260 + k) * 0.3, z);
     });
     return;
   }
-  const low = elev < 800;
+  if (near) flat("meadow", "n", vary(270, 6));
   const n = lod === "mid" ? 3 : lod === "near" ? 5 : 8;
-  if (low && h(190) < 0.35) {
-    up("dune", "", vary(191, 6), (h(192) - 0.5) * 0.3, 0.3 + (h(193) - 0.5) * 0.3, 1);
-  }
   spots(n, 200).forEach(([px, py], k) => {
     const t = h(220 + k);
-    const kind = low && t < 0.3 ? "cactus" : t < 0.82 ? "sage" : "rocks";
+    const kind = t < 0.6 ? "shrub" : t < 0.9 ? "dwarfShrub" : "rocks";
     up(kind, "", vary(240 + k, 6), px, py, 0.85 + h(260 + k) * 0.3);
+  });
+}
+
+function planTundra({ h, vary, up, flat, lod, near, close, onHill, onTops, spots }) {
+  // Low tundra: the ground stamp (lichen, moss, ponds, hummocks) and mats of dwarf shrubs.
+  if (onHill) {
+    if (!near) return;
+    onTops(close ? 3 : 2, 500, (px, py, z, k) => {
+      up("dwarfShrub", "", vary(510 + k, 6), px, py, 0.9 + h(520 + k) * 0.3, z);
+    });
+    return;
+  }
+  flat("tundra", lod, vary(530, 8));
+  const n = lod === "mid" ? 2 : lod === "near" ? 4 : 7;
+  spots(n, 540).forEach(([px, py], k) => {
+    const kind = close && k === 0 && h(560) < 0.5 ? "rocks" : "dwarfShrub";
+    up(kind, "", vary(570 + k, 6), px, py, 0.85 + h(580 + k) * 0.3);
   });
 }
 
@@ -122,7 +139,8 @@ function planGrass({ h, vary, up, flat, lod, near, close, onHill, onTops, spots 
 /** Scattered trees in non-forest cells (woodlots, hedgerows, riparian strips). */
 export function planScatter({ h, vary, up, cv, elev, forestPct, near, onHill, onTops, spots }) {
   if (forestPct < 20) return;
-  const kind = cv === COVER.SCRUB || elev > 1500 ? "conif" : "decid";
+  const north = cv === COVER.SCRUB || cv === COVER.TUNDRA;
+  const kind = north || elev > 1500 ? "conif" : "decid";
   if (onHill) {
     onTops(near && forestPct >= 30 ? 2 : 1, 410, (px, py, z, k) => {
       const clump = kind === "conif" ? "conif" : "mixed";

@@ -19,7 +19,8 @@ const RIDGE_BIAS = -0.45;
  */
 export function planWoodedHills(c) {
   const { w, i, h, vary, up, cv, elev, isForest, forestPct, lod, bridges } = c;
-  const conif = cv === COVER.EVERGREEN || (!isForest && (cv === COVER.SCRUB || elev > 1500));
+  const north = cv === COVER.SCRUB || cv === COVER.TUNDRA;
+  const conif = cv === COVER.EVERGREEN || (!isForest && (north || elev > 1500));
   const mixed = cv === COVER.MIXED;
   const base = (w.coverRGB && w.coverRGB[cv]) || [96, 120, 64];
   const tone = `${cv}.${mix(base, [134, 124, 78], 0.5).map((q) => q | 0).join(".")}`;

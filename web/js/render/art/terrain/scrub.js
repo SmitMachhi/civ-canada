@@ -1,4 +1,4 @@
-// Small dry-land stamps: grass tufts, sage, cacti, boulders and dunes.
+// Small dry-land stamps: grass tufts, sagebrush and boulders.
 import { rng } from "../sprites.js";
 import { TAU, poly, softShadow } from "./paint.js";
 
@@ -59,37 +59,6 @@ export function paintSage(g, upx, v) {
   }
 }
 
-export function paintCactus(g, upx, v) {
-  const r = rng(v * 173 + 21);
-  const px = 1 / upx;
-  const H = 0.2 + r() * 0.07, W = 0.04;
-  softShadow(g, 0.07, 0.0, 0.12, 0.03, 0.3);
-  const armL = r() < 0.8, armR = r() < 0.8;
-  const ya = -H * (0.45 + r() * 0.15), yb = -H * (0.55 + r() * 0.15);
-  const stems = [[[0, 0], [0, -H]]];
-  if (armR) stems.push([[0, ya], [0.065, ya], [0.065, ya - 0.07]]);
-  if (armL) stems.push([[0, yb], [-0.055, yb], [-0.055, yb - 0.055]]);
-  const strokeAll = (width, style) => {
-    g.strokeStyle = style;
-    g.lineWidth = width;
-    for (const s of stems) {
-      g.beginPath();
-      s.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
-      g.stroke();
-    }
-  };
-  strokeAll(W + px * 2.2, "#1f3518");
-  const gr = g.createLinearGradient(-0.08, 0, 0.09, 0);
-  gr.addColorStop(0, "#9cc777");
-  gr.addColorStop(0.5, "#5f8f46");
-  gr.addColorStop(1, "#365a2b");
-  strokeAll(W, gr);
-  g.save();
-  g.translate(-W * 0.22, 0);
-  strokeAll(Math.max(W * 0.18, px), "rgba(210,240,170,.6)");
-  g.restore();
-}
-
 export function paintRocks(g, upx, v) {
   const r = rng(v * 199 + 31);
   const px = 1 / upx;
@@ -122,50 +91,5 @@ export function paintRocks(g, upx, v) {
     g.fillStyle = "#b9ad99";
     g.fill();
     g.restore();
-  }
-}
-
-export function paintDune(g, upx, v) {
-  const r = rng(v * 223 + 7);
-  const px = 1 / upx;
-  const w = 0.32 + r() * 0.08, h = 0.1 + r() * 0.04, cx = (r() - 0.5) * 0.08;
-  softShadow(g, 0.1, 0.03, w * 1.1, 0.05, 0.18);
-  const body = new Path2D();
-  body.moveTo(-w, 0.02);
-  body.quadraticCurveTo(cx - w * 0.4, -h * 1.1, cx + 0.04, -h);
-  body.quadraticCurveTo(cx + w * 0.5, -h * 0.6, w, 0.03);
-  body.quadraticCurveTo(0, 0.07, -w, 0.02);
-  let gr = g.createLinearGradient(-w, -h, w * 0.3, 0.05);
-  gr.addColorStop(0, "#f2e1b0");
-  gr.addColorStop(1, "#d3b37a");
-  g.fillStyle = gr;
-  g.fill(body);
-  // Slip face in shade.
-  const slip = new Path2D();
-  slip.moveTo(cx + 0.04, -h);
-  slip.quadraticCurveTo(cx + w * 0.5, -h * 0.6, w, 0.03);
-  slip.quadraticCurveTo(cx + w * 0.35, 0.02, cx + 0.1, -h * 0.25);
-  slip.closePath();
-  gr = g.createLinearGradient(cx, -h, w, 0);
-  gr.addColorStop(0, "#a27c4a");
-  gr.addColorStop(1, "#c29d66");
-  g.fillStyle = gr;
-  g.fill(slip);
-  g.beginPath();
-  g.moveTo(-w * 0.6, -h * 0.55);
-  g.quadraticCurveTo(cx - w * 0.3, -h * 1.05, cx + 0.04, -h);
-  g.quadraticCurveTo(cx + w * 0.5, -h * 0.6, w * 0.9, 0.02);
-  g.strokeStyle = "rgba(255,250,228,.8)";
-  g.lineWidth = Math.max(px * 1.2, 0.01);
-  g.stroke();
-  if (upx > 40) {
-    g.strokeStyle = "rgba(160,120,70,.35)";
-    g.lineWidth = px;
-    for (let k = 1; k <= 3; k++) {
-      g.beginPath();
-      g.moveTo(-w * 0.8 + k * 0.08, 0.01 - k * 0.012);
-      g.quadraticCurveTo(-w * 0.4 + k * 0.05, -h * 0.4 - k * 0.01, cx - 0.05 + k * 0.02, -h * 0.5);
-      g.stroke();
-    }
   }
 }

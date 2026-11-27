@@ -9,7 +9,7 @@ import { COOL, TAU, WARM, softShadow } from "./paint.js";
  * darkened, so a hill never reads as pale snow; highlights stay well below white.
  */
 function hillPalette(cv, c) {
-  const dry = cv === COVER.SCRUB || cv === COVER.BARREN;
+  const dry = cv === COVER.BARREN, shrubby = dry || cv === COVER.SCRUB;
   const ice = cv === COVER.ICE;
   // Unknown / foreign land keeps its own (elevation-ramp) hue, only darkened.
   const pull = cv === COVER.NONE ? 0 : 0.38;
@@ -17,7 +17,7 @@ function hillPalette(cv, c) {
     : shade(mix(c, dry ? [170, 128, 72] : [100, 116, 54], pull), -0.1);
   return {
     hi: mix(shade(base, 0.24), WARM, 0.22), light: mix(shade(base, 0.12), WARM, 0.12), base,
-    dark: mix(shade(base, -0.3), COOL, 0.14), deep: mix(shade(base, -0.5), COOL, 0.2), dry, ice,
+    dark: mix(shade(base, -0.3), COOL, 0.14), deep: mix(shade(base, -0.5), COOL, 0.2), shrubby, ice,
   };
 }
 
@@ -64,9 +64,9 @@ function paintMound(g, { x, y, w, h }, T, r, px, upx) {
   g.save();
   g.clip(path);
   moundShading(g, x, y, w, h, top, T);
-  // Surface: sage and juniper dots on dry hills, grass strokes on green ones.
+  // Surface: shrub dots on dry and shrubland hills, grass strokes on the others.
   if (upx * w > 20 && !T.ice) {
-    if (T.dry) moundSage(g, x, y, w, h, T, r, px);
+    if (T.shrubby) moundSage(g, x, y, w, h, T, r, px);
     else moundGrass(g, x, y, w, h, T, r, px);
   }
   g.restore();

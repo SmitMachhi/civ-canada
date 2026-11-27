@@ -1,5 +1,7 @@
-// Shared painting helpers for the terrain sprites (all in R units; px = one device pixel).
+// Shared painting helpers for the terrain sprites (R units; px = one device pixel) and texture
+// tiles (css px).
 import { parseHex } from "../../../color.js";
+import { wrapDraw } from "../sprites.js";
 
 export const TAU = Math.PI * 2;
 
@@ -60,4 +62,26 @@ export function pickWeighted(r, weights) {
   let t = r() * weights.reduce((p, q) => p + q, 0);
   for (let k = 0; k < weights.length; k++) if ((t -= weights[k]) <= 0) return k;
   return weights.length - 1;
+}
+
+/** n soft ellipses of radius r0..r1, alternating light and dark, wrapped across the tile. */
+export function blotches(g, S, r, n, r0, r1, light, dark) {
+  for (let k = 0; k < n; k++) {
+    const x = r() * S, y = r() * S, rr = r0 + r() * (r1 - r0);
+    g.fillStyle = k % 2 ? light : dark;
+    wrapDraw(S, (dx, dy) => {
+      g.beginPath();
+      g.ellipse(x + dx, y + dy, rr, rr * 0.7, 0, 0, TAU);
+      g.fill();
+    });
+  }
+}
+
+/** n tiny squares, alternating dark and light. */
+export function speckle(g, S, r, n, dark, light) {
+  for (let k = 0; k < n; k++) {
+    const x = r() * S, y = r() * S, rr = 0.5 + r() * 0.9;
+    g.fillStyle = k % 2 ? dark : light;
+    g.fillRect(x, y, rr, rr);
+  }
 }

@@ -8,8 +8,10 @@ import { paintMeadow } from "./meadow.js";
 import { paintMesa } from "./mesas.js";
 import { paintMountain } from "./mountains.js";
 import { paintRidge } from "./ridge.js";
-import { paintCactus, paintDune, paintRocks, paintSage, paintTuft } from "./scrub.js";
+import { paintRocks, paintSage, paintTuft } from "./scrub.js";
+import { paintDwarfShrub, paintShrub } from "./shrubs.js";
 import { paintClump, paintTree } from "./trees.js";
+import { paintTundra } from "./tundra.js";
 
 // Boxes are in R units around the stamp's anchor (base point for upright art, hex centre for ground
 // art).
@@ -24,12 +26,13 @@ const SPRITES = {
   ridge: { box: { x0: -1.2, y0: -1.02, x1: 1.3, y1: 1.16 }, paint: paintRidge },
   tuft: { box: { x0: -0.17, y0: -0.26, x1: 0.2, y1: 0.06 }, paint: paintTuft },
   sage: { box: { x0: -0.17, y0: -0.17, x1: 0.26, y1: 0.07 }, paint: paintSage },
-  cactus: { box: { x0: -0.1, y0: -0.32, x1: 0.2, y1: 0.06 }, paint: paintCactus },
+  shrub: { box: { x0: -0.2, y0: -0.2, x1: 0.28, y1: 0.07 }, paint: paintShrub },
+  dwarfShrub: { box: { x0: -0.2, y0: -0.1, x1: 0.24, y1: 0.06 }, paint: paintDwarfShrub },
   rocks: { box: { x0: -0.22, y0: -0.2, x1: 0.32, y1: 0.07 }, paint: paintRocks },
-  dune: { box: { x0: -0.46, y0: -0.2, x1: 0.6, y1: 0.12 }, paint: paintDune },
   barn: { box: { x0: -0.3, y0: -0.36, x1: 0.42, y1: 0.09 }, paint: paintBarn },
   pivot: { box: { x0: -0.38, y0: -0.38, x1: 0.42, y1: 0.4 }, paint: paintPivot },
   meadow: { box: HEX_BOX, paint: paintMeadow },
+  tundra: { box: HEX_BOX, paint: paintTundra },
   marsh: { box: HEX_BOX, paint: paintMarsh },
   suburbGround: SUBURB_ART.ground,
   suburbBuild: SUBURB_ART.build,

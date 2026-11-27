@@ -59,7 +59,7 @@ export function planMountains(c) {
   planFoothills(c);
 }
 
-/** Foothills: a stand of trees or some sage and boulders at the foot of the range. */
+/** Foothills: a stand of trees, shrubs, or some sage and boulders at the foot of the range. */
 function planFoothills({ h, vary, up, cv, desert, isForest, snowy }) {
   const foot = (k) => [(h(40 + k) - 0.5) * 1.2, 0.6 + h(42 + k) * 0.14];
   if (isForest) {
@@ -67,6 +67,8 @@ function planFoothills({ h, vary, up, cv, desert, isForest, snowy }) {
     for (let k = 0, n = 1 + (h(44) < 0.5); k < n; k++) {
       up("clump", kind, vary(45 + k, 8), ...foot(k), 0.5 + h(47 + k) * 0.15);
     }
+  } else if (cv === COVER.SCRUB) {
+    up("shrub", "", vary(45, 6), ...foot(0), 0.9);
   } else if (desert) {
     up("sage", "", vary(45, 6), ...foot(0), 0.9);
     if (h(46) < 0.6) up("rocks", "", vary(47, 6), ...foot(1), 0.85);
@@ -76,7 +78,8 @@ function planFoothills({ h, vary, up, cv, desert, isForest, snowy }) {
 function mtnStyle({ alpine, cv, desert, snowy, isForest }, plateau) {
   if (alpine) return snowy ? "peak" : "arid";
   if (desert) return snowy ? "rocksnow" : plateau ? "desert" : "arid";
-  const green = isForest || cv === COVER.GRASS || cv === COVER.CROP || cv === COVER.WETLAND;
+  const green = isForest || cv === COVER.GRASS || cv === COVER.CROP || cv === COVER.WETLAND
+    || cv === COVER.SCRUB;
   if (green) return snowy ? "greensnow" : "green";
   return snowy ? "rocksnow" : "rock";
 }

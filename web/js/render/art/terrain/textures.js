@@ -1,11 +1,12 @@
 // Terrain textures: one world-anchored repeating pattern per texture family (grass strokes, canopy
-// dapples, sand ripples, rock speckle, marsh streaks, snow), filled through one path per family.
+// dapples, shrub dots, tundra mottling, rock speckle, marsh streaks, snow), filled through one path
+// per family.
 import { COVER } from "../../../terrain.js";
 import { FOREIGN } from "../../../world.js";
 import { makePattern, wrapDraw, rng } from "../sprites.js";
 import { isFieldCell } from "./fields.js";
 import { FOREIGN_ALPHA, bakedAlpha, hexRunsPath } from "./fill.js";
-import { TAU } from "./paint.js";
+import { TAU, blotches, speckle } from "./paint.js";
 
 const TEX_SIZE = 200; // css px per pattern tile
 
@@ -17,7 +18,8 @@ function texFamily(w, i) {
   if (rel >= 2) return rel === 3 || w.raw.elev[i] > 2600 ? "snowrock" : "rock";
   switch (cv) {
     case COVER.DECIDUOUS: case COVER.EVERGREEN: case COVER.MIXED: return "canopy";
-    case COVER.SCRUB: return "sand";
+    case COVER.SCRUB: return "shrub";
+    case COVER.TUNDRA: return "tundra";
     case COVER.WETLAND: return "marsh";
     case COVER.URBAN: return "grass";
     case COVER.BARREN: return "rock";
@@ -88,29 +90,6 @@ const TEXTURES = {
       });
     }
   },
-  sand(g, S) {
-    const r = rng(37);
-    blotches(g, S, r, 22, 12, 30, "rgba(255,240,200,.06)", "rgba(90,60,20,.05)");
-    for (let k = 0; k < 70; k++) {
-      const x = r() * S, y = r() * S, len = 9 + r() * 12;
-      wrapDraw(S, (dx, dy) => {
-        const X = x + dx, Y = y + dy;
-        g.beginPath();
-        g.moveTo(X - len, Y);
-        g.quadraticCurveTo(X, Y - 4, X + len, Y);
-        g.strokeStyle = "rgba(255,244,210,.16)";
-        g.lineWidth = 1.1;
-        g.stroke();
-        g.beginPath();
-        g.moveTo(X - len * 0.8, Y + 1.6);
-        g.quadraticCurveTo(X, Y - 2.2, X + len * 0.8, Y + 1.6);
-        g.strokeStyle = "rgba(110,70,25,.12)";
-        g.lineWidth = 0.9;
-        g.stroke();
-      });
-    }
-    speckle(g, S, r, 220, "rgba(90,60,25,.16)", "rgba(255,245,215,.16)");
-  },
   rock(g, S) {
     const r = rng(41);
     blotches(g, S, r, 26, 8, 24, "rgba(255,250,235,.05)", "rgba(30,20,10,.06)");
@@ -148,6 +127,45 @@ const TEXTURES = {
       });
     }
   },
+  // Shrubland: small dark bush dots with lit crowns over olive mottling and a few grass strokes.
+  shrub(g, S) {
+    const r = rng(47);
+    blotches(g, S, r, 26, 8, 24, "rgba(226,230,170,.06)", "rgba(20,40,10,.07)");
+    for (let k = 0; k < 190; k++) {
+      const x = r() * S, y = r() * S, rr = 1.2 + r() * 1.8;
+      wrapDraw(S, (dx, dy) => {
+        g.beginPath();
+        g.arc(x + dx + rr * 0.3, y + dy + rr * 0.3, rr, 0, TAU);
+        g.fillStyle = "rgba(20,38,12,.16)";
+        g.fill();
+        g.beginPath();
+        g.arc(x + dx - rr * 0.2, y + dy - rr * 0.25, rr * 0.55, 0, TAU);
+        g.fillStyle = "rgba(205,225,140,.1)";
+        g.fill();
+      });
+    }
+    speckle(g, S, r, 120, "rgba(40,50,20,.14)", "rgba(235,235,200,.12)");
+  },
+  // Tundra: pale lichen and dark moss mottling, rusty dwarf-shrub patches, little hummocks.
+  tundra(g, S) {
+    const r = rng(71);
+    blotches(g, S, r, 30, 8, 26, "rgba(236,232,196,.09)", "rgba(56,70,34,.09)");
+    blotches(g, S, r, 16, 5, 14, "rgba(150,88,48,.08)", "rgba(200,178,116,.08)");
+    for (let k = 0; k < 150; k++) {
+      const x = r() * S, y = r() * S, rr = 1.3 + r() * 1.5;
+      wrapDraw(S, (dx, dy) => {
+        g.beginPath();
+        g.ellipse(x + dx + 0.5, y + dy + 0.6, rr, rr * 0.7, 0, 0, TAU);
+        g.fillStyle = "rgba(38,46,22,.15)";
+        g.fill();
+        g.beginPath();
+        g.ellipse(x + dx - 0.3, y + dy - 0.4, rr * 0.7, rr * 0.45, 0, 0, TAU);
+        g.fillStyle = "rgba(244,240,206,.12)";
+        g.fill();
+      });
+    }
+    speckle(g, S, r, 260, "rgba(48,58,28,.15)", "rgba(242,240,214,.17)");
+  },
   snow(g, S) {
     const r = rng(61);
     blotches(g, S, r, 24, 10, 28, "rgba(255,255,255,.12)", "rgba(110,140,190,.07)");
@@ -164,23 +182,3 @@ const TEXTURES = {
     }
   },
 };
-
-function blotches(g, S, r, n, r0, r1, light, dark) {
-  for (let k = 0; k < n; k++) {
-    const x = r() * S, y = r() * S, rr = r0 + r() * (r1 - r0);
-    g.fillStyle = k % 2 ? light : dark;
-    wrapDraw(S, (dx, dy) => {
-      g.beginPath();
-      g.ellipse(x + dx, y + dy, rr, rr * 0.7, 0, 0, TAU);
-      g.fill();
-    });
-  }
-}
-
-function speckle(g, S, r, n, dark, light) {
-  for (let k = 0; k < n; k++) {
-    const x = r() * S, y = r() * S, rr = 0.5 + r() * 0.9;
-    g.fillStyle = k % 2 ? dark : light;
-    g.fillRect(x, y, rr, rr);
-  }
-}

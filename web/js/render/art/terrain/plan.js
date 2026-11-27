@@ -89,7 +89,7 @@ function cellTraits(env, i, city, { h, vary, up, flat }) {
   const elev = w.raw.elev[i];
   const isForest = cv === COVER.DECIDUOUS || cv === COVER.EVERGREEN || cv === COVER.MIXED;
   const forestPct = w.pct?.forest ? w.pct.forest[i] || 0 : isForest ? 70 : 0;
-  const desert = cv === COVER.SCRUB || cv === COVER.BARREN;
+  const desert = cv === COVER.BARREN;
   // Snow from absolute height: the highest sample in the hex (world.json elev_max) catches ranges
   // like the Sierra Nevada whose mean is held down by their valleys. Arid ranges stay bare below
   // ~3200 m.
