@@ -10,7 +10,7 @@ One browser-refactor worker at a time.
 Port: no commit mixes US and Canadian files in `web/data`; gates are green at every commit; checks and test expectations are never weakened.
 C2 removes every US layer it does not replace; each later item brings one layer back from `git show usaciv-baseline:<path>`, split to the size limits as it comes in.
 Real data only: every figure in `web/data` traces to a download manifest entry. No hand-typed coordinates, rankings or landmark lists.
-Estimates (owner's rule): allowed only when marked by one small icon with a hover tooltip whose text comes from the data file; no text label. Contract: DATA_CONTRACTS.md "Estimates" (`estimates.json`, `estimate` flags, the `MODELLED` registry in `pipeline/build/estimates.py`, `ui/estimate.js` `estMark`). Done for residents per hex, the density spread, every division lens at hex level, the wellbeing conversion and the advisors' population-weighted Canada low-income figure.
+Estimates (owner's rule): allowed only when marked by one small icon with a hover tooltip whose text comes from the data file; no text label. Contract: DATA_CONTRACTS.md "Estimates" (`estimates.json`, `estimate` flags, the `MODELLED` registry in `pipeline/build/estimates.py`, `ui/estimate.js` `estMark`). Done for residents per hex, the density spread and the wellbeing conversion. Decided: a published division figure shown on its division's hexes is real (no icon); the Canada low-income rate is the Census Profile's own.
 
 Every layer item (L*) is done only when: its sources are in `sources.json` with licence and attribution, its builder has a `check()`, and the layer shows on the map at `uv run python -m pipeline serve`.
 
@@ -55,7 +55,7 @@ Goal: feature by feature against the README at `usaciv-baseline`, zero US leftov
 Decided: an assets-only Cloudflare Worker `civ-canada` on workers.dev (`wrangler.jsonc`). The site address is read from the first deploy, which waits for the owner's go-ahead. Status: todo
 
 ## G1 Ports
-Source: `natural_earth_ports` (ne_10m_ports, public domain). Country test against StatCan provinces and Natural Earth 1:50m countries, with a 0.5 km border-river clause; tier = scalerank by the stored `port_tiers`; tooltip says "map rank (Natural Earth), not cargo tonnage"; 63 Canadian ports, Ports & airports switch, Commerce advisor table. Tonnage stays blank. Status: done
+Source: `natural_earth_ports` (ne_10m_ports, public domain). Country test against StatCan provinces and Natural Earth 1:50m countries, with a 0.5 km border-river clause; every port one size (map rank is a plain field: "map rank N (Natural Earth), not cargo tonnage"); placed once in the builder on a shore hex free of cities, banners, wonders and other ports; 63 Canadian ports, Ports & airports switch, Commerce advisor table by province. Tonnage stays blank. Status: done
 
 ## G2 Broadband lens
 Source: `broadband` (ISED National Broadband Data). Share of households with 50/10 Mbps available per census division (availability, not subscriptions; the households pair matches ISED's published share). Tooltip says satellite is excluded (Nunavut's 0% is published). Status: todo
@@ -64,7 +64,7 @@ Source: `broadband` (ISED National Broadband Data). Share of households with 50/
 Source: `health_provider` (Table 13-10-0113, 2021/2022). Share with a regular health care provider, per health region where the 2015/2018 codes match the 2023 regions; null for the 19 that do not (all of N.L. and Sask., 4 in Ont.). Status: todo
 
 ## G4 Base size
-Source: `industry_divisions` (NAICS 9111 Defence services, employed, per census division; no new download). Label: Armed Forces members and DND civilians living in the division. Shown in the fort tooltip and the Military advisor as a shared division figure; the fort size stays the land-area tier. Status: done
+Source: `industry_divisions` (NAICS 9111 Defence services, employed, per census division; no new download). Label: Armed Forces members and DND civilians living in the division. Shown in the fort tooltip and the Military advisor as a shared division figure. Decided (owner): the fort size stays the land-area tier. Status: done
 
 ## G5 Mines and oil fields by province
 Sources: `mineral_production` (Table 16-10-0022) and `crude_oil_production` (CER, by province). Province totals only; AER per-project data has non-commercial terms and is skipped. Province panel and Energy advisor; one nesting level from the table's metadata. Status: done
@@ -81,4 +81,3 @@ Source: `income_metros` (census recipients x average income, 2021 boundaries) sh
 ## Needs user
 
 - Port tonnage: no licensed public source; G1 places ports by Natural Earth rank only
-- Base size: the fort art keeps its land-area tier; driving it from the division's defence employment would size every lot in a division alike (owner's call)
