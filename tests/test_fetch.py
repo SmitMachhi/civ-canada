@@ -56,25 +56,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.close_connection = True
                 return
             return self._send(200, BODY)
-        if path == "/table":  # sorted, pipe-delimited like an ACS table
-            rows = b"0400000US01|1\n0500000US01001|2\n0500000US01003|3\n0600000US0100|4\n"
-            return self._send(200, b"GEO_ID|X\n" + rows + b"9" * 10000, "text/plain")
-        if path in ("/cut-table", "/cut-table-once"):  # declares 500 bytes, hangs up in the block
-            if path == "/cut-table" or n == 1:
-                self.send_response(200)
-                self.send_header("Content-Length", "500")
-                self.end_headers()
-                self.wfile.write(b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n0500000US01003|3\n")
-                self.close_connection = True
-                return
-            rows = b"0500000US01001|2\n0500000US01003|3\n0500000US01005|4\n"
-            return self._send(200, b"GEO_ID|X\n" + rows, "text/plain")
-        if path == "/table-last":  # the block runs to the (complete) end of the file
-            return self._send(200, b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n", "text/plain")
-        if path == "/flaky-table":
-            if n == 1:
-                return self._send(503)
-            return self._send(200, b"GEO_ID|X\n0500000US01001|2\n", "text/plain")
         if path == "/nohead":  # like EIA: HEAD is refused, a ranged GET works
             if self.command == "HEAD":
                 return self._send(503)
@@ -223,50 +204,6 @@ class FetchTest(unittest.TestCase):
             with self.assertRaises(fetch.OfflineError):
                 fetch.url_exists(self.base + "/ok")
         self.assertEqual(Handler.hits["/ok"], 1)
-
-    def _prefix(self, path, rel="t.dat", **kw):
-        with mock.patch("builtins.print"):
-            return fetch.download_prefix(
-                "src", self.base + path, rel, "0500000US", header_start="GEO_ID|", timeout=5, **kw)
-
-    def test_download_prefix_keeps_header_and_block(self):
-        dest = self._prefix("/table")
-        # up to the block's end
-        want = b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n0500000US01003|3\n"
-        self.assertEqual(dest.read_bytes(), want)
-        m = fetch.read_manifest("src")["t.dat"]
-        self.assertEqual(m["sha256"], hashlib.sha256(want).hexdigest())
-        self.assertEqual(m["bytes"], len(want))
-        self.assertIn("2 rows", m["partial"])
-        self._prefix("/table")  # cached
-        self.assertEqual(Handler.hits["/table"], 1)
-        self.assertEqual(self._leftovers(), [])
-
-    def test_download_prefix_rejects_wrong_header_and_retries(self):
-        with self.assertRaises(transfer.UnexpectedContentError):
-            self._prefix("/html", "h.dat")
-        self.assertEqual(Handler.hits["/html"], 1)
-        self.assertFalse((self.raw / "src" / "h.dat").exists())
-        self.assertTrue(self._prefix("/flaky-table", "f.dat").exists())
-        self.assertEqual(Handler.hits["/flaky-table"], 2)
-        with mock.patch.object(fetch, "OFFLINE", True), self.assertRaises(fetch.OfflineError):
-            self._prefix("/table", "other.dat")
-
-    def test_download_prefix_dropped_connection_is_retried_not_cached(self):
-        # readline() returns b"" on a dropped connection; the short body must not be cached.
-        with self.assertRaises(ConnectionError):
-            self._prefix("/cut-table", "c.dat")
-        self.assertEqual(Handler.hits["/cut-table"], fetch.RETRIES)
-        self.assertFalse((self.raw / "src" / "c.dat").exists())
-        self.assertEqual(fetch.read_manifest("src"), {})
-        self.assertEqual(self._leftovers(), [])
-        dest = self._prefix("/cut-table-once", "d.dat")  # a retry that gets the whole block
-        self.assertIn(b"0500000US01005", dest.read_bytes())
-        self.assertIn("3 rows", fetch.read_manifest("src")["d.dat"]["partial"])
-
-    def test_download_prefix_block_at_end_of_file(self):
-        want = b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n"
-        self.assertEqual(self._prefix("/table-last").read_bytes(), want)
 
     def test_discard(self):
         self._dl("/ok", "a.csv")

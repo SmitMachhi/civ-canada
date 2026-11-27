@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import http.client
-import itertools
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -63,43 +62,3 @@ def fetch_to(
         raise ConnectionError(f"short read: got {size} of {length} bytes from {url}")
     return digest.hexdigest(), size
 
-
-def stream_prefix(
-    url: str, tmp: Path, prefix: bytes, header_start: bytes, timeout: int
-) -> tuple[str, int, int]:
-    """One attempt of fetch.download_prefix(). Returns (sha256 hex, bytes, matching rows).
-
-    The block is known to be complete only when a non-matching line follows it. If the stream
-    ends first, it must be the true end of the body: with a declared Content-Length (identity
-    encoding) a shorter read raises ConnectionError so the attempt is retried, not cached.
-    (http.client's readline() returns b"" on a dropped connection instead of raising.)
-    """
-    digest, size, rows, inside, past_block, received = hashlib.sha256(), 0, 0, False, False, 0
-    with urllib.request.urlopen(request(url), timeout=timeout) as resp, open(tmp, "wb") as out:
-        length = resp.headers.get("Content-Length")
-        identity = not resp.headers.get("Content-Encoding")
-        header = resp.readline()
-        received += len(header)
-        if not header.startswith(header_start):
-            raise UnexpectedContentError(
-                f"{url}: unexpected first line {header[:80]!r} (wanted {header_start!r}…)")
-        for line in itertools.chain([header], iter(resp.readline, b"")):  # lazily: stop early
-            if line is not header:
-                received += len(line)
-            is_match = line.startswith(prefix)
-            if inside and not is_match:
-                past_block = True
-                break  # past the block: the rest of the file isn't needed
-            inside = inside or is_match
-            rows += is_match
-            out.write(line)
-            digest.update(line)
-            size += len(line)
-    # Reached EOF: make sure it was the real end of the body. (A chunked body cut short
-    # raises IncompleteRead inside http.client: retried as well.)
-    if not past_block and short_read(length, identity, received):
-        raise ConnectionError(
-            f"short read: stream ended after {received} of {length} bytes from {url}")
-    if not rows:
-        raise UnexpectedContentError(f"{url}: no rows starting with {prefix!r}")
-    return digest.hexdigest(), size, rows

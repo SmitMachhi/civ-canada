@@ -7,8 +7,7 @@ an exact file.
 
 Downloads are retried (RETRIES attempts, exponential backoff) on network errors,
 timeouts and HTTP 5xx; a failed attempt never leaves a partial file behind.
-download_prefix() is the same for big sorted text files of which only one block
-of lines is needed; discard() forgets a cached file that turned out to be bad.
+discard() forgets a cached file that turned out to be bad.
 
 OFFLINE (set by `python -m pipeline ... --offline`) means "use only what is
 cached": download() of a missing file and url_exists() raise OfflineError.
@@ -27,7 +26,7 @@ from typing import Callable
 
 from .paths import RAW
 from .store import atomic_write_text
-from .transfer import fetch_to, request, retryable, stream_prefix
+from .transfer import fetch_to, request, retryable
 
 OFFLINE = False  # set by the CLI's --offline flag
 RETRIES = 3  # total attempts per download
@@ -68,7 +67,7 @@ def _download_with(
     source_id: str, url: str, rel_path: str, attempt: Callable[[Path], tuple[str, int]], *,
     force: bool, note: str = "", extra: dict | None = None,
 ) -> Path:
-    """Shared body of download() and download_prefix(): cache check, --offline, retries, atomic
+    """Body of download(): cache check, --offline, retries, atomic
     replace and the manifest entry. `attempt(tmp)` writes one try into `tmp` and returns
     (sha256 hex, size); `extra` (a dict, may be filled in by `attempt`) is merged into the entry."""
     dest = RAW / source_id / rel_path
@@ -122,36 +121,6 @@ def download(
     extra = {"partial": f"HTTP Range {rng} of the remote file"} if rng else None
     attempt = lambda tmp: fetch_to(url, tmp, timeout, headers, allow_html)  # noqa: E731
     return _download_with(source_id, url, rel_path, attempt, force=force, extra=extra)
-
-
-def download_prefix(
-    source_id: str,
-    url: str,
-    rel_path: str,
-    prefix: str,
-    *,
-    header_start: str = "",
-    force: bool = False,
-    timeout: int = 600,
-) -> Path:
-    """Like download(), but stop reading the response as soon as the contiguous block of lines
-    that start with `prefix` has ended: the file keeps everything up to the end of that block.
-
-    For big line-sorted files where one block is needed (e.g. the county rows of an ACS
-    5-year table). The first line must start with `header_start` (publishers sometimes
-    answer with an HTML page and a 2xx status). The manifest entry gets a "partial" note,
-    and its sha256/bytes describe the saved prefix, not the whole remote file.
-    """
-    extra: dict = {}
-
-    def attempt(tmp: Path) -> tuple[str, int]:
-        sha, size, rows = stream_prefix(url, tmp, prefix.encode(), header_start.encode(), timeout)
-        extra["partial"] = f"header + rows up to the end of the {prefix} block ({rows} rows)"
-        return sha, size
-
-    return _download_with(
-        source_id, url, rel_path, attempt, force=force, note=f" (rows {prefix}* only)", extra=extra
-    )
 
 
 def discard(source_id: str, rel_path: str) -> None:

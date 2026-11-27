@@ -59,13 +59,6 @@ class Source:
         return fetch.download(
             self.id, url, rel_path, force=force, headers=headers, allow_html=allow_html)
 
-    def download_prefix(
-        self, url: str, rel_path: str, prefix: str, *, header_start: str = "", force: bool = False
-    ) -> Path:
-        """Header + the block of lines starting with `prefix` only (see fetch.download_prefix)."""
-        return fetch.download_prefix(
-            self.id, url, rel_path, prefix, header_start=header_start, force=force)
-
     def discard(self, rel_path: str) -> None:
         """Forget a bad cached file (and its manifest entry) so the next fetch retries it."""
         fetch.discard(self.id, rel_path)

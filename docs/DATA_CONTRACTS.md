@@ -243,9 +243,9 @@ FAILs on an empty `attribution`.
   `division`, `division_samples` (7 division indices per Canadian land cell, `-1` for a point in no CD, `[]` for other
   cells; sample 0 = centre), `provinces` (pruid list, world.json order), `divisions` (cduid list), `water`, `cover`,
   `pct` (as world.json). Builders that need to know whether a cell is land must use `owner[cell] >= 0`.
-* Python is **standard library only**. Downloads go through `Source.download()` (or `Source.download_prefix()` for the
-  leading block of a big sorted file), which cache them and record provenance in `data/raw/<id>/manifest.json`;
-  `Source.discard(rel_path)` forgets a cached file that turned out to be bad. All three wrap `core.fetch`.
+* Python is **standard library only**. Downloads go through `Source.download()`, which caches them and records provenance in
+  `data/raw/<id>/manifest.json`; `Source.discard(rel_path)` forgets a cached file that turned out to be bad. Both wrap
+  `core.fetch`.
 * Under `--offline` (`core.fetch.OFFLINE`, `Source.offline`) sources skip discovery requests and use the newest complete
   cached data; a download of a file that is not cached raises `OfflineError`.
 * **Builder checks.** Any module in `pipeline/build/` may define `check(web_dir: Path) -> list[(level, message)]`, level one
@@ -1082,8 +1082,7 @@ A list of `{id, title, publisher, homepage, license, license_url, attribution, d
 uses yet is not listed). `attribution` is the exact credit text the licence asks for (see "11.
 Licences and attribution"); `check` FAILs when it is empty. `landcover_2020`'s file is a byte range: its manifest entry
 has a `partial` note and `sha256`/`bytes` of the saved block.
-`files` lists only files the latest `process()` used (`_files`), or every manifest entry if the source didn't say. A file
-saved by `download_prefix()` has a `partial` note in the manifest, and its `sha256`/`bytes` describe the saved part.
+`files` lists only files the latest `process()` used (`_files`), or every manifest entry if the source didn't say.
 
 ## Browser module boundaries (web/js)
 
