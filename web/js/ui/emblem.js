@@ -1,4 +1,4 @@
-// The maple-leaf emblem of the top bar, the favicon (web/index.html holds the same path) and the
+// The maple-leaf emblem of the top bar, the favicon (web/favicon.svg holds the same path) and the
 // share image: one path drawn for this project on a 64 x 64 grid, from the right half's points
 // mirrored about x = 32.
 const RIGHT = [

@@ -1,4 +1,5 @@
 import { esc } from "../format.js";
+import { MAPLE_LEAF } from "./emblem.js";
 import { icon, glyph } from "./icon.js";
 import { statDefs, fmtStat } from "./yieldReport.js";
 
@@ -23,6 +24,8 @@ export function renderTopbar(nation) {
   if (typeof ResizeObserver === "function") new ResizeObserver(check).observe(el);
   check();
   watchBarOverflow(document.getElementById("topbar"));
+  document.querySelector("#topbar .brand-emblem").innerHTML = `<svg viewBox="0 0 64 64" `
+    + `width="15" height="15"><path fill="currentColor" d="${MAPLE_LEAF}"/></svg>`;
   const turn = `Turn <b>${esc(nation.year ?? "")}</b> · ${esc(nation.vintage || "")}`;
   document.getElementById("turn").innerHTML = turn;
 }

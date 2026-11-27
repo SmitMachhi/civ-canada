@@ -6,8 +6,8 @@
   <title>civ-canada: Canada as a strategy game</title>
   <meta name="description" content="Canada drawn like a 4X strategy map: hex terrain, cities with yields, lenses and resources, all from public data.">
   <meta name="theme-color" content="#131e2a">
-  <!-- The maple leaf here and in the top bar is one path, drawn for this project (25 points). -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='25' fill='%23a5262c'/%3E%3Cpath fill='%23f8f0d8' transform='translate(12.8 12.2) scale(.6)' d='M32%204L36.5%2012.5L41%2010.5L39.5%2023L46%2017L48%2021.5L55.5%2019.5L53%2027.5L57%2030L44.5%2040.5L46.5%2045L34%2043L34.5%2058L29.5%2058L30%2043L17.5%2045L19.5%2040.5L7%2030L11%2027.5L8.5%2019.5L16%2021.5L18%2017L24.5%2023L23%2010.5L27.5%2012.5Z'/%3E%3C/svg%3E">
+  <!-- The maple leaf of the favicon and the top bar is one path (web/js/ui/emblem.js). -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- Social cards: og:url, og:image and canonical need this copy's public address (none yet). -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="civ-canada">
@@ -27,9 +27,7 @@
 </head>
 <body>
   <header id="topbar">
-    <div class="brand" title="Canada"><span class="brand-emblem" aria-hidden="true"><svg
-        viewBox="0 0 64 64" width="15" height="15"><path fill="currentColor"
-        d="M32 4L36.5 12.5L41 10.5L39.5 23L46 17L48 21.5L55.5 19.5L53 27.5L57 30L44.5 40.5L46.5 45L34 43L34.5 58L29.5 58L30 43L17.5 45L19.5 40.5L7 30L11 27.5L8.5 19.5L16 21.5L18 17L24.5 23L23 10.5L27.5 12.5Z"/></svg></span><span
+    <div class="brand" title="Canada"><span class="brand-emblem" aria-hidden="true"></span><span
         class="brand-text">Canada</span></div>
     <div id="yields" class="yields" aria-label="National yields"></div>
     <div class="spacer"></div>
