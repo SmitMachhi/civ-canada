@@ -17,9 +17,6 @@ Sources should consult it to skip discovery requests when cached data exists.
 
 from __future__ import annotations
 
-import hashlib
-import http.client
-import itertools
 import json
 import time
 import urllib.error
@@ -30,8 +27,8 @@ from typing import Callable
 
 from .paths import RAW
 from .store import atomic_write_text
+from .transfer import fetch_to, request, retryable, stream_prefix
 
-USER_AGENT = "civ-canada/0.1 (open data pipeline)"
 OFFLINE = False  # set by the CLI's --offline flag
 RETRIES = 3  # total attempts per download
 BACKOFF = 2.0  # seconds before the 2nd attempt; doubles each time
@@ -41,28 +38,14 @@ class OfflineError(RuntimeError):
     """A network request was needed while running with --offline."""
 
 
-class UnexpectedContentError(RuntimeError):
-    """The server answered 200 but with an HTML page instead of the expected file."""
-
-
-def _request(url: str, method: str = "GET", headers: dict | None = None) -> urllib.request.Request:
-    return urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT, **(headers or {})})
-
-
-def _retryable(exc: BaseException) -> bool:
-    """True for transient failures: HTTP 5xx, connection problems and timeouts (not 4xx)."""
-    if isinstance(exc, urllib.error.HTTPError):
-        return exc.code >= 500
-    return isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException))
-
-
 def url_exists(url: str, timeout: int = 30) -> bool:
-    """True if the server has `url`. Tries HEAD, then a 1-byte ranged GET (some servers, e.g. EIA, 503 on HEAD)."""
+    """True if the server has `url`. Tries HEAD, then a 1-byte ranged GET (some servers,
+    e.g. EIA, answer HEAD with 503)."""
     if OFFLINE:
         raise OfflineError(f"--offline: cannot check {url}")
     for method, headers in (("HEAD", None), ("GET", {"Range": "bytes=0-0"})):
         try:
-            with urllib.request.urlopen(_request(url, method, headers), timeout=timeout) as r:
+            with urllib.request.urlopen(request(url, method, headers), timeout=timeout) as r:
                 if r.status in (200, 206):
                     return True
         except urllib.error.HTTPError as exc:
@@ -78,31 +61,7 @@ def manifest_path(source_id: str) -> Path:
 
 def read_manifest(source_id: str) -> dict:
     p = manifest_path(source_id)
-    return json.loads(p.read_text()) if p.exists() else {}
-
-
-def _fetch_to(url: str, tmp: Path, timeout: int, headers: dict | None, expect_binary: bool) -> tuple[str, int]:
-    """One download attempt into `tmp`. Returns (sha256 hex, size).
-
-    A body shorter than the declared Content-Length (connection cut mid-transfer)
-    raises ConnectionError, so the attempt is retried instead of cached.
-    """
-    digest = hashlib.sha256()
-    size = 0
-    with urllib.request.urlopen(_request(url, headers=headers), timeout=timeout) as resp:
-        ctype = (resp.headers.get("Content-Type") or "").lower()
-        length = resp.headers.get("Content-Length")
-        identity = not resp.headers.get("Content-Encoding")
-        if expect_binary and ctype.startswith("text/html"):
-            raise UnexpectedContentError(f"{url} returned an HTML page (Content-Type {ctype!r}), not a data file")
-        with open(tmp, "wb") as out:
-            while chunk := resp.read(1 << 20):
-                out.write(chunk)
-                digest.update(chunk)
-                size += len(chunk)
-    if length and identity and length.strip().isdigit() and size != int(length):
-        raise ConnectionError(f"short read: got {size} of {length} bytes from {url}")
-    return digest.hexdigest(), size
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
 def _download_with(
@@ -126,7 +85,7 @@ def _download_with(
             break
         except BaseException as exc:
             tmp.unlink(missing_ok=True)
-            if n == RETRIES or not _retryable(exc):
+            if n == RETRIES or not retryable(exc):
                 raise
             if isinstance(exc, urllib.error.HTTPError):
                 exc.close()
@@ -160,45 +119,8 @@ def download(
     """
     rng = (headers or {}).get("Range")
     extra = {"partial": f"HTTP Range {rng} of the remote file"} if rng else None
-    attempt = lambda tmp: _fetch_to(url, tmp, timeout, headers, expect_binary)  # noqa: E731
+    attempt = lambda tmp: fetch_to(url, tmp, timeout, headers, expect_binary)  # noqa: E731
     return _download_with(source_id, url, rel_path, attempt, force=force, extra=extra)
-
-
-def _stream_prefix(url: str, tmp: Path, prefix: bytes, header_start: bytes, timeout: int) -> tuple[str, int, int]:
-    """One attempt of download_prefix(). Returns (sha256 hex, bytes, matching rows).
-
-    The block is known to be complete only when a non-matching line follows it. If the stream
-    ends first, it must be the true end of the body: with a declared Content-Length (identity
-    encoding) a shorter read raises ConnectionError so the attempt is retried, not cached.
-    (http.client's readline() returns b"" on a dropped connection instead of raising.)
-    """
-    digest, size, rows, inside, past_block, received = hashlib.sha256(), 0, 0, False, False, 0
-    with urllib.request.urlopen(_request(url), timeout=timeout) as resp, open(tmp, "wb") as out:
-        length = resp.headers.get("Content-Length")
-        identity = not resp.headers.get("Content-Encoding")
-        header = resp.readline()
-        received += len(header)
-        if not header.startswith(header_start):
-            raise UnexpectedContentError(f"{url}: unexpected first line {header[:80]!r} (wanted {header_start!r}…)")
-        for line in itertools.chain([header], iter(resp.readline, b"")):  # lazily: stop early
-            if line is not header:
-                received += len(line)
-            is_match = line.startswith(prefix)
-            if inside and not is_match:
-                past_block = True
-                break  # past the block: the rest of the file isn't needed
-            inside = inside or is_match
-            rows += is_match
-            out.write(line)
-            digest.update(line)
-            size += len(line)
-    if not past_block:  # reached EOF: make sure it was the real end of the body
-        if length and identity and length.strip().isdigit() and received != int(length):
-            raise ConnectionError(f"short read: stream ended after {received} of {length} bytes from {url}")
-        # (a chunked body cut short raises IncompleteRead inside http.client: retried as well)
-    if not rows:
-        raise UnexpectedContentError(f"{url}: no rows starting with {prefix!r}")
-    return digest.hexdigest(), size, rows
 
 
 def download_prefix(
@@ -222,7 +144,7 @@ def download_prefix(
     extra: dict = {}
 
     def attempt(tmp: Path) -> tuple[str, int]:
-        sha, size, rows = _stream_prefix(url, tmp, prefix.encode(), header_start.encode(), timeout)
+        sha, size, rows = stream_prefix(url, tmp, prefix.encode(), header_start.encode(), timeout)
         extra["partial"] = f"header + rows up to the end of the {prefix} block ({rows} rows)"
         return sha, size
 

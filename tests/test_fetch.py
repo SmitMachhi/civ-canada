@@ -1,4 +1,5 @@
-"""core.fetch against a local HTTP server: retries, atomic files, HTML guard, url_exists, offline."""
+"""core.fetch against a local HTTP server: retries, atomic files, HTML guard, url_exists and
+offline."""
 
 import hashlib
 import http.client
@@ -12,7 +13,7 @@ import urllib.error
 from pathlib import Path
 from unittest import mock
 
-from pipeline.core import fetch
+from pipeline.core import fetch, transfer
 
 BODY = b"col_a,col_b\n1,2\n" * 100
 
@@ -56,9 +57,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
             return self._send(200, BODY)
         if path == "/table":  # sorted, pipe-delimited like an ACS table
-            body = b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n0500000US01003|3\n0600000US0100|4\n" + b"9" * 10000
-            return self._send(200, body, "text/plain")
-        if path in ("/cut-table", "/cut-table-once"):  # declares 500 bytes, hangs up inside the block
+            rows = b"0400000US01|1\n0500000US01001|2\n0500000US01003|3\n0600000US0100|4\n"
+            return self._send(200, b"GEO_ID|X\n" + rows + b"9" * 10000, "text/plain")
+        if path in ("/cut-table", "/cut-table-once"):  # declares 500 bytes, hangs up in the block
             if path == "/cut-table" or n == 1:
                 self.send_response(200)
                 self.send_header("Content-Length", "500")
@@ -66,11 +67,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.wfile.write(b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n0500000US01003|3\n")
                 self.close_connection = True
                 return
-            return self._send(200, b"GEO_ID|X\n0500000US01001|2\n0500000US01003|3\n0500000US01005|4\n", "text/plain")
+            rows = b"0500000US01001|2\n0500000US01003|3\n0500000US01005|4\n"
+            return self._send(200, b"GEO_ID|X\n" + rows, "text/plain")
         if path == "/table-last":  # the block runs to the (complete) end of the file
             return self._send(200, b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n", "text/plain")
         if path == "/flaky-table":
-            return self._send(503) if n == 1 else self._send(200, b"GEO_ID|X\n0500000US01001|2\n", "text/plain")
+            if n == 1:
+                return self._send(503)
+            return self._send(200, b"GEO_ID|X\n0500000US01001|2\n", "text/plain")
         if path == "/nohead":  # like EIA: HEAD is refused, a ranged GET works
             if self.command == "HEAD":
                 return self._send(503)
@@ -101,8 +105,11 @@ class FetchTest(unittest.TestCase):
         Handler.hits.clear()
         self.tmp = tempfile.TemporaryDirectory()
         self.raw = Path(self.tmp.name)
-        patches = [mock.patch.object(fetch, "RAW", self.raw), mock.patch.object(fetch, "BACKOFF", 0.0),
-                   mock.patch.object(fetch, "OFFLINE", False)]
+        patches = [
+            mock.patch.object(fetch, "RAW", self.raw),
+            mock.patch.object(fetch, "BACKOFF", 0.0),
+            mock.patch.object(fetch, "OFFLINE", False),
+        ]
         for p in patches:
             p.start()
             self.addCleanup(p.stop)
@@ -117,7 +124,8 @@ class FetchTest(unittest.TestCase):
             raise
 
     def _leftovers(self):
-        return sorted(p.name for p in (self.raw / "src").glob("*") if p.name.endswith((".part", ".tmp")) or p.name.startswith("."))
+        names = (p.name for p in (self.raw / "src").glob("*"))
+        return sorted(n for n in names if n.endswith((".part", ".tmp")) or n.startswith("."))
 
     def test_download_records_manifest(self):
         dest = self._dl("/ok")
@@ -176,7 +184,7 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(fetch.read_manifest("src")["f.bin"]["bytes"], len(BODY))
 
     def test_html_guard(self):
-        with self.assertRaises(fetch.UnexpectedContentError):
+        with self.assertRaises(transfer.UnexpectedContentError):
             self._dl("/html", "x.zip", expect_binary=True)
         self.assertFalse((self.raw / "src" / "x.zip").exists())
         self.assertEqual(Handler.hits["/html"], 1)
@@ -196,7 +204,8 @@ class FetchTest(unittest.TestCase):
     def test_manifest_write_is_atomic_json(self):
         self._dl("/ok", "a.csv")
         self._dl("/ok", "b.csv")
-        self.assertEqual(sorted(json.loads((self.raw / "src" / "manifest.json").read_text())), ["a.csv", "b.csv"])
+        text = (self.raw / "src" / "manifest.json").read_text(encoding="utf-8")
+        self.assertEqual(sorted(json.loads(text)), ["a.csv", "b.csv"])
 
     def test_url_exists(self):
         self.assertTrue(fetch.url_exists(self.base + "/ok", timeout=5))
@@ -216,11 +225,13 @@ class FetchTest(unittest.TestCase):
 
     def _prefix(self, path, rel="t.dat", **kw):
         with mock.patch("builtins.print"):
-            return fetch.download_prefix("src", self.base + path, rel, "0500000US", header_start="GEO_ID|", timeout=5, **kw)
+            return fetch.download_prefix(
+                "src", self.base + path, rel, "0500000US", header_start="GEO_ID|", timeout=5, **kw)
 
     def test_download_prefix_keeps_header_and_block(self):
         dest = self._prefix("/table")
-        want = b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n0500000US01003|3\n"  # up to the block's end
+        # up to the block's end
+        want = b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n0500000US01003|3\n"
         self.assertEqual(dest.read_bytes(), want)
         m = fetch.read_manifest("src")["t.dat"]
         self.assertEqual(m["sha256"], hashlib.sha256(want).hexdigest())
@@ -231,7 +242,7 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(self._leftovers(), [])
 
     def test_download_prefix_rejects_wrong_header_and_retries(self):
-        with self.assertRaises(fetch.UnexpectedContentError):
+        with self.assertRaises(transfer.UnexpectedContentError):
             self._prefix("/html", "h.dat")
         self.assertEqual(Handler.hits["/html"], 1)
         self.assertFalse((self.raw / "src" / "h.dat").exists())
@@ -253,7 +264,8 @@ class FetchTest(unittest.TestCase):
         self.assertIn("3 rows", fetch.read_manifest("src")["d.dat"]["partial"])
 
     def test_download_prefix_block_at_end_of_file(self):
-        self.assertEqual(self._prefix("/table-last").read_bytes(), b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n")
+        want = b"GEO_ID|X\n0400000US01|1\n0500000US01001|2\n"
+        self.assertEqual(self._prefix("/table-last").read_bytes(), want)
 
     def test_discard(self):
         self._dl("/ok", "a.csv")
@@ -269,13 +281,13 @@ class FetchTest(unittest.TestCase):
         for code, expect in ((503, True), (500, True), (404, False)):
             exc = urllib.error.HTTPError("u", code, "x", {}, None)
             self.addCleanup(exc.close)
-            self.assertIs(fetch._retryable(exc), expect)
-        self.assertTrue(fetch._retryable(urllib.error.URLError("refused")))
-        self.assertTrue(fetch._retryable(TimeoutError()))
-        self.assertTrue(fetch._retryable(http.client.IncompleteRead(b"x", 10)))
-        self.assertTrue(fetch._retryable(ConnectionError("short read")))
-        self.assertFalse(fetch._retryable(fetch.UnexpectedContentError("html")))
-        self.assertFalse(fetch._retryable(KeyboardInterrupt()))
+            self.assertIs(transfer.retryable(exc), expect)
+        self.assertTrue(transfer.retryable(urllib.error.URLError("refused")))
+        self.assertTrue(transfer.retryable(TimeoutError()))
+        self.assertTrue(transfer.retryable(http.client.IncompleteRead(b"x", 10)))
+        self.assertTrue(transfer.retryable(ConnectionError("short read")))
+        self.assertFalse(transfer.retryable(transfer.UnexpectedContentError("html")))
+        self.assertFalse(transfer.retryable(KeyboardInterrupt()))
 
 
 if __name__ == "__main__":
