@@ -34,13 +34,10 @@ def flow_error(r, zones: dict, modes: set, commodities: dict) -> str | None:
     known = [v for v in shares.values() if v is not None]
     if set(shares) != modes or set(r["mode_mcad"]) != modes or r["top_mode"] not in modes:
         return "modes and mode_mcad must cover the file's modes"
-    wm = r["withheld_modes"]
-    if not isinstance(wm, list) or any(m not in modes for m in wm) or len(set(wm)) != len(wm):
-        return "withheld_modes must be a list of the file's modes"
-    if bool(wm) != (r["suppressed"] > 0):
-        return "withheld_modes must be non-empty exactly when suppressed > 0"
-    if any(r["mode_mcad"][m] is not None for m in wm):
-        return "a withheld mode must have a null mode_mcad"
+    held = r["withheld_modes"]
+    if not (isinstance(held, list) and set(held) <= modes
+            and all(r["mode_mcad"][k] is None for k in held) and not (held and whole)):
+        return "withheld_modes must be modes with a null mode_mcad, only when a cell is suppressed"
     if (whole and abs(sum(known) - 1) > 0.01) or (not whole and known):
         return "mode shares must sum to 1 when no cell is suppressed, else be null"
     if r["top_commodity"] is not None and str(r["top_commodity"]) not in commodities:

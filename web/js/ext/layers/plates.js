@@ -18,6 +18,8 @@ export const inVp = (it, vp, padKm) => it.x > vp.x0 - padKm && it.x < vp.x1 + pa
 function bannerRects(ctx, m, o, vp, app) {
   const out = [];
   const g = m.w.grid, pad = 2 * g.R, nation = app?.data?.nation ?? null;
+  // No nation file (the dev gallery passes no app): no banner rule, so no banners to keep clear of.
+  if (!nation?.banners) return out;
   const cities = app?.data?.cities
     ?? [...m.w.cityByCell.values()].sort((a, b) => b.population - a.population);
   const tiered = o.Rpx > 24, L = LAYOUTS.full; // plates show from Rpx 30: full banners

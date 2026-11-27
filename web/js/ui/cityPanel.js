@@ -2,7 +2,8 @@ import { css } from "../color.js";
 import { esc } from "../format.js";
 import { isCapital } from "../world.js";
 import { icon } from "./icon.js";
-import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan } from "./infoPanel.js";
+import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, totalIncomeRow }
+  from "./infoPanel.js";
 import { showPanel, hidePanel } from "./panelSheet.js";
 
 // The city's provinces (pruids) as links to their province panels, labelled by abbreviation.
@@ -52,9 +53,11 @@ export function openCityPanel(city, ctx) {
     sub: `${esc(city.full || "")}${unitTag}${chips}${seat}`,
     headExtra: popLine(city, growth),
     sections: [
-      { title: "Yields", html: `<div class="yield-grid">${yieldGrid(nation, city.yields)}</div>` },
-      { title: "Amenities &amp; Housing", html: amenities(city, n) + gdpRow(city) },
-      { title: "Districts · labour force by industry", html: industries(city, nation) },
+      { title: "Yields", html: `<div class="yield-grid">`
+        + `${yieldGrid(nation, city.yields, null, 0, city.estimates?.gdp)}</div>` },
+      { title: "Amenities &amp; Housing", html: amenities(city, n) + gdpRow(city)
+        + totalIncomeRow(city) },
+      { title: "Labour force by industry", html: industries(city, nation), id: "industries" },
     ],
     foot: `Source: Census Profile, ${esc(nation.vintage)}${gdp}.
       Green ×N = this industry's share of the labour force is N× Canada's.`,

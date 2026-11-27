@@ -107,12 +107,14 @@ function sourceFile(f) {
     `<td class="muted" style="white-space:nowrap">${day}<br>${mb} MB</td></tr>`;
 }
 
-// The licence (linked) and the exact credit text the licence asks for, from sources.json.
+const licenceLink = (l) => (l.license_url
+  ? `<a href="${esc(l.license_url)}" target="_blank" rel="noopener">${esc(l.license)}</a>`
+  : esc(l.license));
+
+// Each licence (linked) and the exact credit text the licences ask for, from sources.json.
 function sourceEntry(s) {
   const vintage = s.vintage ? " · " + esc(s.vintage) : "";
-  const licence = s.license_url
-    ? `<a href="${esc(s.license_url)}" target="_blank" rel="noopener">${esc(s.license)}</a>`
-    : esc(s.license);
+  const licence = [s, ...(s.more_licenses || [])].map(licenceLink).join("; ");
   return `
         <h4>${esc(s.title)}</h4>
         <p>${esc(s.description)}<br>

@@ -1,4 +1,5 @@
-"""Per-division figures from the 2021 Census, shared by the division lenses and divisions.json.
+"""Per-division figures from the 2021 Census and ISED's broadband counts, shared by the division
+lenses and divisions.json.
 
 Helper module (no build()): used by division_lenses.py and divisions.py. Formulas:
 docs/DATA_CONTRACTS.md "Division lenses (L6)". A null input makes the figure null.
@@ -38,11 +39,19 @@ def bachelors(area: dict) -> float | None:
                  summed(a[EDU_TOTAL] for a in area.values()))
 
 
-def division_figures(cduids: list[str], profile: dict, education: dict, commute: dict) -> dict:
-    """cduid -> {key: value} for the census figures (faith and health are added elsewhere)."""
+def broadband(area: dict) -> float | None:
+    """Households where 50/10 Mbps service is available, over all households (ISED counts)."""
+    return share(area["households_with_50_10"], area["households"])
+
+
+def division_figures(cduids: list[str], profile: dict, education: dict, commute: dict,
+        internet: dict) -> dict:
+    """cduid -> {key: value} for the census and broadband figures (faith and health are added
+    elsewhere)."""
     out = {}
     for c in cduids:
         out[c] = {**profile_figures(profile["divisions"][c]),
                   "bachelors": bachelors(education["divisions"][c]),
+                  "broadband": broadband(internet["divisions"][c]),
                   "commute": commute["divisions"][c]["average_minutes"][ALL_MODES]}
     return out

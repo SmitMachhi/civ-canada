@@ -30,6 +30,15 @@ export const DIVISION_LENS_ICONS = {
       D('M8 11.4q4 3.6 8 0', 1.4), D(circle(8.6, 8, 0.4) + circle(15.4, 8, 0.4), 1.2),
     ],
   },
+  // shield and cross, ported from usaciv's l-uninsured art
+  'l-provider': {
+    bg: '#2f6a7a',
+    paths: [
+      F('M12 1.6L20.4 4.8v6.4c0 5.2-3.6 9.2-8.4 11.2-4.8-2-8.4-6-8.4-11.2V4.8Z' +
+        'M10.6 6.6h2.8v3.8h3.8v2.8h-3.8V17h-2.8v-3.8H6.8v-2.8h3.8Z'),
+      T('M10.6 6.6h2.8v3.8h3.8v2.8h-3.8V17h-2.8v-3.8H6.8v-2.8h3.8Z'),
+    ],
+  },
   'l-disasters': {
     bg: '#5a4a6a',
     paths: [

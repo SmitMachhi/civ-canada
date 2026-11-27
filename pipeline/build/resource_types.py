@@ -26,6 +26,11 @@ RULES = {
             f"{CLUSTER_MIN_MW} MW of project capacity.",
     "solar": f"NACEI solar capacity (2017) of every plant, summed per hex and shown where a hex "
              f"totals at least {CLUSTER_MIN_MW} MW.",
+    "capacity": "A power site's MW is the capacity its source files (NACEI's plant capacity; "
+                "the Canadian Wind Turbine Database's project capacity, a nameplate figure): "
+                "the most it can produce at once, not the electricity it generates in a year. "
+                "Wind, solar and hydro run below their capacity much of the time, so a MW of "
+                "wind or solar yields far less electricity in a year than a MW of nuclear.",
     "mines": "All producing mines of NRCan Map 900A (2025), typed by the map's own product "
              "class (a mixed class goes to the group named first). " + UNRANKED,
     "fields": "All oil and gas field points of NRCan Map 900A (2025), typed by its product type "

@@ -57,7 +57,8 @@ function headline(T) {
       sub: busiest ? `${busiest.city || busiest.name} · passengers enplaned ${busiest.year}`
         : "" },
     { label: "Airports", value: int(infra.airports.length),
-      sub: `${int(air.length)} with a ${busiest?.year ?? ""} passenger count` },
+      sub: `placed on the map · ${int(air.length)} with a ${busiest?.year ?? ""} passenger `
+        + "count" },
     { label: "Ports", value: int(infra.ports.length), sub: "Natural Earth, no tonnage" },
   ]);
 }

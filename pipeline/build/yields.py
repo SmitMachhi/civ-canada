@@ -53,7 +53,8 @@ YIELDS = [
     _yield("gold", "y-gold", "💰", "Gold", "#f2c94c", "cad", [],
            "Gross domestic product at basic prices in current Canadian dollars, counted where the "
            "work is done (Statistics Canada Table 36-10-0468). Published for Canada, the provinces "
-           "and territories and the 41 CMAs only: census agglomerations have no GDP (null)."),
+           "and territories and the 41 CMAs; every other city's GDP is an estimate (its mark "
+           "gives the method)."),
     _yield("science", "y-science", "🔬", "Science", "#4fa3e0", "labour_force",
            ["professional", "information"],
            f"Labour force in professional, scientific & technical services and the information and "
@@ -65,6 +66,15 @@ YIELDS = [
 
 def ratio(num, den) -> float | None:
     return round(num / den, 4) if num is not None and den else None
+
+
+def total_income(income: dict, cid: str) -> dict:
+    """Total income of a city's people aged 15+: recipients × their average total income (two
+    published Census Profile cells, 127 and 128, of `income_metros`); null when either is null."""
+    area = income["cities"].get(cid) or income["csds"][cid]
+    n, avg = area["recipients"]["value"], area["average_income"]["value"]
+    return {"total_income": None if n is None or avg is None else n * avg,
+            "total_income_year": income["year"]}
 
 
 def economy(rec: dict, gdp: float | None, gdp_year: int) -> dict:

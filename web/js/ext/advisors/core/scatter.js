@@ -2,7 +2,8 @@
 //
 // createScatter(host, opts) → {update(opts), setHot(key), setSelected(Set|null), selected,
 //   destroy()}
-// opts: points: [{key, x, y, s?, c?, label, sub?, row?}] (a null x or y is left out), x / y:
+// opts: points: [{key, x, y, s?, c?, label, sub?, row?, hollow?}] (a null x or y is left out;
+//   hollow: an estimate, drawn as a ring), x / y:
 //   {label, fmt(v), log, domain?}, size: {label, fmt, max = 13, min = 2} | null, color: (c, p)
 //   → css, colorLabel, colorFmt, refLines: [{k, label}], refX / refY: [{v, label}], labels:
 //   [key], height = 300, ariaLabel, onHover(point|null), onClick(point), onBrush(Set|null)
@@ -44,6 +45,15 @@ function onUp(S, e) {
 }
 
 function onKey(S, e) {
+  if (e.key === "Escape") {
+    if (S.hot != null || S.sel) {
+      setHot(S, null);
+      if (S.sel) clearSel(S);
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    return;
+  }
   if (!["ArrowLeft", "ArrowRight", "Enter"].includes(e.key) || !S.pts.length) return;
   const byX = [...S.pts].sort((a, b) => a.px - b.px);
   let i = byX.findIndex((q) => q.p.key === S.hot);

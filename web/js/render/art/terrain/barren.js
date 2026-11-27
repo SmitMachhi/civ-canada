@@ -30,8 +30,12 @@ export function paintFellfield(g, upx, v, lod) {
     g.fillStyle = patches[k % patches.length];
     g.fill();
   }
-  if (lod !== "mid") stoneCircles(g, rng(v * 791 + 5), px, lod === "close" ? 9 : 6);
-  if (lod === "close") frostCracks(g, r, px);
+  if (lod !== "mid") {
+    stoneCircles(g, rng(v * 791 + 5), px, lod === "close" ? 9 : 6);
+  }
+  if (lod === "close") {
+    frostCracks(g, r, px);
+  }
   const n = lod === "mid" ? 14 : lod === "near" ? 22 : 34;
   stones(g, r, px, n, lod === "close" ? 0.7 : 1, lod === "close");
   g.globalCompositeOperation = "destination-in";
@@ -54,7 +58,9 @@ function stones(g, r, px, n, f, lichen) {
     }
   }
   list.sort((p, q) => p[1] - q[1]);
-  for (const [x, y, s, t] of list) stone(g, x, y, s, STONE[t], r, px, lichen);
+  for (const [x, y, s, t] of list) {
+    stone(g, x, y, s, STONE[t], r, px, lichen);
+  }
 }
 
 /** One angular stone: a dark outline, a lit top-left face and a shaded right face. */

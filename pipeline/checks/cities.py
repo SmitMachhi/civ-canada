@@ -59,6 +59,10 @@ def check_city_view(r: Report, what: str, c: dict, ctx: dict | None, ids: set) -
                                and all(re.fullmatch(r"\d{4}", str(y)) for y in ps)
                                and all(v is None or (is_num(v) and v > 0) for v in ps.values())):
         r.fail(f"{what}: pop_series must be null or {{year: positive number|null}}")
+    ti = c.get("total_income")
+    if (ti is not None and not (is_int(ti) and ti > 0)) or (
+            "total_income" in c and not is_int(c.get("total_income_year"))):
+        r.fail(f"{what}: total_income must be null or a positive int with total_income_year")
     peers, n_peers = c.get("peers"), min(PEERS, len(ids) - 1)
     if not (isinstance(peers, list) and len(peers) == n_peers and len(set(peers)) == len(peers)
             and c.get("id") not in peers and set(peers) <= ids):

@@ -21,7 +21,9 @@ export function paintTile(g, city, R, Rpx, dev, detail, col, seed, capital) {
   g.fillStyle = "rgba(22,18,12,.3)";
   g.fill(p.shadows);
   p.shadows = new Path2D(); // the real pass adds the same shapes again; they are dropped
-  for (const it of items) it.draw();
+  for (const it of items) {
+    it.draw();
+  }
 
   // No hex rim: the built-up area fades into the land around it, and the province shows only
   // through accents (roof trims, crowns, steeples, water-tower bands). Up close a faint hairline
@@ -42,7 +44,9 @@ export function paintTile(g, city, R, Rpx, dev, detail, col, seed, capital) {
 function prepassShadows(p, items) {
   const real = p.g;
   p.g = NULL_CTX;
-  for (const it of items) it.draw();
+  for (const it of items) {
+    it.draw();
+  }
   p.g = real;
 }
 

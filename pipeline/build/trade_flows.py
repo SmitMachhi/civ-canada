@@ -86,7 +86,8 @@ def national_domestic(cfaf: dict, year: int, zones: dict) -> dict:
 def route_fields(acc: dict) -> dict:
     """The published numbers of one pair: million CAD, thousand tonnes, million tonne-km, value
     by mode and value shares by mode (null where a cell is suppressed or no row exists), the
-    largest published mode and commodity group."""
+    largest published mode and commodity group, and `withheld_modes`: the modes with a
+    suppressed value cell (a null mode not listed there has no row in the table)."""
     pub = acc["published"]
     whole = None if acc["suppressed"] else pub
     by_mode = {m["id"]: None if m["id"] in acc["withheld"] else acc["modes"].get(m["id"])

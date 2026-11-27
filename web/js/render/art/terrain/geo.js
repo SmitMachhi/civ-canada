@@ -57,7 +57,9 @@ export function geo(w, i) {
  */
 export function snowLine(w, i) {
   const t = geo(w, i);
-  if (!t) return 3000;
+  if (!t) {
+    return 3000;
+  }
   return Math.max(1000, Math.min(3000, 3000 - (t.lat[i] - 50) * 90));
 }
 

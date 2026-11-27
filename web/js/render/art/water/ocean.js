@@ -9,21 +9,29 @@ import { WATER_LAKE } from "./ids.js";
  * colour anyway).
  */
 export function blendWaterTiles(ctx, w, cells, Rpx) {
-  if (Rpx < 6 || !w.rgb) return;
+  if (Rpx < 6 || !w.rgb) {
+    return;
+  }
   const { grid, water, rgb } = w;
   const R = grid.R, r1 = R * 1.25;
   for (const i of cells) {
     const wt = water[i];
-    if (!wt || wt === WATER_LAKE) continue;
+    if (!wt || wt === WATER_LAKE) {
+      continue;
+    }
     const c = rgb[i];
     let diff = false;
     for (let d = 0; d < 6 && !diff; d++) {
       const j = grid.neighbour(i, d);
-      if (j < 0 || !water[j] || water[j] === WATER_LAKE) continue;
+      if (j < 0 || !water[j] || water[j] === WATER_LAKE) {
+        continue;
+      }
       const q = rgb[j];
       diff = Math.abs(c[0] - q[0]) + Math.abs(c[1] - q[1]) + Math.abs(c[2] - q[2]) > 3;
     }
-    if (!diff) continue;
+    if (!diff) {
+      continue;
+    }
     const x = grid.cx(i), y = grid.cy(i);
     const gr = ctx.createRadialGradient(x, y, R * 0.45, x, y, r1);
     gr.addColorStop(0, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},.6)`);
@@ -68,7 +76,9 @@ function makeWaveTile(dpr) {
     for (const m of marks) {
       g.beginPath();
       for (const ox of [-size, 0, size]) {
-        for (const oy of [-size, 0, size]) waveShape(g, m, ox, oy, pass ? 0 : 1.1);
+        for (const oy of [-size, 0, size]) {
+          waveShape(g, m, ox, oy, pass ? 0 : 1.1);
+        }
       }
       g.strokeStyle = pass ? `rgba(196,230,252,${m.a})` : `rgba(4,22,40,${m.a * 0.9})`;
       g.lineWidth = pass ? 1 : 1.2;
@@ -90,9 +100,14 @@ function waveShape(g, m, ox, oy, dy) {
     g.quadraticCurveTo(x + len / 2, y - len * 0.36, x + len, y);
   };
   const x = m.x + ox, y = m.y + oy + dy;
-  if (m.kind === 1) hump(x, y, m.len * 0.75);
-  else crest(x, y, m.len * 0.6);
-  if (m.kind === 2) crest(x + m.len * 0.35, y + m.len * 0.55, m.len * 0.42);
+  if (m.kind === 1) {
+    hump(x, y, m.len * 0.75);
+  } else {
+    crest(x, y, m.len * 0.6);
+  }
+  if (m.kind === 2) {
+    crest(x + m.len * 0.35, y + m.len * 0.55, m.len * 0.42);
+  }
 }
 
 function makeMottleTile(dpr) {
@@ -107,7 +122,9 @@ function makeMottleTile(dpr) {
     for (const ox of [-size, 0, size]) {
       for (const oy of [-size, 0, size]) {
         const cx = x + ox, cy = y + oy;
-        if (cx + r < 0 || cy + r < 0 || cx - r > size || cy - r > size) continue;
+        if (cx + r < 0 || cy + r < 0 || cx - r > size || cy - r > size) {
+          continue;
+        }
         const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r);
         gr.addColorStop(0, light ? `rgba(120,190,230,${a})` : `rgba(0,10,25,${a * 1.4})`);
         gr.addColorStop(1, light ? "rgba(120,190,230,0)" : "rgba(0,10,25,0)");

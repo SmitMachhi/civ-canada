@@ -2,6 +2,7 @@
 // more. Only rows that pass the filters; those with no value on an axis are left out (and
 // counted). The brush selects rows.
 import { esc, fin, robustDomain } from "../core/util.js";
+import { estMark } from "../../../ui/estimate.js";
 import { RAMPS, colorScale } from "../core/color.js";
 import { fmtShort, fmtValue, int } from "../core/fmt.js";
 import { rampLegend } from "../core/legends.js";
@@ -40,17 +41,21 @@ export function draw(X) {
   const cf = a.c ? lv.field(a.c) : null;
   const dom = cf ? robustDomain(rows.map((r) => r.v[a.c]), 0.02) : null;
   const cs = dom ? colorScale({ type: "seq", domain: dom, ramp: RAMPS.seq }) : null;
+  const estKeys = [a.x, a.y, a.s, a.c].filter(Boolean);
+  const hollow = (r) => !!(r.est && estKeys.some((k) => r.est[k]));
   X.scatter.update({ x: axis(lv, a.x), y: axis(lv, a.y),
     size: a.s ? { label: lv.field(a.s).label, fmt: (v) => fmtValue(lv.field(a.s).format, v),
       max: 13, min: 2 } : null,
     color: cs ? (c) => (fin(c) ? cs(c) : "#6d665a") : null, colorLabel: cf?.label || null,
     colorFmt: cf ? (v) => fmtValue(cf.format, v) : null,
     points: rows.map((r) => ({ key: r.key, x: r.v[a.x], y: r.v[a.y], s: a.s ? r.v[a.s] : null,
-      c: a.c ? r.v[a.c] : null, label: r.name, sub: r.sub, row: r })),
+      c: a.c ? r.v[a.c] : null, label: r.name, sub: r.sub, row: r, hollow: hollow(r) })),
     labels: [...rows].sort((p, q) => (q.v.population || 0) - (p.v.population || 0)).slice(0, 6)
       .map((r) => r.key) });
   X.legend.innerHTML = cs ? rampLegend({ ramp: RAMPS.seq, domain: dom, label: cf.label,
     fmt: (v) => fmtShort(cf.format, v) }) : "";
+  const estRow = rows.find(hollow);
+  X.ringKey.innerHTML = estRow ? `Rings: estimated ${estMark(estRow.est.gdp)}` : "";
   const out = X.shown.length - rows.length;
   X.dropped.innerHTML = out ? `${int(out)} of ${int(X.shown.length)} ${esc(lv.label
     .toLowerCase())} have no data for an axis and are left out of the plot.` : "";
@@ -74,8 +79,9 @@ export function chart(X) {
     onClick: (p) => X.lv().focus(p.row),
     onBrush: (set) => X.select(set) });
   X.legend = el("div");
+  X.ringKey = el("p", "csl-note");
   X.dropped = el("p", "csl-note");
-  body.append(X.legend, X.dropped);
+  body.append(X.legend, X.ringKey, X.dropped);
 }
 
 export function chartControls(X) {

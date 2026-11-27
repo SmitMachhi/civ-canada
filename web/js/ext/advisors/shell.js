@@ -84,7 +84,9 @@ const card = (a) => `<button type="button" class="csl-card" data-adv="${a.id}"
 
 /** The council picker; its closing note names every publisher in sources.json. */
 export function councilHtml(sources) {
-  const publishers = [...new Set((sources || []).map((s) => s.publisher).filter(Boolean))];
+  const seen = [...new Set((sources || []).map((s) => (s.publisher || "").trim())
+    .filter(Boolean))];
+  const publishers = seen.filter((p) => !seen.some((q) => q !== p && p.startsWith(q)));
   const groups = councilGroups().map((g) => `<h4 class="csl-council-h">${esc(g.label)}</h4>
     <div class="csl-council">${g.ids.map((id) => card(byId.get(id))).join("")}</div>`);
   return `<div class="csl-title council"><div class="csl-titles"><div class="csl-kind">Your

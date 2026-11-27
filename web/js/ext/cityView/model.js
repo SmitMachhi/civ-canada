@@ -29,6 +29,12 @@ function landOf(w, cell) {
   return { ...best, share: best.share / 100 };
 }
 
+// Biggest first; a site with no size figure (null: Map 900A mines and fields) goes last, not as 0.
+const bySizeNullLast = (a, b) => {
+  const fa = Number.isFinite(a), fb = Number.isFinite(b);
+  return fa && fb ? b - a : fb - fa;
+};
+
 // Resource sites of the city (resources.json items tagged with this cma), biggest first per type,
 // and the hexes that hold them (cell -> [site]).
 function citySites(resources, city) {
@@ -40,7 +46,7 @@ function citySites(resources, city) {
   });
   const catRank = { energy: 0, mineral: 1, agri: 2 };
   sites.sort((a, b) => (catRank[a.type?.category] ?? 3) - (catRank[b.type?.category] ?? 3)
-    || (b.item.value ?? 0) - (a.item.value ?? 0));
+    || bySizeNullLast(a.item.value, b.item.value));
   const siteCells = new Map(); // cell -> [site]
   for (const s of sites) {
     if (s.item.cell == null) continue;

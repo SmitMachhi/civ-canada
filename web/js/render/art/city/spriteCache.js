@@ -61,12 +61,18 @@ export function getSprite(cache, key, k, R, paint, keepMs = 0) {
   }
   const [wd, ht] = spriteSize(k, R);
   for (const [kk, old] of cache.map) {
-    if (cache.px + wd * ht <= cache.budget) break;
-    if (keepMs && old.t > now - keepMs) return null;
+    if (cache.px + wd * ht <= cache.budget) {
+      break;
+    }
+    if (keepMs && old.t > now - keepMs) {
+      return null;
+    }
     cache.map.delete(kk);
     cache.px -= old.cv.width * old.cv.height;
   }
-  if (keepMs && cache.px + wd * ht > cache.budget) return null;
+  if (keepMs && cache.px + wd * ht > cache.budget) {
+    return null;
+  }
   const cv = newCanvas(wd, ht);
   const g = cv.getContext("2d");
   g.setTransform(k, 0, 0, k, SX * R * k, SY0 * R * k);

@@ -35,10 +35,15 @@ function chip(v, nat, fmt, lbl, tip) {
     + `${nat != null ? `<small>Canada ${fmt(nat)}</small>` : ""}</div>`;
 }
 
+// Why a row is empty here (citizens.json): a fill city (a census subdivision, 7-digit id) has its
+// own reason; any other place has none of the table's figures.
+const whyMissing = (data, row, cityId) => (String(cityId).length === 7
+  ? data.missing_csd?.[row] : null) ?? data.missing?.[row] ?? "";
+
 function missingRow(rd, msg) {
   return `<div class="cv-cz-row missing" data-row="${rd.id}"><div class="cv-cz-h"><b>`
-    + `${esc(rd.title)}</b><span>${esc(rd.sub)}</span></div><p class="muted cv-note">`
-    + `${esc(msg)}</p></div>`;
+    + `${esc(rd.title)}</b><span>${esc(rd.sub)}</span></div>`
+    + `${msg ? `<p class="muted cv-note">${esc(msg)}</p>` : ""}</div>`;
 }
 
 function legend(rd, keys, row, natRow, figs, specs) {
@@ -66,12 +71,9 @@ function natBar(keys, natRow) {
     + `<div>${parts}</div></div>`;
 }
 
-function rowHtml(rd, row0, data) {
+function rowHtml(rd, row0, data, cityId) {
   const row = row0[rd.id], natRow = data.national[rd.id];
-  if (!row) {
-    return missingRow(rd, data.notes[rd.id] || "Statistics Canada publishes no figure for this "
-      + "row here.");
-  }
+  if (!row) return missingRow(rd, whyMissing(data, rd.id, cityId));
   const keys = data.groups[rd.id].map((g) => g.key);
   const n = data.figures[rd.id] ?? rd.n;
   const figs = row.figures || largestRemainder(row.counts, keys, n);
@@ -135,7 +137,7 @@ export function citizensHtml(m, data) {
         "Residents born in the province or territory where they live")}
     </div>
     ${standout(row0, data)}
-    <div class="cv-cz">${ROWS.map((rd) => rowHtml(rd, row0, data)).join("")}</div>
+    <div class="cv-cz">${ROWS.map((rd) => rowHtml(rd, row0, data, c.id)).join("")}</div>
     <p class="cv-note">${esc(data.vintage)}, Statistics Canada tables 98-10-0449, 98-10-0020,
       98-10-0457, 98-10-0384 and 98-10-0302 and the Census Profile. Figures are rounded (largest
       remainder) so each row adds up; hover or tap a figure for its share. ▲▼ = at least 1.5× or

@@ -2,23 +2,25 @@
 have no Canadian source.
 
 Helper module (no build()): used by division_lenses.py. `column` names the per-division figure
-(division_fields, division_faith, division_health) that the lens spreads to hexes.
+(division_fields, division_faith, division_health) that the lens shows on its hexes.
 """
 
 from __future__ import annotations
 
-SPREAD = (" A hex shows its census division's published figure; a hex on a division border "
-          "shows the mean of its divisions' figures weighted by the people of each in the hex.")
-SPREAD_CATEGORY = (" A hex shows its census division's largest group; a hex on a division border "
-                   "shows the group with the most people after splitting its divisions' counts by "
-                   "the people of each in the hex.")
+
+def hex_rule(what: str) -> str:
+    """How a hex reads a division lens (the assignment rule of world.json `division`)."""
+    return (f" A hex shows the {what} of one census division: the one at its centre, or, if that "
+            "one lies in another province, the hex's province's division holding most of its "
+            "sample points (the division its tooltip names). A division holding no hex's centre "
+            "shows on no hex.")
 
 
 def lens(lid, column, group, name, icon, emoji, unit, fmt, higher, source, ramp, desc, note):
     return {"id": lid, "column": column, "group": group, "name": name, "icon": icon,
             "emoji": emoji, "unit": unit, "format": fmt, "scale": "linear", "higher_is": higher,
             "source": source, "ramp": ramp, "note": note,
-            "description": desc + (SPREAD_CATEGORY if fmt == "category" else SPREAD)}
+            "description": desc + hex_rule("published figure")}
 
 
 P = "profile_divisions"
@@ -61,6 +63,15 @@ LENSES = [
          ["#08203e", "#0f4c81", "#2a7fc1", "#5fa8e0", "#a6d1f2", "#eaf5ff"],
          "Adults aged 25 and over with a bachelor's degree or higher (Table 98-10-0387).",
          "2021 Census, 25% sample."),
+    lens("broadband", "broadband", "knowledge", "Broadband", "l-broadband", "📡",
+         "share of households", "pct", "good", "broadband",
+         ["#071a2a", "#0d3b5c", "#1f6b8f", "#3fa0b8", "#8fd0d8", "#e6f7f7"],
+         "Share of households where internet service of at least 50 Mbps download and 10 Mbps "
+         "upload is available from any wired or wireless provider (ISED National Broadband "
+         "Data, pseudo-household points carrying 2021 Census household counts). This is where "
+         "the service can be bought, not who subscribes. Satellite service is not counted, so "
+         "a division served only by satellite shows a published 0%.",
+         "Availability, not subscriptions; satellite not counted."),
     lens("commute", "commute", "life", "Commute", "l-commute", "🚗", "minutes one way", "minutes",
          "bad", "commute_divisions",
          ["#2b0b1e", "#5e1742", "#93275f", "#c84f7c", "#ea8fa8", "#fbd9e1"],
@@ -75,6 +86,14 @@ LENSES = [
          "index (100 = average division)", "float", "good", "cchs_health",
          ["#3b0a1e", "#7a1f3d", "#b9534f", "#e3a35c", "#c9d97a", "#7ecf8e"], "",
          "Canadian Community Health Survey estimates. Not a happiness measure."),
+    lens("provider", "provider", "life", "Health care provider", "l-provider", "🩺",
+         "share of people 12+", "pct", "good", "health_provider",
+         ["#2a0d12", "#5c1f2a", "#94404a", "#c97a6c", "#e9b99a", "#f8ecd8"],
+         "People aged 12 and over who have a regular health care provider (Canadian Community "
+         "Health Survey 2021/2022, Table 13-10-0113), converted from health regions to census "
+         "divisions. Where a region's code does not match the 2023 health regions, its "
+         "divisions have no value.",
+         "Survey estimates by health region, 2021/2022; a hole is a region not matched."),
     lens("faith", "faith", "faith", "Religion", "l-faith", "🕍", "share of residents", "pct",
          "neutral", "census_religion",
          ["#1a1033", "#3d2466", "#6b3d8f", "#a5649c", "#d99a8f", "#f7dca0"],
@@ -98,12 +117,10 @@ def wellbeing_description(stats: dict, period: str) -> str:
     return ("100 − 10 × the mean z-score of three Canadian Community Health Survey shares of "
             f"adults 18+, {period}: perceived health fair or poor, perceived mental health fair or "
             f"poor, and mood disorder (mean ± SD over divisions: {parts}). The table has no "
-            "physical-activity indicator." + SPREAD)
+            "physical-activity indicator." + hex_rule("converted figure"))
 
 
 OMITTED = [
-    {"id": "broadband", "name": "Broadband", "reason": "The census asks no internet question and "
-     "no Statistics Canada table gives home internet by census division."},
     {"id": "uninsured", "name": "Uninsured", "reason": "Public health insurance is universal; no "
      "survey asks it by census division."},
     {"id": "veterans", "name": "Veterans", "reason": "Military service status (Table 98-10-0142) "

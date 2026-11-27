@@ -61,7 +61,8 @@ class UniversityTest(unittest.TestCase):
 
     def test_rank_exclusions_placement_and_unmatched(self):
         place = placer()
-        out, unplaced, unmatched = wonder_univ.universities(self.docs(place), place, YEARS)
+        out, unplaced, unmatched, joins = wonder_univ.universities(self.docs(place), place,
+                                                                   YEARS)
         self.assertEqual([w["name"] for w in out], ["Big U"])
         big = out[0]["metrics"]
         self.assertEqual((big["awards_cad"], big["sshrc_cad"], big["enrolment"]), (110, 10, 5000))
@@ -137,7 +138,8 @@ def dataset(**edit):
             "point_name": "A"}
     item.update(edit)
     doc = {"version": 1, "vintage": {}, "sources": [], "rules": rules(YEARS), "wonders": [item],
-           "unplaced": [], "not_reported": [], "unmatched": [], "unmatched_places": []}
+           "unplaced": [], "not_reported": [], "unmatched": [], "unmatched_places": [],
+           "name_joins": []}
     w = {"owner": [0, -1], "provinces": [{"pruid": "24"}]}
     return {"wonders.json": doc, "world.json": w, "cities.json": []}
 

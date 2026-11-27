@@ -39,6 +39,7 @@ FIELDS = [
     field("indigenous", "Indigenous identity", "pct", None, N, P, LENS),
     field("bachelors", "Bachelor's degree or higher, 25+", "pct", None, "good",
           "education_divisions", LENS),
+    field("broadband", "Broadband 50/10 available", "pct", None, "good", "broadband", LENS),
     field("commute", "Average commute", "minutes", "minutes", "bad", "commute_divisions", LENS),
     field("homeownership", "Homeowners", "pct", None, N, P, LENS),
     field("wellbeing", "Wellbeing", "float", "index", "good", "cchs_health", LENS),
@@ -48,6 +49,8 @@ FIELDS = [
           "CCHS share of adults 18+, converted from health regions."),
     field("mood_disorder", "Mood disorder", "pct", None, "bad", "cchs_health",
           "CCHS share of adults 18+, converted from health regions."),
+    field("provider", "Regular health care provider", "pct", None, "good", "health_provider",
+          LENS),
     field("faith", "Reports a religion", "pct", None, N, "census_religion", LENS),
     field("faith_tradition", "Largest religion", "text", None, N, "census_religion",
           "A category id of the Largest religion lens."),
@@ -63,6 +66,8 @@ HEALTH = ("wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder")
 for f in FIELDS:
     if f["key"] in HEALTH:
         f["estimate"] = ["health_regions"]
+    if f["key"] == "provider":
+        f["estimate"] = ["provider_regions"]
 COLUMNS = [f["key"] for f in FIELDS]
 
 

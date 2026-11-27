@@ -105,7 +105,7 @@ export function mount(ctx) {
   leaders(E);
   specialisation(E);
   E.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, ["gdp_industry", "metro_gdp",
-    "census_profile"], [
+    "income_metros", "census_profile"], [
     "GDP by industry is the 2023 table (36-10-0487); GDP totals for cities and the tiles are the "
       + "2022 table (36-10-0468). Both are at basic prices, but they are different years: "
       + "shares are always taken of the same table's total.",
@@ -113,9 +113,10 @@ export function mount(ctx) {
       + "are counted where people live (2021 Census), so a commuter town's labour force counts "
       + "in its own city.",
     "Census counts are from May 2021, during COVID-19.",
+    "GDP of the cities outside the 41 census metropolitan areas is an estimate: each "
+      + "province's published GDP outside its metropolitan areas, shared out by employed "
+      + "residents; its mark gives the method and how far off it is.",
   ], [
-    "GDP for census agglomerations (CAs): Statistics Canada publishes GDP for the 41 census "
-      + "metropolitan areas only, so CAs have no GDP, no circle and no GDP rank.",
     "GDP by industry for any city: no public table, so the industry chart is for Canada and the "
       + "provinces and territories only.",
   ]));

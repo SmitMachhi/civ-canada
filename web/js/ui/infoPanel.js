@@ -1,6 +1,7 @@
 // Shared building blocks for the city and province panels (both render into #city-panel,
 // see panelSheet.js).
 import { compact, dollars, esc, int, money, pct, yieldValue } from "../format.js";
+import { estMark } from "./estimate.js";
 import { icon, glyph } from "./icon.js";
 
 // Rent burden's name and caveat, one text for the panels, the City View and the advisors
@@ -22,7 +23,7 @@ export const DISTRICT_ICON = {
 };
 
 // Yield tiles; `ranks` (optional) adds "#3 of 49" under each.
-export function yieldGrid(nation, yields, ranks = null, rankOf = 0) {
+export function yieldGrid(nation, yields, ranks = null, rankOf = 0, est = null) {
   return nation.yields
     .map((y) => {
       const v = yields?.[y.key];
@@ -31,9 +32,10 @@ export function yieldGrid(nation, yields, ranks = null, rankOf = 0) {
       const gdp = y.key === "gold" ? " (GDP)" : "";
       const rankTip = `Rank among the ${rankOf} provinces and territories (1 = largest)`;
       const rank = r ? `<div class="rank" title="${rankTip}">#${r} of ${rankOf}</div>` : "";
+      const mark = y.key === "gold" && est ? estMark(est, 11) : "";
       return `<div class="yield-tile" title="${esc(y.label)}${gdp}: ${esc(y.description || "")}">
         <div class="ico" style="color:${esc(y.color)}">${glyph(y, 20)}</div>
-        <div class="val" style="color:${esc(y.color)}">${yieldValue(y, v)}</div>
+        <div class="val" style="color:${esc(y.color)}">${yieldValue(y, v)}${mark}</div>
         <div class="lbl">${esc(label)}</div>
         ${rank}</div>`;
     })
@@ -110,11 +112,22 @@ export function industries(o, nation, limit = 0) {
 export function gdpRow(o) {
   if (o.gdp == null) return "";
   const year = o.gdp_year ? ` (${o.gdp_year})` : "";
+  const mark = estMark(o.estimates?.gdp);
   const per = o.population
-    ? `<span class="cmp">${money(o.gdp / o.population)} per person</span>`
+    ? `<span class="cmp">${money(o.gdp / o.population)} per person</span>${mark}`
     : "";
   return `<div class="stat-row"><span class="sl">${icon("y-gold", "💰", { size: 14 })}GDP${year}` +
-    `</span><span><b>${money(o.gdp)}</b>${per}</span></div>`;
+    `</span><span><b>${money(o.gdp)}</b>${mark}${per}</span></div>`;
+}
+
+/** A city's total income (cities.json total_income): recipients × their average total income. */
+export function totalIncomeRow(o) {
+  if (o.total_income == null) return "";
+  const tip = `People aged 15+ in private households with income in ${o.total_income_year} × `
+    + "their average total income (Census Profile, 25% sample)";
+  return `<div class="stat-row" title="${esc(tip)}"><span class="sl">${icon("l-income", "💵",
+    { size: 14 })}Total income (${o.total_income_year})</span><span><b>${money(o.total_income)}`
+    + "</b></span></div>";
 }
 
 // " · ▲ 3.4% since 2021" from growth / growth_years (cities and provinces), compared with Canada in

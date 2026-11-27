@@ -2,7 +2,10 @@
 provinces and territories, current dollars (published in millions).
 
 Only the latest year is kept. CMAs carry 2011-vintage DGUIDs whose last three digits are the CMA
-code; Ottawa - Gatineau comes as an Ontario part and a Quebec part, which are added up.
+code; Ottawa - Gatineau comes as an Ontario part and a Quebec part, which are added up. Each
+province with a CMA also has a row "Non-census metropolitan areas, <province>" with a blank DGUID:
+it is matched to the province by the province rows' own names in the same file. The row for
+"Canadian territorial enclaves abroad" is not kept.
 """
 
 import csv
@@ -14,20 +17,25 @@ from ..core.source import Source, SourceInfo
 URL = "https://www150.statcan.gc.ca/n1/tbl/csv/36100468-eng.zip"
 FILE = "36100468-eng.zip"
 NULL = {"..", "...", "x", "F"}
+NON_CMA = "Non-census metropolitan areas, "
 
 
 def gdp(text: str) -> dict:
-    """{year, nation, provinces: {pruid: cad}, cmas: {cmauid: cad}} for the latest year."""
+    """{year, nation, provinces: {pruid: cad}, cmas: {cmauid: cad}, non_cma: {pruid: cad}} for
+    the latest year."""
     rows = [r for r in csv.DictReader(io.StringIO(text)) if r.get("REF_DATE")]
     year = max(r["REF_DATE"] for r in rows)
-    out: dict = {"year": int(year), "nation": None, "provinces": {}, "cmas": {}}
+    out: dict = {"year": int(year), "nation": None, "provinces": {}, "cmas": {}, "non_cma": {}}
+    pruid = {r["GEO"]: r["DGUID"][9:] for r in rows if r["DGUID"][4:9] == "A0002"}
     for r in rows:
         assert r["SCALAR_FACTOR"] == "millions" and r["UOM"] == "Dollars", r["SCALAR_FACTOR"]
         if r["REF_DATE"] != year:
             continue
         v = None if r["VALUE"] == "" or r["STATUS"] in NULL else float(r["VALUE"]) * 1e6
         d = r["DGUID"]
-        if d.endswith("A000011124"):
+        if r["GEO"].startswith(NON_CMA):
+            out["non_cma"][pruid[r["GEO"][len(NON_CMA):]]] = v
+        elif d.endswith("A000011124"):
             out["nation"] = v
         elif d[4:9] == "A0002":
             out["provinces"][d[9:]] = v

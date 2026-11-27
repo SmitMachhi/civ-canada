@@ -16,7 +16,7 @@ import json
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, write_web
 from .citizen_check import check_citizens
-from .citizen_groups import FIGURES, NOTES, ROWS, public_groups
+from .citizen_groups import FIGURES, MISSING, MISSING_CSD, NOTES, ROWS, public_groups
 from .citizen_rows import RULE, area_rows, commute, education, specialists
 
 SOURCES = ["occupation_metros", "age_metros", "commute_metros", "education_metros",
@@ -77,7 +77,8 @@ def build() -> None:
     rows = {c["id"]: city_row(src, c, names, nat) for c in cities}
     write_web("citizens.json", {
         "version": 1, "vintage": "2021 Census", "year": 2021, "sources": SOURCES,
-        "figures": FIGURES, "rows": ROWS, "notes": NOTES, "groups": public_groups(),
+        "figures": FIGURES, "rows": ROWS, "notes": NOTES, "missing": MISSING,
+        "missing_csd": MISSING_CSD, "groups": public_groups(),
         "rule": RULE, "national": {**nat, "specialists": []}, "cities": rows})
     print(f"    {sum(1 for r in rows.values() if r)} of {len(rows)} cities, "
           f"{sum(1 for r in rows.values() if r and r['birthplace'])} with place of birth")

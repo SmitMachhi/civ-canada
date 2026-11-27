@@ -1,48 +1,15 @@
 // Culture advisor ("Keeper of Wonders"): the wonders and the rules that pick them, faith,
 // wellbeing and the disasters places endure.
-import { esc, fin } from "../core/util.js";
-import { count3, int, money } from "../core/fmt.js";
-import { barList } from "../core/bars.js";
-import { mapPicker, segmented } from "../core/controls.js";
-import { missing, section, sourcesHtml, tiles } from "../core/view.js";
+import { fin } from "../core/util.js";
+import { int } from "../core/fmt.js";
+import { mapPicker } from "../core/controls.js";
+import { missing, sourcesHtml, tiles } from "../core/view.js";
 import { el } from "../core/dom.js";
-import { focusPoint, siteScale } from "../core/frame.js";
 import { extendData } from "../core/extend.js";
-import { disasters, events, faith, wellbeing } from "./cultureLife.js";
-
-const measure = (w) => (w.kind === "university" ? money(w.metrics?.awards_cad)
-  : `${count3(w.metrics?.visits)} visits`);
-
-function drawWonders(C, host, rule) {
-  host.innerHTML = "";
-  const r = (C.won.rules || []).find((x) => x.id === rule);
-  const list = C.won.wonders.filter((w) => w.rule === rule).sort((a, b) => a.rank - b.rank);
-  host.insertAdjacentHTML("beforeend", `<p class="csl-note">${esc(r?.text || "")}</p>`);
-  barList(host, { rank: true, ariaLabel: "Wonders", rows: list.map((w) => ({ key: w.id,
-    label: w.short || w.name, value: w.kind === "university" ? w.metrics?.awards_cad
-      : w.metrics?.visits, text: measure(w), w })),
-  onHover: (x) => C.link.hover(x ? { cells: new Set(x.w.cells || [x.w.cell]),
-    label: x.w.name } : null),
-  onClick: (x) => focusPoint(C.app, x.w.x, x.w.y, siteScale(C.app, 3)) });
-}
-
-function wonders(C) {
-  const body = section(C.el, { title: "Wonders", kicker: "Each chosen by a published rule",
-    note: "Hover a wonder to find it on the map; click to fly there. Parks and landmarks are "
-      + "ranked by Parks Canada visits, universities by federal research council awards." });
-  const host = el("div");
-  segmented(body, { label: "Wonders", value: "national_park", options: [
-    { value: "national_park", label: "National parks" }, { value: "landmark",
-      label: "Landmarks" }, { value: "research_university", label: "Universities" }],
-  onChange: (v) => drawWonders(C, host, v) });
-  body.appendChild(host);
-  drawWonders(C, host, "national_park");
-  const un = C.won.unplaced || [];
-  if (un.length) {
-    body.insertAdjacentHTML("beforeend", `<p class="csl-note">Not placed: ${un.map((u) =>
-      `${esc(u.name)} (${esc(u.reason)})`).join(" · ")}.</p>`);
-  }
-}
+import { disasters, events, wellbeing } from "./cultureLife.js";
+import { faith } from "./cultureFaith.js";
+import { costs } from "./cultureCosts.js";
+import { flyTo, wonders } from "./cultureWonders.js";
 
 function picker(C) {
   const row = el("div", "csl-sec csl-mapsec");
@@ -51,7 +18,29 @@ function picker(C) {
     { value: "terrain", label: "Terrain", lens: () => null },
     { value: "faith", label: "Faith", lens: () => "faith" },
     { value: "tradition", label: "Tradition", lens: () => "faith_tradition" },
-    { value: "wellbeing", label: "Wellbeing", lens: () => "wellbeing" }] });
+    { value: "wellbeing", label: "Wellbeing", lens: () => "wellbeing" },
+    { value: "provider", label: "Health care provider", lens: () => "provider" }] });
+}
+
+/** Map hover lights the rows and bins it falls in; a click on a wonder flies there. */
+function api(C) {
+  return {
+    onMapHover(h) {
+      const r = h.cell >= 0 ? C.data.levels.divisions.rowAtCell(h.cell) : null;
+      C.wellTable?.setHot(r && fin(r.v.wellbeing) ? r.key : null);
+      C.wellHist?.setHot(r && fin(r.v.wellbeing) ? C.wellHist.binOf(r.v.wellbeing)?.i ?? null
+        : null);
+      const own = h.cell >= 0 ? C.app.w.raw.owner[h.cell] : -1;
+      C.disStacks?.setHot(own >= 0 ? C.app.data.provinces[own].pruid : null);
+      C.faithProvs?.setHot(own >= 0 ? C.app.data.provinces[own].pruid : null);
+      if (h.item?.kind === "wonder") C.wonderBars?.setHot(h.item.data?.id ?? null);
+    },
+    onMapClick(ev) {
+      if (ev.item?.kind !== "wonder") return false;
+      flyTo(C, C.won.wonders.find((w) => w.id === ev.item.data?.id));
+      return true;
+    },
+  };
 }
 
 export async function mount(ctx) {
@@ -76,10 +65,11 @@ export async function mount(ctx) {
   wellbeing(C);
   if (dis) {
     disasters(C, dis);
+    costs(C, dis);
     events(C, dis);
   }
   C.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, [...won.sources, "census_religion",
-    "cchs_health", "health_regions_2023", ...(dis?.sources || [])], [
+    "cchs_health", "health_provider", "health_regions_2023", ...(dis?.sources || [])], [
     "Health figures are survey estimates by health region, converted to census divisions by "
       + "population; the wellbeing index is not a happiness measure.",
     "Faith is what residents of private households report, not congregation counts or "
@@ -87,12 +77,5 @@ export async function mount(ctx) {
   ], ["A disasters lens by division and declarations by area: the Canadian Disaster Database "
     + "has no division or declaration file, so disasters are counted by province only.",
   "Loneliness and local amenities by census division."]));
-  return {
-    onMapHover(h) {
-      const r = h.cell >= 0 ? ctx.data.levels.divisions.rowAtCell(h.cell) : null;
-      C.wellTable?.setHot(r && fin(r.v.wellbeing) ? r.key : null);
-      const own = h.cell >= 0 ? ctx.app.w.raw.owner[h.cell] : -1;
-      C.disStacks?.setHot(own >= 0 ? ctx.app.data.provinces[own].pruid : null);
-    },
-  };
+  return api(C);
 }

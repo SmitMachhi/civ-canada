@@ -14,12 +14,13 @@ import math
 from ..core.geo import MapProjection, Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
-from . import centres, gdp_industries, metros, placement, seats
+from . import centres, gdp_industries, gdp_shares, metros, placement, seats
 from .growth import growth
-from .yields import INDUSTRIES, YIELDS, economy
+from .yields import INDUSTRIES, YIELDS, economy, total_income
 
 REQUIRES = ["_world", "statcan_boundaries", "sac_2021", "census_population", "cgndb",
-            "census_profile", "metro_gdp", "gdp_industry", "cma_estimates", "natural_earth_places"]
+            "census_profile", "metro_gdp", "gdp_industry", "cma_estimates", "natural_earth_places",
+            "income_metros"]
 PRODUCES = ["cities.json", "nation.json"]
 
 PEERS = 5
@@ -46,7 +47,7 @@ ECONOMY_SCATTER = {"min_population": 250000}
 ECONOMY_SCATTER_RULE = (
     "The Economy advisor's city scatter shows cities of at least "
     f"{ECONOMY_SCATTER['min_population']:,} people unless All is chosen: smaller cities crowd "
-    "the chart and most have no GDP.")
+    "the chart, and their GDP is an estimate.")
 
 
 def add_ranks(cities: list[dict]) -> None:
@@ -142,8 +143,10 @@ def build() -> None:
     cities = [city(a, proj, census["csds"], points, prname, profile, gdp) for a in areas]
     cities.sort(key=lambda c: -c["population"])
     estimates = load_interim("cma_estimates")["areas"]
+    income = load_interim("income_metros")
     for c in cities:
         c["pop_series"] = pop_series(estimates.get(c["id"]), profile_payload["data"]["year"])
+        c.update(total_income(income, c["id"]))
     shapes = city_shapes(proj, bounds["cmas"])
     for line in centres.recentre(cities, centres.centres(proj, bounds["centres"], profile), shapes):
         print(f"    moved to a population centre: {line}")
@@ -152,8 +155,9 @@ def build() -> None:
                        bounds["provinces"], proj)
     for c in cities:
         c["seat"] = seat.get(c["id"])
+    estimated = gdp_shares.fill(cities, profile, gdp)
     add_ranks(cities)
-    print(f"    {len(cities)} cities; {sum(c['gdp'] is None for c in cities)} without GDP")
+    print(f"    {len(cities)} cities; {estimated} with estimated GDP")
     by_industry = load_interim_payload("gdp_industry")
     nation = {**economy(profile["2021A000011124"], gdp["nation"], gdp["year"]),
               **gdp_industries.fields(by_industry["data"], by_industry["data"]["nation"]),

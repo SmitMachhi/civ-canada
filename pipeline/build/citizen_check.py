@@ -8,12 +8,11 @@ from __future__ import annotations
 from collections import Counter
 
 from ..checks.report import is_int
-from .citizen_groups import FIGURES, GROUPS
+from .citizen_groups import CSD_ROWS, FIGURES, GROUPS
 from .resource_check import load
 
-KEYS = {"version", "vintage", "year", "sources", "figures", "rows", "notes", "groups", "rule",
-        "national", "cities"}
-CSD_ROWS = {"origin"}  # a fill city's own Census Profile matches these rows only
+KEYS = {"version", "vintage", "year", "sources", "figures", "rows", "notes", "missing",
+        "missing_csd", "groups", "rule", "national", "cities"}
 EXTRA = {"age": {"median"}, "education": {"bachelors_plus"}, "origin": {"immigrant"},
          "birthplace": {"born_in_province"}}
 
@@ -54,6 +53,10 @@ def check_citizens(web_dir) -> list[tuple[str, str]]:
         return [("FAIL", f"citizens.json: keys must be {sorted(KEYS)}")]
     cities = {c["id"]: c for c in load(web_dir, "cities.json") or []}
     out = []
+    reasons = [doc["missing"].get(name) for name in GROUPS]
+    reasons += [doc["missing_csd"].get(name) for name in set(GROUPS) - CSD_ROWS - {"birthplace"}]
+    if not all(isinstance(t, str) and t.strip() for t in reasons):
+        out.append("missing (and missing_csd, for a fill city's rows) needs a reason per row")
     if set(doc["cities"]) != set(cities):
         out.append("cities must have a row (or null) for every cities.json id")
     nulls = [cid for cid, r in doc["cities"].items() if r is None and len(cid) != 7]

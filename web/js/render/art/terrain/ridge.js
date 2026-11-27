@@ -69,7 +69,9 @@ function ridgeFace(g, { ang, ux, uy, nx, ny, L, H, wf, N, crest, foot }, pal, px
   g.restore();
   const face = new Path2D();
   crest.forEach(([x, y], k) => (k ? face.lineTo(x, y) : face.moveTo(x, y)));
-  for (let k = N; k >= 0; k--) face.lineTo(foot[k][0], foot[k][1]);
+  for (let k = N; k >= 0; k--) {
+    face.lineTo(foot[k][0], foot[k][1]);
+  }
   face.closePath();
   g.strokeStyle = css(C(pal.deep), 0.85);
   g.lineWidth = px * 2.2;
@@ -126,7 +128,9 @@ function ridgeCrowns(g, { N, crest, envs }, kind, dens, r, px) {
   const crowns = [];
   for (let t = -0.94; t <= 0.94; t += step * (0.75 + r() * 0.5)) {
     const q = Math.round(((t + 1) / 2) * N), env = envs[q];
-    if (env < 0.3 && r() < 0.5) continue;
+    if (env < 0.3 && r() < 0.5) {
+      continue;
+    }
     const conif = kind === "conif" || (kind === "mixed" && r() < 0.5);
     crowns.push({
       x: crest[q][0] + (r() - 0.5) * 0.02, y: crest[q][1] + 0.012 + r() * 0.025,
@@ -136,5 +140,7 @@ function ridgeCrowns(g, { N, crest, envs }, kind, dens, r, px) {
     });
   }
   crowns.sort((p, q) => p.y - q.y);
-  for (const c of crowns) crown(g, c.x, c.y, c.s, c.pal, c.conif, px);
+  for (const c of crowns) {
+    crown(g, c.x, c.y, c.s, c.pal, c.conif, px);
+  }
 }

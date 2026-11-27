@@ -10,7 +10,9 @@ export function planCover(c) {
       planCrop(c);
       break;
     case COVER.WETLAND:
-      if (!onHill) flat("marsh", "", vary(120, 8));
+      if (!onHill) {
+        flat("marsh", "", vary(120, 8));
+      }
       break;
     case COVER.URBAN:
       // Suburbs (render/art/city.js SUBURB_ART): lawn, winding roads and cul-de-sacs, houses and
@@ -25,7 +27,9 @@ export function planCover(c) {
       }
       break;
     case COVER.ICE:
-      if (!onHill) flat("ice", "", vary(140, 6));
+      if (!onHill) {
+        flat("ice", "", vary(140, 6));
+      }
       break;
     case COVER.BARREN:
       planBarren(c);
@@ -61,8 +65,11 @@ function planCrop({ w, i, h, vary, up, flat, near, onHill, onTops }) {
     });
   }
   if (near && h(101) < 0.3) {
-    if (onHill) onTops(1, 115, (px, py, z) => up("barn", "", vary(102, 4), px, py, 0.8, z));
-    else up("barn", "", vary(102, 4), (h(103) - 0.5) * 0.7, 0.1 + (h(104) - 0.5) * 0.5, 1);
+    if (onHill) {
+      onTops(1, 115, (px, py, z) => up("barn", "", vary(102, 4), px, py, 0.8, z));
+    } else {
+      up("barn", "", vary(102, 4), (h(103) - 0.5) * 0.7, 0.1 + (h(104) - 0.5) * 0.5, 1);
+    }
   }
 }
 
@@ -83,14 +90,18 @@ function planBarren({ h, vary, up, flat, lod, near, close, onHill, onTops, spots
 function planScrub({ h, vary, up, flat, lod, near, close, onHill, onTops, spots }) {
   // Northern and temperate shrubland: willow and alder clumps, dwarf shrubs and a few boulders.
   if (onHill) {
-    if (!near) return;
+    if (!near) {
+      return;
+    }
     onTops(close ? 3 : 2, 200, (px, py, z, k) => {
       const kind = h(220 + k) < 0.8 ? "shrub" : "rocks";
       up(kind, "", vary(240 + k, 6), px, py, 0.8 + h(260 + k) * 0.3, z);
     });
     return;
   }
-  if (near) flat("meadow", "n", vary(270, 6));
+  if (near) {
+    flat("meadow", "n", vary(270, 6));
+  }
   const n = lod === "mid" ? 3 : lod === "near" ? 5 : 8;
   spots(n, 200).forEach(([px, py], k) => {
     const t = h(220 + k);
@@ -102,7 +113,9 @@ function planScrub({ h, vary, up, flat, lod, near, close, onHill, onTops, spots 
 function planTundra({ h, vary, up, flat, lod, near, close, onHill, onTops, spots }) {
   // Low tundra: the ground stamp (lichen, moss, ponds, hummocks) and mats of dwarf shrubs.
   if (onHill) {
-    if (!near) return;
+    if (!near) {
+      return;
+    }
     onTops(close ? 3 : 2, 500, (px, py, z, k) => {
       up("dwarfShrub", "", vary(510 + k, 6), px, py, 0.9 + h(520 + k) * 0.3, z);
     });
@@ -118,7 +131,9 @@ function planTundra({ h, vary, up, flat, lod, near, close, onHill, onTops, spots
 
 function planGrass({ h, vary, up, flat, lod, near, close, onHill, onTops, spots }) {
   if (onHill) {
-    if (!near) return;
+    if (!near) {
+      return;
+    }
     onTops(close ? 3 : 2, 280, (px, py, z, k) => {
       const kind = close && k === 0 ? "flowers" : "";
       up("tuft", kind, vary(290 + k, 6), px, py, 0.85 + h(300 + k) * 0.2, z);
@@ -127,7 +142,9 @@ function planGrass({ h, vary, up, flat, lod, near, close, onHill, onTops, spots 
   }
   // A meadow underlay (grass strokes, wildflower patches, a few stones), then tufts in little
   // groups.
-  if (near) flat("meadow", close ? "c" : "n", vary(270, 6));
+  if (near) {
+    flat("meadow", close ? "c" : "n", vary(270, 6));
+  }
   const groups = lod === "mid" ? 2 : lod === "near" ? 3 : 5;
   spots(groups, 280).forEach(([px, py], k) => {
     const m = lod === "mid" ? 1 : 1 + (h(310 + k) < 0.6) + (close && h(312 + k) < 0.5);
@@ -143,7 +160,9 @@ function planGrass({ h, vary, up, flat, lod, near, close, onHill, onTops, spots 
 
 /** Scattered trees in non-forest cells (woodlots, hedgerows, riparian strips). */
 export function planScatter({ h, vary, up, cv, elev, forestPct, near, onHill, onTops, spots }) {
-  if (forestPct < 20) return;
+  if (forestPct < 20) {
+    return;
+  }
   const north = cv === COVER.SCRUB || cv === COVER.TUNDRA;
   const kind = north || elev > 1500 ? "conif" : "decid";
   if (onHill) {

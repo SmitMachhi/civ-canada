@@ -31,10 +31,14 @@ export function paintPatchworkTile(g, dpx) {
   const breaks = [];
   for (let x = 0; x < T; ) {
     let cw = 13 + r() * 15;
-    if (T - x - cw < 9) cw = T - x;
+    if (T - x - cw < 9) {
+      cw = T - x;
+    }
     for (let y = 0; y < T; ) {
       let rh = 9 + r() * 19;
-      if (T - y - rh < 8) rh = T - y;
+      if (T - y - rh < 8) {
+        rh = T - y;
+      }
       // Some fields are split into two strips along their long side.
       const split = r() < 0.28 ? 2 : 1;
       for (let k = 0; k < split; k++) {
@@ -43,13 +47,19 @@ export function paintPatchworkTile(g, dpx) {
         const fw = vert ? cw / split : cw, fh = vert ? rh : rh / split;
         paintField(g, r, fx + lane / 2, fy + lane / 2, fw - lane, fh - lane, px, furrows);
       }
-      if (r() < 0.07) breaks.push([x, y + rh, cw, true]);
+      if (r() < 0.07) {
+        breaks.push([x, y + rh, cw, true]);
+      }
       y += rh;
     }
-    if (r() < 0.2) breaks.push([x + cw, r() * T * 0.6, 30 + r() * 60, false]);
+    if (r() < 0.2) {
+      breaks.push([x + cw, r() * T * 0.6, 30 + r() * 60, false]);
+    }
     x += cw;
   }
-  if (dpx >= 1.2) windbreaks(g, breaks, 0.42, px);
+  if (dpx >= 1.2) {
+    windbreaks(g, breaks, 0.42, px);
+  }
 }
 
 // Squares per tile side: 256 km / 26 = 9.85 km, about a survey township (six miles).
@@ -77,10 +87,14 @@ export function paintSectionTile(g, dpx) {
         const fw = step * q[2], fh = step * q[3];
         paintField(g, r, x + lane / 2, y + lane / 2, fw - lane, fh - lane, px, furrows);
       }
-      if (r() < 0.06) breaks.push([a * step, b * step, step, r() < 0.5]);
+      if (r() < 0.06) {
+        breaks.push([a * step, b * step, step, r() < 0.5]);
+      }
     }
   }
-  if (dpx >= 1.2) windbreaks(g, breaks, 0.3, px);
+  if (dpx >= 1.2) {
+    windbreaks(g, breaks, 0.3, px);
+  }
 }
 
 /** Soft continuous tree lines along a few lanes (never across the tile edge). */
@@ -90,9 +104,13 @@ function windbreaks(g, breaks, cr, px) {
     const pts = [];
     for (let t = 0; t <= len; t += 0.5) {
       const p = horiz ? [x0 + t, y0] : [x0, y0 + t];
-      if (p[0] > 1 && p[0] < T - 1 && p[1] > 1 && p[1] < T - 1) pts.push(p);
+      if (p[0] > 1 && p[0] < T - 1 && p[1] > 1 && p[1] < T - 1) {
+        pts.push(p);
+      }
     }
-    if (pts.length > 3) treeLine(g, pts, cr, px, rng(Math.floor(x0 * 31 + y0 * 17)));
+    if (pts.length > 3) {
+      treeLine(g, pts, cr, px, rng(Math.floor(x0 * 31 + y0 * 17)));
+    }
   }
 }
 
@@ -107,7 +125,9 @@ function paintField(g, r, x, y, fw, fh, px, furrows) {
   gr.addColorStop(1, "rgba(40,30,0,.12)");
   g.fillStyle = gr;
   g.fillRect(x, y, fw, fh);
-  if (furrows) paintFurrows(g, r, x, y, fw, fh, c, px);
+  if (furrows) {
+    paintFurrows(g, r, x, y, fw, fh, c, px);
+  }
   g.lineWidth = Math.max(px, 0.15);
   g.strokeStyle = "rgba(255,246,210,.3)";
   g.beginPath();

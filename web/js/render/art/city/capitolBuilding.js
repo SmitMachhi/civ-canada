@@ -56,7 +56,9 @@ function capitolDrum(p, q, cy, rx, ry, dh) {
   g.ellipse(0, cy - dh, rx, ry, 0, 0, Math.PI * 2);
   g.fillStyle = css(shade(P.dome, -0.12));
   g.fill();
-  if (p.detail < 1) return;
+  if (p.detail < 1) {
+    return;
+  }
   g.beginPath();
   for (let k = 1; k < 10; k++) {
     const a = Math.PI - (k * Math.PI) / 10;

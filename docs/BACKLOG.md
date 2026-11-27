@@ -58,10 +58,10 @@ Decided: an assets-only Cloudflare Worker `civ-canada` on workers.dev (`wrangler
 Source: `natural_earth_ports` (ne_10m_ports, public domain). Country test against StatCan provinces and Natural Earth 1:50m countries, with a 0.5 km border-river clause; every port one size (map rank is a plain field: "map rank N (Natural Earth), not cargo tonnage"); placed once in the builder on a shore hex free of cities, banners, wonders and other ports; 63 Canadian ports, Ports & airports switch, Commerce advisor table by province. Tonnage stays blank. Status: done
 
 ## G2 Broadband lens
-Source: `broadband` (ISED National Broadband Data). Share of households with 50/10 Mbps available per census division (availability, not subscriptions; the households pair matches ISED's published share). Tooltip says satellite is excluded (Nunavut's 0% is published). Status: todo
+Source: `broadband` (ISED National Broadband Data). Share of households with 50/10 Mbps available per census division (availability, not subscriptions; the households pair matches ISED's published share). Tooltip says satellite is excluded (Nunavut's 0% is published). Decided: no reference date exists; the note quotes the speeds file's own export date (2026-05-12). Lens in the Knowledge group and the Knowledge advisor's map picker. Status: done
 
 ## G3 Health provider lens
-Source: `health_provider` (Table 13-10-0113, 2021/2022). Share with a regular health care provider, per health region where the 2015/2018 codes match the 2023 regions; null for the 19 that do not (all of N.L. and Sask., 4 in Ont.). Status: todo
+Source: `health_provider` (Table 13-10-0113, 2021/2022). Share with a regular health care provider, per health region where the 2015/2018 codes match the 2023 regions; null for the 19 that do not (all of N.L. and Sask., 4 in Ont.). Decided: a matched code is used only if its name agrees and its survey population (persons ÷ share) is within 25% of Canada's ratio to the 2021 census; Northern RHA (Man.) fails that test and is null too. Flag `provider_regions`; 35 divisions and 23.9% of land hexes are null (check WARNs). Status: done
 
 ## G4 Base size
 Source: `industry_divisions` (NAICS 9111 Defence services, employed, per census division; no new download). Label: Armed Forces members and DND civilians living in the division. Shown in the fort tooltip and the Military advisor as a shared division figure. Decided (owner): the fort size stays the land-area tier. Status: done
@@ -76,8 +76,10 @@ Source: `research_revenue` (Table 37-10-0026). Province totals; the per-institut
 Source: `natural_earth_places` (Natural Earth populated places, Admin-1 capital). Spatial join (province by point, nearest city within 30 km); cities.json `seat`, "Seat of government" city type, city panel line. Status: done
 
 ## G8 City economy
-Source: `income_metros` (census recipients x average income, 2021 boundaries) shown as "Total income" for every city. GDP for cities outside the 41 CMAs is an estimate (estimate icon): the province's non-CMA GDP row of 36-10-0468 shared out by industry-weighted labour force (P.E.I. and the territories use the province total); it must sum to the published total and its method is stored in the data. Status: todo
+Source: `income_metros` (census recipients x average income, 2021 boundaries) shown as "Total income" for every city. GDP for cities outside the 41 CMAs is an estimate (`gdp_share`, row flag): the province's non-CMA GDP row of 36-10-0468 shared out by employed residents (the table has no industry breakdown for that row, so no industry weighting; P.E.I. and the territories use the province total); sums to the published total per province; back-test on the 41 CMAs: median absolute error 15.4%, 90th percentile 47.9%. Status: done
 
 ## Needs user
 
 - Port tonnage: no licensed public source; G1 places ports by Natural Earth rank only
+- GDP estimates: resource-province towns rank top for GDP per person (Canmore $220K, Wood Buffalo $214K, Iqaluit $190K) because the whole non-CMA GDP, oil included, follows employed residents. Keep, or hide estimated cities from per-person rankings?
+- Division lenses: 26 small divisions (among them Montréal 2466 and Laval 2465) hold no hex centre, so their published figures show on no hex. Accept, or give each its own hex?

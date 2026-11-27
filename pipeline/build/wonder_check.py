@@ -11,7 +11,7 @@ from ..checks.report import is_int, is_num
 from .resource_check import load
 
 KEYS = {"version", "vintage", "sources", "rules", "wonders", "unplaced", "not_reported",
-        "unmatched", "unmatched_places"}
+        "unmatched", "unmatched_places", "name_joins"}
 ITEM_KEYS = {"id", "name", "short", "kind", "rule", "rank", "metrics", "x", "y", "cell", "cells",
              "province", "division", "cma", "placed_by", "point_name"}
 VALUE = {"national_park": "visits", "landmark": "visits", "research_university": "awards_cad"}
@@ -55,6 +55,56 @@ def order_errors(items: list[dict], rules: dict) -> list[str]:
     return out
 
 
+def join_errors(joins) -> list[str]:
+    out = []
+    if not isinstance(joins, list):
+        return ["must be a list"]
+    for j in joins:
+        if not isinstance(j, dict) or not isinstance(j.get("council"), str) \
+                or not isinstance(j.get("name"), str):
+            out.append("items need council and name")
+            continue
+        js = j.get("joins")
+        if not isinstance(js, list) or not js:
+            out.append("items need a non-empty joins list")
+            continue
+        for b in js:
+            if not isinstance(b, dict) or not isinstance(b.get("council"), str) \
+                    or not isinstance(b.get("name"), str):
+                out.append("joins need council and name")
+    return out
+
+
+def join_note(joins) -> tuple[str, str]:
+    parts = []
+    for j in joins:
+        for b in j["joins"]:
+            parts.append(f"{j['council']} \"{j['name']}\" = "
+                         f"{b['council']} \"{b['name']}\"")
+    msg = f"wonders.json: {len(joins)} names joined by a council's own bracket"
+    if parts:
+        msg += ": " + "; ".join(parts)
+    return "NOTE", msg
+
+
+def line_for_unmatched(items, unplaced, count) -> float:
+    """The #count line, 0 unless the placed and unplaced rows fill the rule's count."""
+    rows = [it["metrics"]["awards_cad"] for it in items
+            if it["rule"] == "research_university"]
+    rows += [u["awards_cad"] for u in unplaced if u["rule"] == "research_university"]
+    return min(rows) if len(rows) == count else 0
+
+
+def unmatched_above_line(unmatched, line, count) -> list[str]:
+    out = []
+    for u in unmatched:
+        total = u["nserc_cad"] + u["sshrc_cad"] + u["cihr_cad"]
+        if total >= line:
+            out.append(f"wonders.json: unmatched recipient \"{u['name']}\" (${total:,}) "
+                       f"would rank inside the top {count}: a name split?")
+    return out
+
+
 def check_wonders(web_dir) -> list[tuple[str, str]]:
     doc = load(web_dir, "wonders.json")
     if doc is None:
@@ -74,14 +124,21 @@ def check_wonders(web_dir) -> list[tuple[str, str]]:
         out += [("FAIL", f"wonders.json: {e}") for e in order_errors(items, rules)]
     if len({it["id"] for it in items}) != len(items):
         out.append(("FAIL", "wonders.json: ids must be unique"))
+    out += [("FAIL", f"wonders.json: name_joins {e}") for e in join_errors(doc["name_joins"])]
     if out:
         return out
+    rule = rules["research_university"]["count"]
+    line = line_for_unmatched(items, doc["unplaced"], rule)
+    out += [("FAIL", m) for m in unmatched_above_line(doc["unmatched"], line, rule)]
     per = Counter(it["rule"] for it in items)
     provs = Counter(it["province"] for it in items)
-    return [("PASS", f"wonders.json: {len(items)} wonders {dict(per)}; "
-                     f"{len(doc['unplaced'])} unplaced, {len(doc['not_reported'])} not reported, "
-                     f"{len(doc['unmatched'])} unmatched recipients"),
-            ("NOTE", f"wonders.json: by province {dict(sorted(provs.items()))}"),
-            ("NOTE", f"wonders.json: {len(doc['unmatched_places'])} attendance rows match no "
-                     f"Parks Canada outline or property point: "
-                     f"{'; '.join(doc['unmatched_places'])}")]
+    out.append(("PASS", f"wonders.json: {len(items)} wonders {dict(per)}; "
+                        f"{len(doc['unplaced'])} unplaced, "
+                        f"{len(doc['not_reported'])} not reported, "
+                        f"{len(doc['unmatched'])} unmatched recipients"))
+    out.append(("NOTE", f"wonders.json: by province {dict(sorted(provs.items()))}"))
+    out.append(join_note(doc["name_joins"]))
+    out.append(("NOTE", f"wonders.json: {len(doc['unmatched_places'])} attendance rows match no "
+                        f"Parks Canada outline or property point: "
+                        f"{'; '.join(doc['unmatched_places'])}"))
+    return out

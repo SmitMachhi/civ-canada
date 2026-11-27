@@ -192,7 +192,7 @@ One vocabulary across code, keys, files and text. No US term survives, no alias.
 | state, states (incl. "state or territory") | province, provinces (UI text: "province or territory") |
 | `states.json` | `provinces.json` |
 | `fips` (state) / `state_fips` | `pruid` |
-| `abbr` (postal) | `abbr` (`PREABBR`, display only) |
+| `abbr` (postal) | `abbr` (`PREABBR`, display only) and `postal` (two-letter code, world.json; rule in `rules.postal`) |
 | county, counties; `counties.json` | division, divisions (census division); `divisions.json` (L6) |
 | `geoid` (county) | `cduid` |
 | world.json `county`, `counties`; `_world.county_samples` | `division`, `divisions`; `_world.division_samples` |
@@ -304,6 +304,22 @@ value and no text label; its tooltip text comes from `estimates.json`.
 |---|---|
 | `even_spread` | `density` lens (`values`, and `residents` in `lenses/density.json`); City View residents per hex |
 | `health_regions` | `wellbeing` lens; divisions.json `wellbeing`, `health_fair_poor`, `mental_fair_poor`, `mood_disorder` |
+| `provider_regions` | `provider` lens; divisions.json `provider` |
+| `gdp_share` | cities.json row flag `estimates.gdp` on every city that is not one of 36-10-0468's 41 CMAs |
+
+**`gdp_share`** (`build/gdp_shares.py`): 36-10-0468 publishes, per province with a CMA, one row "Non-census
+metropolitan areas" (no industry breakdown; read by `metro_gdp` as `non_cma`, matched to the province by name); P.E.I.
+and the territories have no CMA, so their province total stands in. That total is shared among the province's other
+cities and its rural rest in proportion to employed residents (Census Profile 2225, place of residence; denominator:
+the province's employed minus its CMAs' parts). A city across a provincial border (Lloydminster, Hawkesbury,
+Campbellton) takes a share in each province by its Census Profile provincial parts (2021S0506) and sums them. The
+build asserts that the cities' parts plus the rest equal the published total per province; the method record adds
+`"totals": {pruid: {published, cities, rest}}` (CAD) and `"test"`: the same rule applied to the 41 CMAs (each
+province's whole GDP shared among all its cities and rest) against their published GDP, `{n, median_abs_error,
+p90_abs_error, worst: [[name, error]]}`; the method text states the median and 90th percentile and the year gap (GDP
+2022, census 2021). The build refuses a median absolute error above 20%. `check` FAILs on a non-CMA city with GDP
+and no flag, a CMA (`metro`) with the flag, or totals that do not add up. National and provincial figures stay the
+published ones; the browser never sums cities into them.
 
 ## world.json
 
@@ -332,7 +348,9 @@ value and no text label; its tooltip text comes from `estimates.json`.
     "cover":  [{"id": 12, "key": "tundra", "name": "Tundra", "color": "#a3a58c", "lcc": [11, 12], "rule": "..."}],
     "notes":  {"water": "...", "relief": "...", "cover": "..."}
   },
-  "provinces": [{"pruid": "10", "abbr": "N.L.", "name": "Newfoundland and Labrador", "territory": false}],  // 13
+  "provinces": [{"pruid": "10", "abbr": "N.L.", "postal": "NL", "name": "Newfoundland and Labrador",
+                 "territory": false}],  // 13; postal: pipeline/build/postal.py
+  "rules": {"postal": "…"},  // where the two-letter codes come from
   "divisions": [{"cduid": "1001", "name": "Division No.  1"}],   // 293, sorted by cduid
   "rivers":   [{"name": "Mackenzie", "rank": 1, "pts": [x0, y0, x1, y1, ...]}]   // clipped to the map
 }
@@ -371,14 +389,21 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   (median monthly shelter cost of renters), `home_value` (median dwelling value), `unemployment` (unemployed ÷ labour
   force) and `rent_burden` (12 × the median shelter cost of renter households ÷ the median income of all
   households, owners included: two medians of different households, so it is not renters' own burden);
-  `metro_gdp` for `gdp`/gold (`gdp_year` 2022; null for every CA,
-  StatCan publishes none). `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
+  `metro_gdp` for `gdp`/gold (`gdp_year` 2022): published for the 41 CMAs; for every other city an estimate,
+  method `gdp_share` (row flag `"estimates": {"gdp": ["gdp_share"]}`, "Estimates" below), which also covers the gold
+  yield, GDP per person, a share of Canada's GDP and the `gdp`/`gdp_per_capita` ranks derived from it. `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
   counts on 2021 boundaries); null beyond ±25%. `pop_series` (cities only): `{year (string): population}` of
   `cma_estimates` (Table 17-10-0148-01, July 1 estimates on 2021 boundaries, the whole CMA or CA row, all genders
   and ages) for every year from nation.json `year` (the census year) to the latest; a year with a null symbol is
   null; the field is null for an area the table does not publish. They are estimates, so the 2021 value is not the
   census `population`. `gdp_by_industry` is null (no GDP by industry for CMAs). A field with no Canadian
   source for an area is `null`, never `0`, and `check` accepts that null.
+* **`total_income`** (`yields.total_income`), **`total_income_year`** (2020): every city's total income of people
+  aged 15+ in private households = Census Profile 127 (number of total income recipients) × 128 (their average total
+  income), from `income_metros` (CMA or CA, or Iqaluit's CSD), 25% sample. Plain arithmetic on two published cells,
+  so no estimate flag; null (never 0) when either cell is null or suppressed. `check` FAILs on a value that is not a
+  positive int. Shown as "Total income" in the city panel, the City View economy section, the Economy advisor's
+  leading cities table and the Explorer's cities level.
 * **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest, `null` where the value is null; the 5 cities
   closest in population by |log(p / q)|).
 * Rules for `principal`, `x`/`y`, `cell`, `footprint`, `capital`: "5. Metro equivalent" above.
@@ -416,16 +441,23 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   no file lists a plant in the province or territory (Nunavut), never zeros. Vintages mix: wind to 2025, NACEI 2017.
   `check` FAILs unless `total` is the sum of `by_type`, a type has MW exactly when it has plants, and at least one
   plant is counted.
-* **`minerals`**, **`crude_oil`**, **`research`** (`build/province_output.py`): province figures only, never shared
+* **`faith`**: the share of residents of private households who report a religion (1 − "no religion and secular
+  perspectives" ÷ total), 2021 Census (`census_religion`), as published for the province or territory; null when
+  withheld. `check` FAILs unless it is null or 0..1.
+* **`minerals`**, **`crude_oil`**, **`research`** (`build/province_output.py`, minerals in `build/province_minerals.py`): province figures only, never shared
   out to sites or cities.
 
 ```jsonc
 "minerals": {"year": "2025", "preliminary": true,          // the publisher's "p" symbol
-             "total_cad": 14197096000 | null, "total_status": "" | "x",
-             "groups": [{"id": "metals_recoverable", "name": "Metals, recoverable", "value_cad": … | null, "status": ""}],
+             "total_cad": 14197096000 | null, "total_status": "" | "x" | "..",
+             "groups": [{"id": "metals_recoverable", "name": "Metals, recoverable", "value_cad": … | null, "status": "",
+                         "parts_cad": …, "parts_null": 5}],   // published direct commodities summed; null ones
+             "top_caption": "Largest published commodities" | "Largest commodities",
              "top": [{"id": "gold_recoverable", "name": "Gold, recoverable", "value_cad": …, "status": "",
                       "group": "metals_recoverable"}],         // up to 6, published values, largest first
-             "withheld": 7, "note": "…"} | null,
+             "unpublished": [{"group": "metals_recoverable", "name": "Metals, recoverable", "value_cad": 4747539000,
+                              "label": "withheld commodities, together"}],   // largest first
+             "withheld": 7, "not_available": 0, "note": "…"} | null,
 "crude_oil": {"year": 2024, "unit": "barrels per day", "total_bpd": 452129.7,
               "by_type": {"Heavy": 297408.0, "Light": 151151.0, "Condensate": 3570.7}, "note": "…"} | null,
 "research": {"year": "2024/2025", "value_cad": 4252312000 | null, "status": "", "note": "…"} | null
@@ -435,16 +467,27 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   latest year. The table nests its commodities (metadata `Parent Member ID`, carried in the interim as `parent`):
   `groups` are the children of the grand total and `top` the commodities directly under a group, so a group never
   shows beside its parts nor a commodity beside its own parts (platinum group metals, potash K2O under potash MOP,
-  salt, lime, sand and gravel, stone). A suppressed cell (`x`) is null with its status, never 0; `withheld` counts the
-  shown-level commodities with status `x`. No figure is computed from others. `crude_oil` (`crude_oil_production`,
-  CER): the year's mean barrels per day by the published type, without Alberta's mined and in situ bitumen (a
-  second breakdown of upgraded and non-upgraded bitumen); `total_bpd` is the sum of `by_type`; null where the file
+  salt, lime, sand and gravel, stone). A suppressed cell (`x`) or a not-available one (`..`) is null with its status,
+  never 0; `withheld` and `not_available` count the shown-level commodities with status `x` and `..`. When any
+  shown-level commodity is null, `top_caption` says the list is of the largest *published* ones. `unpublished` is the
+  only computed figure: for a group whose total is published and that has null commodities, the total less its
+  published commodities (zeros included), one line per group when positive, labelled by the null ones' statuses
+  ("withheld commodities", "commodities not available", or "withheld or unavailable commodities", ", together").
+  It is plain arithmetic on published cells, so it carries no estimate mark; it may cover a null commodity whose own
+  parts are partly published (Nova Scotia's aggregates line holds sand and gravel). `crude_oil` (`crude_oil_production`,
+  CER): the year's mean barrels per day by the published type, Alberta's "Upgraded" and "Non-upgraded" shown as
+  "Upgraded bitumen (synthetic crude and distillates)" and "Non-upgraded bitumen" (footnotes of CER's workbook of
+  the same estimates, after AER ST3; the source fetches it and quotes them as interim `definitions`, failing if a
+  phrase is gone), without Alberta's mined and in situ bitumen (CER's "Raw Mined Bitumen" and "Raw In Situ Bitumen": bitumen as
+  produced before upgrading, the same oil counted again, and left out of CER's Canada total; the two pairs are not
+  equal, so neither is a breakdown of the other); `total_bpd` is the sum of `by_type`; null where the file
   has no row (P.E.I., Quebec, Yukon, Nunavut). The build asserts the provinces add up to CER's Canada total.
   `research` (`research_revenue`, Table 37-10-0026): revenue of the sponsored research fund of all universities, in
   dollars; null where the table has no row (N.W.T., Nunavut). The province panel, the Energy and Resources advisor
   and the Knowledge advisor show them; mine and field markers keep no size. `check` FAILs on a non-integer or
-  negative value, groups that do not add up to a published total, an oil total that is not its parts or a raw
-  bitumen type.
+  negative value, groups that do not add up to a published total, a fully published group that is not the sum of
+  its commodities (what makes the remainder safe), an `unpublished` line that is not its group total less
+  `parts_cad`, a caption that hides withheld commodities, an oil total that is not its parts or a raw bitumen type.
 
 ## nation.json
 
@@ -517,7 +560,7 @@ on a missing or mismatched values file, and runs every value check below on the 
     "note": "...",                 // optional: a short caveat the legend always shows
     "estimate": ["even_spread"]    // optional: estimates.json method ids ("Estimates")
   }],
-  "omitted": [{"id": "broadband", "name": "Broadband", "reason": "..."}]   // upstream lenses with no source
+  "omitted": [{"id": "uninsured", "name": "Uninsured", "reason": "..."}]   // upstream lenses with no source
 }
 ```
 
@@ -535,17 +578,20 @@ of this.
 
 ### Division lenses (L6)
 
-Built by `pipeline/build/division_lenses.py` (lens metadata and the spread to hexes) from the per-division figures of
+Built by `pipeline/build/division_lenses.py` (lens metadata and the value per hex) from the per-division figures of
 `pipeline/build/division_fields.py`, `division_faith.py` and `division_health.py`, which divisions.json shares, so a
 lens and its divisions.json column hold the same value. Appended after the four C2 lenses.
 
-**Spread to hexes**: a hex's value is the mean of its divisions' values weighted by the people of each division in
-the hex (the density lens's split: the division's 2021 population × its samples in the hex ÷ all its samples; a
-division no sample hits counts whole in its placed hex). Divisions with a null value are left out of the mean; a hex
-whose divisions are all null is null. A categorical lens takes, per hex, the category with the most people after the
-same split of each division's counts. A hex inside one division shows that division's published figure, so division
-lenses carry no estimate flag; each description says how a hex reads, border hexes included. `wellbeing` is flagged
-`health_regions` (its division figures are converted, not published).
+**Value per hex**: a hex shows the figure of the one division it is assigned to, world.json `division` (the
+division its tooltip names: the division at its centre, or, if that one lies in another province, the province's
+division holding most of its samples; a sliver with neither takes its same-province neighbours' most common). No
+blending: a hex on a division border shows its assigned division's published figure, unrounded, and a null figure
+is a null hex. A categorical lens shows the index of its division's category. A division that holds no hex's centre
+(26 in 2021, among them Montréal 2466 and Laval 2465) shows on no hex; divisions.json and the advisors still list
+it. Division lenses therefore carry no estimate flag; each description states the rule. `wellbeing` is flagged
+`health_regions` (its division figures are converted, not published). `division_lenses.py` `check` FAILs on any
+hex whose lens value differs from its division's divisions.json column. The `density` lens and City View residents
+keep the `even_spread` estimate.
 
 | id | group | format, unit | value per division | source | note (legend caveat) |
 |---|---|---|---|---|---|
@@ -557,9 +603,11 @@ lenses carry no estimate flag; each description says how a hex reads, border hex
 | `french` | people | `pct` | French as mother tongue, alone or with another language ((383 + 705 + 707 + 708) ÷ 379) | `profile_divisions` | the first language learned at home and still understood |
 | `indigenous` | people | `pct` | Indigenous identity (1389 ÷ 1388) | `profile_divisions` | self-identification, private households; incompletely enumerated reserves are not in the counts |
 | `bachelors` | knowledge | `pct` | adults 25+ with a bachelor's degree or higher (98-10-0387, 25-64 + 65+) | `education_divisions` | |
+| `broadband` | knowledge | `pct` | households where 50/10 Mbps service is available ÷ all households (ISED `households_with_50_10` ÷ `households`, exact counts divided: no estimate) | `broadband` | availability, not subscriptions; satellite not counted (Nunavut's 0% is a published 0); the note adds ISED's reference: none stated, the speeds file's own export date |
 | `commute` | life | `minutes`, higher bad | average commuting duration, all modes (98-10-0458) | `commute_divisions` | commuters only, May 2021 during COVID-19 |
 | `homeownership` | life | `pct` | owner households ÷ private households (1401 ÷ 1400) | `profile_divisions` | band housing counts as not owned |
 | `wellbeing` | life | `float`, `index (100 = average division)`, higher good | `100 − 10 × mean(z)` over three CCHS shares: perceived health fair or poor, perceived mental health fair or poor, mood disorder (z against the unweighted mean and SD of the divisions that have all three; printed in `description`) | `cchs_health`, `health_regions_2023` | survey estimates, not a happiness measure (the conversion from health regions, the rule below, is the `health_regions` estimate); no physical-activity indicator exists in the table |
+| `provider` | life | `pct` | people 12+ with a regular health care provider (CCHS 2021/2022, 13-10-0113), health regions on 2015/2018 codes converted to divisions (rule below) | `health_provider`, `health_regions_2023` | survey estimates by health region; a hole is a region not matched (flag `provider_regions`) |
 | `faith` | faith | `pct` | residents reporting a religion: 1 − no religion and secular perspectives ÷ total | `census_religion` | what residents of private households report, not congregation counts or attendance |
 | `faith_tradition` | faith | `category` | the published religion group (98-10-0354, the 23 groups under the total and below "Christian") with the most people; "no religion" is not a category | `census_religion` | same caveat; categories are the groups that are largest in at least one division |
 
@@ -569,13 +617,23 @@ lenses carry no estimate flag; each description says how a hex reads, border hex
   no value (CCHS "F", "x" or no row: Nunavik and Terres-Cries-de-la-Baie-James) are left out, and a division whose
   regions with a value hold less than half of its people is null (2021: Nord-du-Québec 2499, 32% covered; Division
   No. 18, Sask. 4718, 9%). Each indicator is converted first, then the index is computed per division.
-* **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `broadband` (no
-  census question; no CD table), `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
+* **Regular health care provider** (`division_provider.py`): 13-10-0113 publishes 109 health regions on 2015 codes
+  (2018 for Oxford Elgin St. Thomas, 3575). A table region is used only when (1) its code is a 2023 health region,
+  (2) its name agrees with the 2023 name (accents folded, any dash splits words, generic words such as health,
+  regional, authority, unit and district dropped, one name's words inside the other's) and (3) its survey population
+  aged 12+ (published number of persons ÷ the share) over the 2023 region's 2021 Census population is within 25% of
+  that ratio for Canada. 2021/2022: 89 used; 19 codes are not 2023 regions (all of N.L. and Sask.; Elgin-St. Thomas,
+  Huron, Oxford and Perth in Ont.); Northern Regional Health Authority (Man.) fails the population test. Those
+  regions' divisions are null (a hole; tooltips say "not available"), never filled from neighbours. Then the
+  wellbeing rule (`division_health.by_division`). The method text (built from the same verification) says what was
+  and was not verified: exact outlines are not (a small transfer of area passes both tests). 2021: 35 divisions
+  and 23.9% of land hexes are null.
+* **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
   no census division level; veterans are in military.json by province and by CMA or CA). `disasters`: disasters.json counts events by province or territory only; colouring every
   hex of a province with its count would read as local exposure, so there is no disasters lens.
 * Groups in order: people, prosperity, knowledge, life, faith, land. Icons (`l-income`,
-  `l-home`, `l-low-income`, `l-age`, `l-immigrants`, `l-degrees`, `l-commute`,
-  `l-homeownership`, `l-wellbeing`, `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
+  `l-home`, `l-low-income`, `l-age`, `l-immigrants`, `l-degrees`, `l-broadband`, `l-commute`,
+  `l-homeownership`, `l-wellbeing`, `l-provider` (usaciv's `l-uninsured` art), `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
   their emoji. Every lens has a `note`; the legend shows the source's vintage beside it.
 * lenses.json gains `"omitted": [{"id", "name", "reason"}]`. `check` requires every lens above.
 
@@ -642,8 +700,8 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
   "fields": [{"key": "population", "label": "Population", "format": "int", "unit": "people",
               "higher_is": "neutral", "source": "census_population", "description": "..."}],   // column order
   "columns": ["cduid", "name", "province", "population", "land_km2", "density", "income", "home_value",
-              "low_income", "median_age", "immigrants", "french", "indigenous", "bachelors", "commute",
-              "homeownership", "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder", "faith",
+              "low_income", "median_age", "immigrants", "french", "indigenous", "bachelors", "broadband", "commute",
+              "homeownership", "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder", "provider", "faith",
               "faith_tradition", "forest", "crop", "developed", "cma", "cell"],
   "rows": [["1001", "Division No.  1", "10", 270348, 9198.6, 29.4, 87000, 290000, 0.112, ...]]
 }
@@ -653,8 +711,9 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
   `text` (cduid, name, province, faith_tradition, cma) or `km2`; `pct` values are 0..1 fractions; `null` = no data.
 * Each column that has a lens holds exactly the lens's per-division value ("Division lenses (L6)"): `income`,
   `home_value` (lens `home`), `low_income`, `median_age` (lens `age`), `immigrants`, `french`, `indigenous`,
-  `bachelors`, `commute`, `homeownership`, `wellbeing` (with its three converted CCHS shares as 0..1), `faith`,
+  `bachelors`, `broadband`, `commute`, `homeownership`, `wellbeing` (with its three converted CCHS shares as 0..1), `faith`,
   `faith_tradition` (the category id).
+* `provider` carries `"estimate": ["provider_regions"]`, the lens of that name's value.
 * The four health columns' `fields[j]` carry `"estimate": ["health_regions"]` ("Estimates"): they are converted
   from health regions.
 * `population`: 2021 Census (`census_population`); `land_km2`: Census Profile land area; `density` = population ÷
@@ -709,6 +768,11 @@ only draws icons. About 290 kB: load on demand.
   "rows": {"workforce": "Employed residents 15+ by occupation (NOC 2021)", "age": "…", "commute": "…",
            "education": "…", "origin": "…", "birthplace": "…"},
   "notes": {"commute": "…", "origin": "…", "birthplace": "…"},     // caveats the UI shows under the row
+  "missing": {"workforce": "No figure for this place in Statistics Canada table …", "…": "…"},
+                                        // why a row is empty for a place, one per row
+  "missing_csd": {"commute": "This place is a census subdivision, …", "…": "…"},
+                                        // the same for a fill city (7-digit id): workforce, age,
+                                        // commute, education (birthplace keeps its `missing` reason)
   "groups": {   // the categories of each row, in display order; every entry has "label", "lines" and "icon"
     "workforce": [{"key": "executive", "label": "Managers", "icon": "c-executive",
                    "lines": "NOC 00 + 10 + 20 + 30 + 40 + 50 + 60 + 70 + 80 + 90"}, "…"],
@@ -883,14 +947,16 @@ country test). About 200 kB.
   "port_zoom": 15,                                      // every port drawn from this hex radius (css px), one size
   "ports": [{"id": "1730…", "name": "Vancouver", "scalerank": 3, "tonnes": null, "website": "…" | null,
              "lon": -123.07, "lat": 49.30, "x": …, "y": …, "cell": …, "snap_km": 0.0, "province": "59",
-             "division": "5915" | null, "cma": "933" | null}],   // by province, then name
+             "division": "5915", "cma": "933" | null}],   // by province, then name
   "ports_foreign": [{"name": "Vancouver", "country": "United States of America", "km_to_canada": 300.4}],
   "airports": [{"id": "CYYZ", "name": "Toronto/Lester B Pearson International", "aerodrome": "…", "city": "Toronto",
                 "class": "nas|regional|arctic|other", "enplaned": 22934955 | null, "enplaned_prev": … | null,
                 "passengers": … | null, "cargo_t": … | null, "year": 2025, "cargo_year": 2025,
-                "x": …, "y": …, "cell": …, "province": "35", "division": "3521" | null, "cma": "535" | null,
-                "placed_by": "exact name|name words|name part"}],  // by enplaned, desc; ids unique
-  "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null}]
+                "x": …, "y": …, "cell": …, "province": "35", "division": "3521", "cma": "535" | null,
+                "placed_by": "exact name|name words|name part",
+                "missing": {"cargo_t": {"status": "no row", "last_year": 2024 | null}}}],  // by enplaned, desc; ids unique
+  "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null,
+                "missing": {"enplaned": {"status": "x", "last_year": null}}}]
 }
 ```
 
@@ -938,12 +1004,28 @@ country test). About 200 kB.
   if no other unmatched airport wants the same aerodrome. `placed_by` names the step. No hand-typed table.
   Anything still unmatched is in `unplaced` with its reason and is never drawn. `enplaned` (passengers enplaned, the
   FAA-enplanement equivalent), `passengers` (enplaned + deplaned) and `cargo_t` (tonnes loaded + unloaded) are
-  StatCan's newest year; a suppressed count is `null` and the app says "withheld"; `0` is a published zero. `class` is
+  StatCan's newest year (`enplaned_prev` the year before); `0` is a published zero. A count with no published figure
+  is `null` and has an entry in `missing` (exactly the null counts; for `unplaced`, `enplaned` only):
+  `{status, last_year}`, status = the publisher's symbol on that year's row (`x` suppressed, `..` not available, `...`
+  not applicable, `F` too unreliable), `"no value"` (a row with neither value nor symbol) or `"no row"` (that year's
+  table has no row for it), and `last_year` = for `"no row"` only, the newest earlier year with a published value, else
+  `null`. Only `x` reads "withheld"; the app says each other case as it is (`airportMissing.js`). An airport is listed
+  when either table has a row for it in its newest year or the one before. `class` is
   CanVec's airport class (no FAA hub equivalent exists).
-* A site's `cell` is the Canadian land cell at its point, else the nearest within 2 rings; `x`/`y` stay the true
-  position. `division` = the cduid of that cell, `cma` = the most populous cities.json city whose footprint holds it.
+* An airport's `cell` is the Canadian land cell at its point, else the nearest within 2 rings (a port's: the rule
+  above); `x`/`y` stay the true position. The hex is only where the site is drawn: `division` and `cma` describe the
+  true point (`infra_where.py`). `division` = the 2021 census division of the site's own province or territory whose
+  boundary (`statcan_boundaries`) is nearest the point, 0 km inside (the generalised boundaries leave some shore
+  points just outside every division), so it is never null and always of the site's province. `cma` = the
+  cities.json city whose 2021 CMA/CA boundary holds the point or lies within 1 km of it (the boundaries' generalisation;
+  airports such as Camrose and Cranbrook, and harbour points such as Vancouver's, sit just outside), else null; a
+  city with no such boundary (Iqaluit, one
+  census subdivision) is matched instead when its footprint holds the site's `cell`. `check` FAILs on an airport or
+  port whose `division` is null, unknown or not of its province.
 * `infrastructure.py` defines `check(web_dir)`: link shape and ends, duplicates, airport keys, land cells, counts
-  null or whole, references, the port rules above, and a summary of links, airports by class and by province.
+  null or whole, `missing` naming exactly the null counts with a known status, the same `missing` as the
+  `airport_traffic` interim (re-read, as trade.json's check re-reads cfaf), references, the port rules above, and a
+  summary of links, airports by class and by province, and the null counts split by status.
 
 ### trade.json (eager)
 
@@ -971,7 +1053,7 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
               "tonnes_k": … | null, "tkm_m": … | null,
               "mode_mcad": {"air": 6550.5 | null, "rail": …, "truck": …},
               "modes": {"air": 0.1135 | null, "rail": …, "truck": …}, "top_mode": "truck", "top_commodity": 0,
-              "suppressed": 0, "lower_bound": false, "withheld_modes": [],
+              "suppressed": 0, "lower_bound": false, "withheld_modes": ["air"] | [],
               "dist_km": 506}],   // rank order (published_mcad, desc)
   "listed": [{"a": "18", "b": "20", "published_mcad": 117867.2, "…": "as a route without rank and dist_km",
               "reason": "a rest-of-province zone has no single point"}]           // the 12 largest flows not drawn
@@ -995,14 +1077,15 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   mode's `mode_mcad`, every share in `modes`, a partner's value and a zone's `totals_mcad` entry. `suppressed` counts
   the pair's suppressed value cells and `lower_bound` is true when there is any. `published_mcad` is the sum of the
   published value cells only: equal to `value_mcad` when nothing is suppressed, else a lower bound used only to rank
-  routes and size arcs. A mode with no row in the table has `mode_mcad` and share null. `modes` sum to 1 when nothing
-  is suppressed. `withheld_modes` names the modes with a suppressed value cell (in `modes` order, `[]` when none), so a
-  null `mode_mcad` reads as withheld when its mode is listed and as "no row in the table" when it is not.
+  routes and size arcs. A mode with no row in the table has `mode_mcad` and share null too, but is not withheld:
+  `withheld_modes` lists exactly the modes with a suppressed value cell (`check` FAILs otherwise, against the cfaf
+  interim), and the app says "withheld" only for those. `modes` sum to 1 when nothing
+  is suppressed. A pair with no published value cell is neither a route nor listed. In 2017, 22 of the 30 routes
+  have their total withheld (two suppressed air cells each).
 * **National total**: `national_mcad.domestic` is every value cell of the year whose origin and destination are both
   domestic zones (within-zone flows included), each cell once. `published_mcad` sums the published cells, `suppressed`
   counts the null ones and `value_mcad` is null when any is suppressed (in 2017: 220 cells, so the app reads "$X +
-  withheld"). A pair with no published value cell is neither a route nor listed. In 2017, 22 of the 30 routes
-  have their total withheld (two suppressed air cells each).
+  withheld").
 * Values are CFAF's published survey and administrative figures in **million current Canadian dollars**
   (`value_mcad`), **thousand tonnes** (`tonnes_k`, from kilograms) and **million tonne-kilometres** (`tkm_m`).
   `top_mode` and `top_commodity` are the mode and commodity group with the largest published value for the pair.
@@ -1118,7 +1201,8 @@ About 40 kB.
   "rules": [{"id": "national_park", "kind": "natural", "kinds": ["natural"], "count": 15, "text": "…"},
             {"id": "landmark", "kind": "monument", "kinds": ["monument", "coastal"], "count": 15, "text": "…"},
             {"id": "research_university", "kind": "university", "kinds": ["university"], "count": 20,
-             "text": "…"},          // names the three councils' years and the programs left out
+             "text": "…"},          // names the three councils' years, says they are not one
+                            // common year, and the programs left out
             {"id": "placement", "text": "…"}, {"id": "names", "text": "…"}],
   "wonders": [{"id": "park-100014", "name": "Banff National Park", "short": "Banff",
                "kind": "natural|monument|coastal|university", "rule": "national_park", "rank": 1,
@@ -1133,7 +1217,10 @@ About 40 kB.
                 "reason": "no outline or Parks Canada property point has its name"}],
   "not_reported": [{"name": "Gros Morne National Park", "status": "UR"}],   // attendance rows with no count
   "unmatched": [{"name": "University Health Network", "nserc_cad": 0, "sshrc_cad": 0, "cihr_cad": 5.4e7}],
-  "unmatched_places": ["Rogers Pass National Historic Site"]   // attendance rows no outline or property matches
+  "unmatched_places": ["Rogers Pass National Historic Site"],   // attendance rows no outline or property matches
+  "name_joins": [{"council": "sshrc", "name": "Western University (The University of Western Ontario)",
+                  "joins": [{"council": "nserc", "name": "The University of Western Ontario"}]}]
+                  // a council's own bracket naming a recipient in another council's file
 }
 ```
 
@@ -1157,9 +1244,13 @@ About 40 kB.
   (each council's latest published year), the top 20. Left out: the SSHRC-file programs that no other council's file
   carries (Research Support Fund, New Frontiers in Research Fund, Canada Biomedical Research Fund), so nothing is
   counted twice or given to the wrong council. Hospitals and research institutes are not postsecondary institutions
-  and are not counted. Names join after folding accents and case, cutting a trailing "(…)" and the part after " / ",
-  "&" as "and", and a leading "The"; no alias table, so a name the rule cannot join (NSERC's "University of Western
-  Ontario") stays apart and recipients in any council's top 40 that match no institution are in `unmatched`.
+  and are not counted. Names join after folding accents and case, cutting a trailing "(…)" and
+  the part after " / ", "&" as "and", and a leading "The". A council's own name whose trailing
+  bracket names a recipient in another council's file in the same province joins that recipient
+  (SSHRC's "Western University (The University of Western Ontario)" joins NSERC's "The
+  University of Western Ontario"); every such join is listed in `name_joins`. No alias table: a
+  name no rule can join stays apart, and recipients in any council's top 40 that match no
+  institution are in `unmatched`.
   Point: the ODEF postsecondary row(s) of that name with a point, if they all fall in one hex; else the B.C. file's
   "Main Campus" row; several hexes or none: `unplaced` with the reason, never a guessed spot.
 * `province` = the publisher's province or territory (DFRP, ODEF, B.C. file; for an outline, the DFRP Parks Canada
@@ -1169,7 +1260,10 @@ About 40 kB.
   `division` = the cell's world.json division, `cma` the most populous
   cities.json city whose footprint holds the cell. Rules are quoted in the tooltips.
 * `wonders.py` defines `check(web_dir)`: keys, ranks 1..n per rule in value order, cells on Canadian land, kinds within
-  their rule, references, every wonder's cell owned by its stated `province`, counts by rule and by province.
+  their rule, references, every wonder's cell owned by its stated `province`, counts by rule and by province; a NOTE
+  listing every `name_joins` pair; and a FAIL for every `unmatched` row whose total awards reach the last
+  research-university line (the lowest `awards_cad` among the rule's wonders and `unplaced` rows, when those fill the
+  rule's count), on the grounds that a split name is the likely cause.
 * Not ported: R1 and medical-school flags, total R&D (no Canadian source), the merged National Mall, curated
   landmarks, `state_note`.
 
@@ -1195,24 +1289,33 @@ map switch is first turned on.
               "provinces": ["48"], "international": false,
               "x": … | null, "y": … | null, "cell": … | null}],   // the published point, in the map frame
   "provinces": {"48": {"events": 123, "disasters": 99, "by_group": {"Natural": 90, "Technology": 30, "Conflict": 3},
-                       "dead": 400, "since_2000": 40}},             // all 13; events listing the province
-  "national": {"events": 1489, "mapped": 1330, "by_group": {…}, "international": 19, "no_province": 16}
+                       "dead": 400, "dead_unknown": 9, "since_2000": 40}},  // all 13; events listing the province
+  "labels": {"dead": "dead in events naming it alone, a lower bound"},       // quoted in the app next to `dead`
+  "national": {"events": 1489, "mapped": 1330, "by_group": {…}, "international": 19, "no_province": 16,
+               "dead_unknown": 122}
 }
 ```
 
 * **Events**: every row of the extract with its published category, group, subgroup, type, dates, place, counts and
   cost columns. A count or cost the file leaves empty is null; the file also writes 0 and does not say whether 0
-  means none or not recorded, so 0 is kept as published. Costs are **dollars as published**: the file has no price
+  means none or not recorded, so 0 is kept as published, except `total_cost`: it equals the sum of the payment
+  columns wherever it is above 0, and is 0 only where no payment column is above 0 (240 events, some whose comment
+  describes damage), so a total of 0 is not reported and left out; `check` FAILs on a `total_cost` of 0 or less.
+  Costs are **dollars as published**: the file has no price
   year and does not say they are inflation-adjusted, so costs of different years are not comparable; the app says so
-  next to every cost.
+  next to every cost. Dates are as published even when the end precedes the start (event 1384: 1941-06-01 to
+  1914-11-15); nothing computes a duration or an order from `end`, and `check` NOTEs every such event.
 * **Map**: an event with a published point (`GEOG_OBJ` POINT) inside the map frame has `x`, `y` and `cell` (the hex at
   the point, land or water). Events published as a polygon or with no geometry have no point and are not drawn;
   nothing is placed by guess, and no event is assigned to census divisions.
 * **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
   counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
   `dead` = the published deaths of the events that name **only** that province (an epidemic naming all 13 publishes
-  one national toll, which is never given to each; nulls skipped, a lower bound), `since_2000` = events
-  starting in 2000 or later.
+  one national toll, which is never given to each; nulls skipped, a lower bound), `dead_unknown` = those
+  single-province events that publish no death count, `since_2000` = events starting in 2000 or later.
+  `national.dead_unknown` is their sum and `notes.provinces` states it; `labels.dead` is the qualifier every view
+  shows beside `dead`. `check` FAILs when `dead_unknown` differs from a recount of the events, when the note leaves
+  the national count out, or when `labels.dead` is empty.
 * Not ported: FEMA county declarations and the county `disasters` lens (no Canadian declaration file), NOAA's
   CPI-adjusted billion-dollar list (CDD costs are not adjusted and not limited by size).
 * `disasters.py` defines `check(web_dir)`: keys, all 13 provinces, cells in range, counts against the events, and
@@ -1220,8 +1323,9 @@ map switch is first turned on.
 
 ## sources.json
 
-A list of `{id, title, publisher, homepage, license, license_url, attribution, description, used_for, vintage, files:
-[{file, url, retrieved, sha256, bytes}]}`, one per source that a builder `REQUIRES` (a fetched source no built layer
+A list of `{id, title, publisher, homepage, license, license_url, attribution, description, used_for, more_licenses,
+vintage, files: [{file, url, retrieved, sha256, bytes}]}`, where `more_licenses` = `[{license, license_url}]` lists
+each further licence a source's files come under (an https link each; `[]` for most), one per source that a builder `REQUIRES` (a fetched source no built layer
 uses yet is not listed). `attribution` is the exact credit text the licence asks for (see "11.
 Licences and attribution"); `check` FAILs when it is empty. `landcover_2020`'s file is a byte range: its manifest entry
 has a `partial` note and `sha256`/`bytes` of the saved block.

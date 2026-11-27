@@ -11,7 +11,9 @@ const CLOTH_SHADE = [0, -0.1, 0.08, -0.05, 0.12];
 
 function shade(hex, amt) {
   const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
-  if (!m || !amt) return hex;
+  if (!m || !amt) {
+    return hex;
+  }
   const n = parseInt(m[1], 16);
   const ch = (v) => Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt);
   const r = ch(n >> 16), g = ch((n >> 8) & 255), b = ch(n & 255);
@@ -22,7 +24,9 @@ export const INK = "rgba(28,20,12,.92)";
 
 function grey(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return hex;
+  if (!m) {
+    return hex;
+  }
   const n = parseInt(m[1], 16);
   const l = Math.round(0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255));
   const v = Math.round(110 + l * 0.35);
@@ -37,7 +41,11 @@ export function palette(def, variant, dim) {
         accent: def.accent || "#f2d27a",
     light: "#f4f1ea", dark: "#22262e", metal: "#9aa3ad", gold: "#f2d27a",
   };
-  if (dim) for (const k of Object.keys(p)) p[k] = grey(p[k]);
+  if (dim) {
+    for (const k of Object.keys(p)) {
+      p[k] = grey(p[k]);
+    }
+  }
   return p;
 }
 
@@ -48,7 +56,9 @@ const pathCache = new Map();
 
 const path2d = (d) => {
   let p = pathCache.get(d);
-  if (!p) pathCache.set(d, (p = new Path2D(d)));
+  if (!p) {
+    pathCache.set(d, (p = new Path2D(d)));
+  }
   return p;
 };
 

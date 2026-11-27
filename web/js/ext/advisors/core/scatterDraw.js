@@ -106,12 +106,16 @@ function points(c, S) {
   const dot = (q, faded) => {
     c.beginPath();
     c.arc(q.px, q.py, q.r, 0, Math.PI * 2);
+    const fill = faded ? "#8c8270" : colorOf(q.p.c, q.p);
     c.globalAlpha = faded ? 0.16 : 0.8;
-    c.fillStyle = faded ? "#8c8270" : colorOf(q.p.c, q.p);
-    c.fill();
+    // An estimated point (p.hollow) is a ring in its colour; a published one is filled.
+    if (!q.p.hollow) {
+      c.fillStyle = fill;
+      c.fill();
+    }
     c.globalAlpha = faded ? 0.25 : 0.9;
-    c.lineWidth = q.r > 4 ? 1 : 0.6;
-    c.strokeStyle = "rgba(14,10,4,.9)";
+    c.lineWidth = q.p.hollow ? 1.6 : q.r > 4 ? 1 : 0.6;
+    c.strokeStyle = q.p.hollow ? fill : "rgba(14,10,4,.9)";
     c.stroke();
   };
   const sel = S.sel;

@@ -18,13 +18,17 @@ export function paintMarsh(g, upx, v) {
   for (let k = 0; k < n; k++) {
     pools.push([(r() - 0.5) * 1.05, (r() - 0.5) * 1.1, 0.1 + r() * 0.12, 0.05 + r() * 0.05]);
   }
-  for (const [x, y, rx, ry] of pools) marshPool(g, x, y, rx, ry, r, px, upx);
+  for (const [x, y, rx, ry] of pools) {
+    marshPool(g, x, y, rx, ry, r, px, upx);
+  }
   // Reed and cattail clumps along the pool edges.
   const clumps = pools.flatMap(([x, y, rx, ry]) => [
     [x - rx * 0.9, y + ry * 0.6], [x + rx * 0.8, y + ry * 0.9],
   ]);
   clumps.sort((p, q) => p[1] - q[1]);
-  for (const [cx, cy] of clumps) marshReeds(g, cx, cy, r, px, upx);
+  for (const [cx, cy] of clumps) {
+    marshReeds(g, cx, cy, r, px, upx);
+  }
 }
 
 /** One marsh pool: dark water with a shallow rim, sky glints and (up close) lily pads. */
@@ -104,7 +108,9 @@ export function paintIce(g, upx, v) {
   for (let k = 0; k < 3; k++) {
     let x = (r() - 0.5) * 1.2, y = (r() - 0.5) * 1.2;
     const pts = [[x, y]];
-    for (let n = 0; n < 4; n++) pts.push([(x += 0.08 + r() * 0.06), (y += (r() - 0.5) * 0.1)]);
+    for (let n = 0; n < 4; n++) {
+      pts.push([(x += 0.08 + r() * 0.06), (y += (r() - 0.5) * 0.1)]);
+    }
     for (const [col, off] of [["rgba(255,255,255,.8)", -px], ["rgba(60,95,140,.6)", 0]]) {
       g.beginPath();
       pts.forEach(([px2, py2], n) => (n ? g.lineTo(px2, py2 + off) : g.moveTo(px2, py2 + off)));

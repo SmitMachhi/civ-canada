@@ -1,24 +1,28 @@
 // The City View's Resources (mapped sites on the city's hexes), Compare (the peers) and footer.
 import { esc, int, pct } from "../../format.js";
 import { compact, money, popShort } from "./fmt.js";
+import { estMark } from "../../ui/estimate.js";
 import { icon, glyph } from "../../ui/icon.js";
 import { bar } from "./charts.js";
 import { resourceValue } from "./model.js";
 import { signed } from "./header.js";
 
 function site(s, k) {
-  const t = s.type;
+  const t = s.type, v = resourceValue(s.item, t, compact);
+  // A site with no size figure (null) says so, never a blank or 0.
+  const val = v ? esc(v) : `<small class="muted">not reported</small>`;
   return `<button type="button" class="cv-site" data-site="${k}" title="Fly to ${esc(s.item.name)}">
       <span class="cv-med" style="--bg:${esc(t.color)}">${glyph(t, 16)}</span>
       <span class="cv-site-t"><b>${esc(s.item.name)}</b><small>${esc(t.name)}</small>
         ${s.item.detail ? `<small class="cv-site-d">${esc(s.item.detail)}</small>` : ""}</span>
-      <span class="cv-site-v">${esc(resourceValue(s.item, t, compact))}<i aria-hidden="true">›</i>
+      <span class="cv-site-v">${val}<i aria-hidden="true">›</i>
       </span></button>`;
 }
 
 export function resourcesSection(m) {
   const n = m.sites.length;
-  const mw = m.sites.filter((s) => s.type.unit === "MW").reduce((a, s) => a + s.item.value, 0);
+  const mw = m.sites.filter((s) => s.type?.unit === "MW" && Number.isFinite(s.item.value))
+    .reduce((a, s) => a + s.item.value, 0);
   const cap = mw ? ` · ${mw >= 1000 ? `${(mw / 1000).toFixed(1)} GW` : `${Math.round(mw)} MW`} of `
     + "mapped generating capacity" : "";
   const summary = n
@@ -38,7 +42,8 @@ export function resourcesSection(m) {
 const COMPARE = {
   size: [
     ["Population", (c) => c.population, (v) => popShort(v)],
-    ["GDP / person", (c) => (c.gdp != null ? c.gdp / c.population : null), money],
+    ["GDP / person", (c) => (c.gdp != null ? c.gdp / c.population : null), money,
+      (c) => c.estimates?.gdp ?? null],
     ["Income", (c) => c.median_income, money],
     ["Growth", (c) => (Number.isFinite(c.growth) ? c.growth : null), (v) => signed(v)],
   ],
@@ -57,10 +62,11 @@ export function compareTable(m, set = "size") {
   const name = (c, k) => (k === 0 ? `<b class="cv-cmp-n">${esc(c.name)}</b>`
     : `<button type="button" class="cv-cmp-n" data-peer="${esc(c.id)}" title="Open `
       + `${esc(c.full)} in the City View">${esc(c.name)}</button>`);
-  const cells = (c, k) => cols.map(([, f, fmt], j) => {
+  const cells = (c, k) => cols.map(([, f, fmt, est], j) => {
     const v = f(c);
     const col = v != null && v < 0 ? "#f08a6a" : k === 0 ? "#ecd08e" : "#8fa6bd";
-    return `<span role="cell"><em>${v == null ? "–" : esc(fmt(v))}</em>`
+    const mark = v != null && est ? estMark(est(c), 11) : "";
+    return `<span role="cell"><em>${v == null ? "–" : esc(fmt(v))}${mark}</em>`
       + `${bar(v == null ? 0 : Math.abs(v) / max[j], col)}</span>`;
   }).join("");
   return `<div class="cv-cmp" role="table" aria-label="${esc(m.city.name)} and its peers">

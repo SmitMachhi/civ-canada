@@ -58,6 +58,7 @@ class FlowsTest(unittest.TestCase):
         self.assertEqual((f["value_mcad"], f["published_mcad"], f["tonnes_k"]), (None, 400.0, None))
         self.assertEqual((f["suppressed"], f["lower_bound"]), (1, True))
         self.assertEqual(f["mode_mcad"], {"air": None, "rail": 100.0, "truck": 300.0})
+        self.assertEqual(f["withheld_modes"], ["air"])
         self.assertEqual(f["modes"], {"air": None, "rail": None, "truck": None})
         self.assertEqual((f["top_mode"], f["top_commodity"]), ("truck", 0))
         self.assertEqual(totals[(2, "within")], 70e6)
@@ -69,17 +70,12 @@ class FlowsTest(unittest.TestCase):
         f = trade_flows.route_fields(pairs[(2, 4)])
         self.assertEqual((f["value_mcad"], f["tonnes_k"]), (800.0, 1.0))
         self.assertEqual(f["modes"], {"air": None, "rail": None, "truck": 1.0})
+        self.assertEqual(f["withheld_modes"], [])  # air and rail: no row, not withheld
 
     def test_all_suppressed_is_null_not_zero(self):
         pairs, _ = trade_flows.aggregate(cfaf([cell(2017, 1, 2, 0, 0, None)]), 2017)
         f = trade_flows.route_fields(pairs[(1, 2)])
         self.assertEqual((f["value_mcad"], f["published_mcad"]), (None, None))
-
-    def test_withheld_modes_name_suppressed_not_missing_rows(self):
-        pairs, _ = trade_flows.aggregate(cfaf(FLOWS), 2017)
-        self.assertEqual(trade_flows.route_fields(pairs[(1, 2)])["withheld_modes"], ["air"])
-        f = trade_flows.route_fields(pairs[(2, 4)])  # air and rail have no row: null, not withheld
-        self.assertEqual((f["withheld_modes"], f["mode_mcad"]["air"]), ([], None))
 
     def test_national_domestic_counts_each_cell_once(self):
         zones = trade_zones.build_zones(cfaf([]), CITIES, PRUID)
@@ -143,8 +139,8 @@ class CheckTest(unittest.TestCase):
             "rest-of zone anchored": lambda d: d["zones"][2].update(
                 anchor={"cell": 1, "city": None}),
             "foreign partner": lambda d: d["zones"][1]["partners"].append(["26", 5.0, "truck"]),
-            "withheld mode not named": lambda d: d["routes"][0].update(withheld_modes=[]),
-            "missing row named withheld": lambda d: d["routes"][0].update(
+            "suppressed mode not listed": lambda d: d["routes"][0].update(withheld_modes=[]),
+            "no-row mode called withheld": lambda d: d["routes"][0].update(
                 withheld_modes=["air", "rail"]),
             "national total with a suppressed cell": lambda d: d["national_mcad"]["domestic"]
             .update(value_mcad=2170.0),

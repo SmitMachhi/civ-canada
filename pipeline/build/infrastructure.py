@@ -20,8 +20,8 @@ from .infra_airports import pruid_lookup
 from .infra_check import check_infrastructure
 from .infra_network import RAIL_TIERS, ROAD_CLASSES, RULES, build_rail, build_roads
 from .infra_ports import PORT_ZOOM, RULE as PORT_RULE, build_ports, city_hexes, prep
+from .infra_where import locate_sites
 from .placement import nearest_land
-from .resource_place import cma_of
 
 REQUIRES = ["_world", "statcan_boundaries", "canvec_transport", "airport_traffic", "cities.json",
             "natural_earth_ports", "natural_earth", "wonders.json"]
@@ -49,9 +49,9 @@ def build() -> None:
     owner = world["owner"]
     canvec = load_interim_payload("canvec_transport")
     traffic = load_interim_payload("airport_traffic")
-    provinces = load_interim("statcan_boundaries")["provinces"]
+    bounds = load_interim("statcan_boundaries")
+    provinces = bounds["provinces"]
     cities = json.loads((WEB_DATA / "cities.json").read_text(encoding="utf-8"))
-    cma = cma_of(cities)
     roads, road_ends = build_roads(grid, proj, owner, canvec["data"]["roads"])
     rail, rail_ends = build_rail(grid, proj, owner, canvec["data"]["rail"])
     aeros = canvec["data"]["aerodromes"]
@@ -65,10 +65,7 @@ def build() -> None:
     taken = city_hexes(grid, cities) | {w["cell"] for w in wonders}
     ports, foreign = build_ports(ports_in["data"]["ports"], canada, others, grid,
                                  {**world, "proj": proj}, taken)
-    for a in airports + ports:
-        d = world["division"][a["cell"]]
-        a["division"] = world["divisions"][d] if d >= 0 else None
-        a["cma"] = cma.get(a["cell"])
+    locate_sites(airports + ports, bounds["divisions"], bounds["cmas"], cities, proj)
     rules = {k: v.format(as_of=canvec["data"]["as_of"]) for k, v in RULES.items()}
     write_web("infrastructure.json", {
         "version": 1,
@@ -97,8 +94,9 @@ def report(roads, rail, airports, unplaced, owner, aeros_in) -> None:
     known = [s for s in airports + unplaced if s["enplaned"] is not None]
     ranked = sorted(known, key=lambda s: -s["enplaned"])[:100]
     top = sum(1 for s in ranked if "cell" in s)
+    year = airports[0]["year"] if airports else "?"
     print(f"    airports: {len(airports)} placed, {len(unplaced)} unplaced; {top} of the "
-          f"{len(ranked)} busiest with a 2025 enplaned count are placed; by class "
+          f"{len(ranked)} busiest with a {year} enplaned count are placed; by class "
           f"{dict(Counter(a['class'] for a in airports))}")
 
 

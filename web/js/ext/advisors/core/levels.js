@@ -42,7 +42,7 @@ export function provincesLevel(app, idx) {
       name: p.name, abbr: p.abbr, ...econValues(p, nation), land_km2: land,
       density: ratio(p.population, land), gdp_industry_total: p.gdp_industry_total ?? null,
       ...Object.fromEntries(LAND_KEYS.map((k) => [`land_${k}`, p.land?.[k] ?? null])),
-      energy_mw: p.energy ? p.energy.total : null,
+      energy_mw: p.energy ? p.energy.total : null, faith: p.faith ?? null,
     } };
   });
   return makeLevel({
@@ -63,9 +63,11 @@ export function citiesLevel(app, idx) {
   const abbr = (pr) => app.data.provinces.find((p) => p.pruid === pr)?.abbr || pr;
   const rows = cities.map((c) => {
     const sub = (c.provinces || []).map(abbr).join("–");
-    return { key: c.id, name: c.name, full: c.full, sub, level: "cities", ref: c, v: {
+    const gdpEst = c.estimates?.gdp || null; // estimated GDP: GDP and GDP per person carry it
+    return { key: c.id, name: c.name, full: c.full, sub, level: "cities", ref: c,
+      est: gdpEst && { gdp: gdpEst, gdp_pc: gdpEst }, v: {
       name: c.name, provinces: sub, kind: cityKind(c), ...econValues(c, nation),
-      power_mw: idx.mwByCity.get(c.id) ?? 0,
+      power_mw: idx.mwByCity.get(c.id) ?? 0, total_income: c.total_income ?? null,
     } };
   });
   const byCity = new Map(rows.map((r) => [r.ref, r]));
