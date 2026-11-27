@@ -801,84 +801,73 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
 * `trade.py` defines `check(web_dir)`: keys, zone kinds and anchors, flows between known zones with positive values,
   mode shares summing to 1, `lower_bound` matching `suppressed`, ranks in value order, no route on an unanchored zone.
 
-### military.json (eager) (US contract, pending L3)
+### military.json (eager)
 
-Built by `pipeline/build/military.py` from `mirta` (`sources/mirta.py`), `dmdc_personnel` (`sources/dmdc.py`),
-`oldcc_spending` (`sources/oldcc.py`) and `acs_5yr`. About 280 kB (mostly installations).
+Defence properties as forts, and the people and value added of defence by province or territory. Built by
+`pipeline/build/military.py` (helpers `military_rules.py`, `military_sites.py`, `military_people.py`,
+`military_check.py`) from `dfrp` (Directory of Federal Real Property, National Defence properties of primary use
+"Military"), `census_military` (Table 98-10-0141-01), `defence_civilians` (TBS federal public service by province of
+work) and `defence_gdp` (Table 36-10-0711-01, Defence services). About 150 kB.
 
 ```jsonc
 {
   "version": 1,
-  "vintage": {"installations": "DoD MIRTA FY2025 (layer edited …)", "personnel": "DMDC, as of September 30, 2026",
-              "spending": "OLDCC FY2024", "acs": "ACS 2024 5-year"},
-  "sources": ["mirta", "dmdc_personnel", "oldcc_spending", "acs_5yr"],
-  "rule": "A metro gets an Encampment when …",           // the Encampment rule, quotable as is
-  "rules": {"tier": "…", "ranges": "…", "encampment": "…", "installations": "…",   // every selection rule as text
-            "names": "…"},                       // the 2025 Army renames applied to MIRTA names, with the source URL
-  "flagships": ["Naval Station Norfolk", …],             // the curated flagship list (names as in MIRTA)
-  "caveats": "…",                                         // show where installation/personnel numbers appear
-  "components": [{"id": "army", "name": "Army", "codes": ["usa"]}, {"id": "navy"}, {"id": "air_force"}, {"id": "marines"},
-                 {"id": "army_reserve"}, {"id": "navy_reserve"}, {"id": "air_force_reserve"}, {"id": "marine_reserve"},
-                 {"id": "army_guard"}, {"id": "air_guard"}, {"id": "other"}],   // Space Force sites are filed as air_force
-  "installations": [{"id": "fort-bragg-usa", "name": "Fort Bragg", "component": "army", "joint": false,
-                     "name_mirta": "Fort Cavazos",          // optional: only when `name` differs (see rules.names);
-                                                           // ids keep the MIRTA spelling (fort-cavazos-usa = Fort Hood)
-                     "status": "act|semi|care",           // closed (clsd) and excess (excs) sites are left out
-                     "tier": "major|base|site",            // rules.tier: by boundary area / component, never headcount
-                     "curated": false,                     // true: a flagship base made 'major' by the published list
-                     "area_km2": 628.4 | null,             // null: MIRTA has no boundary for the site (incl. folded parts)
-                     "parts": ["NNSY St Helena", …],       // optional: small parcels folded into this installation
-                     "components": ["air_force", "marines"],   // optional: when the folded parts span components
-                     "cells": [..] | null,                 // hexes whose centre the boundary covers (boundaries >= 200 km²)
-                     "x": …, "y": …, "cell": …, "county": "37051" | null, "cbsa": "22180" | null,
-                     "state": "NC",                        // where the point lies (county, else hex owner)
-                     "state_filed": "NC"}],                // the state MIRTA files it under (UTTR: NV)
-                                                           // sorted major → base → site, then by area
-  "ranges": [{"id": "nevada-test-and-training-range-usaf", "name": "Nevada Test and Training Range",
-              "component": "air_force", "area_km2": 11702.8, "cells": [..],   // never empty (see rules.ranges)
-              "state": "NV",                  // its installation's point state when mapped (Fort Bliss: TX), else hex_state
-              "hex_state": "NV",              // the state holding most of its hexes (Fort Bliss: NM)
-              "installation": "…" | null, "name_mirta": "…",   // name_mirta optional, as for installations
-              "components": ["air_force", "marines"]}],   // optional; the 30 largest boundaries: restricted ground
-  "states": {"NC": {                                       // postal abbr; 50 states, DC and PR (no data → null)
-    "personnel": {"active": {"army": …, "navy": …, "marines": …, "air_force": …, "space_force": …, "coast_guard": …, "total": …},
-                  "guard_reserve": {"army_guard": …, "army_reserve": …, "navy_reserve": …, "marine_reserve": …,
-                                    "air_guard": …, "air_force_reserve": …, "coast_guard_reserve": …, "total": …},
-                  "civilian": {"army": …, "navy": …, "marines": …, "air_force": …, "defense_wide": …, "total": …},
-                  "total": …} | null,                     // DMDC, by duty state
-    "spending": {"total": 1.2e10, "contracts": …, "grants": …, "payroll": …,          // OLDCC, US dollars
-                 "payroll_parts": {"civilian": …, "active_duty": …, "guard_reserve": …},
-                 "pct_gdp": 0.021, "per_resident": 1150, "personnel": …,              // OLDCC's own personnel count
-                 "top_counties": [{"name": "Onslow", "county": "37133" | null, "contracts": …}],   // top 10, OLDCC names
-                 "top_vendors": [{"name": "Austal", "contracts": …}]} | null}},       // top 5 contractors
-  "national": {"personnel": {…same shape…}, "personnel_scope": "50 states, DC and US territories …",
-               "spending": {"total": …, "contracts": …, "grants": …, "payroll": …, "pct_gdp": …, "per_resident": …,
-                            "scope": "50 states and DC"},
-               "veterans": 16900000, "armed_forces_resident": 1100000, "acs_scope": "…"},   // ACS 5-year, 50 states + DC
-  "cities": {"22180": {"tier": "garrison|fortress", "armed_forces": 36721, "share": 0.1212, "naval": false,
-                       "installations": ["fort-bragg-usa"],   // up to 8 ids, largest first
-                       "installation_count": 1}}             // only cities that pass the Encampment rule
+  "vintage": {"properties": "Directory of Federal Real Property, file of 2026-11-26", "serving": "2021 Census",
+              "civilians": "Federal public service, March 2026", "value_added": "GDP at basic prices by industry, 2023"},
+  "sources": ["dfrp", "census_military", "defence_civilians", "defence_gdp"],
+  "rules": {"properties": "…", "tier": "…", "zoom": "…", "large_ground": "…", "placement": "…", "serving": "…",
+            "civilians": "…", "value_added": "…"},          // every rule as quotable text
+  "zoom": {"major": 8, "base": 22, "site": 40},           // a tier is drawn from this hex radius (css px) in
+  "caveats": "…",                                         // shown wherever properties or people appear
+  "installations": [{"id": "05846",                       // DFRP property number (names repeat)
+                     "name": "CFB Suffield",              // as published (often generic: "Training Site")
+                     "tier": "major|base|site", "area_km2": 2653.7 | null,
+                     "large": true,                        // rules.large_ground: drawn with a large-ground marker
+                     "parcels": 2, "csd": "Cypress County",  // the census subdivision the directory files it in
+                     "x": …, "y": …, "cell": …, "province": "48", "division": "4801", "cma": "…" | null}],
+                     // sorted major → base → site, then by area, desc
+  "unplaced": [{"id": "…", "name": "…", "province": "62" | null, "area_km2": … | null,
+                "reason": "no point in the directory|no land hex within 3 rings"}],
+  "provinces": {"12": {"serving": 9810, "persons_17plus": 800290, "serving_share": 0.0123,
+                       "civilians": 3430 | null,          // ON and QC exclude the National Capital Region
+                       "value_added_cad": 2.4016e9 | null, "value_added_share": 0.0439 | null,
+                       "properties": 63, "area_km2": 512.3}},     // all 13 pruids
+  "national": {"serving": 97625, "persons_17plus": 29531855, "serving_share": 0.0033,
+               "civilians": {"total": 31838, "ncr": 14149, "outside_canada": 11, "unknown": 58, "year": 2026},
+               "value_added_cad": …, "value_added_scope": "the sum of the 13 provinces and territories …",
+               "properties": 614, "placed": 580},
+  "cities": {"205": {"serving": 6995, "persons_17plus": …, "serving_share": 0.018,
+                     "properties": ["…"], "property_count": 26} | null}   // every cities.json id; null: no CMA/CA row
 }
 ```
 
-* Tiers: `major` = active-duty (or other DoD) boundary ≥ 100 km², or one of the curated `flagships` (large bases on
-  small land: Naval Station Norfolk, Naval Base San Diego, Wright-Patterson …; `curated: true`). Guard and Reserve
-  sites are never `major` (`base` from 10 km², else `site`). Other active-duty sites are `base` from 1 km², else `site`.
-  Parcels under 1 km² sharing a hex and component with a larger installation are folded into the nearest one
-  (`parts`); the two Barry M. Goldwater Range halves (Air Force, Marine Corps) are one installation and one range.
-* Encampment (cities): (a) an active non-Guard installation of tier `major` or `base` in one of the metro's member
-  counties, or a range covering one of its hexes, **and** (b) ACS armed forces (`B23025_006`, by residence, summed over
-  member counties) ≥ 1% of the 16+ population, or ≥ 2,000 **and** ≥ 0.3%: `fortress` at ≥ 3%, else `garrison`.
-  `naval` when the qualifying Navy and Marine installations outweigh the Army and Air Force ones, a `major` counting 4
-  and a `base` 1 (so a cluster of small Navy parcels does not make Washington naval). New York and Detroit do not
-  qualify; the smallest qualifying shares are about 0.3% (Tampa, Kansas City, Providence).
-* Installation-level headcounts are not published; never invent them. Veterans and armed forces by county live in
-  counties.json (`veterans`, `armed_forces`), not here.
-* `top_counties[].county` is null where OLDCC's county name does not match one on the map (Connecticut: OLDCC uses the
-  old counties, the map the 2022 planning regions; Alaska and Hawaii are not on the map). Contract dollars are by place
-  of performance, not where bases are.
-* Not on the map: sites outside the lower 48 and a few island sites with no US land hex within two rings (Key West,
-  San Clemente and San Nicolas Islands).
+* **Properties**: every `dfrp` National Defence property of primary use "Military" (one row per property, its
+  parcels summed). The directory has no service branch, no outline, no status and no headcount, so there is one fort
+  glyph and no service legend, and nothing is said about which service uses a site.
+* **Tier** by land area, the only size field: `major` ≥ 10 km², `base` ≥ 1 km², else `site`. No curated list: a big
+  base on little land (the Halifax dockyard, 0.4 km²) is a site. **Zoom**: `zoom[tier]` is the smallest hex radius
+  (css px) at which the tier is drawn; the browser reads it from the file.
+* **Large ground**: `large` is true for a property of at least 200 km². No outline is published, so its own hex
+  carries a hatched marker at its point; the marker does not show the property's extent. The directory states no use
+  beyond "Military", so the marker is "large Defence land", not a claim that it is a range.
+* **Placement**: `cell` is the Canadian land cell at the property's point, else the nearest within 3 rings preferring
+  its province; `x`/`y` stay the true point unless it falls outside the cell. `province` = the `pruid` of the
+  directory's census subdivision (`csduid`), `division` = its first four digits, `csd` = that CSD's name
+  (`census_population`), `cma` = the most populous cities.json city whose `csds` hold that CSD, else null. A property
+  with no point, or none within reach of land, is in `unplaced` with its reason and never drawn.
+* **Serving**: `census_military` "currently serving" = Regular Force or Primary Reserve, aged 17 and over in private
+  households, **by place of residence**, 2021; `serving_share` = serving ÷ persons 17+. No split by service, Regular
+  and Reserve, or base exists. `cities` has a row for every cities.json id; a fill city (Iqaluit, a CSD) is null.
+* **Civilians**: DND civilian employees by province of work, March of the file's latest year. Ontario and Quebec
+  exclude the National Capital Region, which is `national.civilians.ncr`; a province with no row (Yukon, Nunavut) is
+  null and the app says the file has no row.
+* **Value added** (never "spending"): GDP at basic prices of Defence services (NAICS 9111), current dollars, in CAD;
+  `value_added_share` = ÷ all industries. The table has no Canada row: `national.value_added_cad` is the sum of the
+  13 and says so.
+* Not ported (no Canadian source): service components, per-site status, restricted-ground outlines, contracts and
+  grants by place, top vendors, the City View Encampment tier (returns with L9).
+* `military.py` defines `check(web_dir)`: keys, tiers against the area rule, cells on Canadian land, references,
+  nulls, all 13 provinces, and counts by tier and by province.
 
 ### wonders.json (eager) (US contract, pending L4)
 
@@ -1082,7 +1071,7 @@ hash), e.g. an advisor's "show roads, rail and forts" button; false if no toggle
   `{kind: "fort"|"range"|"port"|"airport"|"wonder"|"route", data}` (route items: `data.route` with `a`/`b`); the
   advisors rely on that shape for map-to-dashboard links, so keep it.
 
-**Who reads which fields.** The advisors read every counties.json column after `cell`, military.json `states`, districts.json
+**Who reads which fields.** The advisors read every counties.json column after `cell`, military.json `provinces`, districts.json
 `cities` and `counties`, and citizens.json `cities`; the City View reads citizens.json, districts.json, military.json
 `cities`, trade.json zones and infrastructure.json `cbsa`. Update `web/js/ext/advisors` and `web/js/ext/cityView`
 when renaming a field in those files.
