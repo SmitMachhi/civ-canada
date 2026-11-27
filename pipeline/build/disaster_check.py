@@ -1,0 +1,69 @@
+"""disasters.json against docs/DATA_CONTRACTS.md, with counts by group and by province.
+
+Helper module (no build()): disasters.py exposes check_disasters as its check(web_dir).
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+
+from ..checks.report import is_int, is_num
+from .resource_check import load
+
+KEYS = {"version", "vintage", "sources", "last_event", "notes", "groups", "events", "provinces",
+        "national"}
+EVENT_KEYS = {"id", "category", "group", "subgroup", "type", "type_name", "start", "end",
+              "place", "dead", "injured", "evacuated", "costs", "provinces", "international",
+              "x", "y", "cell"}
+NOTE_KEYS = {"end", "costs", "map", "provinces"}
+
+
+def event_error(e, groups: set, pruids: set, n_cells: int) -> str | None:
+    if not isinstance(e, dict) or set(e) != EVENT_KEYS:
+        return "keys"
+    if e["group"] not in groups or not set(e["provinces"]) <= pruids:
+        return "group or province"
+    if not all(v is None or (is_int(v) and v >= 0) for v in (e["dead"], e["injured"],
+                                                            e["evacuated"])):
+        return "counts must be whole numbers or null"
+    if not all(is_num(v) for v in e["costs"].values()):
+        return "costs must be numbers (absent when not published)"
+    point = (e["x"], e["y"], e["cell"])
+    if any(v is None for v in point) != all(v is None for v in point):
+        return "x, y and cell are all set or all null"
+    if e["cell"] is not None and not (is_int(e["cell"]) and 0 <= e["cell"] < n_cells):
+        return "cell"
+    return None
+
+
+def province_errors(doc: dict, pruids: list) -> list[str]:
+    if list(doc["provinces"]) != pruids:
+        return ["provinces must hold all 13 pruids in world order"]
+    count = Counter(p for e in doc["events"] for p in e["provinces"])
+    return [f"province {p}: {row['events']} events, the events list {count[p]}"
+            for p, row in doc["provinces"].items() if row["events"] != count[p]]
+
+
+def check_disasters(web_dir) -> list[tuple[str, str]]:
+    doc = load(web_dir, "disasters.json")
+    if doc is None:
+        return [("NOTE", "disasters.json not built")]
+    if not isinstance(doc, dict) or set(doc) != KEYS or set(doc["notes"]) != NOTE_KEYS:
+        return [("FAIL", f"disasters.json: keys must be {sorted(KEYS)}, notes {sorted(NOTE_KEYS)}")]
+    world = load(web_dir, "world.json") or {"owner": [], "provinces": []}
+    pruids = [p["pruid"] for p in world["provinces"]]
+    groups = {g["id"] for g in doc["groups"]}
+    events = doc["events"]
+    bad = Counter(e for e in (event_error(ev, groups, set(pruids), len(world["owner"]))
+                              for ev in events) if e)
+    out = [("FAIL", f"disasters.json: {n} events: {e}") for e, n in bad.items()]
+    out += [("FAIL", f"disasters.json: {e}") for e in province_errors(doc, pruids)]
+    if not all(doc["notes"].values()) or doc["last_event"] not in doc["notes"]["end"]:
+        out.append(("FAIL", "disasters.json: notes must state the end date and the cost caveat"))
+    if out:
+        return out
+    mapped = sum(e["cell"] is not None for e in events)
+    per = {p: r["events"] for p, r in doc["provinces"].items()}
+    return [("PASS", f"disasters.json: {len(events)} events to {doc['last_event']}, {mapped} "
+                     f"drawn at their point; {dict(Counter(e['group'] for e in events))}"),
+            ("NOTE", f"disasters.json: events naming each province {per}")]

@@ -934,46 +934,49 @@ About 40 kB.
 * Not ported: R1 and medical-school flags, total R&D (no Canadian source), the merged National Mall, curated
   landmarks, `state_note`.
 
-### disasters.json (lazy) (US contract, pending L7)
+### disasters.json (lazy)
 
-Built by `pipeline/build/disasters.py` from the sources `fema_declarations` (`pipeline/sources/openfema.py`) and
-`noaa_billions` (`pipeline/sources/noaa_billion.py`). About 160 kB.
+Disasters and serious incidents from the Canadian Disaster Database (`cdd`, Public Safety Canada), events from 1900
+to its last update: **the database ends in December 2022** (last event 2022-12-22), and every place the layer is
+described says so. Built by `pipeline/build/disasters.py` (helper `disaster_check.py`). About 530 kB: loaded when the
+map switch is first turned on.
 
 ```jsonc
 {
-  "version": 1, "sources": ["fema_declarations", "noaa_billions"],
-  "vintage": {"fema": "OpenFEMA declarations as of 2026-11-25", "noaa": "NOAA NCEI billion-dollar disasters 1980–2024 (final release)"},
-  "fema": {
-    "window": ["2000-01-01", "2026-11-25"], "as_of": "2026-11-25",     // as_of = the day the declarations were fetched
-    "rule": "Distinct major-disaster (DR) declarations naming the county …",   // full text, quote it in the UI
-    "types": [{"id": "hurricane", "name": "Hurricanes & tropical storms", "incident_types": ["Hurricane", "Tropical Storm", "Tropical Depression", "Typhoon"]},
-              {"id": "flood", …}, {"id": "fire", …}, {"id": "severe_storm", …}, {"id": "winter", …},
-              {"id": "other", "incident_types": []}],          // other = every FEMA incidentType not listed above
-    "counties": {"columns": ["geoid", "total", "hurricane", "flood", "fire", "severe_storm", "winter", "other", "last_date"],
-                 "rows": [["01001", 14, 3, 2, 0, 8, 1, 0, "2025-04-02"]]},   // world.json counties order; 0 = none declared; last_date null if none
-    "states": {"TX": {"total": 120, "statewide": 3, "by_type": {"hurricane": 30, "...": 0}}},   // every DR disaster in the state (incl. AK, HI, territories)
-    "recent_days": 365,
-    "recent": [{"disaster": 4870, "type": "hurricane", "incident_type": "Hurricane", "title": "Severe Storms And Flooding",
-                "date": "2026-10-02", "state": "FL", "counties": ["12086"], "statewide": false, "areas": 1}]
-                // declared within recent_days of as_of, newest first; counties = map GEOIDs only (CT mapped to regions),
-                // areas = FEMA's designated-county count (also counts areas off the map, e.g. Alaska or Puerto Rico)
-  },
-  "noaa": {
-    "years": [1980, 2024], "final": true, "unit": "USD, CPI-adjusted", "rule": "…",
-    "types": [{"id": "drought", "name": "Drought"}, {"id": "flooding"}, {"id": "freeze"}, {"id": "severe_storm"},
-              {"id": "tropical_cyclone"}, {"id": "wildfire"}, {"id": "winter_storm"}],
-    "states": {"TX": {"count": {"drought": 20, "...": 0}, "cost_usd": {"drought": 4.4e10, "...": 0}}},   // incl. AK, HI, PR, VI, GU
-    "national": {"events": 403, "cost_usd": 2.92e12, "deaths": 16000,
-                 "by_year": [{"year": 1980, "events": 3, "cost_usd": …}],      // from the national event list
-                 "costliest": [{"name": "Hurricane Katrina (August 2005)", "type": "Tropical Cyclone", "begin": "2005-08-25",
-                                "cost_usd": 2.0e11, "deaths": 1833}]}          // top 10 by CPI-adjusted cost
-  }
+  "version": 1, "vintage": "Canadian Disaster Database extract, events to 2022-12-22", "sources": ["cdd"],
+  "last_event": "2022-12-22",
+  "notes": {"end": "The database ends in December 2022 …", "costs": "Costs are in dollars as published …",
+            "map": "…", "provinces": "…"},                     // quoted in the app
+  "groups": [{"id": "Natural", "subgroups": ["Meteorological - Hydrological", "…"]}, {"id": "Technology"},
+             {"id": "Conflict"}],                            // as published, in this order
+  "events": [{"id": 1, "category": "Disaster|Incident", "group": "Natural", "subgroup": "…", "type": "FL",
+              "type_name": "Flood", "start": "2013-06-19", "end": "2013-07-12" | null, "place": "…",
+              "dead": 5 | null, "injured": … | null, "evacuated": … | null,
+              "costs": {"total_cost": 6.0e9, "insurance_payments": …},   // only the columns the file fills
+              "provinces": ["48"], "international": false,
+              "x": … | null, "y": … | null, "cell": … | null}],   // the published point, in the map frame
+  "provinces": {"48": {"events": 123, "disasters": 99, "by_group": {"Natural": 90, "Technology": 30, "Conflict": 3},
+                       "dead": 400, "since_2000": 40}},             // all 13; events listing the province
+  "national": {"events": 1489, "mapped": 1330, "by_group": {…}, "international": 19, "no_province": 16}
 }
 ```
 
-NOAA events span many states: never add state costs together into a national figure (use `national`). The shared
-helper `disasters.county_declarations(fema_interim, geoids)` gives the per-county counts used by the `disasters` lens,
-the counties.json column and this file, so the three always agree.
+* **Events**: every row of the extract with its published category, group, subgroup, type, dates, place, counts and
+  cost columns. A count or cost the file leaves empty is null; the file also writes 0 and does not say whether 0
+  means none or not recorded, so 0 is kept as published. Costs are **dollars as published**: the file has no price
+  year and does not say they are inflation-adjusted, so costs of different years are not comparable; the app says so
+  next to every cost.
+* **Map**: an event with a published point (`GEOG_OBJ` POINT) inside the map frame has `x`, `y` and `cell` (the hex at
+  the point, land or water). Events published as a polygon or with no geometry have no point and are not drawn;
+  nothing is placed by guess, and no event is assigned to census divisions.
+* **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
+  counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
+  `dead` = the sum of the published deaths of those events (nulls skipped, a lower bound), `since_2000` = events
+  starting in 2000 or later.
+* Not ported: FEMA county declarations and the county `disasters` lens (no Canadian declaration file), NOAA's
+  CPI-adjusted billion-dollar list (CDD costs are not adjusted and not limited by size).
+* `disasters.py` defines `check(web_dir)`: keys, all 13 provinces, cells in range, counts against the events, and
+  counts by group and by province.
 
 ## sources.json
 

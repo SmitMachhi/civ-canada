@@ -1,0 +1,86 @@
+"""Disasters: every event of the Canadian Disaster Database (Public Safety Canada), with its
+published type, dates, place, counts and costs, on the map at its published point, and counted
+by province or territory. The database ends in December 2022.
+
+Costs are dollars as published: the file does not say they are inflation-adjusted, so they are
+not comparable across years. No event is placed by guess or assigned to census divisions.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+
+from ..core.geo import MapProjection
+from ..core.hexgrid import HexGrid
+from ..core.store import load_interim, load_interim_payload, write_web
+from .disaster_check import check_disasters
+
+REQUIRES = ["_world", "cdd"]
+PRODUCES = ["disasters.json"]
+GROUPS = ["Natural", "Technology", "Conflict"]
+
+NOTES = {
+    "end": "The Canadian Disaster Database ends in December 2022 (last event {last}): nothing "
+           "later is in it.",
+    "costs": "Costs are in dollars as published. The file does not say they are adjusted for "
+             "inflation, so costs of different years are not comparable.",
+    "map": "Events are drawn at the point the database publishes; events published as an area "
+           "or with no location are counted but not drawn.",
+    "provinces": "A province or territory counts every event whose province list names it, so "
+                 "an event in several is counted in each.",
+}
+
+
+def event_row(e: dict, proj, grid) -> dict:
+    x = y = cell = None
+    if e["point"]:
+        px, py = proj(*e["point"])
+        if grid.cell_at(px, py) >= 0:
+            x, y, cell = round(px, 1), round(py, 1), grid.cell_at(px, py)
+    return {"id": e["id"], "category": e["category"], "group": e["group"],
+            "subgroup": e["subgroup"], "type": e["type"], "type_name": e["type_name"],
+            "start": e["start"], "end": e["end"], "place": e["place"], "dead": e["dead"],
+            "injured": e["injured"], "evacuated": e["evacuated"],
+            "costs": {k: v for k, v in e["costs"].items() if v is not None},
+            "provinces": e["provinces"], "international": e["international"],
+            "x": x, "y": y, "cell": cell}
+
+
+def by_province(events: list[dict], pruids: list[str]) -> dict:
+    out = {p: {"events": 0, "disasters": 0, "by_group": dict.fromkeys(GROUPS, 0), "dead": 0,
+               "since_2000": 0} for p in pruids}
+    for e in events:
+        for p in e["provinces"]:
+            row = out[p]
+            row["events"] += 1
+            row["disasters"] += e["category"] == "Disaster"
+            row["by_group"][e["group"]] += 1
+            row["dead"] += e["dead"] or 0
+            row["since_2000"] += e["start"] >= "2000"
+    return out
+
+
+def build() -> None:
+    world = load_interim("_world")
+    proj, grid = MapProjection(**world["projection"]), HexGrid(**world["grid"])
+    raw = load_interim("cdd")["events"]
+    assert {e["group"] for e in raw} <= set(GROUPS)
+    events = [event_row(e, proj, grid) for e in raw]
+    last = max(e["start"] for e in events)
+    groups = [{"id": g, "subgroups": sorted({e["subgroup"] for e in events if e["group"] == g})}
+              for g in GROUPS]
+    national = {"events": len(events), "mapped": sum(e["cell"] is not None for e in events),
+                "by_group": dict(Counter(e["group"] for e in events)),
+                "international": sum(e["international"] for e in events),
+                "no_province": sum(not e["provinces"] for e in events)}
+    write_web("disasters.json", {
+        "version": 1, "vintage": load_interim_payload("cdd")["vintage"], "sources": ["cdd"],
+        "last_event": last, "notes": {**NOTES, "end": NOTES["end"].format(last=last)},
+        "groups": groups, "events": events,
+        "provinces": by_province(events, world["provinces"]), "national": national})
+    print(f"    {len(events)} events, {national['mapped']} drawn at their point; "
+          f"last {last}; {national['by_group']}")
+
+
+def check(web_dir) -> list[tuple[str, str]]:
+    return check_disasters(web_dir)
