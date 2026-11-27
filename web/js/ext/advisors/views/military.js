@@ -1,4 +1,4 @@
-// Military advisor ("General"): National Defence properties, serving members, Defence
+// Military advisor ("General"): National Defence properties, serving members, veterans, Defence
 // civilians and Defence services value added by province, and garrison cities.
 import { esc, fin } from "../core/util.js";
 import { count3, money, pct } from "../core/fmt.js";
@@ -12,11 +12,14 @@ import { rowsHighlight } from "../core/data.js";
 import { provinceLens } from "../core/lenses.js";
 import { frameCells } from "../core/frame.js";
 import { apply, bubbles, flyTo, largeGround, properties } from "./militaryBases.js";
+import { provinceCard, veterans } from "./militaryPeople.js";
 
 const STEEL_RAMP = ["#141b26", "#2a3a52", "#46627f", "#6f91ad", "#a9c3d6", "#eef4f8"];
 const METRICS = {
   serving: { label: "Serving members", v: (p) => p.serving, fmt: count3 },
   share: { label: "Share of residents 17+", v: (p) => p.serving_share, fmt: (v) => pct(v, 2) },
+  veterans: { label: "Veterans", v: (p) => p.veterans, fmt: count3 },
+  vshare: { label: "Veterans share", v: (p) => p.veterans_share, fmt: (v) => pct(v, 1) },
   civilians: { label: "Defence civilians", v: (p) => p.civilians, fmt: count3 },
   va: { label: "Value added", v: (p) => p.value_added_cad, fmt: money },
   properties: { label: "Properties", v: (p) => p.properties, fmt: count3 },
@@ -40,8 +43,8 @@ function drawProvinces(M, host) {
 function provinces(M) {
   const r = M.mil.rules || {};
   const body = section(M.el, { title: "Defence by province and territory", note: [r.serving,
-    r.civilians, r.value_added].map((t) => esc(t || "")).join(" ") + " Click one to filter the "
-    + "properties to it." });
+    r.civilians, r.value_added].map((t) => esc(t || "")).join(" ") + " Click one to see its "
+    + "card and filter the properties to it." });
   const host = el("div");
   M.metric = "serving";
   segmented(body, { label: "Measure", value: M.metric, options: Object.entries(METRICS)
@@ -49,7 +52,8 @@ function provinces(M) {
     M.metric = v;
     drawProvinces(M, host);
   } });
-  body.appendChild(host);
+  M.detail = el("div");
+  body.append(host, M.detail);
   drawProvinces(M, host);
 }
 
@@ -79,6 +83,7 @@ function setup(ctx, mil) {
     M.st.prov = p;
     M.stacks?.setSelected(p);
     M.apply();
+    provinceCard(M);
     const i = M.app.data.provinces.findIndex((x) => x.pruid === p);
     if (p && fly) frameCells(M.app, M.data.levels.provinces.cellsOf({ ref: i }));
   };
@@ -91,8 +96,12 @@ function picker(M) {
   const share = () => provinceLens(M.data, "serving-share", (p) => M.mil.provinces?.[p]
     ?.serving_share ?? null, { name: "Serving members", format: "pct", ramp: STEEL_RAMP,
     unit: "of residents 17+", source: "census_military", description: M.mil.rules?.serving });
+  const vets = () => provinceLens(M.data, "veterans-share", (p) => M.mil.provinces?.[p]
+    ?.veterans_share ?? null, { name: "Veterans", format: "pct", ramp: STEEL_RAMP,
+    unit: "of residents 17+", source: "census_veterans", description: M.mil.rules?.veterans });
   mapPicker(M, row, { value: "terrain", options: [{ value: "terrain", label: "Terrain",
-    lens: () => null }, { value: "serving", label: "Serving share", lens: share }] });
+    lens: () => null }, { value: "serving", label: "Serving share", lens: share },
+  { value: "veterans", label: "Veterans share", lens: vets }] });
 }
 
 function api(M) {
@@ -132,6 +141,8 @@ export async function mount(ctx) {
   M.el.insertAdjacentHTML("beforeend", tiles([
     { label: "Serving members", value: count3(n.serving), sub: `${pct(n.serving_share, 2)} of `
       + `residents 17+ (${mil.vintage?.serving})` },
+    { label: "Veterans", value: count3(n.veterans), sub: `${pct(n.veterans_share, 1)} of `
+      + `residents 17+ (${mil.vintage?.veterans})` },
     { label: "Defence civilians", value: count3(n.civilians?.total), sub: mil.vintage?.civilians },
     { label: "Defence value added", value: money(n.value_added_cad), sub: "2023, not spending" },
   ]) + `<p class="csl-callout">No headcount is published for any base, and the directory names `
@@ -141,17 +152,19 @@ export async function mount(ctx) {
   bubbles(M);
   provinces(M);
   garrisons(M, files.districts?.encampments, files.districts?.rule?.encampment);
+  veterans(M);
   largeGround(M);
   M.apply();
   M.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, mil.sources, [esc(mil.caveats
-    || ""), esc(n.value_added_scope || ""), "Veterans are published for provinces, CMAs and CAs "
-    + "(Table 98-10-0142) but are not in this app's data yet, so this view does not show them."],
+    || ""), esc(n.value_added_scope || "")],
   [
     "Service branches (Army, Navy, Air Force) and Regular against Reserve: not published by "
       + "province or base, so there are no branch colours or chips.",
     "Defence spending, contracts and grants by province: no public table; value added (mostly "
       + "pay) is shown instead and labelled as such.",
     "Property outlines and status: the directory gives a point and a land area only.",
+    "Veterans by census division: Table 98-10-0142 stops at CMAs and CAs, so there is no "
+      + "veterans lens.",
   ]));
   return api(M);
 }
