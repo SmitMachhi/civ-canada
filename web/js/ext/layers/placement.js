@@ -83,7 +83,7 @@ function chooseCell(m, it, blocked, load) {
   const ty = Number.isFinite(it.data.y) ? it.data.y : grid.cy(it.cell);
   const own = new Set(Array.isArray(it.data.cells) ? it.data.cells : []);
   // a harbour, a bridge or a lighthouse may stand on water
-  const waterOk = it.kind === "port" || WATER_OK.has(it.motif);
+  const waterOk = WATER_OK.has(it.motif);
   const ring1 = new Set();
   for (let d = 0; d < 6; d++) ring1.add(grid.neighbour(it.cell, d));
   // a fort or park that spans several hexes may stand anywhere on its own ground nearby
@@ -111,17 +111,23 @@ function chooseCell(m, it, blocked, load) {
   return best >= 0 ? best : it.cell;
 }
 
-/** Assign each site a hex (off city tiles) and a slot in it (highest priority first). */
+/**
+ * Assign each site a hex (off city tiles) and a slot in it (highest priority first). Ports keep
+ * the hex infrastructure.json gives them (the builder's placement rule): they are never moved,
+ * and the other sites keep off their hexes.
+ */
 export function place(m) {
   const { grid } = m.w;
   const R = grid.R;
-  const all = [...m.wonders, ...m.installations, ...m.ports, ...m.airports]
-    .sort((a, b) => a.prio - b.prio);
+  const fixed = new Set(m.ports);
+  const all = [...m.ports, ...[...m.wonders, ...m.installations, ...m.airports]
+    .sort((a, b) => a.prio - b.prio)];
   const res = m.w.resources?.byCell;
   const blocked = blockedCells(m.w);
+  for (const it of m.ports) blocked.add(it.cell);
   const load = new Map(); // drawCell → sites so far
   for (const it of all) {
-    it.drawCell = chooseCell(m, it, blocked, load);
+    it.drawCell = fixed.has(it) ? it.cell : chooseCell(m, it, blocked, load);
     it.nudged = it.drawCell !== it.cell;
     load.set(it.drawCell, (load.get(it.drawCell) || 0) + 1);
   }

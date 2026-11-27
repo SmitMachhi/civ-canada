@@ -13,7 +13,7 @@ from pathlib import Path
 from ..checks.report import is_int, is_num
 from ..core.hexgrid import HexGrid
 from .infra_airports import ZOOM, ZOOM_RULE
-from .infra_ports import port_errors
+from .infra_ports import city_hexes, port_errors
 
 KEYS = ["version", "vintage", "sources", "rules", "zoom", "road_classes", "rail_tiers",
         "airport_classes", "roads", "rail", "water_ends", "ports", "airports", "unplaced",
@@ -75,7 +75,8 @@ def check_infrastructure(web_dir) -> list[tuple[str, str]]:
         return [("NOTE", "infrastructure.json: world.json missing, cell checks skipped")]
     world["cduids"] = {d["cduid"] for d in world["divisions"]}
     grid = HexGrid(**world["grid"])
-    city_ids = {c["id"] for c in load(web_dir, "cities.json") or []}
+    cities = load(web_dir, "cities.json") or []
+    city_ids = {c["id"] for c in cities}
     out = []
     for key, ncls, named in (("roads", len(doc["road_classes"]), True),
                              ("rail", len(doc["rail_tiers"]), False)):
@@ -93,7 +94,10 @@ def check_infrastructure(web_dir) -> list[tuple[str, str]]:
         out.append(("FAIL", "infrastructure.json airports: duplicate ids"))
     if doc["zoom"] != ZOOM or ZOOM_RULE not in doc["rules"].get("airports", ""):
         out.append(("FAIL", f"infrastructure.json: zoom must be {ZOOM}, stated in rules.airports"))
-    out += [("FAIL", f"infrastructure.json ports: {e}") for e in port_errors(doc, world)]
+    wonders = (load(web_dir, "wonders.json") or {}).get("wonders", [])
+    world["grid_obj"] = grid
+    taken = city_hexes(grid, cities) | {w["cell"] for w in wonders}
+    out += [("FAIL", f"infrastructure.json ports: {e}") for e in port_errors(doc, world, taken)]
     if any(not (isinstance(u, dict) and u.get("name") and u.get("reason"))
            for u in doc["unplaced"]):
         out.append(("FAIL", "infrastructure.json unplaced: each needs a name and a reason"))
@@ -124,8 +128,8 @@ def summary(doc: dict, owner: list) -> list[tuple[str, str]]:
             ("PASS", f"infrastructure.json: {len(airports)} airports placed "
                      f"({dict(Counter(a['class'] for a in airports))}), "
                      f"{len(doc['unplaced'])} unplaced and listed"),
-            ("PASS", f"infrastructure.json: {len(doc['ports'])} Canadian ports by map rank, by "
-                     f"province {dict(sorted(Counter(p['province'] for p in ports).items()))}"
+            ("PASS", f"infrastructure.json: {len(doc['ports'])} Canadian ports, each on its own hex, "
+                     f"by province {dict(sorted(Counter(p['province'] for p in ports).items()))}"
                      f"; {len(doc['ports_foreign'])} foreign ports left out"),
             ("NOTE", f"infrastructure.json: {withheld} placed airports have their enplaned count "
                      f"withheld; airports by province {dict(sorted(provs.items()))}")]

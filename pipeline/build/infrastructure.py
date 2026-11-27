@@ -19,12 +19,12 @@ from .infra_airports import build_airports
 from .infra_airports import pruid_lookup
 from .infra_check import check_infrastructure
 from .infra_network import RAIL_TIERS, ROAD_CLASSES, RULES, build_rail, build_roads
-from .infra_ports import PORT_ZOOM, RULE as PORT_RULE, build_ports, prep
+from .infra_ports import PORT_ZOOM, RULE as PORT_RULE, build_ports, city_hexes, prep
 from .placement import nearest_land
 from .resource_place import cma_of
 
 REQUIRES = ["_world", "statcan_boundaries", "canvec_transport", "airport_traffic", "cities.json",
-            "natural_earth_ports", "natural_earth"]
+            "natural_earth_ports", "natural_earth", "wonders.json"]
 PRODUCES = ["infrastructure.json"]
 
 
@@ -61,8 +61,10 @@ def build() -> None:
     canada = {p["pruid"]: prep(p["rings"], proj) for p in provinces}
     others = {c["name"]: prep(c["rings"], proj) for c in load_interim("natural_earth")["countries"]}
     ports_in = load_interim_payload("natural_earth_ports")
+    wonders = json.loads((WEB_DATA / "wonders.json").read_text(encoding="utf-8"))["wonders"]
+    taken = city_hexes(grid, cities) | {w["cell"] for w in wonders}
     ports, foreign = build_ports(ports_in["data"]["ports"], canada, others, grid,
-                                 {**world, "proj": proj})
+                                 {**world, "proj": proj}, taken)
     for a in airports + ports:
         d = world["division"][a["cell"]]
         a["division"] = world["divisions"][d] if d >= 0 else None

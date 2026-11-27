@@ -266,9 +266,21 @@ class PortRuleTest(unittest.TestCase):
                   "website": None},
                  {"ne_id": 2, "name": "Across", "lon": 10.6, "lat": 5, "scalerank": 7,
                   "website": None}]
-        out, left = infra_ports.build_ports(ports, self.canada, self.other, grid, world)
+        out, left = infra_ports.build_ports(ports, self.canada, self.other, grid, world, set())
         self.assertEqual([p["name"] for p in out], ["Shore"])
         self.assertEqual(left[0]["country"], "Elsewhere")
+
+    def test_a_port_never_shares_a_city_wonder_or_port_hex(self):
+        grid = HexGrid(5, 6, 6)
+        owner = [0] * grid.size
+        at = grid.cell_at(12, 12)
+        cell, km = infra_ports.place(grid, owner, 0, 12, 12, set())
+        self.assertEqual((cell, km), (at, 0.0))
+        cell, km = infra_ports.place(grid, owner, 0, 12, 12, {at})
+        self.assertIn(cell, grid.neighbours(at))
+        self.assertGreater(km, 0)
+        owner[at] = -1  # water beside the province's land is a shore hex too
+        self.assertTrue(infra_ports.shore(grid, owner, 0, at))
 
 
 if __name__ == "__main__":

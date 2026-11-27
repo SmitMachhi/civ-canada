@@ -81,8 +81,8 @@ export const tips = {
       `Map rank ${esc(p.scalerank)} (Natural Earth), not cargo tonnage`,
       `Tonnage ${muted("not available: no openly licensed source")}`];
     if (p.snap_km > 0) {
-      lines.push(muted(`Drawn on the nearest land hex of ${esc(prov)}, ${esc(p.snap_km)} km from `
-        + "its point."));
+      lines.push(muted(`Drawn ${esc(p.snap_km)} km from its point, on the nearest shore hex of `
+        + `${esc(prov)} free of a city, wonder or other port.`));
     }
     lines.push(muted(`Natural Earth ports, ${esc(infra.vintage?.ports || "")}.`));
     return lines.join("<br>");

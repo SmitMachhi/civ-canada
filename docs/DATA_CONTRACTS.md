@@ -913,14 +913,17 @@ country test). About 200 kB.
 * **Ports** (`infra_ports.py`, `rules.ports`): Natural Earth's 1:10m ports (public domain). Country test: a port is
   Canadian when it lies within 0.5 km of Canadian land (`statcan_boundaries`, 2021 cartographic boundaries) or nearer
   to it than to any other country's land (`natural_earth` 1:50m countries); the 0.5 km clause settles border rivers,
-  which 1:50m draws as foreign land. Its `province` is the one with the nearest land. `cell`: the hex holding the
-  point when that is land of the province, else the province's land hex nearest the point; `snap_km` = km from the
-  point to that hex's centre (0 inside), at most 60. Every port is drawn at one size from `port_zoom`: no open
+  which 1:50m draws as foreign land. Its `province` is the one with the nearest land. `cell` is the hex the app
+  draws it on, and the browser moves nothing: the hex holding the point when that is a shore hex of the province
+  (its land, or a water hex beside its land, where the dock art stands) and holds no city marker (cities.json
+  `cell`, and for a city of 250,000 people or more the two hexes above it, where its banner plate sits), wonder (wonders.json `cell`) or other port; else the province's nearest such hex (ports placed by
+  scalerank, then Natural Earth id). `snap_km` = km from the point to that hex's centre (0 inside), at most 75;
+  `x`/`y`/`lon`/`lat` stay the true point. The other map sites keep off port hexes. Every port is drawn at one size from `port_zoom`: no open
   source ranks Canadian ports (`tonnes` is always null), and Natural Earth's `scalerank` is a cartographer's map
   rank (Liverpool, N.S. ranks with Vancouver), kept as a plain field, shown in the tooltip ("map rank N (Natural
   Earth), not cargo tonnage") and as a sortable column, never as a size or a default ranking.
-  `ports_foreign` lists the ports the test left out. Names are Natural Earth's. `check` FAILs on a port on a hex
-  outside its province, a non-null tonnage, a `port_zoom` other than the rule's, and on the anchors:
+  `ports_foreign` lists the ports the test left out. Names are Natural Earth's. `check` FAILs on a port off its
+  province's shore, a port sharing its hex with another port, a city marker or a wonder, a non-null tonnage, a `port_zoom` other than the rule's, and on the anchors:
   Vancouver BC, the Ontario Sault Ste. Marie, Halifax, Montréal and Prince Rupert in; Vancouver WA and the
   Michigan Sault Ste. Marie out. The app shows ports with the airports under one switch ("Ports & airports", as
   upstream), a tooltip and a Commerce advisor table.
