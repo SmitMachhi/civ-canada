@@ -24,6 +24,7 @@ from pathlib import Path
 from .checks import quality
 from .checks.cities import check_cities
 from .checks.econ import YIELD_KEYS, check_growth, check_nation
+from .checks.gdp_industry import check_gdp_industry
 from .checks.lenses import check_lenses
 from .checks.provinces import check_provinces
 from .checks.report import Report
@@ -109,6 +110,7 @@ def contracts(r: Report, docs: dict):
     if docs["lenses.json"] is not None:
         check_lenses(r, docs["lenses.json"], ctx, source_ids)
     check_growth(r, docs)
+    check_gdp_industry(r, docs)
     return ctx
 
 

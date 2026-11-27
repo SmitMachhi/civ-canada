@@ -69,12 +69,17 @@ def cities():
     return [big, lone]
 
 
+GDP_CODES = ["BS210", "GS620"]
+GDP_IND = {"gdp_by_industry": {"BS210": 30.0, "GS620": 70.0}, "gdp_industry_total": 100.0,
+           "gdp_industry_year": 2023}
+
+
 def provinces():
     rows = []
     for k, p in enumerate(PRUIDS):
         y = {key: (None if v is None else v + 12 - k) for key, v in YIELDS.items()}
         rows.append({"pruid": p, "abbr": f"P{p}", "name": f"Province {p}", "territory": p >= "60",
-                     **ECON, "yields": y, "ranks": {key: (None if v is None else k + 1) for key, v in y.items()},
+                     **ECON, **GDP_IND, "yields": y, "ranks": {key: (None if v is None else k + 1) for key, v in y.items()},
                      "label": {"x": 10, "y": 10, "angle": 0, "size": 14},
                      "land": {key: (0.5 if key == "forest" else 0.0) for key in PCT_KEYS},
                      "energy": {"unit": "MW", "total": 4 * k, "by_type": {"hydro": 4 * k},
@@ -119,7 +124,10 @@ def sources():
 
 
 def dataset():
-    nation = {"vintage": "2021 Census", "year": 2021, "gdp_vintage": "GDP 2022", "nation": ECON,
+    nation = {"vintage": "2021 Census", "year": 2021, "gdp_vintage": "GDP 2022",
+              "nation": {**ECON, **GDP_IND}, "gdp_industry_vintage": "GDP by industry, 2023",
+              "gdp_industries": [{"code": "BS210", "name": "Mining", "sector": "agriculture"},
+                                 {"code": "GS620", "name": "Government health", "sector": None}],
               "industries": {"agriculture": "Agriculture"}, "rules": RULES,
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f",
                           "unit": "cad" if k == "gold" else "workers", "description": "d"} for k in YIELD_KEYS]}
@@ -277,6 +285,10 @@ CASES = {
     "yield in usd": setp([NAT, "yields", 2], "unit", "usd"),
     "rules missing": lambda w: w[NAT].pop("rules"),
     "rule without text": setp([NAT, "rules"], "point", ""),
+    "industry parts not the total": setp([P, 0, "gdp_by_industry"], "GS620", 80.0),
+    "industry code missing": lambda w: w[NAT]["nation"]["gdp_by_industry"].pop("BS210"),
+    "industry sector unknown": setp([NAT, "gdp_industries", 0], "sector", "mines"),
+    "city with gdp by industry": setp([C, 0], "gdp_by_industry", {"BS210": 1.0}),
     # sources.json
     "sources without sha": lambda w: w[S][0]["files"][0].pop("sha256"),
     "empty attribution": setp([S, 0], "attribution", " "),

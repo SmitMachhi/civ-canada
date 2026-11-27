@@ -14,12 +14,12 @@ import math
 from ..core.geo import MapProjection, Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
-from . import centres, metros, placement
+from . import centres, gdp_industries, metros, placement
 from .growth import growth
 from .yields import INDUSTRIES, YIELDS, economy
 
 REQUIRES = ["_world", "statcan_boundaries", "sac_2021", "census_population", "cgndb",
-            "census_profile", "metro_gdp", "cma_estimates"]
+            "census_profile", "metro_gdp", "gdp_industry", "cma_estimates"]
 PRODUCES = ["cities.json", "nation.json"]
 
 PEERS = 5
@@ -128,11 +128,15 @@ def build() -> None:
     place(cities, world, shapes)
     add_ranks(cities)
     print(f"    {len(cities)} cities; {sum(c['gdp'] is None for c in cities)} without GDP")
+    by_industry = load_interim_payload("gdp_industry")
     nation = {**economy(profile["2021A000011124"], gdp["nation"], gdp["year"]),
+              **gdp_industries.fields(by_industry["data"], by_industry["data"]["nation"]),
               **growth(profile["2021A000011124"])}
     write_web("cities.json", cities)
     write_web("nation.json", {
         "vintage": profile_payload["vintage"], "year": profile_payload["data"]["year"],
-        "gdp_vintage": gdp_payload["vintage"], "nation": nation, "yields": YIELDS,
+        "gdp_vintage": gdp_payload["vintage"], "gdp_industry_vintage": by_industry["vintage"],
+        "gdp_industries": gdp_industries.industries(by_industry["data"]),
+        "nation": nation, "yields": YIELDS,
         "industries": {k: label for k, (_, label) in INDUSTRIES.items()}, "rules": metros.RULES,
     })

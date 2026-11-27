@@ -13,10 +13,11 @@ from .growth import growth
 from .labels import label_anchor
 from .landcover import PCT
 from .energy import SOURCES as ENERGY_SOURCES, energy_by_province
+from .gdp_industries import fields as industry_fields
 from .yields import YIELDS, economy
 
 REQUIRES = ["_world", "statcan_boundaries", "sgc_2021", "census_profile", "metro_gdp",
-            *ENERGY_SOURCES]
+            "gdp_industry", *ENERGY_SOURCES]
 PRODUCES = ["provinces.json"]
 
 
@@ -45,6 +46,7 @@ def build() -> None:
     world = load_interim("_world")
     profile = load_interim("census_profile")["geos"]
     gdp = load_interim("metro_gdp")
+    by_industry = load_interim("gdp_industry")
     grid = HexGrid(**world["grid"])
     meta = {p["pruid"]: p for p in load_interim("statcan_boundaries")["provinces"]}
     territory = {p["pruid"]: p["territory"] for p in load_interim("sgc_2021")["provinces"]}
@@ -56,7 +58,8 @@ def build() -> None:
         m = meta[pruid]
         rows.append({
             "pruid": pruid, "abbr": m["abbr"], "name": m["name"], "territory": territory[pruid],
-            **economy(rec, gdp["provinces"].get(pruid), gdp["year"]), **growth(rec),
+            **economy(rec, gdp["provinces"].get(pruid), gdp["year"]),
+            **industry_fields(by_industry, by_industry["provinces"][pruid]), **growth(rec),
             "label": label_anchor(grid, world["owner"], i, m["name"]),
             "land": land_shares(world, i), "energy": energy[pruid],
         })

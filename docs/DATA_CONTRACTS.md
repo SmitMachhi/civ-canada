@@ -341,7 +341,7 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
 ## provinces.json
 
 A list in world.json `provinces` order (13 rows), each with `pruid`, `abbr`, `name`, `territory`, the same economic
-fields as a city, `growth`/`growth_years`, `ranks: {yieldKey: 1..13 | null}` (1 = largest), and `label: {x, y, angle,
+fields as a city, the GDP-by-industry fields (nation.json "GDP by industry"), `growth`/`growth_years`, `ranks: {yieldKey: 1..13 | null}` (1 = largest), and `label: {x, y, angle,
 size}` (never null: every province owns land cells; the 14 km minimum may exceed PEI, so the frontend clamps). Also:
 
 ```jsonc
@@ -369,7 +369,10 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
 {
   "vintage": "2021 Census", "year": 2021,   // the census the panels show
   "gdp_vintage": "GDP at basic prices, 2022",
-  "nation": { /* same economic shape as a city: Canada */ },
+  "gdp_industry_vintage": "GDP at basic prices by industry, 2023",
+  "gdp_industries": [{"code": "BS210", "name": "Mining, quarrying, and oil and gas extraction",
+                      "sector": "mining" | null}],   // 32 rows, the table's order
+  "nation": { /* same economic shape as a city: Canada, plus the GDP-by-industry fields */ },
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
               "unit": "workers|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
@@ -379,6 +382,18 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
 ```
 
 `rules` states, as quotable text, every selection rule of "5. Metro equivalent"; the city panel and the Almanac show it.
+
+**GDP by industry** (`gdp_industry`, Table 36-10-0487-01, `build/gdp_industries.py`), for the nation and each
+province or territory only: `gdp_by_industry` `{code: CAD | null}` (every `gdp_industries` code; null = no row
+published for that place, e.g. Nunavut's crop and animal production), `gdp_industry_total` (the table's "Total
+industries", CAD) and `gdp_industry_year` (2023). The rows are the publisher's own first level under "Total
+industries" (metadata parent member, not terminated), with its codes and names, never regrouped: business-sector
+industries, owner-occupied dwellings, non-profit institutions serving households and five government services.
+They add up to the total (rounding to $0.1 million per row); shares are taken of `gdp_industry_total`, never of `gdp`
+(that is 36-10-0468, 2022). `sector` is the nation.json `industries` key whose census jobs the row counts exactly (a
+business-sector row that is one whole NAICS 2017 sector), else null. Cities keep `gdp_by_industry: null` (no GDP by
+industry for any CMA or CA). `check` FAILs on a missing code, a non-number, parts that do not add up, an unknown
+`sector` or a city with industry GDP.
 
 ## lenses.json
 
