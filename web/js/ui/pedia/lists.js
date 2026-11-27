@@ -107,13 +107,18 @@ function sourceFile(f) {
     `<td class="muted" style="white-space:nowrap">${day}<br>${mb} MB</td></tr>`;
 }
 
+// The licence (linked) and the exact credit text the licence asks for, from sources.json.
 function sourceEntry(s) {
   const vintage = s.vintage ? " · " + esc(s.vintage) : "";
+  const licence = s.license_url
+    ? `<a href="${esc(s.license_url)}" target="_blank" rel="noopener">${esc(s.license)}</a>`
+    : esc(s.license);
   return `
         <h4>${esc(s.title)}</h4>
         <p>${esc(s.description)}<br>
-        <span class="muted">${esc(s.publisher)} · ${esc(s.license)}${vintage} ·
+        <span class="muted">${esc(s.publisher)} · ${licence}${vintage} ·
         <a href="${esc(s.homepage)}" target="_blank" rel="noopener">homepage</a></span></p>
+        <p class="muted"><i>Attribution:</i> ${esc(s.attribution)}</p>
         <table>${(s.files || []).map(sourceFile).join("")}</table>`;
 }
 
