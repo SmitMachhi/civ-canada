@@ -14,14 +14,20 @@ const bpd = (v) => `${Math.round(v).toLocaleString("en-CA")} b/d`;
 export function mineralSection(m) {
   if (!m) return null;
   const when = `${esc(m.year)}${m.preliminary ? ", preliminary" : ""}`;
-  const head = m.total_cad == null ? "total withheld" : money(m.total_cad);
+  const head = m.total_cad == null ? `total ${STATUS[m.total_status] || "withheld"}`
+    : money(m.total_cad);
   const groups = m.groups.map((g) => row(g.name, cad(g.value_cad, g.status))).join("");
   const top = m.top.map((t) => row(t.name, cad(t.value_cad, t.status))).join("");
-  const held = m.withheld ? `<p class="muted">${m.withheld} commodities withheld.</p>` : "";
+  const rest = (m.unpublished || []).map((u) => row(`${u.name}: ${u.label}`,
+    cad(u.value_cad))).join("");
+  const na = `${m.not_available} ${m.withheld ? "" : "commodities "}not available`;
+  const counts = [m.withheld && `${m.withheld} commodities withheld`, m.not_available && na]
+    .filter(Boolean).join(", ");
+  const held = counts ? `<p class="muted">${esc(counts)}.</p>` : "";
+  const list = top || rest ? `<p class="muted">${esc(m.top_caption)}</p>${top}${rest}` : "";
   return {
     title: `Mineral shipments · ${head} (${when})`,
-    html: `${groups}${top ? `<p class="muted">Largest commodities</p>${top}` : ""}${held}`
-      + `<p class="muted">${esc(m.note)}</p>`,
+    html: `${groups}${list}${held}<p class="muted">${esc(m.note)}</p>`,
   };
 }
 

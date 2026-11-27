@@ -416,16 +416,20 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   no file lists a plant in the province or territory (Nunavut), never zeros. Vintages mix: wind to 2025, NACEI 2017.
   `check` FAILs unless `total` is the sum of `by_type`, a type has MW exactly when it has plants, and at least one
   plant is counted.
-* **`minerals`**, **`crude_oil`**, **`research`** (`build/province_output.py`): province figures only, never shared
+* **`minerals`**, **`crude_oil`**, **`research`** (`build/province_output.py`, minerals in `build/province_minerals.py`): province figures only, never shared
   out to sites or cities.
 
 ```jsonc
 "minerals": {"year": "2025", "preliminary": true,          // the publisher's "p" symbol
-             "total_cad": 14197096000 | null, "total_status": "" | "x",
-             "groups": [{"id": "metals_recoverable", "name": "Metals, recoverable", "value_cad": … | null, "status": ""}],
+             "total_cad": 14197096000 | null, "total_status": "" | "x" | "..",
+             "groups": [{"id": "metals_recoverable", "name": "Metals, recoverable", "value_cad": … | null, "status": "",
+                         "parts_cad": …, "parts_null": 5}],   // published direct commodities summed; null ones
+             "top_caption": "Largest published commodities" | "Largest commodities",
              "top": [{"id": "gold_recoverable", "name": "Gold, recoverable", "value_cad": …, "status": "",
                       "group": "metals_recoverable"}],         // up to 6, published values, largest first
-             "withheld": 7, "note": "…"} | null,
+             "unpublished": [{"group": "metals_recoverable", "name": "Metals, recoverable", "value_cad": 4747539000,
+                              "label": "withheld commodities, together"}],   // largest first
+             "withheld": 7, "not_available": 0, "note": "…"} | null,
 "crude_oil": {"year": 2024, "unit": "barrels per day", "total_bpd": 452129.7,
               "by_type": {"Heavy": 297408.0, "Light": 151151.0, "Condensate": 3570.7}, "note": "…"} | null,
 "research": {"year": "2024/2025", "value_cad": 4252312000 | null, "status": "", "note": "…"} | null
@@ -435,8 +439,14 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   latest year. The table nests its commodities (metadata `Parent Member ID`, carried in the interim as `parent`):
   `groups` are the children of the grand total and `top` the commodities directly under a group, so a group never
   shows beside its parts nor a commodity beside its own parts (platinum group metals, potash K2O under potash MOP,
-  salt, lime, sand and gravel, stone). A suppressed cell (`x`) is null with its status, never 0; `withheld` counts the
-  shown-level commodities with status `x`. No figure is computed from others. `crude_oil` (`crude_oil_production`,
+  salt, lime, sand and gravel, stone). A suppressed cell (`x`) or a not-available one (`..`) is null with its status,
+  never 0; `withheld` and `not_available` count the shown-level commodities with status `x` and `..`. When any
+  shown-level commodity is null, `top_caption` says the list is of the largest *published* ones. `unpublished` is the
+  only computed figure: for a group whose total is published and that has null commodities, the total less its
+  published commodities (zeros included), one line per group when positive, labelled by the null ones' statuses
+  ("withheld commodities", "commodities not available", or "withheld or unavailable commodities", ", together").
+  It is plain arithmetic on published cells, so it carries no estimate mark; it may cover a null commodity whose own
+  parts are partly published (Nova Scotia's aggregates line holds sand and gravel). `crude_oil` (`crude_oil_production`,
   CER): the year's mean barrels per day by the published type, Alberta's "Upgraded" and "Non-upgraded" shown as
   "Upgraded bitumen (synthetic crude and distillates)" and "Non-upgraded bitumen" (footnotes of CER's workbook of
   the same estimates, after AER ST3; the source fetches it and quotes them as interim `definitions`, failing if a
@@ -447,8 +457,9 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   `research` (`research_revenue`, Table 37-10-0026): revenue of the sponsored research fund of all universities, in
   dollars; null where the table has no row (N.W.T., Nunavut). The province panel, the Energy and Resources advisor
   and the Knowledge advisor show them; mine and field markers keep no size. `check` FAILs on a non-integer or
-  negative value, groups that do not add up to a published total, an oil total that is not its parts or a raw
-  bitumen type.
+  negative value, groups that do not add up to a published total, a fully published group that is not the sum of
+  its commodities (what makes the remainder safe), an `unpublished` line that is not its group total less
+  `parts_cad`, a caption that hides withheld commodities, an oil total that is not its parts or a raw bitumen type.
 
 ## nation.json
 
