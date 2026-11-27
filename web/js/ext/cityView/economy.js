@@ -1,6 +1,7 @@
 // The City View's Economy (GDP, yields, the GDP-by-industry panel) and Workforce sections.
 import { esc, int, pct } from "../../format.js";
 import { compact, money, yieldValue } from "./fmt.js";
+import { estMark } from "../../ui/estimate.js";
 import { icon, glyph } from "../../ui/icon.js";
 import { areaKind, countOf } from "./header.js";
 
@@ -17,13 +18,14 @@ function gdpBlock(c, n, cities) {
       only; ${esc(c.name)} is a ${esc(areaKind(c).toLowerCase())}, so it has no GDP figure.</p>`;
   }
   const perCap = c.gdp / c.population, natPerCap = n.gdp / n.population;
+  const mark = estMark(c.estimates?.gdp);
   return `<div class="cv-gdp">
-    <div><span class="lbl">GDP (${c.gdp_year})</span><b>${money(c.gdp)}</b>
+    <div><span class="lbl">GDP (${c.gdp_year})</span><b>${money(c.gdp)}${mark}</b>
       <small>#${c.ranks.gdp} of ${countOf(cities, "gdp")}</small></div>
-    <div><span class="lbl">GDP per person</span><b>${money(perCap)}</b>
+    <div><span class="lbl">GDP per person</span><b>${money(perCap)}${mark}</b>
       <small class="${perCap >= natPerCap ? "good" : "bad"}">Canada ${money(natPerCap)}</small>
     </div>
-    <div><span class="lbl">Share of Canada's GDP</span><b>${pct(c.gdp / n.gdp, 2)}</b>
+    <div><span class="lbl">Share of Canada's GDP</span><b>${pct(c.gdp / n.gdp, 2)}${mark}</b>
       <small>${pct(c.population / n.population, 2)} of people</small></div></div>`;
 }
 
@@ -31,9 +33,10 @@ export function economySection(m) {
   const c = m.city, nat = m.nation;
   const yields = nat.yields.map((y) => {
     const rk = c.ranks[y.key];
+    const mark = y.key === "gold" ? estMark(c.estimates?.gdp) : "";
     return `<div class="cv-yield" style="--yc:${esc(y.color)}" title="${esc(y.label)}: `
       + `${esc(y.description)}"><div class="ico">${glyph(y, 20)}</div>`
-      + `<div class="val">${yieldValue(y, c.yields[y.key])}</div>`
+      + `<div class="val">${yieldValue(y, c.yields[y.key])}${mark}</div>`
       + `<div class="lbl">${esc(y.key === "gold" ? "GDP" : y.label)}</div>`
       + `${rk != null ? `<div class="rk">#${rk} <small>of ${countOf(m.cityList, y.key)}</small>`
         + "</div>" : ""}</div>`;

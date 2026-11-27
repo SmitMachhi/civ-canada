@@ -304,6 +304,21 @@ value and no text label; its tooltip text comes from `estimates.json`.
 |---|---|
 | `even_spread` | `density` lens (`values`, and `residents` in `lenses/density.json`); City View residents per hex |
 | `health_regions` | `wellbeing` lens; divisions.json `wellbeing`, `health_fair_poor`, `mental_fair_poor`, `mood_disorder` |
+| `gdp_share` | cities.json row flag `estimates.gdp` on every city that is not one of 36-10-0468's 41 CMAs |
+
+**`gdp_share`** (`build/gdp_shares.py`): 36-10-0468 publishes, per province with a CMA, one row "Non-census
+metropolitan areas" (no industry breakdown; read by `metro_gdp` as `non_cma`, matched to the province by name); P.E.I.
+and the territories have no CMA, so their province total stands in. That total is shared among the province's other
+cities and its rural rest in proportion to employed residents (Census Profile 2225, place of residence; denominator:
+the province's employed minus its CMAs' parts). A city across a provincial border (Lloydminster, Hawkesbury,
+Campbellton) takes a share in each province by its Census Profile provincial parts (2021S0506) and sums them. The
+build asserts that the cities' parts plus the rest equal the published total per province; the method record adds
+`"totals": {pruid: {published, cities, rest}}` (CAD) and `"test"`: the same rule applied to the 41 CMAs (each
+province's whole GDP shared among all its cities and rest) against their published GDP, `{n, median_abs_error,
+p90_abs_error, worst: [[name, error]]}`; the method text states the median and 90th percentile and the year gap (GDP
+2022, census 2021). The build refuses a median absolute error above 20%. `check` FAILs on a non-CMA city with GDP
+and no flag, a CMA (`metro`) with the flag, or totals that do not add up. National and provincial figures stay the
+published ones; the browser never sums cities into them.
 
 ## world.json
 
@@ -371,8 +386,9 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   (median monthly shelter cost of renters), `home_value` (median dwelling value), `unemployment` (unemployed ÷ labour
   force) and `rent_burden` (12 × the median shelter cost of renter households ÷ the median income of all
   households, owners included: two medians of different households, so it is not renters' own burden);
-  `metro_gdp` for `gdp`/gold (`gdp_year` 2022; null for every CA,
-  StatCan publishes none). `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
+  `metro_gdp` for `gdp`/gold (`gdp_year` 2022): published for the 41 CMAs; for every other city an estimate,
+  method `gdp_share` (row flag `"estimates": {"gdp": ["gdp_share"]}`, "Estimates" below), which also covers the gold
+  yield, GDP per person, a share of Canada's GDP and the `gdp`/`gdp_per_capita` ranks derived from it. `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
   counts on 2021 boundaries); null beyond ±25%. `pop_series` (cities only): `{year (string): population}` of
   `cma_estimates` (Table 17-10-0148-01, July 1 estimates on 2021 boundaries, the whole CMA or CA row, all genders
   and ages) for every year from nation.json `year` (the census year) to the latest; a year with a null symbol is

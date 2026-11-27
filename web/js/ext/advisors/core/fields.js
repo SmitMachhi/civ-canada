@@ -38,7 +38,7 @@ export function econFields(nation) {
     F("gdp", "GDP", "money", { unit: "$ per year", source: "metro_gdp", group: "Economy",
       description: `${nation.gdp_vintage}: GDP at basic prices in current dollars, counted where `
         + "the work is done. Published for Canada, the provinces and territories and the 41 "
-        + "CMAs; null for every CA." }),
+        + "CMAs; every other city's GDP is an estimate (marked in each row)." }),
     F("gdp_pc", "GDP per person", "cad", { unit: "$ per resident", higher_is: "good",
       source: "metro_gdp", group: "Economy",
       description: "GDP (2022) ÷ residents (2021 Census): numbers a year apart." }),

@@ -53,7 +53,8 @@ YIELDS = [
     _yield("gold", "y-gold", "💰", "Gold", "#f2c94c", "cad", [],
            "Gross domestic product at basic prices in current Canadian dollars, counted where the "
            "work is done (Statistics Canada Table 36-10-0468). Published for Canada, the provinces "
-           "and territories and the 41 CMAs only: census agglomerations have no GDP (null)."),
+           "and territories and the 41 CMAs; every other city's GDP is an estimate (its mark "
+           "gives the method)."),
     _yield("science", "y-science", "🔬", "Science", "#4fa3e0", "labour_force",
            ["professional", "information"],
            f"Labour force in professional, scientific & technical services and the information and "

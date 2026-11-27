@@ -63,7 +63,9 @@ export function citiesLevel(app, idx) {
   const abbr = (pr) => app.data.provinces.find((p) => p.pruid === pr)?.abbr || pr;
   const rows = cities.map((c) => {
     const sub = (c.provinces || []).map(abbr).join("–");
-    return { key: c.id, name: c.name, full: c.full, sub, level: "cities", ref: c, v: {
+    const gdpEst = c.estimates?.gdp || null; // estimated GDP: GDP and GDP per person carry it
+    return { key: c.id, name: c.name, full: c.full, sub, level: "cities", ref: c,
+      est: gdpEst && { gdp: gdpEst, gdp_pc: gdpEst }, v: {
       name: c.name, provinces: sub, kind: cityKind(c), ...econValues(c, nation),
       power_mw: idx.mwByCity.get(c.id) ?? 0, total_income: c.total_income ?? null,
     } };

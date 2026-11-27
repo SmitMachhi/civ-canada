@@ -54,9 +54,12 @@ export function measure(ctx, city, yields, nation, L) {
   const chevW = growth == null ? 0 : L.chev + 3;
   const capW = Math.ceil(Math.max(L.capMin, popW + chevW + 14));
   ctx.font = L.yieldFont;
+  // An estimated GDP (cities.json `estimates.gdp`) carries the estimate glyph after its value.
+  const estW = L.yieldIcon * 0.8;
   const parts = (yields || []).map((yd) => {
     const t = compact(city.yields?.[yd.key]);
-    return { yd, t, w: ctx.measureText(t).width };
+    const est = yd.key === "gold" && !!city.estimates?.gdp && city.yields?.gold != null;
+    return { yd, t, est, w: ctx.measureText(t).width + (est ? estW + 1 : 0) };
   });
   const yieldsW = parts.reduce((a, p) => a + L.yieldIcon + 2 + p.w + L.yieldGap, 0) - L.yieldGap;
   const growthTxt = growth == null ? ""

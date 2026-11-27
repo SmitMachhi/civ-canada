@@ -38,6 +38,11 @@ export function paintYieldTier(ctx, ox, oy, W, NH, tierH, m, L, metal) {
       ctx.fill();
     }
     liftedText(ctx, p.t, yx + L.yieldIcon + 2, cy + 0.5, "#ece2c8", false);
+    if (p.est) {
+      const em = L.yieldIcon * 0.8;
+      drawIcon(ctx, "estimate", yx + L.yieldIcon + 2 + p.w - em / 2, cy, em,
+        { medallion: false, color: "#b9a6e8", shadow: false });
+    }
     yx += L.yieldIcon + 2 + p.w + L.yieldGap;
   });
   ctx.restore();

@@ -53,7 +53,8 @@ export function openCityPanel(city, ctx) {
     sub: `${esc(city.full || "")}${unitTag}${chips}${seat}`,
     headExtra: popLine(city, growth),
     sections: [
-      { title: "Yields", html: `<div class="yield-grid">${yieldGrid(nation, city.yields)}</div>` },
+      { title: "Yields", html: `<div class="yield-grid">`
+        + `${yieldGrid(nation, city.yields, null, 0, city.estimates?.gdp)}</div>` },
       { title: "Amenities &amp; Housing", html: amenities(city, n) + gdpRow(city)
         + totalIncomeRow(city) },
       { title: "Districts · labour force by industry", html: industries(city, nation) },

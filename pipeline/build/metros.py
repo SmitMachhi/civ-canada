@@ -28,7 +28,8 @@ RULES = {
     "capital": "Ottawa - Gatineau is the capital region.",
     "fill": "A province or territory with no CMA or CA gets one city: its most populous census "
     "subdivision in the 2021 Census. That city's figures are the census subdivision's own Census "
-    "Profile; it has no GDP and no yearly estimate (null), and covers only its banner's hex.",
+    "Profile; its GDP is an estimate like every non-CMA city's, it has no yearly population "
+    "estimate (null), and it covers only its banner's hex.",
 }
 
 

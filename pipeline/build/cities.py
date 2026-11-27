@@ -14,7 +14,7 @@ import math
 from ..core.geo import MapProjection, Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
-from . import centres, gdp_industries, metros, placement, seats
+from . import centres, gdp_industries, gdp_shares, metros, placement, seats
 from .growth import growth
 from .yields import INDUSTRIES, YIELDS, economy, total_income
 
@@ -47,7 +47,7 @@ ECONOMY_SCATTER = {"min_population": 250000}
 ECONOMY_SCATTER_RULE = (
     "The Economy advisor's city scatter shows cities of at least "
     f"{ECONOMY_SCATTER['min_population']:,} people unless All is chosen: smaller cities crowd "
-    "the chart and most have no GDP.")
+    "the chart, and their GDP is an estimate.")
 
 
 def add_ranks(cities: list[dict]) -> None:
@@ -155,8 +155,9 @@ def build() -> None:
                        bounds["provinces"], proj)
     for c in cities:
         c["seat"] = seat.get(c["id"])
+    estimated = gdp_shares.fill(cities, profile, gdp)
     add_ranks(cities)
-    print(f"    {len(cities)} cities; {sum(c['gdp'] is None for c in cities)} without GDP")
+    print(f"    {len(cities)} cities; {estimated} with estimated GDP")
     by_industry = load_interim_payload("gdp_industry")
     nation = {**economy(profile["2021A000011124"], gdp["nation"], gdp["year"]),
               **gdp_industries.fields(by_industry["data"], by_industry["data"]["nation"]),

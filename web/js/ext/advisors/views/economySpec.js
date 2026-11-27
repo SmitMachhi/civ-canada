@@ -1,6 +1,7 @@
 // Economy: who specialises in what (location quotients of the census labour force by industry)
-// and growth against output (CMAs, the only cities with a GDP).
+// and growth against output (every city with a GDP; estimated ones are rings).
 import { esc, fin, labourForce, ratio, robustDomain } from "../core/util.js";
+import { estMark } from "../../../ui/estimate.js";
 import { RAMPS, colorScale } from "../core/color.js";
 import { count3, dollars, fmtShort, money, pct, signedPct } from "../core/fmt.js";
 import { rampLegend } from "../core/legends.js";
@@ -72,16 +73,18 @@ function drawScatter(E) {
   const labels = [...list].sort((a, b) => b.v.population - a.v.population).slice(0, 8)
     .map((r) => r.key);
   E.scatter.update({ points: list.map((r) => ({ key: r.key, x: r.v.gdp_pc, y: r.v.growth,
-    s: r.v.population, c: cv(r), label: r.name, sub: r.sub, row: r })), labels,
+    s: r.v.population, c: cv(r), label: r.name, sub: r.sub, row: r, hollow: !!r.est })), labels,
   color: cs ? (c) => cs(c) : null, colorLabel: spec?.label || null, colorFmt: spec?.fmt });
   E.legendEl.innerHTML = spec ? rampLegend({ ramp: spec.ramp, domain: spec.domain,
     fmt: spec.fmt, log: spec.log, label: spec.label }) : "";
+  const estIds = list.find((r) => r.est?.gdp)?.est.gdp;
+  if (E.ringKey) E.ringKey.innerHTML = estIds ? `Rings: estimated GDP ${estMark(estIds)}` : "";
 }
 
 function scatterSection(E) {
-  const body = section(E.el, { title: "Growth against output", note: "Each dot is a census "
-    + "metropolitan area: GDP per person across, population growth 2016 to 2021 up, size = "
-    + "population. Drag a rectangle to select CMAs and outline them on the map. "
+  const body = section(E.el, { title: "Growth against output", note: "Each dot is a city: "
+    + "GDP per person across, population growth 2016 to 2021 up, size = population. Drag a "
+    + "rectangle to select cities and outline them on the map. "
     + esc(E.nation.rules.economy_scatter) });
   const ctl = row(body);
   E.scatterAll = false;
@@ -112,7 +115,8 @@ function scatterSection(E) {
     onClick: (p) => E.app.selectCity(p.row.ref),
     onBrush: (set) => brushed(E, set) });
   E.legendEl = el("div");
-  body.appendChild(E.legendEl);
+  E.ringKey = el("p", "csl-note");
+  body.append(E.legendEl, E.ringKey);
   E.brushLine = selLine(body, () => E.clearBrush());
 }
 
@@ -123,8 +127,10 @@ function brushed(E, set) {
   E.circles?.setSelected(set);
   const pop = sel.reduce((a, r) => a + (r.v.population || 0), 0);
   const gdp = sel.reduce((a, r) => a + (r.v.gdp || 0), 0);
-  E.brushLine.set(sel.length ? `<b>${sel.length}</b> CMAs · ${count3(pop)} people · `
-    + `${money(gdp)} GDP (${pct(gdp / E.nat.gdp)} of Canada)` : "");
+  const estRow = sel.find((r) => r.est);
+  const mark = estRow ? estMark(estRow.est.gdp, 11) : "";
+  E.brushLine.set(sel.length ? `<b>${sel.length}</b> cities · ${count3(pop)} people · `
+    + `${money(gdp)} GDP${mark} (${pct(gdp / E.nat.gdp)}${mark} of Canada)` : "");
 }
 
 export function specialisation(E) {

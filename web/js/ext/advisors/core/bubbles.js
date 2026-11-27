@@ -2,7 +2,7 @@
 // tooltip for the dashboards' own marks.
 //
 // createBubbles(app, id, opts) → {set(items, opt), setHot(key), setSelected(Set), hit(sx, sy),
-//   destroy}; items: [{key, x, y, value, color}] (x, y in km).
+//   destroy}; items: [{key, x, y, value, color, hollow?}] (x, y in km).
 // opts: {rMax = 22 (css px at the home zoom for vMax), vMax, minR = 2.5, z = 20, alpha = 0.55}.
 // Radii are in screen px and grow gently with zoom, so circles stay readable at every scale.
 import { fin } from "./util.js";
@@ -13,9 +13,16 @@ const HOVER_COLOR = "#fff3c4";
 function drawItem(ctx, it, r, rpx, s, faded, alpha) {
   ctx.beginPath();
   ctx.arc(it.x, it.y, r, 0, Math.PI * 2);
+  if (it.hollow) {
+    ctx.strokeStyle = faded ? "rgba(20,14,6,.35)" : withAlpha(it.color, 0.95);
+    ctx.lineWidth = 2 / s;
+    ctx.stroke();
+    return;
+  }
   ctx.fillStyle = withAlpha(it.color, faded ? 0.12 : alpha);
   ctx.fill();
   ctx.strokeStyle = faded ? "rgba(20,14,6,.35)" : "rgba(20,14,6,.85)";
+  ctx.lineWidth = 1.2 / s;
   ctx.stroke();
   if (faded || rpx <= 7) return;
   ctx.beginPath();

@@ -1,6 +1,7 @@
 // The City View's Resources (mapped sites on the city's hexes), Compare (the peers) and footer.
 import { esc, int, pct } from "../../format.js";
 import { compact, money, popShort } from "./fmt.js";
+import { estMark } from "../../ui/estimate.js";
 import { icon, glyph } from "../../ui/icon.js";
 import { bar } from "./charts.js";
 import { resourceValue } from "./model.js";
@@ -38,7 +39,8 @@ export function resourcesSection(m) {
 const COMPARE = {
   size: [
     ["Population", (c) => c.population, (v) => popShort(v)],
-    ["GDP / person", (c) => (c.gdp != null ? c.gdp / c.population : null), money],
+    ["GDP / person", (c) => (c.gdp != null ? c.gdp / c.population : null), money,
+      (c) => c.estimates?.gdp ?? null],
     ["Income", (c) => c.median_income, money],
     ["Growth", (c) => (Number.isFinite(c.growth) ? c.growth : null), (v) => signed(v)],
   ],
@@ -57,10 +59,11 @@ export function compareTable(m, set = "size") {
   const name = (c, k) => (k === 0 ? `<b class="cv-cmp-n">${esc(c.name)}</b>`
     : `<button type="button" class="cv-cmp-n" data-peer="${esc(c.id)}" title="Open `
       + `${esc(c.full)} in the City View">${esc(c.name)}</button>`);
-  const cells = (c, k) => cols.map(([, f, fmt], j) => {
+  const cells = (c, k) => cols.map(([, f, fmt, est], j) => {
     const v = f(c);
     const col = v != null && v < 0 ? "#f08a6a" : k === 0 ? "#ecd08e" : "#8fa6bd";
-    return `<span role="cell"><em>${v == null ? "–" : esc(fmt(v))}</em>`
+    const mark = v != null && est ? estMark(est(c), 11) : "";
+    return `<span role="cell"><em>${v == null ? "–" : esc(fmt(v))}${mark}</em>`
       + `${bar(v == null ? 0 : Math.abs(v) / max[j], col)}</span>`;
   }).join("");
   return `<div class="cv-cmp" role="table" aria-label="${esc(m.city.name)} and its peers">

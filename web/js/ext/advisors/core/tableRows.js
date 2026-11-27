@@ -40,7 +40,9 @@ export function ordered(all, cols, sort, query, searchText) {
 }
 
 function cellHtml(c, r) {
-  let inner = c.html ? c.html(r) : esc(c.text ? c.text(r) : r[c.key] ?? "–");
+  // r.est: {column key: estimate method ids} of a row whose value in that column is an estimate
+  let inner = (c.html ? c.html(r) : esc(c.text ? c.text(r) : r[c.key] ?? "–"))
+    + estMark(r.est?.[c.key], 11);
   if (c.bar) {
     const v = (c.value || ((x) => x[c.key]))(r);
     const wpc = fin(v) && c.bar.max > 0 ? Math.max(0, Math.min(1, Math.abs(v) / c.bar.max)) * 100

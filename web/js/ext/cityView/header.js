@@ -1,6 +1,7 @@
 // The City View's header: name, kind of area, provinces, population and GDP, ranks and the tabs.
 import { esc, int } from "../../format.js";
 import { money, popShort } from "./fmt.js";
+import { estMark } from "../../ui/estimate.js";
 import { icon } from "../../ui/icon.js";
 import { css } from "../../color.js";
 import { isCapital } from "../../world.js";
@@ -32,12 +33,12 @@ export function areaKind(c) {
   return c.csds.length === 1 && c.csds[0] === c.id ? "Census subdivision" : "Census agglomeration";
 }
 
-function rankBadge(rank, of, label, tip) {
+function rankBadge(rank, of, label, tip, mark = "") {
   if (rank == null) return "";
   const tier = rank <= 10 ? "gold" : rank <= 50 ? "silver" : "bronze";
   const t = tip || `${label}: #${rank} of ${of} cities (1 = highest)`;
   return `<div class="cv-rank ${tier}" title="${esc(t)}"><span class="cv-medal">#${rank}</span>`
-    + `<span class="cv-rank-l">${esc(label)}</span></div>`;
+    + `<span class="cv-rank-l">${esc(label)}${mark}</span></div>`;
 }
 
 function growthHtml(c, n) {
@@ -55,14 +56,18 @@ function gdpHtml(c) {
     return `<div class="cv-big">${lbl}</span><b>–</b><span class="cv-sub">Not published for a `
       + `${esc(areaKind(c).toLowerCase())}</span></div>`;
   }
-  return `<div class="cv-big">${lbl} ${c.gdp_year}</span><b>${money(c.gdp)}</b>`
-    + `<span class="cv-sub">${money(c.gdp / c.population)} per person</span></div>`;
+  const mark = estMark(c.estimates?.gdp);
+  return `<div class="cv-big">${lbl} ${c.gdp_year}</span><b>${money(c.gdp)}${mark}</b>`
+    + `<span class="cv-sub">${money(c.gdp / c.population)} per person${mark}</span></div>`;
 }
 
 export function header(m) {
   const c = m.city, n = m.nation.nation;
   const r = c.ranks;
   const N = (k) => countOf(m.cityList, k);
+  const est = estMark(c.estimates?.gdp, 10);
+  const gdpBadge = rankBadge(r.gdp, N("gdp"), "GDP", "", est);
+  const pcBadge = rankBadge(r.gdp_per_capita, N("gdp_per_capita"), "GDP / person", "", est);
   const chips = m.provinces.map((s) => `<button class="chip" data-province="${s.index}" `
     + `title="Open ${esc(s.name)}">${esc(s.abbr)}</button>`).join("");
   const cap = isCapital(c) ? `<span class="cv-cap" title="National capital">`
@@ -92,8 +97,8 @@ export function header(m) {
     </div>
     <div class="cv-ranks" aria-label="Ranks among ${m.cityList.length} cities">
       ${rankBadge(r.population, N("population"), "Population")}
-      ${rankBadge(r.gdp, N("gdp"), "GDP")}
-      ${rankBadge(r.gdp_per_capita, N("gdp_per_capita"), "GDP / person")}
+      ${gdpBadge}
+      ${pcBadge}
       ${rankBadge(r.growth, N("growth"), "Growth",
         r.growth != null ? `Growth: #${r.growth} of ${N("growth")} (1 = fastest growing)` : "")}
     </div>

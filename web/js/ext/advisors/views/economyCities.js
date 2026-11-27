@@ -1,5 +1,6 @@
 // Economy: the cities' GDP on the map and the leading cities table.
 import { esc, fin, robustDomain } from "../core/util.js";
+import { estMark } from "../../../ui/estimate.js";
 import { RAMPS, colorScale } from "../core/color.js";
 import { count3, money, signedPct } from "../core/fmt.js";
 import { rampLegend, sizeLegend } from "../core/legends.js";
@@ -16,17 +17,21 @@ const nameCol = { key: "name", label: "City", align: "l", value: (r) => r.name,
 
 function bubbleTip(b) {
   const v = b.row.v;
+  const est = b.row.est;
   return `<b>${esc(b.row.name)}</b> <span class="sub">${esc(b.row.sub)}</span><br>GDP
-    <b>${money(v.gdp)}</b> · per person <b>${money(v.gdp_pc)}</b><br>${count3(v.population)}
-    people`;
+    <b>${money(v.gdp)}</b>${estMark(est?.gdp)} · per person
+    <b>${money(v.gdp_pc)}</b>${estMark(est?.gdp_pc)}<br>${count3(v.population)} people`;
 }
 
 export function cityMap(E) {
   const { app, cities, link } = E;
-  const body = section(E.el, { title: "City economies on the map", note: "Each circle is a "
-    + "census metropolitan area: its area is the CMA's GDP (2022), its colour GDP per person. "
-    + "Census agglomerations have no published GDP, so they have no circle." });
   const rows = cities.rows.filter((r) => fin(r.v.gdp));
+  const estIds = rows.find((r) => r.est?.gdp)?.est.gdp;
+  const mark = estIds ? ` ${estMark(estIds)}` : "";
+  const body = section(E.el, { title: "City economies on the map", note: "Each circle is a city: "
+    + "its area is its GDP (2022), its colour GDP per person. Filled circles are the 41 census "
+    + `metropolitan areas with a published GDP; rings are the other cities, whose GDP is an `
+    + `estimate${mark}` });
   const dom = robustDomain(rows.map((r) => r.v.gdp_pc), 0.03, true) || [40000, 120000];
   const color = colorScale({ type: "seq", domain: dom, ramp: RAMPS.gold });
   const gMax = Math.max(...rows.map((r) => r.v.gdp));
@@ -39,7 +44,7 @@ export function cityMap(E) {
     onClick: (b) => app.selectCity(b.row.ref) });
   const g = app.w.grid;
   const items = rows.map((r) => ({ key: r.key, x: g.cx(r.ref.cell), y: g.cy(r.ref.cell),
-    value: r.v.gdp, color: color(r.v.gdp_pc), row: r }));
+    value: r.v.gdp, color: color(r.v.gdp_pc), row: r, hollow: !!r.est }));
   E.circles.set(items, { vMax: gMax });
   const check = el("label", "csl-check", `<input type="checkbox" checked> Show GDP circles`);
   check.querySelector("input").addEventListener("change", (e) =>
@@ -52,10 +57,11 @@ export function cityMap(E) {
 
 export function leaders(E) {
   const { app, cities, link } = E;
-  const body = section(E.el, { title: "Leading cities", note: `GDP is published for the 41 CMAs. `
-    + `Growth ranks cities of ${count3(CITY_MIN)}+ people (2021 Census against 2016, same `
-    + "boundaries). Total income (2020, every city) is income recipients aged 15+ × their "
-    + "average total income." });
+  const note = `GDP is published for the 41 CMAs; the other cities' GDP is an estimate. Growth `
+    + `ranks cities of ${count3(CITY_MIN)}+ people (2021 Census against 2016, same boundaries). `
+    + "Total income (2020, every city) is income recipients aged 15+ × their average total "
+    + "income.";
+  const body = section(E.el, { title: "Leading cities", note });
   const withGdp = cities.rows.filter((r) => fin(r.v.gdp));
   const big = cities.rows.filter((r) => (r.v.population || 0) >= CITY_MIN);
   const gMax = Math.max(...withGdp.map((r) => r.v.gdp));
