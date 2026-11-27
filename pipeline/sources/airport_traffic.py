@@ -120,7 +120,8 @@ class AirportTraffic(Source):
         attribution="Adapted from Statistics Canada, Table 23-10-0253-01 Air passenger traffic "
         "at Canadian airports, annual, 2024 and 2025, and Table 23-10-0254-01 Air cargo "
         "traffic at Canadian airports, annual, 2025. This does not constitute an endorsement "
-        "by Statistics Canada of this product. Contains information licensed under the Open Government Licence – "
+        "by Statistics Canada of this product. "
+        "Contains information licensed under the Open Government Licence – "
         "Canada (CanVec Series, Transport Features, 1:1,000,000, Natural Resources Canada).",
         description="Passengers enplaned and deplaned and cargo tonnes loaded and unloaded at "
         "each Canadian airport, newest year, placed on CanVec aerodrome points by matching "
