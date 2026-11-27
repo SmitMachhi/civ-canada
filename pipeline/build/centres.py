@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 
 from ..core.geo import Shape
-from .lenses import centroid
+from .residents import centroid
 
 PC_DGUID = "2021S0510"  # Census Profile prefix of a population centre, then its PCUID
 

@@ -356,7 +356,13 @@ published ones; the browser never sums cities into them.
 
 Cover ids (append-only): 0 none · 1 forest_deciduous · 2 forest_evergreen · 3 forest_mixed · 4 scrub (Shrubland) ·
 5 grassland · 6 retired · 7 cropland · 8 wetland · 9 urban · 10 barren · 11 ice · 12 tundra. Mapping and the dominant
-rule: "8. Land cover" above. A cell's division must lie in its owner province: the centre sample if it does, else the most common in-province sample, else (a sliver hex along a border with no in-province sample) the most common division of its same-province neighbours. `check` FAILs on a Canadian land cell without a division or with one outside its province.
+rule: "8. Land cover" above. A cell's division (`ownership.pick_division`, built by `world.py` from `census_population`)
+is the division of its owner province where most of the cell's residents live, by the density lens's even spread
+(`residents.spread`: each division's 2021 population over its sample points, an unsampled division whole in its
+placed cell); on a tie or with no residents, the in-province division holding most of its 7 samples, then the centre
+sample, then the lowest index; else (a sliver hex along a border with no in-province sample) the most common
+division of its same-province neighbours. `check` FAILs on a Canadian land cell without a division or with one
+outside its province.
 
 ## cities.json
 
@@ -563,12 +569,14 @@ Built by `pipeline/build/division_lenses.py` (lens metadata and the value per he
 lens and its divisions.json column hold the same value. Appended after the four C2 lenses.
 
 **Value per hex**: a hex shows the figure of the one division it is assigned to, world.json `division` (the
-division its tooltip names: the division at its centre, or, if that one lies in another province, the province's
-division holding most of its samples; a sliver with neither takes its same-province neighbours' most common). No
-blending: a hex on a division border shows its assigned division's published figure, unrounded, and a null figure
-is a null hex. A categorical lens shows the index of its division's category. A division that holds no hex's centre
-(26 in 2021, among them Montréal 2466 and Laval 2465) shows on no hex; divisions.json and the advisors still list
-it. Division lenses therefore carry no estimate flag; each description states the rule. `wellbeing` is flagged
+division its tooltip names: of the hex's province's divisions, the one where most of the hex's residents live by the
+density lens's even spread; on a tie or with no residents, the one holding most of its 7 samples, then its centre;
+a sliver with neither takes its same-province neighbours' most common; see world.json above). No blending: a hex on
+a division border shows its assigned division's published figure, unrounded, and a null figure is a null hex. A
+categorical lens shows the index of its division's category. A division that has most of no hex's residents shows
+on no hex; divisions.json and the advisors still list it, and `check` NOTEs them with their combined population.
+The choice of division rests on the `even_spread` estimate, but the figure shown is published, so division lenses
+carry no estimate flag; each description states the rule and says so in one sentence. `wellbeing` is flagged
 `health_regions` (its division figures are converted, not published). `division_lenses.py` `check` FAILs on any
 hex whose lens value differs from its division's divisions.json column. The `density` lens and City View residents
 keep the `even_spread` estimate.

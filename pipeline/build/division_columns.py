@@ -10,7 +10,7 @@ from collections import defaultdict
 
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
-from .lenses import division_point
+from .residents import division_point
 from .placement import nearest_land
 
 

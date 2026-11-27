@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from ..core.geo import CANADA_ALBERS, Albers, MapProjection, Shape, ShapeIndex
 from ..core.hexgrid import HexGrid
-from ..core.store import load_interim, save_interim, write_web
-from . import landcover, ownership, relief, rivers
+from ..core.store import load_interim, load_interim_payload, save_interim, write_web
+from . import landcover, ownership, relief, residents, rivers
 from .ownership import COAST, HEX_RADIUS_KM, LAKE, LAND, OCEAN, WATER
 
-REQUIRES = ["statcan_boundaries", "sgc_2021", "natural_earth", "etopo", "landcover_2020"]
+REQUIRES = ["statcan_boundaries", "sgc_2021", "natural_earth", "etopo", "landcover_2020",
+            "census_population"]
 PRODUCES = ["_world", "world.json"]
 
 MARGIN_KM = 200.0
@@ -79,6 +80,21 @@ def own(grid, proj, bounds, ne, ev, width, height):
     return owner, water
 
 
+def divide(grid, proj, owner, divisions: list[dict], pruids: list[str]) -> tuple[list, list]:
+    """(division per cell, its 7 division samples): the division of the hex's province where most
+    of its residents live (2021 Census, spread evenly over each division's sample points)."""
+    samples, borrowed = ownership.sample_divisions(grid, owner, index(proj, divisions, 60))
+    cduids = [d["cduid"] for d in divisions]
+    pop = load_interim_payload("census_population")["data"]["divisions"]
+    where = {"owner": owner, "provinces": pruids, "divisions": cduids, "division_samples": samples}
+    people = residents.spread(where, proj, grid, {d["cduid"]: d["rings"] for d in divisions},
+                              [pop.get(c) for c in cduids])
+    division, took = ownership.assign_divisions(grid, owner, samples, people,
+                                                [d["pruid"] for d in divisions], pruids)
+    print(f"    {len(borrowed) + len(took)} hexes borrowed a neighbour's division")
+    return division, samples
+
+
 def build() -> None:
     bounds = load_interim("statcan_boundaries")
     territory = {p["pruid"]: p["territory"] for p in load_interim("sgc_2021")["provinces"]}
@@ -90,9 +106,7 @@ def build() -> None:
     ev = relief.Elevation(grid, proj, load_interim("etopo"))
     owner, water = own(grid, proj, bounds, ne, ev, width, height)
     pruids = [p["pruid"] for p in provinces]
-    division, samples, borrowed = ownership.assign_divisions(
-        grid, owner, index(proj, divisions, 60), [d["pruid"] for d in divisions], pruids)
-    print(f"    {len(borrowed)} hexes borrowed a neighbour's division")
+    division, samples = divide(grid, proj, owner, divisions, pruids)
     elev, rel, elev_max, eased, no_elev = relief.elevation_pass(grid, water, ev)
     print(f"    {no_elev} hexes without elevation samples; {eased} valley-floor hexes eased")
     cover, pct, empty = landcover.cover_pass(grid, proj, owner, load_interim("landcover_2020"))

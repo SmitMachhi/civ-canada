@@ -8,19 +8,26 @@ Helper module (no build()): used by division_lenses.py. `column` names the per-d
 from __future__ import annotations
 
 
-def hex_rule(what: str) -> str:
-    """How a hex reads a division lens (the assignment rule of world.json `division`)."""
-    return (f" A hex shows the {what} of one census division: the one at its centre, or, if that "
-            "one lies in another province, the hex's province's division holding most of its "
-            "sample points (the division its tooltip names). A division holding no hex's centre "
-            "shows on no hex.")
+def hex_rule(what: str, published: bool) -> str:
+    """How a hex reads a division lens (the assignment rule of world.json `division`, see
+    ownership.pick_division)."""
+    rule = (f" A hex shows the {what} of one census division, the one its tooltip names: of the "
+            "divisions in the hex's province, the one where most of the hex's residents live, by "
+            "the Population lens's even spread (each division's 2021 Census population spread "
+            "evenly over its area); on a tie, or in a hex without residents, the one covering most "
+            "of the hex's land (most of its 7 sample points, then the one at its centre). A "
+            "division that has most of no hex's residents shows on no hex.")
+    if published:
+        rule += (" Which division a hex shows rests on that estimate, but the figure shown is "
+                 "published, so it carries no estimate mark.")
+    return rule
 
 
 def lens(lid, column, group, name, icon, emoji, unit, fmt, higher, source, ramp, desc, note):
     return {"id": lid, "column": column, "group": group, "name": name, "icon": icon,
             "emoji": emoji, "unit": unit, "format": fmt, "scale": "linear", "higher_is": higher,
             "source": source, "ramp": ramp, "note": note,
-            "description": desc + hex_rule("published figure")}
+            "description": desc + hex_rule("published figure", True)}
 
 
 P = "profile_divisions"
@@ -117,7 +124,7 @@ def wellbeing_description(stats: dict, period: str) -> str:
     return ("100 − 10 × the mean z-score of three Canadian Community Health Survey shares of "
             f"adults 18+, {period}: perceived health fair or poor, perceived mental health fair or "
             f"poor, and mood disorder (mean ± SD over divisions: {parts}). The table has no "
-            "physical-activity indicator." + hex_rule("converted figure"))
+            "physical-activity indicator." + hex_rule("converted figure", False))
 
 
 OMITTED = [

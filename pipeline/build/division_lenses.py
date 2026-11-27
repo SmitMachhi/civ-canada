@@ -80,6 +80,16 @@ def mismatches(world: dict, divisions: dict, lens: dict, column: str) -> list[in
     return [i for i, (a, b) in enumerate(zip(lens["values"], want)) if a != b]
 
 
+def unshown(world: dict, divisions: dict) -> tuple[list[str], int]:
+    """(['cduid name (people)'] of the divisions no hex is assigned to, their combined people)."""
+    col = {c: j for j, c in enumerate(divisions["columns"])}
+    shown = set(world["division"])
+    rows = [r for k, r in enumerate(divisions["rows"]) if k not in shown]
+    rows.sort(key=lambda r: -(r[col["population"]] or 0))
+    return ([f"{r[0]} {r[col['name']]} ({r[col['population']] or 0:,})" for r in rows],
+            sum(r[col["population"]] or 0 for r in rows))
+
+
 def check(web_dir) -> list[tuple[str, str]]:
     world, index = load(web_dir, "world.json"), load(web_dir, "lenses.json")
     divisions = load(web_dir, "divisions.json")
@@ -98,5 +108,8 @@ def check(web_dir) -> list[tuple[str, str]]:
         if bad:
             out.append(("FAIL", f"division lens {meta['id']}: {len(bad)} hexes differ from "
                                 f"their division's {meta['column']}, e.g. cells {bad[:3]}"))
-    return out or [("PASS", f"division lenses: all {n} show each hex's assigned division's "
-                            "divisions.json value")]
+    names, people = unshown(world, divisions)
+    note = ("NOTE", f"division lenses: {len(names)} divisions are on no hex ({people:,} people): "
+                    f"{'; '.join(names) or 'none'}")
+    return (out or [("PASS", f"division lenses: all {n} show each hex's assigned division's "
+                             "divisions.json value")]) + [note]

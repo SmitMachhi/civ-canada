@@ -5,7 +5,7 @@ import unittest
 from collections import Counter
 
 from pipeline.build import centres, cities, growth, landcover, lenses, metros, ownership, placement
-from pipeline.build import provinces, relief, yields
+from pipeline.build import provinces, relief, residents, yields
 from pipeline.core.geo import Shape
 from pipeline.core.hexgrid import HexGrid
 from pipeline.core.lcc import CANADA_LCC, LambertConic
@@ -37,8 +37,9 @@ class OwnershipTest(unittest.TestCase):
             def locate(self, x, y):
                 return 0 if x < 22 else 1 if x < 65 else 2
 
-        division, samples, borrowed = ownership.assign_divisions(
-            grid, owner, Idx(), ["10", "11", "11"], ["10", "11"])
+        samples, _ = ownership.sample_divisions(grid, owner, Idx())
+        division, borrowed = ownership.assign_divisions(
+            grid, owner, samples, [{}] * 3, ["10", "11", "11"], ["10", "11"])
         self.assertEqual(division[2], 2)
         self.assertEqual(division[1], 0)  # its samples lie in province 11 only: it borrows cell 0's
         self.assertIn(1, borrowed)
@@ -214,7 +215,8 @@ class DensityTest(unittest.TestCase):
         world = {"owner": [0, 0], "provinces": ["10"], "divisions": ["1001", "1002"],
                  "division_samples": [[0] * 7, [0, 0, 0, 0, -1, -1, -1]]}
         area = 1.5 * 3**0.5 * 25**2
-        vals, people = lenses.density(world, grid, [1100000, None], Counter({0: 11}), {})
+        spread = residents.spread(world, None, grid, {}, [1100000, None])
+        vals, people = lenses.density(world, grid, spread)
         self.assertAlmostEqual(vals[0] * area / 700000, 1, places=4)  # 7 of the 11 samples
         self.assertAlmostEqual(vals[1] * area * 4 / 7 / 400000, 1, places=4)  # on 4/7 of its area
         self.assertEqual(people, [700000, 400000])  # residents: people, not density × hex area
