@@ -18,6 +18,7 @@ export function yieldValue(y, v) {
 }
 
 export function popShort(n) {
+  if (n == null || Number.isNaN(n)) return "–";
   if (n >= 1e7) return Math.round(n / 1e6) + "M";
   if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
   return Math.round(n / 1e3) + "K";

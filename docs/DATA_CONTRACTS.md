@@ -192,7 +192,7 @@ One vocabulary across code, keys, files and text. No US term survives, no alias.
 | state, states (incl. "state or territory") | province, provinces (UI text: "province or territory") |
 | `states.json` | `provinces.json` |
 | `fips` (state) / `state_fips` | `pruid` |
-| `abbr` (postal) | `abbr` (`PREABBR`, display only) |
+| `abbr` (postal) | `abbr` (`PREABBR`, display only) and `postal` (two-letter code, world.json; rule in `rules.postal`) |
 | county, counties; `counties.json` | division, divisions (census division); `divisions.json` (L6) |
 | `geoid` (county) | `cduid` |
 | world.json `county`, `counties`; `_world.county_samples` | `division`, `divisions`; `_world.division_samples` |
@@ -348,7 +348,9 @@ published ones; the browser never sums cities into them.
     "cover":  [{"id": 12, "key": "tundra", "name": "Tundra", "color": "#a3a58c", "lcc": [11, 12], "rule": "..."}],
     "notes":  {"water": "...", "relief": "...", "cover": "..."}
   },
-  "provinces": [{"pruid": "10", "abbr": "N.L.", "name": "Newfoundland and Labrador", "territory": false}],  // 13
+  "provinces": [{"pruid": "10", "abbr": "N.L.", "postal": "NL", "name": "Newfoundland and Labrador",
+                 "territory": false}],  // 13; postal: pipeline/build/postal.py
+  "rules": {"postal": "…"},  // where the two-letter codes come from
   "divisions": [{"cduid": "1001", "name": "Division No.  1"}],   // 293, sorted by cduid
   "rivers":   [{"name": "Mackenzie", "rank": 1, "pts": [x0, y0, x1, y1, ...]}]   // clipped to the map
 }
@@ -766,6 +768,11 @@ only draws icons. About 290 kB: load on demand.
   "rows": {"workforce": "Employed residents 15+ by occupation (NOC 2021)", "age": "…", "commute": "…",
            "education": "…", "origin": "…", "birthplace": "…"},
   "notes": {"commute": "…", "origin": "…", "birthplace": "…"},     // caveats the UI shows under the row
+  "missing": {"workforce": "No figure for this place in Statistics Canada table …", "…": "…"},
+                                        // why a row is empty for a place, one per row
+  "missing_csd": {"commute": "This place is a census subdivision, …", "…": "…"},
+                                        // the same for a fill city (7-digit id): workforce, age,
+                                        // commute, education (birthplace keeps its `missing` reason)
   "groups": {   // the categories of each row, in display order; every entry has "label", "lines" and "icon"
     "workforce": [{"key": "executive", "label": "Managers", "icon": "c-executive",
                    "lines": "NOC 00 + 10 + 20 + 30 + 40 + 50 + 60 + 70 + 80 + 90"}, "…"],

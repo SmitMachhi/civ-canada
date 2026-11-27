@@ -4,11 +4,17 @@ import { esc } from "../../format.js";
 import { icon, glyph } from "../icon.js";
 
 export const TERRAIN = { id: null, icon: "terrain", emoji: "🗺️", name: "Terrain" };
-const RECENT_KEY = "civusa.recentLenses";
+const RECENT_KEY = "civcanada.recentLenses";
+const OLD_RECENT_KEY = "civusa.recentLenses"; // read once, so nobody loses their recent lenses
 
 export const loadRecent = () => {
   try {
-    const v = JSON.parse(localStorage.getItem(RECENT_KEY) || "null");
+    let raw = localStorage.getItem(RECENT_KEY);
+    if (raw == null && (raw = localStorage.getItem(OLD_RECENT_KEY)) != null) {
+      localStorage.setItem(RECENT_KEY, raw);
+      localStorage.removeItem(OLD_RECENT_KEY);
+    }
+    const v = JSON.parse(raw || "null");
     return Array.isArray(v) ? v.filter((x) => typeof x === "string") : null;
   } catch {
     return null;
@@ -24,10 +30,15 @@ const rampStops = (l) => (l.format === "category"
     .join(",")
   : l.ramp.map(esc).join(","));
 const isActive = (D, l) => (l.id ?? null) === (D.active?.id ?? null);
+// The lens whose values are on their way (main/lens.js c.pendingLens): marked busy until they land.
+const isBusy = (D, l) => !!l.id && l.id === D.loading;
+const btnClass = (D, l) => [isActive(D, l) && "active", isBusy(D, l) && "loading"]
+  .filter(Boolean).join(" ");
+const busyAttr = (D, l) => (isBusy(D, l) ? ' aria-busy="true"' : "");
 
 export function renderQuick(D) {
   const { quick, moreBtn, active, recent } = D;
-  const quickBtn = (l) => `<button class="lens-btn ${isActive(D, l) ? "active" : ""}" `
+  const quickBtn = (l) => `<button class="lens-btn ${btnClass(D, l)}"${busyAttr(D, l)} `
     + `data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(D, l)}"
       title="${esc(l.name)}${l.id ? " lens" : " (no lens)"}">${glyph(l, 15)}`
     + `<span>${esc(l.name)}</span></button>`;
@@ -35,6 +46,10 @@ export function renderQuick(D) {
   quick.innerHTML = row.map(quickBtn).join("");
   const inRow = !active || recent.includes(active.id);
   moreBtn.classList.toggle("active", !inRow);
+  const away = !!D.loading && !recent.includes(D.loading);
+  moreBtn.classList.toggle("loading", away);
+  if (away) moreBtn.setAttribute("aria-busy", "true");
+  else moreBtn.removeAttribute("aria-busy");
   const label = inRow ? "Lenses" : esc(active.name);
   moreBtn.innerHTML = `${icon("layers", "▤", { size: 15 })}<span>${label}`
     + `</span><span class="caret" aria-hidden="true">▾</span>`;
@@ -46,8 +61,8 @@ function tileHtml(D, l) {
   const ramp = l.ramp
     ? `<i class="lp-ramp" style="background:linear-gradient(90deg, ${rampStops(l)})"></i>`
     : `<i class="lp-ramp terrain"></i>`;
-  return `<button class="lp-tile ${isActive(D, l) ? "active" : ""}" data-id="${esc(l.id ?? "")}" `
-    + `aria-pressed="${isActive(D, l)}"
+  return `<button class="lp-tile ${btnClass(D, l)}"${busyAttr(D, l)} `
+    + `data-id="${esc(l.id ?? "")}" aria-pressed="${isActive(D, l)}"
         title="${esc(l.description || l.name)}">
         <span class="lp-ic">${glyph(l, 20)}</span><span class="lp-nm">${esc(l.name)}</span>
         ${ramp}
@@ -70,7 +85,15 @@ export function renderPicker(D) {
       <div class="lp-body">
       ${sec({ id: "base", name: "Base map", icon: "terrain" }, [TERRAIN])}
       ${groups.map((g) => sec(g, inGroup(g))).join("")}
-      </div>`;
+      </div>${omittedFoot(lensFile?.omitted)}`;
+}
+
+// The upstream lenses Canada has no data for (lenses.json `omitted`), with the Almanac's reasons
+// one click away. No data-id: the click handler must not take it for a lens.
+function omittedFoot(omitted) {
+  if (!omitted?.length) return "";
+  return `<p class="lp-foot">Not available for Canada: ${omitted.map((o) => esc(o.name))
+    .join(", ")}. <button type="button" class="lp-why">Why ›</button></p>`;
 }
 
 export function openPicker(D) {
@@ -110,6 +133,10 @@ export function wirePicker(D) {
   };
   picker.onclick = (e) => {
     if (e.target.closest(".lp-close")) return closePicker(D);
+    if (e.target.closest(".lp-why")) {
+      closePicker(D, false);
+      return D.opts.onPedia?.();
+    }
     const b = e.target.closest("button[data-id]");
     if (!b) return;
     pick(D, b.dataset.id, true);

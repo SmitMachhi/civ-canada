@@ -21,10 +21,12 @@ export const WONDER_ICONS = {
   'w-landmark': {
     bg: '#6a4a1c',
     paths: [
+      // A stone cairn on a base: a plain memorial, no one country's monument.
       T(rrect(3.4, 20.4, 17.2, 2.2, 0.5)),
-      F('M10.2 18.8L11 4.2 12 2.2l1 2 .8 14.6Z'),
-      F(rrect(6.6, 18.4, 10.8, 2.6, 0.5)),
-      D('M12.4 5.2l.5 12.4', 0.9),
+      F(rrect(5.4, 16.6, 13.2, 3.6, 1.8)),
+      F(rrect(7.2, 12.4, 9.6, 3.6, 1.8)),
+      F(rrect(8.8, 8.2, 6.4, 3.6, 1.8)),
+      F(circle(12.2, 5.4, 2.1)),
     ],
   },
 };

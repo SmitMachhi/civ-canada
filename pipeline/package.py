@@ -2,8 +2,9 @@
 as a Cloudflare Worker (see wrangler.jsonc). civ-canada.zip in the project root is the same folder
 zipped, for hosts that take an upload.
 
-The site folder also holds a copy of the source code as civ-canada-source.zip. The app does not
-link to it yet: the public address is still to be set. Both zips are deterministic (sorted
+The site folder also holds a copy of the source code as civ-canada-source.zip, and the app links
+to it from its help card (web/js/app/help.js shows the link whenever the zip is there), so the
+public site offers its own source, as upstream does. Both zips are deterministic (sorted
 entries, fixed timestamps), so rebuilding from unchanged files gives byte-identical archives.
 """
 
@@ -22,9 +23,10 @@ SITE = DIST / NAME
 SOURCE_ZIP = f"{NAME}-source.zip"
 
 # What goes into the source zip (relative to ROOT). Downloads, caches and build output are left
-# out: anyone can recreate them with `uv run python -m pipeline all`.
-SOURCE_ITEMS = ["README.md", "LICENSE", "pyproject.toml", "uv.lock", ".gitignore", "docs",
-                "pipeline", "tests", "web"]
+# out: anyone can recreate them with `uv run python -m pipeline all`. wrangler.jsonc is in, so the
+# zip can reproduce the deploy.
+SOURCE_ITEMS = ["README.md", "LICENSE", "pyproject.toml", "uv.lock", ".gitignore", "wrangler.jsonc",
+                "docs", "pipeline", "tests", "web"]
 SKIP_NAMES = {"__pycache__", ".DS_Store"}
 SKIP_SUFFIXES = {".pyc", ".part"}
 # Dev-only pages (art gallery, trailer maker) ship in the source zip but not on the public site.
@@ -89,8 +91,8 @@ def cmd_package() -> None:
         shutil.copy2(f, dst)
         n_site += 1
 
-    # 2. The source code, beside the site (not linked from the app until the address is set). It
-    # is read from the working tree, so uncommitted edits would ship: say which.
+    # 2. The source code, beside the site: the help card links to it, so it is public. It is read
+    # from the working tree, so uncommitted edits would ship: say which.
     dirty = dirty_paths()
     if dirty:
         print(f"WARNING: {len(dirty)} uncommitted or untracked paths go into the package "

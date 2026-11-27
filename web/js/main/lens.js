@@ -10,6 +10,7 @@ export function initLens(c) {
     lenses: c.lensFile, sources: c.sources || [], w: c.w,
     onPick: (lens) => setLens(c, lens),
     onBand: (band) => setBand(c, band),
+    onPedia: () => c.pedia?.open?.("Lenses"),
   });
   c.minimapQueued = false;
   // Values loaded by anyone (app.loadData("lenses/<id>"), the eager list) join their lens.
@@ -40,12 +41,24 @@ export function ensureLensValues(c, lens) {
   });
 }
 
+/** Says on screen that a lens's values did not load (the toast), and logs why. */
+export function lensFailed(c, lens, err) {
+  console.error(err);
+  c.toast?.(`${lens.name} lens could not load. Try again.`);
+}
+
 export function setLens(c, lens) {
   c.pendingLens = lens;
+  c.dock.setLoading(lens && !lens.values ? lens : null);
   if (lens && !lens.values) {
     ensureLensValues(c, lens).then(() => {
       if (c.pendingLens === lens) setLens(c, lens);
-    }, (err) => console.error(err));
+    }, (err) => {
+      if (c.pendingLens !== lens) return;
+      c.pendingLens = c.state.lens;
+      c.dock.setLoading(null);
+      lensFailed(c, lens, err);
+    });
     return;
   }
   const { state } = c;
