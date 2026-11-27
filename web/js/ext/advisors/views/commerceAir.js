@@ -90,9 +90,18 @@ export function airports(T) {
   T.airLegend = document.createElement("div");
   body.appendChild(T.airLegend);
   drawCircles(T);
-  if ((infra.unplaced || []).length) {
-    body.insertAdjacentHTML("beforeend", `<p class="csl-note">${int(infra.unplaced.length)} `
-      + "airports of the tables match no CanVec aerodrome and are not drawn (listed in the "
-      + "Almanac).</p>");
-  }
+  body.insertAdjacentHTML("beforeend", unplacedHtml(T));
+}
+
+/** The airports of the tables that are not drawn, each under its own `reason`. */
+function unplacedHtml(T) {
+  const list = T.infra.unplaced || [];
+  if (!list.length) return "";
+  const abbr = new Map(T.app.data.provinces.map((p) => [p.pruid, p.abbr]));
+  const by = new Map();
+  for (const u of list) by.set(u.reason, [...(by.get(u.reason) || []), u]);
+  const group = ([why, us]) => `<p class="csl-note"><b>${esc(why)}</b>: ${us.map((u) =>
+    `${esc(u.name)} (${esc(abbr.get(u.province) || "")})`).join(" · ")}</p>`;
+  return `<details class="csl-more"><summary class="csl-note">${int(list.length)} airports of `
+    + `the tables are not drawn: show them</summary>${[...by].map(group).join("")}</details>`;
 }
