@@ -42,7 +42,9 @@ export function paintHill(g, upx, v, toneKey) {
   for (const m of mounds) {
     softShadow(g, m.x + m.w * 0.35, m.y + 0.02, m.w * 0.95, 0.11, 0.34);
   }
-  for (const m of mounds) paintMound(g, m, T, r, px, upx);
+  for (const m of mounds) {
+    paintMound(g, m, T, r, px, upx);
+  }
 }
 
 function paintMound(g, { x, y, w, h }, T, r, px, upx) {
@@ -67,9 +69,13 @@ function paintMound(g, { x, y, w, h }, T, r, px, upx) {
   moundShading(g, x, y, w, h, top, T);
   // Surface: shrub dots on shrubland hills, boulders on barren ones, grass strokes on the others.
   if (upx * w > 20 && !T.ice) {
-    if (T.shrubby) moundDots(g, x, y, w, h, T, r, px, SHRUB_DOTS);
-    else if (T.stony) moundDots(g, x, y, w, h, T, r, px, STONE_DOTS);
-    else moundGrass(g, x, y, w, h, T, r, px);
+    if (T.shrubby) {
+      moundDots(g, x, y, w, h, T, r, px, SHRUB_DOTS);
+    } else if (T.stony) {
+      moundDots(g, x, y, w, h, T, r, px, STONE_DOTS);
+    } else {
+      moundGrass(g, x, y, w, h, T, r, px);
+    }
   }
   g.restore();
   // Sunlit crest.

@@ -17,7 +17,9 @@ const FIELD_ALPHA = { far: 0.6, mid: 0.9, near: 1, close: 1 };
  * Cells that get the field patchwork: cropland on flat or hilly ground, not under a full city tile.
  */
 export function isFieldCell(w, i, Rpx) {
-  if (w.cover[i] !== COVER.CROP || w.relief[i] > 1 || w.water[i]) return false;
+  if (w.cover[i] !== COVER.CROP || w.relief[i] > 1 || w.water[i]) {
+    return false;
+  }
   const city = w.cityByCell.get(i);
   return !city || cityIsDot(city, Rpx);
 }
@@ -43,18 +45,26 @@ function fieldRegion(w, i) {
 export function drawFields(ctx, cells, w, s, dpr, lod, Rpx) {
   const groups = new Map();
   for (const i of cells) {
-    if (!isFieldCell(w, i, Rpx)) continue;
+    if (!isFieldCell(w, i, Rpx)) {
+      continue;
+    }
     const reg = fieldRegion(w, i);
     const key = reg.key + (w.raw.owner[i] === FOREIGN ? "|f" : "");
     let gr = groups.get(key);
-    if (!gr) groups.set(key, (gr = { reg, foreign: key.endsWith("|f"), cells: [] }));
+    if (!gr) {
+      groups.set(key, (gr = { reg, foreign: key.endsWith("|f"), cells: [] }));
+    }
     gr.cells.push(i);
   }
-  if (!groups.size) return;
+  if (!groups.size) {
+    return;
+  }
   // Pattern pixels per km: the power-of-two bucket of the zoom, capped so the tile canvas stays
   // small.
   let sb = 2 ** Math.round(Math.log2(s));
-  while (FIELD_T * sb * dpr > FIELD_TILE_MAX_PX && sb > 1 / 64) sb /= 2;
+  while (FIELD_T * sb * dpr > FIELD_TILE_MAX_PX && sb > 1 / 64) {
+    sb /= 2;
+  }
   const dpx = sb * dpr;
   const base = FIELD_ALPHA[lod] ?? 1;
   const pats = {};

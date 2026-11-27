@@ -20,7 +20,9 @@ export function hexRunsPath(grid, list) {
   // left, 5 top.
   for (let a = 0; a < list.length; ) {
     let b = a;
-    while (b + 1 < list.length && list[b + 1] === list[b] + 1 && list[b] % cols !== cols - 1) b++;
+    while (b + 1 < list.length && list[b + 1] === list[b] + 1 && list[b] % cols !== cols - 1) {
+      b++;
+    }
     let i = list[a];
     p.moveTo(grid.cx(i) + K[4][0], grid.cy(i) + K[4][1]);
     for (let k = a; k <= b; k++) {
@@ -44,7 +46,9 @@ export function hexRunsPath(grid, list) {
 
 /** Wrap a pattern painter so the finished tile's alpha is multiplied by `a` (no-op for a = 1). */
 export function bakedAlpha(a, paint) {
-  if (a >= 1) return paint;
+  if (a >= 1) {
+    return paint;
+  }
   return (g, size) => {
     g.save();
     paint(g, size);

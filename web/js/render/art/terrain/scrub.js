@@ -37,7 +37,9 @@ export function paintRocks(g, upx, v) {
   const px = 1 / upx;
   const n = 2 + Math.floor(r() * 2);
   const rocks = [];
-  for (let k = 0; k < n; k++) rocks.push([(r() - 0.5) * 0.2, -r() * 0.04, 0.04 + r() * 0.04]);
+  for (let k = 0; k < n; k++) {
+    rocks.push([(r() - 0.5) * 0.2, -r() * 0.04, 0.04 + r() * 0.04]);
+  }
   rocks.sort((p, q) => p[1] - q[1]);
   for (const [bx, by, br] of rocks) {
     softShadow(g, bx + br * 0.7, by + 0.005, br * 1.4, br * 0.4, 0.3);

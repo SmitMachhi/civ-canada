@@ -15,8 +15,12 @@ const TEX_ALPHA = { far: 0.55, mid: 0.8, near: 1, close: 1 };
 
 function texFamily(w, i) {
   const cv = w.cover[i], rel = w.relief[i];
-  if (cv === COVER.ICE) return "snow";
-  if (rel >= 2) return rel === 3 || w.raw.elev[i] > 2600 ? "snowrock" : "rock";
+  if (cv === COVER.ICE) {
+    return "snow";
+  }
+  if (rel >= 2) {
+    return rel === 3 || w.raw.elev[i] > 2600 ? "snowrock" : "rock";
+  }
   switch (cv) {
     case COVER.DECIDUOUS: case COVER.EVERGREEN: case COVER.MIXED: return "canopy";
     case COVER.SCRUB: return "shrub";
@@ -33,10 +37,14 @@ export function drawTextures(ctx, cells, w, s, dpr, lod, Rpx) {
   const owner = w.raw.owner;
   const groups = new Map(); // family key → cells
   for (const i of cells) {
-    if (w.water[i] || isFieldCell(w, i, Rpx)) continue; // fields are opaque: no texture under them
+    if (w.water[i] || isFieldCell(w, i, Rpx)) {
+      continue; // fields are opaque: no texture under them
+    }
     const key = texFamily(w, i) + (owner[i] === FOREIGN ? "|f" : "");
     let list = groups.get(key);
-    if (!list) groups.set(key, (list = []));
+    if (!list) {
+      groups.set(key, (list = []));
+    }
     list.push(i);
   }
   // Pattern pixels are device pixels at the nearest power-of-two zoom, so brush strokes keep
@@ -98,7 +106,9 @@ const TEXTURES = {
     for (let k = 0; k < 16; k++) {
       let x = r() * S, y = r() * S;
       const pts = [[x, y]];
-      for (let n = 0; n < 4; n++) pts.push([(x += (r() - 0.3) * 9), (y += (r() - 0.5) * 7)]);
+      for (let n = 0; n < 4; n++) {
+        pts.push([(x += (r() - 0.3) * 9), (y += (r() - 0.5) * 7)]);
+      }
       wrapDraw(S, (dx, dy) => {
         g.beginPath();
         pts.forEach(([px, py], n) => (n ? g.lineTo(px + dx, py + dy) : g.moveTo(px + dx, py + dy)));

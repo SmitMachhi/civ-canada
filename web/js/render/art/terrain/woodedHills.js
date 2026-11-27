@@ -39,13 +39,27 @@ export function planWoodedHills(c) {
   }
   for (let d = 0; d < (bridges && lod !== "far" ? 3 : 0); d++) {
     const j = w.grid.neighbour(i, d);
-    if (j < 0 || w.water[j] || w.relief[j] !== 1 || h(30 + d) > 0.55) continue;
+    if (j < 0 || w.water[j] || w.relief[j] !== 1 || h(30 + d) > 0.55) {
+      continue;
+    }
     const [bx, by] = BRIDGE[d];
     const py = by + 0.15 + (h(33 + d) - 0.5) * 0.1, f = 0.48 + h(36 + d) * 0.18;
     up("hill", tone, vary(39 + d, NV_HILL), bx + (h(42 + d) - 0.5) * 0.2, py, f, py);
     mounds.push([bx, py, f]);
   }
-  // Trees: more where the forest is denser and the zoom closer; each stands on a mound's profile.
+  planWoodedTrees({ up, h, vary, conif, mixed, lod, forestPct, n, mounds });
+  // A few trees on the flat around the foot, so the hill stands in woods rather than on a lawn.
+  if (lod !== "far") {
+    for (let k = 0, m = lod === "mid" ? 2 : 4; k < m; k++) {
+      const tx = (h(200 + k) - 0.5) * 1.3, ty = 0.42 + h(210 + k) * 0.22;
+      const kind = conif || (mixed && h(220 + k) < 0.5) ? "conif" : "decid";
+      up("tree", kind, vary(230 + k, 6), tx, ty, 0.6 + h(240 + k) * 0.2);
+    }
+  }
+}
+
+// Trees: more where the forest is denser and the zoom closer; each stands on a mound's profile.
+function planWoodedTrees({ up, h, vary, conif, mixed, lod, forestPct, n, mounds }) {
   const dens = Math.max(0.45, Math.min(1, forestPct / 75));
   const perLod = lod === "far" ? 4 : lod === "mid" ? 8 : lod === "near" ? 11 : 15;
   const total = Math.round(perLod * dens);
@@ -57,14 +71,6 @@ export function planWoodedHills(c) {
     const kind = conif || (mixed && h(140 + k) < 0.5) ? "conif" : "decid";
     const ts = (0.46 + h(160 + k) * 0.16) * (0.7 + 0.3 * f);
     up("tree", kind, vary(180 + k, 6), tx, ty, ts, my + 0.001 + (ty - my + 0.3) * 0.01);
-  }
-  // A few trees on the flat around the foot, so the hill stands in woods rather than on a lawn.
-  if (lod !== "far") {
-    for (let k = 0, m = lod === "mid" ? 2 : 4; k < m; k++) {
-      const tx = (h(200 + k) - 0.5) * 1.3, ty = 0.42 + h(210 + k) * 0.22;
-      const kind = conif || (mixed && h(220 + k) < 0.5) ? "conif" : "decid";
-      up("tree", kind, vary(230 + k, 6), tx, ty, 0.6 + h(240 + k) * 0.2);
-    }
   }
 }
 
@@ -88,7 +94,9 @@ function ridgeAngle(w, i) {
   let [gx, gy] = grad(i);
   for (let d = 0; d < 6; d++) {
     const j = grid.neighbour(i, d);
-    if (j < 0 || w.water[j]) continue;
+    if (j < 0 || w.water[j]) {
+      continue;
+    }
     const [jx, jy] = grad(j);
     gx += jx * 0.5;
     gy += jy * 0.5;
@@ -100,7 +108,9 @@ function ridgeAngle(w, i) {
   const m = Math.hypot(ax, ay);
   let vx = bx, vy = by;
   if (m > 1e-6) {
-    if (ax * bx + ay * by < 0) (ax = -ax), (ay = -ay);
+    if (ax * bx + ay * by < 0) {
+      (ax = -ax), (ay = -ay);
+    }
     const wgt = Math.min(0.65, Math.hypot(gx, gy) / 8);
     vx = bx * (1 - wgt) + (ax / m) * wgt;
     vy = by * (1 - wgt) + (ay / m) * wgt;
@@ -108,7 +118,9 @@ function ridgeAngle(w, i) {
   const ang = Math.atan2(vy, vx) + (hash01(i, 77) - 0.5) * 0.1;
   let best = 0;
   for (let k = 1; k < RIDGE_ANG.length; k++) {
-    if (Math.abs(RIDGE_ANG[k] - ang) < Math.abs(RIDGE_ANG[best] - ang)) best = k;
+    if (Math.abs(RIDGE_ANG[k] - ang) < Math.abs(RIDGE_ANG[best] - ang)) {
+      best = k;
+    }
   }
   return best;
 }

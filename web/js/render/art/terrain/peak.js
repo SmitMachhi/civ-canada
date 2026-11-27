@@ -94,7 +94,9 @@ function peakGullies(g, { ridge }, S, r, px, col) {
  */
 function peakSnow(g, { sx, sy, lit, shd }, p, S, r) {
   const snowF = S.snow * (p.foot ? 0 : p.haze ? 0.85 : 1);
-  if (!(snowF > 0)) return snowF;
+  if (!(snowF > 0)) {
+    return snowF;
+  }
   const y0 = sy + p.h * snowF;
   const cap = new Path2D();
   cap.moveTo(sx - p.wl - 0.2, sy - 0.2);

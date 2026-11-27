@@ -60,7 +60,11 @@ export function blobPath(g, x, y, rx, ry, r, n = 9, wob = 0.3) {
 
 export function pickWeighted(r, weights) {
   let t = r() * weights.reduce((p, q) => p + q, 0);
-  for (let k = 0; k < weights.length; k++) if ((t -= weights[k]) <= 0) return k;
+  for (let k = 0; k < weights.length; k++) {
+    if ((t -= weights[k]) <= 0) {
+      return k;
+    }
+  }
   return weights.length - 1;
 }
 

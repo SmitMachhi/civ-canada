@@ -93,23 +93,34 @@ export function drawTerrainGlyphs(ctx, cells, w, { Rpx, s, lod, bridges } = {}) 
       pl = { g: env.ground.length ? env.ground : NONE, u: env.upright.length ? env.upright : NONE };
       plans.set(i, pl);
     }
-    for (const st of pl.g) ground.push(st);
-    for (const st of pl.u) upright.push(st);
+    for (const st of pl.g) {
+      ground.push(st);
+    }
+    for (const st of pl.u) {
+      upright.push(st);
+    }
   }
   upright.sort((a, b) => a.z - b.z);
-  // Stamps wholly outside the canvas are skipped (the visible range includes a margin of cells).
-  const vis = visibleBounds(ctx);
+  paintStamps(ctx, ground, upright, visibleBounds(ctx));
+  ctx.restore();
+}
+
+// Stamps wholly outside the canvas are skipped (the visible range includes a margin of cells).
+function paintStamps(ctx, ground, upright, vis) {
   let alpha = -1;
   for (const list of [ground, upright]) {
     for (const st of list) {
       const spr = st.spr, x0 = st.x + spr.x0 * st.k, y0 = st.y + spr.y0 * st.k;
       const x1 = x0 + spr.w * st.k, y1 = y0 + spr.h * st.k;
-      if (vis && (x0 > vis.x1 || y0 > vis.y1 || x1 < vis.x0 || y1 < vis.y0)) continue;
-      if (st.a !== alpha) ctx.globalAlpha = alpha = st.a;
+      if (vis && (x0 > vis.x1 || y0 > vis.y1 || x1 < vis.x0 || y1 < vis.y0)) {
+        continue;
+      }
+      if (st.a !== alpha) {
+        ctx.globalAlpha = alpha = st.a;
+      }
       drawSprite(ctx, spr, st.x, st.y, st.k);
     }
   }
-  ctx.restore();
 }
 
 // Per-cell stamp plans depend only on the world, the cell and the zoom (lod, sprite bucket, Rpx for
@@ -126,12 +137,20 @@ const planCaches = new WeakMap(); // world → Map<zoom key, Map<cell, {g, u}>> 
 
 function planCache(w, key) {
   let byKey = planCaches.get(w);
-  if (!byKey) planCaches.set(w, (byKey = new Map()));
+  if (!byKey) {
+    planCaches.set(w, (byKey = new Map()));
+  }
   let map = byKey.get(key);
-  if (map) byKey.delete(key);
-  if (!map || map.size > PLAN_CACHE_CELLS) map = new Map();
+  if (map) {
+    byKey.delete(key);
+  }
+  if (!map || map.size > PLAN_CACHE_CELLS) {
+    map = new Map();
+  }
   byKey.set(key, map);
-  while (byKey.size > PLAN_CACHE_ZOOMS) byKey.delete(byKey.keys().next().value);
+  while (byKey.size > PLAN_CACHE_ZOOMS) {
+    byKey.delete(byKey.keys().next().value);
+  }
   return map;
 }
 
@@ -140,11 +159,17 @@ function planCache(w, key) {
  */
 function visibleBounds(ctx) {
   const cv = ctx.canvas;
-  if (!cv || !(cv.width > 0) || !(cv.height > 0)) return null;
+  if (!cv || !(cv.width > 0) || !(cv.height > 0)) {
+    return null;
+  }
   const m = ctx.getTransform();
-  if (!m.is2D || m.b || m.c) return null; // only plain scale + translate (the world transform)
+  if (!m.is2D || m.b || m.c) {
+    return null; // only plain scale + translate (the world transform)
+  }
   const inv = m.inverse();
-  if (!Number.isFinite(inv.a) || !Number.isFinite(inv.d)) return null;
+  if (!Number.isFinite(inv.a) || !Number.isFinite(inv.d)) {
+    return null;
+  }
   const p = inv.transformPoint({ x: 0, y: 0 });
   const q = inv.transformPoint({ x: cv.width, y: cv.height });
   return {

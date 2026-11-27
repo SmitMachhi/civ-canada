@@ -55,7 +55,9 @@ export function paintMountain(g, upx, v, style) {
     });
   }
   softShadow(g, 0.28, 0.04, 0.82, 0.17, 0.38);
-  for (const p of peaks) drawPeak(g, p, S, r, px);
+  for (const p of peaks) {
+    drawPeak(g, p, S, r, px);
+  }
   // Scree: darken the lower slopes into the ground.
   g.save();
   g.globalCompositeOperation = "source-atop";
@@ -65,7 +67,9 @@ export function paintMountain(g, upx, v, style) {
   g.fillStyle = gr;
   g.fillRect(-1.3, -0.3, 2.6, 0.6);
   g.restore();
-  if (S.trees) slopeTrees(g, S, r, px);
+  if (S.trees) {
+    slopeTrees(g, S, r, px);
+  }
 }
 
 /** A row of conifers along the foot of a green range. */

@@ -36,14 +36,18 @@ export function treeLine(g, pts, cr, px, r) {
     g.arc(x, y - rr * 0.7, rr, 0, TAU);
     g.fill();
   }
-  if (cr / px < 1.5) return;
+  if (cr / px < 1.5) {
+    return;
+  }
   for (const [x, y, rr] of crowns) {
     g.fillStyle = "#6a9440";
     g.beginPath();
     g.arc(x - rr * 0.28, y - rr * 1.0, rr * 0.6, 0, TAU);
     g.fill();
   }
-  if (cr / px < 3) return;
+  if (cr / px < 3) {
+    return;
+  }
   g.fillStyle = "rgba(176,206,112,.7)";
   for (const [x, y, rr] of crowns) {
     g.beginPath();

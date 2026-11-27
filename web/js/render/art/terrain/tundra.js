@@ -19,7 +19,9 @@ export function paintTundra(g, upx, v, lod) {
     g.fillStyle = patches[k % patches.length];
     g.fill();
   }
-  if (lod === "close") polygons(g, r, px);
+  if (lod === "close") {
+    polygons(g, r, px);
+  }
   // Thaw ponds share one long axis per hex, like the oriented lakes of the Arctic lowlands. Their
   // own seed keeps them in place from one zoom tier to the next.
   const q = rng(v * 733 + 3);
@@ -28,8 +30,12 @@ export function paintTundra(g, upx, v, lod) {
     const x = (q() - 0.5) * 1.1, y = (q() - 0.5) * 1.2;
     pond(g, x, y, 0.09 + q() * 0.1, 0.04 + q() * 0.04, axis, px);
   }
-  if (lod !== "mid") hummocks(g, r, px, lod === "close" ? 60 : 30, lod === "close" ? 0.7 : 1);
-  if (lod === "close") specks(g, r, px);
+  if (lod !== "mid") {
+    hummocks(g, r, px, lod === "close" ? 60 : 30, lod === "close" ? 0.7 : 1);
+  }
+  if (lod === "close") {
+    specks(g, r, px);
+  }
   // Feather toward the hex edge, so neighbouring tundra hexes blend instead of showing the grid.
   g.globalCompositeOperation = "destination-in";
   const fe = g.createRadialGradient(0, 0, 0.55, 0, 0, 0.98);
@@ -102,7 +108,9 @@ function polygons(g, r, px) {
     pts.forEach((row, j) => row.forEach(([x, y], i) => {
       const right = row[i + 1], down = pts[j + 1]?.[i];
       for (const q of [right, down]) {
-        if (!q) continue;
+        if (!q) {
+          continue;
+        }
         g.moveTo(x, y + off);
         g.lineTo(q[0], q[1] + off);
       }

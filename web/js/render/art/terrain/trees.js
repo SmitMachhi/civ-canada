@@ -21,7 +21,9 @@ export const CONIF = [
  * dabs.
  */
 export function decidTree(g, x, y, h, pal, px, shadow = true) {
-  if (shadow) softShadow(g, x + h * 0.24, y - h * 0.01, h * 0.42, h * 0.13, 0.34);
+  if (shadow) {
+    softShadow(g, x + h * 0.24, y - h * 0.01, h * 0.42, h * 0.13, 0.34);
+  }
   g.fillStyle = "#4a3622";
   g.fillRect(x - h * 0.035, y - h * 0.42, h * 0.07, h * 0.42);
   g.fillStyle = "#2a1e12";
@@ -44,7 +46,23 @@ export function decidTree(g, x, y, h, pal, px, shadow = true) {
   body(0);
   g.fillStyle = pal.dark;
   g.fill();
-  // Lobes back to front, each lit from the upper left; lobes on the lit side are brighter.
+  decidLobes(g, lobes, cx, cy, r, pal);
+  // Dark underside.
+  g.save();
+  body(0);
+  g.clip();
+  g.fillStyle = "rgba(10,25,5,.32)";
+  g.beginPath();
+  g.ellipse(cx + r * 0.25, cy + r * 1.05, r * 1.1, r * 0.55, 0, 0, TAU);
+  g.fill();
+  g.restore();
+  if (h / px > 18) {
+    decidHighlights(g, cx, cy, r, pal);
+  }
+}
+
+// Lobes back to front, each lit from the upper left; lobes on the lit side are brighter.
+function decidLobes(g, lobes, cx, cy, r, pal) {
   for (const [dx, dy, f] of [...lobes].sort((p, q) => p[1] - q[1])) {
     const lx = cx + dx * r, ly = cy + dy * r, lr = f * r;
     const gr = g.createRadialGradient(lx - lr * 0.4, ly - lr * 0.45, lr * 0.05, lx, ly, lr * 1.05);
@@ -57,16 +75,6 @@ export function decidTree(g, x, y, h, pal, px, shadow = true) {
     g.arc(lx, ly, lr, 0, TAU);
     g.fill();
   }
-  // Dark underside.
-  g.save();
-  body(0);
-  g.clip();
-  g.fillStyle = "rgba(10,25,5,.32)";
-  g.beginPath();
-  g.ellipse(cx + r * 0.25, cy + r * 1.05, r * 1.1, r * 0.55, 0, 0, TAU);
-  g.fill();
-  g.restore();
-  if (h / px > 18) decidHighlights(g, cx, cy, r, pal);
 }
 
 function decidHighlights(g, cx, cy, r, pal) {
@@ -85,7 +93,9 @@ function decidHighlights(g, cx, cy, r, pal) {
  * tops.
  */
 export function conifTree(g, x, y, h, pal, px, shadow = true, snow = false) {
-  if (shadow) softShadow(g, x + h * 0.26, y, h * 0.34, h * 0.1, 0.34);
+  if (shadow) {
+    softShadow(g, x + h * 0.26, y, h * 0.34, h * 0.1, 0.34);
+  }
   g.fillStyle = "#3a2a1a";
   g.fillRect(x - h * 0.025, y - h * 0.16, h * 0.05, h * 0.16);
   const tiers = 3;
@@ -158,15 +168,23 @@ export function paintClump(g, upx, v, kind) {
   }
   trees.sort((p, q) => p.y - q.y);
   softShadow(g, 0.14, 0.03, 0.46, 0.14, 0.3);
-  for (const t of trees) softShadow(g, t.x + t.h * 0.24, t.y, t.h * 0.36, t.h * 0.1, 0.22);
   for (const t of trees) {
-    if (t.conif) conifTree(g, t.x, t.y, t.h, t.pal, px, false, kind === "conifsnow");
-    else decidTree(g, t.x, t.y, t.h, t.pal, px, false);
+    softShadow(g, t.x + t.h * 0.24, t.y, t.h * 0.36, t.h * 0.1, 0.22);
+  }
+  for (const t of trees) {
+    if (t.conif) {
+      conifTree(g, t.x, t.y, t.h, t.pal, px, false, kind === "conifsnow");
+    } else {
+      decidTree(g, t.x, t.y, t.h, t.pal, px, false);
+    }
   }
 }
 
 export function paintTree(g, upx, v, kind) {
   const px = 1 / upx;
-  if (kind === "conif") conifTree(g, 0, 0, 0.5, CONIF[v % CONIF.length], px);
-  else decidTree(g, 0, 0, 0.44, DECID[v % 4], px);
+  if (kind === "conif") {
+    conifTree(g, 0, 0, 0.5, CONIF[v % CONIF.length], px);
+  } else {
+    decidTree(g, 0, 0, 0.44, DECID[v % 4], px);
+  }
 }
