@@ -86,7 +86,7 @@ export async function mount(ctx) {
       + "attendance.",
   ], ["A disasters lens by division and declarations by area: the Canadian Disaster Database "
     + "has no division or declaration file, so disasters are counted by province only.",
-  "Loneliness and amenities (CDC PLACES): no Canadian division source."]));
+  "Loneliness and local amenities by census division."]));
   return {
     onMapHover(h) {
       const r = h.cell >= 0 ? ctx.data.levels.divisions.rowAtCell(h.cell) : null;

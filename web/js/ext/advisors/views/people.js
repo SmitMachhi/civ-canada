@@ -77,9 +77,9 @@ export function mount(ctx) {
       + "the chart to provinces and territories to colour every hex.",
     "A division's dot shows its median age; the median of a group of divisions is not the "
       + "average of their medians.",
-    "Immigrants are people who are or have been landed immigrants, among residents of private "
-      + "households; non-permanent residents are counted apart. The U.S. measure (born "
-      + "abroad) differs.",
+    "Immigrants are people who are or have been landed immigrants or permanent residents, "
+      + "among residents of private households; non-permanent residents are not counted as "
+      + "immigrants.",
     "Growth compares two census counts (2016 and 2021), not yearly population estimates.",
   ]));
   return {
