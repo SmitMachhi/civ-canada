@@ -32,9 +32,9 @@ function routeDetail(T, r) {
 }
 
 function chips(T, vis) {
+  const n = `${int(vis.length)} flow${vis.length === 1 ? "" : "s"}`;
   const chip = (what, name, attr) => `<span class="csl-fchip">${what}: <b>${esc(name)}</b> · ${
-    int(vis.length)} flows<button type="button" ${attr} aria-label="Clear the filter">${
-    closeSvg()}</button></span>`;
+    n}<button type="button" ${attr} aria-label="Clear the filter">${closeSvg()}</button></span>`;
   const mode = (T.trade.modes || []).find((m) => m.id === T.st.mode);
   return (mode ? chip("Largest published mode", mode.name, "data-clear-mode") : "")
     + (T.st.zone ? chip("Zone", T.zone(T.st.zone)?.short, "data-clear-zone") : "");
