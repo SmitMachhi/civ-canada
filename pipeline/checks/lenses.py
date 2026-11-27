@@ -53,6 +53,8 @@ def check_meta(r: Report, what: str, lens: dict, groups: set, source_ids: set | 
         r.warn(f"{what}: source {lens['source']!r} is not in sources.json")
     if "note" in lens and not (lens["note"] is None or isinstance(lens["note"], str)):
         r.fail(f"{what}: note must be a string or null")
+    if lens["id"] in CORE_LENSES and not lens.get("note"):
+        r.fail(f"{what}: a required lens needs a note (its caveat)")
     if lens["format"] == "category":
         check_categories(r, what, lens)
     elif "categories" in lens:

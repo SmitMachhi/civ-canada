@@ -52,6 +52,8 @@ function tileLegend(m) {
   return `<div class="cv-legend-tiles"><div class="cv-tl">${items}</div><p>${note}</p></div>`;
 }
 
+const densityText = (v) => (v == null ? "–" : v < 10 ? v.toFixed(v < 1 ? 2 : 1) : int(v));
+
 /** The city's census divisions (first four digits of its member CSDs). */
 export const cityDivisions = (c) => [...new Set(c.csds.map((s) => s.slice(0, 4)))];
 
@@ -72,7 +74,7 @@ export function divisionsTable(m, data) {
       ${esc(r[col.name])} <small>${esc(m.abbr.get(r[col.province]))}</small>
       ${bar(r[col.population] / maxPop, "var(--sc, #c9a45c)")}</span>
       <span role="cell">${compact(r[col.population])}</span>
-      <span role="cell">${r[col.density] != null ? int(r[col.density]) : "–"}</span>
+      <span role="cell">${densityText(r[col.density])}</span>
       <span role="cell">${money(r[col.income])}</span></div>`).join("")}
     ${rows.length > show.length ? `<p class="muted cv-note">and ${rows.length - show.length}
       more.</p>` : ""}

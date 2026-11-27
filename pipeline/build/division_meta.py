@@ -72,7 +72,8 @@ LENSES = [
          ["#3b0a1e", "#7a1f3d", "#b9534f", "#e3a35c", "#c9d97a", "#7ecf8e"], "",
          "Survey estimates by health region converted to census divisions: a division takes its "
          "regions' values weighted by its population in each; regions without a value are left "
-         "out; none: no data. Not a happiness measure."),
+         "out, and a division whose regions with a value hold under half its people has no data. "
+         "Not a happiness measure."),
     lens("faith", "faith", "faith", "Religion", "l-faith", "🕍", "share of residents", "pct",
          "neutral", "census_religion",
          ["#1a1033", "#3d2466", "#6b3d8f", "#a5649c", "#d99a8f", "#f7dca0"],

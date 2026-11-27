@@ -63,14 +63,16 @@ class HealthTest(unittest.TestCase):
                         "C": {"values": {i: cell(None, "F") for i in
                                          division_health.INDICATORS.values()}}}}
     CORR = {"divisions": [["A", "1", 300], ["B", "1", 100], ["A", "2", 50], ["C", "3", 80],
-                          ["D", "3", 20], ["C", "4", 10], ["B", "4", 30]]}
+                          ["D", "3", 20], ["C", "4", 10], ["B", "4", 30], ["C", "5", 60],
+                          ["A", "5", 40]]}
 
     def test_population_weighted_rule(self):
-        out = division_health.convert(self.CCHS, self.CORR, ["1", "2", "3", "4"])
+        out = division_health.convert(self.CCHS, self.CORR, ["1", "2", "3", "4", "5"])
         self.assertEqual(out["1"]["mood_disorder"], 0.15)   # (300 × 10% + 100 × 30%) ÷ 400
         self.assertEqual(out["2"]["mood_disorder"], 0.1)    # inside one region
         self.assertIsNone(out["3"]["mood_disorder"])        # no region with a value
         self.assertEqual(out["4"]["mood_disorder"], 0.3)    # the region without a value is left out
+        self.assertIsNone(out["5"]["mood_disorder"])        # valued regions hold under half
 
     def test_wellbeing_index(self):
         cols = division_health.INDICATORS

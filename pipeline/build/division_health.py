@@ -3,7 +3,7 @@ health-region correspondence, and the wellbeing index on them.
 
 Helper module (no build()): used by division_lenses.py and divisions.py. Rule: a division takes the
 mean of its health regions' values weighted by its 2021 population in each; regions with no value
-are left out; a division none of whose regions has a value is null.
+are left out; a division whose regions with a value hold less than half of its people is null.
 """
 
 from __future__ import annotations
@@ -35,7 +35,8 @@ def convert(cchs: dict, corr: dict, cduids: list[str]) -> dict:
             known = [(region_value(cchs, h, ind), p) for h, p in parts[c]]
             known = [(v, p) for v, p in known if v is not None]
             weight = sum(p for _, p in known)
-            row[col] = round(sum(v * p for v, p in known) / weight, 4) if weight else None
+            enough = weight and weight >= sum(p for _, p in parts[c]) / 2
+            row[col] = round(sum(v * p for v, p in known) / weight, 4) if enough else None
         out[c] = row
     return out
 

@@ -92,7 +92,7 @@ def lenses():
     land = [0.5 if owner_of(i) >= 0 else None for i in range(N)]
     base = {"group": "land", "icon": "l", "emoji": "*", "unit": "share of land", "format": "pct",
             "scale": "linear", "domain": [0, 1], "ramp": ["#000000", "#ffffff"], "higher_is": "neutral",
-            "source": "landcover_2020", "description": "d"}
+            "source": "landcover_2020", "description": "d", "note": "n"}
     return {"vintage": "2021 Census", "groups": [{"id": "people", "name": "People"}, {"id": "land", "name": "Land"}],
             "lenses": [{**base, "id": "density", "group": "people", "name": "Population", "unit": "people / km²",
                         "format": "float", "scale": "log", "domain": [0.01, 2000], "source": "census_population",

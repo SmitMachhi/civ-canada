@@ -31,17 +31,20 @@ LAND_LENSES = {  # id -> (world pct keys, metadata)
         "name": "Forest", "icon": "l-forest", "emoji": "🌲",
         "ramp": ["#0b1f0f", "#14401c", "#1f6b2b", "#3a9443", "#7fc07a", "#d5efcd"],
         "description": "Share of the hex's land covered by needleleaf, broadleaf or mixed forest "
-        "(2020 Land Cover of Canada classes 1, 2, 5 and 6)."}),
+        "(2020 Land Cover of Canada classes 1, 2, 5 and 6).",
+        "note": "Satellite land cover of 2020 at 30 m, sampled every 2 km."}),
     "farmland": (["crop"], {
         "name": "Farmland", "icon": "l-farmland", "emoji": "🚜",
         "ramp": ["#141d05", "#2f4510", "#557019", "#84a02a", "#b8cf55", "#eef7b8"],
         "description": "Share of the hex's land in cropland (2020 Land Cover of Canada class 15). "
-        "Pasture is not included: the land cover has no pasture class."}),
+        "Pasture is not included: the land cover has no pasture class.",
+        "note": "Cropland only: the 2020 land cover has no pasture class."}),
     "developed": (["developed"], {
         "name": "Built-up", "icon": "l-developed", "emoji": "🏙️",
         "ramp": ["#121218", "#2c2c3c", "#4b4b66", "#727294", "#a3a3c2", "#e2e2f0"],
         "description": "Share of the hex's land that is urban and built-up (2020 Land Cover of "
-        "Canada class 17)."}),
+        "Canada class 17).",
+        "note": "Satellite land cover of 2020; small towns can fall below one sample."}),
 }
 
 
@@ -140,6 +143,7 @@ def build() -> None:
         "higher_is": "neutral", "source": "census_population",
         "description": "Residents per km² of land. Each census division's 2021 Census population "
         "is spread over its hexes in proportion to how much of the division each hex covers.",
+        "note": "An even spread inside each census division, not where people live within it.",
         "values": density(world, grid, pops, hits, small),
     }] + land_lenses(world) + divs
     for lens in lenses:

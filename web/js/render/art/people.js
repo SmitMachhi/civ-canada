@@ -42,8 +42,11 @@ const ALIAS = {
   "c-child": "child", "c-young": "young", "c-midlife": "midlife", "c-elder": "elder",
   "c-car": "drove_alone", "c-carpool": "carpool", "c-transit": "transit", "c-walk": "walk",
       "c-bike": "other", "c-home": "home",
-  "c-edu0": "less_than_hs", "c-edu1": "high_school", "c-edu2": "college",
-      "c-edu3": "bachelors", "c-edu4": "graduate",
+  "c-edu0": "less_than_hs", "c-edu1": "high_school", "c-trades": "trades",
+      "c-college": "college", "c-edu3": "bachelors", "c-edu4": "graduate",
+  "c-non-immigrant": "non_immigrant", "c-immigrant": "immigrant",
+      "c-non-permanent": "non_permanent", "c-local": "born_in_province",
+      "c-newcomer": "other_province", "c-abroad": "outside_canada",
   car: "drove_alone", bike: "other", artist: "scholar", worker: "maker", adult: "midlife",
       senior: "elder",
 };

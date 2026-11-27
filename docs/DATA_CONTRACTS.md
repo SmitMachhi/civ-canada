@@ -443,8 +443,9 @@ same split of each division's counts.
 * **Health region → division** (`division_health.py`, stated in the `wellbeing` note): `health_regions_2023` gives the
   2021 population of every (health region, division) pair. A division inside one region takes that region's value;
   a division split between regions takes the mean of their values weighted by its population in each; regions with
-  no value (CCHS "F", "x" or no row: Nunavik and Terres-Cries-de-la-Baie-James) are left out, and a division none of
-  whose regions has a value is null. Each indicator is converted first, then the index is computed per division.
+  no value (CCHS "F", "x" or no row: Nunavik and Terres-Cries-de-la-Baie-James) are left out, and a division whose
+  regions with a value hold less than half of its people is null (2021: Nord-du-Québec 2499, 32% covered; Division
+  No. 18, Sask. 4718, 9%). Each indicator is converted first, then the index is computed per division.
 * **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `broadband` (no
   census question; no CD table), `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 is CMA
   and province only). `disasters`: disasters.json counts events by province or territory only; colouring every
