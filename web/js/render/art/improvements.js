@@ -5,10 +5,11 @@
 // layers), never per frame:
 //   * Roads and rail come from infrastructure.json as links between neighbouring hex centres.
 //     prepareNetwork() turns them into Path2D pieces once (bucketed into ~300 km tiles so a draw
-//     only strokes what is on screen). Inside a hex a road with exactly two links of its class is
-//     a smooth quadratic curve through the centre, so a run of links reads as one winding road
-//     rather than a zigzag; junctions and dead ends are straight spokes. Rail sharing a link with
-//     a road is shifted to one side so the two read as parallel lines.
+//     only strokes what is on screen). Inside a hex the links of a class pair off, most opposite
+//     first, and each pair is a smooth quadratic curve through the centre, so a route reads as
+//     one winding road through junctions; a link left over is a straight spoke. Class 1 (other
+//     highways, other rail) is drawn only when zoomed in. Rail sharing a link with a road is
+//     shifted to one side so the two read as parallel lines.
 //   * Ports and airports are small painted glyphs (sprites, sized in css px by zoom and by rank /
 //     hub class).
 //   * Trade routes are dashed caravan arcs between the two anchor cities (the ends of trade.json

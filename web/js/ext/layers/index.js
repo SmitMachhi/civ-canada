@@ -19,9 +19,11 @@ import { installDisasters } from "./disasters.js";
 
 const TOGGLES = [
   { id: "roads", label: "Roads", icon: "t-road", def: true, layers: ["roads"],
-    title: "National Highway System and other freeways and expressways (CanVec 1:1M, 2019)" },
+    title: "National Highway System and freeways; other multi-lane highways when zoomed in "
+      + "(CanVec 1:1M, 2019)" },
   { id: "rail", label: "Railways", icon: "t-rail", def: true, layers: ["rail"],
-    title: "Main and other rail lines (CanVec 1:1M, 2019)" },
+    title: "Main lines; other Class 1, passenger and commuter lines when zoomed in "
+      + "(CanVec 1:1M, 2019)" },
   { id: "hubs", label: "Airports", icon: "t-airport", def: true, layers: ["hubs"],
     title: "Airports with Statistics Canada passenger and cargo counts, 2025. "
       + "Port data is not available: no licensed public source." },

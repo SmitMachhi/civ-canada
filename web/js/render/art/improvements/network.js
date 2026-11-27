@@ -12,10 +12,10 @@ const DIR_SIN = [0, 1, 2, 3, 4, 5].map((d) => Math.sin((d * Math.PI) / 3));
 // the National Highway System and main-line rail from the region view in
 export const ROAD_MIN_RPX = 10;
 
-// major highways and secondary rail once hexes are big enough to read them
-export const MAJOR_MIN_RPX = 18;
+// other highways and other rail (infrastructure.json class 1) only when zoomed in
+export const MAJOR_MIN_RPX = 24;
 
-export const RAIL2_MIN_RPX = 18;
+export const RAIL2_MIN_RPX = 24;
 
 export const DETAIL_RPX = 30; // cobbles, centre dashes, sleepers
 
@@ -70,21 +70,43 @@ function buildPieces(w, links, classes, offsetOf = null) {
       let hx = 0, hy = 0;
       for (const q of mine) { hx += q.vx; hy += q.vy; }
       hx = cx + hx / mine.length; hy = cy + hy / mine.length;
-      if (mine.length === 2) {
-        // a through road: one smooth curve, tangent to both links where it crosses the hex edges
-        p.moveTo(ends[0][0], ends[0][1]);
-        p.quadraticCurveTo(hx, hy, ends[1][0], ends[1][1]);
-      } else {
-        for (const e of ends) { p.moveTo(hx, hy); p.lineTo(e[0], e[1]); }
-      }
+      strokeHex(p, mine.map((q) => q.d), ends, hx, hy);
     }
   }
   return [...tiles.values()];
 }
 
 /**
+ * One hex of one class. Links pair off into through routes, the most opposite first (a straight
+ * run, then a gentle bend): each pair is one smooth curve, tangent to both links where they cross
+ * the hex edges, so a route reads as one winding line through a junction. A link left over is a
+ * straight spoke to the hub.
+ */
+const turn = (a, b) => Math.min(Math.abs(a - b), 6 - Math.abs(a - b));
+
+function strokeHex(p, dirs, ends, hx, hy) {
+  const left = new Set(dirs.keys());
+  for (const gap of [3, 2, 1]) {
+    for (const i of [...left]) {
+      if (!left.has(i)) continue;
+      const j = [...left].find((k) => k !== i && turn(dirs[i], dirs[k]) === gap);
+      if (j === undefined || (gap === 1 && dirs.length > 2)) continue;
+      left.delete(i);
+      left.delete(j);
+      p.moveTo(ends[i][0], ends[i][1]);
+      p.quadraticCurveTo(hx, hy, ends[j][0], ends[j][1]);
+    }
+  }
+  for (const i of left) {
+    p.moveTo(hx, hy);
+    p.lineTo(ends[i][0], ends[i][1]);
+  }
+}
+
+/**
  * infrastructure.json → {roads: tiles, rail: tiles, roadLinks: Set, ports, airports, counts}.
- * Road classes: 0 National Highway System, 1 other highway. Rail tiers: 0 main, 1 other.
+ * Road classes: 0 National Highway System or freeway, 1 other multi-lane highway.
+ * Rail tiers: 0 main, 1 other.
  */
 export function prepareNetwork(w, infra) {
   const roads = Array.isArray(infra?.roads) ? infra.roads : [];

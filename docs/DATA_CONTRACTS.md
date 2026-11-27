@@ -740,8 +740,8 @@ and 23-10-0254-01). About 200 kB.
               "airports": "Statistics Canada air traffic 2025, cargo 2025; CanVec 1:1M aerodromes"},
   "sources": ["canvec_transport", "airport_traffic"],
   "rules": {"roads": "…", "rail": "…", "ports": "Not available: …", "airports": "…"},   // quoted in the UI
-  "road_classes": [{"id": "nhs", "name": "National Highway System"}, {"id": "highway", "name": "Freeway or expressway-highway"}],
-  "rail_tiers": [{"id": "main", "name": "Main line"}, {"id": "other", "name": "Other line"}],
+  "road_classes": [{"id": "nhs", "name": "National Highway System or freeway"}, {"id": "highway", "name": "Other multi-lane highway"}],
+  "rail_tiers": [{"id": "main", "name": "Main line"}, {"id": "other", "name": "Other Class 1, passenger or commuter line"}],
   "airport_classes": {"nas": "National Airports System", "regional": "…", "arctic": "…", "other": "Other airport"},
   "roads": [[3721, 3722, 0, "Queen Elizabeth Way"]],   // [cell a, cell b, class index, route name or null]; a < b, neighbours, unique pair
   "rail": [[3721, 3845, 0]],                            // [a, b, tier index]; a < b, neighbours, unique pair
@@ -758,11 +758,15 @@ and 23-10-0254-01). About 200 kB.
 * **Links** join **neighbouring** cells, at least one end on Canadian land (`owner >= 0`) and neither end foreign
   (`owner == -2`). Each CanVec segment in Canada (`ctry_en == "Canada"`) is sampled every 4 km; gaps are filled by a
   hex line walk, and a cell the line only clips at a corner is dropped. A pair appears once, with its best class.
-* **Road classes**: 0 = every segment flagged as part of the **National Highway System** (`isnathi_en`); 1 = every
-  other segment CanVec classes as Freeway or Expressway-Highway (`rdcls_en`). Winter roads, major and local roads are
-  left out. Route name: CanVec's route name (`rtenam1_en`, e.g. "Queen Elizabeth Way"), else "Route " + its first
+* **Road classes**: 0 = every segment flagged as part of the **National Highway System** (`isnathi_en`) and every
+  segment CanVec classes as Freeway (`rdcls_en`: CanVec 1:1M leaves Ontario's 401 and QEW off the NHS flag); 1 =
+  every other segment CanVec ranks as Multi Lane Highway (`rdsc_en`). Other expressway-highways, principal and
+  secondary highways, winter, major and local roads are left out (they drew a lattice of minor links across the
+  Prairies). The browser draws class 1 only when zoomed in. Route name: CanVec's route name (`rtenam1_en`, e.g. "Queen Elizabeth Way"), else "Route " + its first
   route number; on a shared link a named route wins, then the lowest number. **Rail tiers**: 0 = CanVec main lines
-  (`classif_en == "Main"`), 1 = every other track (connecting, short line, commuter, tourist). The network is CanVec's
+  (`classif_en == "Main"`), 1 = every
+  other track whose owner class (`owncls_en`) is Class 1 Carrier, Passenger Carrier or Commuter Rail; short-line,
+  regional and tourist railways are left out. The browser draws tier 1 only when zoomed in. The network is CanVec's
   2019 file at 1:1M: map art, not traffic.
 * **Ports**: none. No public source with an open licence gives Canadian port locations or tonnage (Transport Canada's
   port authority table states no licence and its host does not resolve from here). `ports` is `[]`, `rules.ports`

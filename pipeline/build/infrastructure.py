@@ -78,8 +78,9 @@ def report(roads, rail, airports, unplaced, owner, aeros_in) -> None:
     land = sum(1 for o in owner if o >= 0)
     road_cells = {c for a, b, *_ in roads for c in (a, b) if owner[c] >= 0}
     n0 = sum(1 for r in roads if r[2] == 0)
-    print(f"    roads: {n0} NHS + {len(roads) - n0} highway links on {len(road_cells)} of {land} "
-          f"land hexes; rail: {len(rail)} links; {aeros_in} aerodromes in a province")
+    print(f"    roads: {n0} NHS or freeway + {len(roads) - n0} other links on "
+          f"{len(road_cells)} of {land} land hexes; rail: {len(rail)} links; "
+          f"{aeros_in} aerodromes in a province")
     known = [s for s in airports + unplaced if s["enplaned"] is not None]
     ranked = sorted(known, key=lambda s: -s["enplaned"])[:100]
     top = sum(1 for s in ranked if "cell" in s)

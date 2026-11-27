@@ -46,8 +46,8 @@ class HexLineTest(unittest.TestCase):
         self.assertLessEqual(len(links), len(cells) - 1)
 
 
-def road(nhs, cls, routes, name=None, row=5):
-    return {"nhs": nhs, "cls": cls, "rank": None, "routes": routes, "name": name,
+def road(nhs, cls, routes, name=None, row=5, rank=None):
+    return {"nhs": nhs, "cls": cls, "rank": rank, "routes": routes, "name": name,
             "province": "Ontario", "lines": [[(1.0, row_y(row)), (190.0, row_y(row))]]}
 
 
@@ -57,7 +57,9 @@ class NetworkTest(unittest.TestCase):
         foreign = GRID.index(9, 5)
         owner[foreign] = -2
         segments = [road(True, "Freeway", ["401"]), road(False, "Expressway-Highway", ["2"]),
-                    road(False, "Expressway-Highway", ["7"], row=7),
+                    road(False, "Expressway-Highway", ["7"], row=7, rank="Multi Lane Highway"),
+                    road(False, "Freeway", ["402"], row=2),
+                    road(False, "Expressway-Highway", ["8"], row=8, rank="Principal Highway"),
                     road(False, None, ["9"], row=1), road(False, "Winter", [], row=3)]
         roads = infra_network.build_roads(GRID, ident, owner, segments)
         self.assertEqual(len({(a, b) for a, b, *_ in roads}), len(roads))
@@ -65,8 +67,10 @@ class NetworkTest(unittest.TestCase):
                 if GRID.col_row(a)[1] == GRID.col_row(b)[1]}
         self.assertEqual(rows[5], (0, "Route 401"))
         self.assertEqual(rows[7], (1, "Route 7"))
+        self.assertEqual(rows[2], (0, "Route 402"))
         self.assertNotIn(1, rows)
         self.assertNotIn(3, rows)
+        self.assertNotIn(8, rows)
         self.assertFalse(any(foreign in (a, b) for a, b, *_ in roads))
 
     def test_route_names(self):
@@ -76,11 +80,16 @@ class NetworkTest(unittest.TestCase):
                              key=infra_network.route_key), "Route 2")
 
     def test_rail_tiers(self):
-        tracks = [{"cls": "Main", "lines": [[(1.0, row_y(4)), (100.0, row_y(4))]]},
-                  {"cls": "Connecting", "lines": [[(1.0, row_y(4)), (180.0, row_y(4))]]}]
+        tracks = [{"cls": "Main", "owner_cls": "Class 1 Carrier",
+                   "lines": [[(1.0, row_y(4)), (100.0, row_y(4))]]},
+                  {"cls": "Connecting", "owner_cls": "Class 1 Carrier",
+                   "lines": [[(1.0, row_y(4)), (180.0, row_y(4))]]},
+                  {"cls": "Connecting", "owner_cls": "Short Line-Regional Carrier",
+                   "lines": [[(1.0, row_y(6)), (180.0, row_y(6))]]}]
         rail = infra_network.build_rail(GRID, ident, [0] * GRID.size, tracks)
         tiers = {GRID.col_row(b)[0]: t for a, b, t in rail}
         self.assertEqual((tiers[1], tiers[max(tiers)]), (0, 1))
+        self.assertFalse(any(GRID.col_row(a)[1] == 6 for a, b, t in rail))
 
 
 def aero(name, community, cls="Other Airport", icao=None):
