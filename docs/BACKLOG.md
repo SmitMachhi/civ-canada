@@ -10,6 +10,7 @@ One browser-refactor worker at a time.
 Port: no commit mixes US and Canadian files in `web/data`; gates are green at every commit; checks and test expectations are never weakened.
 C2 removes every US layer it does not replace; each later item brings one layer back from `git show usaciv-baseline:<path>`, split to the size limits as it comes in.
 Real data only: every figure in `web/data` traces to a download manifest entry. No hand-typed coordinates, rankings or landmark lists.
+Estimates (owner's rule): allowed only when marked by one small icon with a hover tooltip whose text comes from the data file; no text label. Existing estimates get the same icon: residents per hex, density spread within a division, the wellbeing conversion.
 
 Every layer item (L*) is done only when: its sources are in `sources.json` with licence and attribution, its builder has a `check()`, and the layer shows on the map at `uv run python -m pipeline serve`.
 
@@ -39,17 +40,44 @@ Every layer item (L*) is done only when: its sources are in `sources.json` with 
 - D1 Dev art gallery: done
 - P1 Pipeline package: done
 - R0 Split art and icon files, pixel-identical: done
+- I1 Audit data fixes (17613df audit, integrator lane: items 1, 2, 5, 6, 8, 9, 10, 11, 12, 13, 17, 20, 22, 24, 30 and extras a-d): done
 
 ## D2 Trailer
 Owns: `web/dev/trailer.html`, `web/dev/trailer/`. Done: `/dev/trailer.html` renders a Canadian 30 s MP4. Status: done
 
 ## R1 Ratchet to empty
-Goal: every file under the size limits. Owns: whatever `tests/limits_baseline.json` lists. Done: the baseline file is `{}`. Status: todo
+Goal: every file under the size limits. Owns: whatever `tests/limits_baseline.json` lists. Done: the baseline file is `{}`. Status: doing. Left: `web/index.html` long lines (browser worker).
 
 ## F1 Final parity
 Goal: feature by feature against the README at `usaciv-baseline`, zero US leftovers in code, data or text. Done: each README feature checked at serve; a US-term `git grep` over the repo shows only the usaciv credit. Status: todo
 
+## H1 Hosting
+Decided: an assets-only Cloudflare Worker `civ-canada` on workers.dev (`wrangler.jsonc`). The site address is read from the first deploy, which waits for the owner's go-ahead. Status: todo
+
+## G1 Ports
+Source: `natural_earth_ports` (ne_10m_ports, public domain). Tier = Natural Earth scalerank; tooltip says "map rank (Natural Earth), not tonnage". Each port goes on the nearest Canadian land cell (Vancouver and Montreal sit offshore; the second "Vancouver" is in Washington and is left out). Tonnage stays blank. Status: todo
+
+## G2 Broadband lens
+Source: `broadband` (ISED National Broadband Data). Share of households with 50/10 Mbps available per census division (availability, not subscriptions; the households pair matches ISED's published share). Tooltip says satellite is excluded (Nunavut's 0% is published). Status: todo
+
+## G3 Health provider lens
+Source: `health_provider` (Table 13-10-0113, 2021/2022). Share with a regular health care provider, per health region where the 2015/2018 codes match the 2023 regions; null for the 19 that do not (all of N.L. and Sask., 4 in Ont.). Status: todo
+
+## G4 Base size
+Source: `industry_divisions` (NAICS 9111 Defence services, employed, per census division; no new download). Label: Armed Forces members and DND civilians living in the division. Status: todo
+
+## G5 Mines and oil fields by province
+Sources: `mineral_production` (Table 16-10-0022) and `crude_oil_production` (CER, by province). Province totals only; AER per-project data has non-commercial terms and is skipped. Status: todo
+
+## G6 University research by province
+Source: `research_revenue` (Table 37-10-0026). Province totals; the per-institution rule stays research council awards. Status: todo
+
+## G7 Seat of government
+Source: `natural_earth_places` (Natural Earth populated places, Admin-1 capital). Marks each provincial and territorial capital. Status: todo
+
+## G8 City economy
+Source: `income_metros` (census recipients x average income, 2021 boundaries) shown as "Total income" for every city. GDP for cities outside the 41 CMAs is an estimate (estimate icon): the province's non-CMA GDP row of 36-10-0468 shared out by industry-weighted labour force (P.E.I. and the territories use the province total); it must sum to the published total and its method is stored in the data. Status: todo
+
 ## Needs user
 
-- Ports: no licensed public source for port tonnage or locations; map ships without ports
-- Site address: where will this be hosted? Needed for social-card tags and the URL printed on share images
+- Port tonnage: no licensed public source; G1 places ports by Natural Earth rank only
