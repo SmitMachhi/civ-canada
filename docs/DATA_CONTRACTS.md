@@ -554,58 +554,81 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
 * **Loading** (browser): `infrastructure`, `military`, `wonders` and `trade` load eagerly right after the first frame (keep
   each **under ~300 kB**); `citizens`, `districts`, `disasters` load on demand with `app.loadData(name)`.
 
-### citizens.json (lazy) (US contract, pending L9)
+### citizens.json (lazy)
 
-Per metro, the citizen mix for the City View's person icons, from ACS 1-year (`acs_1yr`), built by
-`pipeline/build/citizens.py`. Figures are computed in the pipeline with **largest-remainder rounding** (each row's
-figures sum exactly to its `figures` count), so the frontend only draws icons. About 950 kB: load on demand.
+Per city, the mix of residents for the City View's person icons, from the 2021 Census, built by
+`pipeline/build/citizens.py` (helpers `citizen_groups.py`, `citizen_rows.py`, `citizen_check.py`) from
+`occupation_metros` (98-10-0449), `age_metros` (98-10-0020), `commute_metros` (98-10-0457), `education_metros`
+(98-10-0384), `birthplace_metros` (98-10-0302) and `profile_citizens` (Census Profile). Figures are computed in the
+pipeline with **largest-remainder rounding** (each row's figures sum exactly to its `figures` count), so the frontend
+only draws icons. About 290 kB: load on demand.
 
 ```jsonc
 {
-  "version": 1, "vintage": "ACS 2025 1-year", "year": 2025, "sources": ["acs_1yr"],
-  "figures": {"workforce": 20, "age": 10, "commute": 10},   // icons per row (education/nativity have no figures)
-  "rows": {"workforce": "Employed civilians 16+ by occupation", "age": "…", "commute": "…", "education": "…", "nativity": "…"},
-  "groups": {   // the categories of each row, in display order
-    "workforce": [{"key": "executive", "label": "Executives & managers", "icon": "c-executive",
-                   "lines": "C24010 004 (male lines; female = male + 36)"},
-                  {"key": "engineer"}, {"key": "scholar"}, {"key": "healer"}, {"key": "service"}, {"key": "clerk"},
-                  {"key": "farmer"}, {"key": "builder"}, {"key": "maker"}],
-    "age": [{"key": "child"}, {"key": "young"}, {"key": "midlife"}, {"key": "elder"}],
-    "commute": [{"key": "drove_alone"}, {"key": "carpool"}, {"key": "transit"}, {"key": "walk"}, {"key": "other"}, {"key": "home"}],
-    "education": [{"key": "less_than_hs"}, {"key": "high_school"}, {"key": "some_college"}, {"key": "bachelors"}, {"key": "graduate"}],
-    "nativity": [{"key": "born_in_state"}, {"key": "other_state"}, {"key": "native_abroad"}, {"key": "foreign_born"}]
-  },   // every entry has "label", "lines" and a suggested "icon" id (c-*; not yet in icons.js: fall back to a person)
-  "rule": {"specialist_high": 1.5, "specialist_low": 0.67, "min_share": 0.01, "max_high": 4, "max_low": 2, "text": "…"},
-  "national": { /* a row for the US (geos 0100000US); "specialists": [] and no "reliable" */ },
-  "cities": {"41940": { /* a row */ }}   // every cities.json id; a city absent from all five tables → null
+  "version": 1, "vintage": "2021 Census", "year": 2021,
+  "sources": ["occupation_metros", "age_metros", "commute_metros", "education_metros", "birthplace_metros",
+              "profile_citizens"],
+  "figures": {"workforce": 20, "age": 10, "commute": 10},   // icons per row (the other rows have no figures)
+  "rows": {"workforce": "Employed residents 15+ by occupation (NOC 2021)", "age": "…", "commute": "…",
+           "education": "…", "origin": "…", "birthplace": "…"},
+  "notes": {"commute": "…", "origin": "…", "birthplace": "…"},     // caveats the UI shows under the row
+  "groups": {   // the categories of each row, in display order; every entry has "label", "lines" and "icon"
+    "workforce": [{"key": "executive", "label": "Managers", "icon": "c-executive",
+                   "lines": "NOC 00 + 10 + 20 + 30 + 40 + 50 + 60 + 70 + 80 + 90"}, "…"],
+    "age": ["child", "young", "midlife", "elder"],
+    "commute": ["drove_alone", "carpool", "transit", "walk", "other", "home"],
+    "education": ["less_than_hs", "high_school", "trades", "college", "bachelors", "graduate"],
+    "origin": ["non_immigrant", "immigrant", "non_permanent"],
+    "birthplace": ["born_in_province", "other_province", "outside_canada"]
+  },
+  "rule": {"specialist_high": 1.5, "specialist_low": 0.67, "min_share": 0.01, "max_high": 4, "max_low": 2,
+           "text": "…"},
+  "national": { /* a row for Canada; "specialists": [] */ },
+  "cities": {"535": { /* a row */ } | null}   // every cities.json id; null: a fill city (Iqaluit, a CSD)
 }
 // a row:
 {
-  "workforce": {"total": 1056000, "counts": {"executive": 211000, …}, "shares": {"executive": 0.2, …},
-                "figures": {"executive": 4, …}} | null,      // null when Census left the CBSA out of C24010
-  "age": {"total": …, "counts": {…}, "shares": {…}, "figures": {…}, "median": 38.4 /* B01002_001, or null */} | null,
-  "commute": {"total": …, "counts": {…}, "shares": {…}, "figures": {…}} | null,   // workers 16+ (C08301_001)
-  "education": {"total": …, "counts": {…}, "shares": {…}, "bachelors_plus": 0.57} | null,  // adults 25+
-  "nativity": {"total": …, "counts": {…}, "shares": {…}, "foreign_born": 0.42, "born_in_state": 0.31} | null,
-  "specialists": [{"row": "workforce", "key": "engineer", "share": 0.26, "national": 0.074, "ratio": 3.5}],
-  "reliable": true   // false for micropolitan areas (1-year margins of error are large there; the UI greys them)
+  "workforce": {"total": 2903480, "counts": {"executive": …}, "shares": {…}, "figures": {…}} | null,
+  "age": {"total": …, "counts": {…}, "shares": {…}, "figures": {…}, "median": 39.6 | null} | null,
+  "commute": {"total": …, "counts": {…}, "shares": {…}, "figures": {…}} | null,
+  "education": {"total": …, "counts": {…}, "shares": {…}, "bachelors_plus": 0.41} | null,
+  "origin": {"total": …, "counts": {…}, "shares": {…}, "immigrant": 0.47} | null,
+  "birthplace": {"total": …, "counts": {…}, "shares": {…}, "born_in_province": 0.44} | null,   // 41 CMAs only
+  "specialists": [{"row": "workforce", "key": "engineer", "share": 0.12, "national": 0.07, "ratio": 1.7}]
 }
 ```
 
-* `counts` are whole people (rounded estimates); `shares` = count ÷ `total`, 3 decimals; every category of a row is
-  present (a category can be 0). A row is null when Census left the CBSA out of that table (2025: 15 cities have no
-  C24010 row, 10 no C08301 row) — never zeros.
-* `specialists`: categories of any row whose share is ≥ 1.5× (up to 4, strongest first) or ≤ 0.67× (up to 2,
-  strongest first) the national share; categories under 1% both in the city and nationally are skipped as noise.
-  Ratios are computed from unrounded shares. Use them for the up/down chevrons and the "great person" call-out.
+Categories (NOC and table member names as published; codes are the source interims' keys):
 
-Category → lines (C24010 male line, female = +36): executive 004; engineer 007; scholar 011; healer 016 + 020; service
-019 − 020; clerk 027; farmer 031; builder 030 − 031; maker 034 (they sum to `C24010_001`). Age (B01001 male, female = +24):
-child 003-006, young 007-012, midlife 013-019, elder 020-025. Commute (C08301): drove_alone 003, carpool 004, transit 008,
-walk 009, other 010, home 011 (shares of workers, not of all people). Education (C15003): less_than_hs 002-009,
-high_school 010-011, some_college 012-014, bachelors 015, graduate 016-018. Nativity (B05002): born_in_state 003,
-other_state 004, native_abroad 002 − 003 − 004, foreign_born 013. All five sums were verified to equal each table's
-total line on the national row. Labels are plain words (original names; no game's unit names).
+* **workforce** (98-10-0449, employed 15+, by residence; NOC 2021 broad categories and major groups; the major
+  groups whose second digit is 0 are management, TEER 0): executive "Managers" = 00 + 10 + 20 + … + 90; engineer
+  "Scientists, engineers & coders" = 2 − 20; scholar "Teachers, lawyers, social workers & artists" = 4 − 40 + 5 − 50;
+  healer "Health workers" = 3 − 30; service "Sales & service workers" = 6 − 60; clerk "Business, finance & office
+  workers" = 1 − 10; farmer "Farm, forest, fishing & mine workers" = 8 − 80; builder "Trades, transport & equipment
+  operators" = 7 − 70; maker "Manufacturing & utilities workers" = 9 − 90. They sum to all occupations (within the
+  census's random rounding).
+* **age** (98-10-0020, single years): child under 18, young 18-34, midlife 35-64, elder 65+; `median` = "Median age".
+* **commute** (98-10-0457 modes of commuters, plus "Worked at home" of the Census Profile's place of work status):
+  drove_alone = driver, only worker in vehicle; carpool = drivers with passengers + passengers; transit = public
+  transit; walk = walked; other = bicycle + motorcycle, scooter or moped + other method; home = worked at home.
+  `total` = commuters + worked at home (workers abroad are left out). May 2021, during COVID-19: `notes.commute`.
+* **education** (98-10-0384, adults 25+ = 25-64 + 65+): less_than_hs = no certificate, diploma or degree;
+  high_school = high school diploma or equivalent; trades = apprenticeship or trades certificate; college = college,
+  CEGEP or other non-university certificate + university certificate below bachelor; bachelors = bachelor's degree;
+  graduate = university certificate above bachelor + medicine, dentistry, veterinary medicine or optometry + master's
+  + earned doctorate. `bachelors_plus` = "Bachelor's degree or higher" ÷ total. No "some college" category exists.
+* **origin** (Census Profile immigrant status, population in private households; all cities): non_immigrant,
+  immigrant, non_permanent (non-permanent residents); `immigrant` = immigrant share.
+* **birthplace** (98-10-0302; **the 41 CMAs only**, null for every CA with `notes.birthplace` saying it is not
+  published): born_in_province = born in the province or territory where they live (for Ottawa - Gatineau, each
+  provincial part's own province, summed); other_province = inside Canada − born_in_province; outside_canada =
+  outside Canada (it includes Canadian citizens born abroad: no "native born abroad" group exists).
+* `specialists`: as upstream (≥ 1.5× up to 4, ≤ 0.67× up to 2, categories under 1% both in the city and nationally
+  skipped), over all six rows, from unrounded shares.
+* Not ported: `reliable` (upstream greyed micropolitan 1-year ACS estimates; the census is one 25% sample for every
+  city), "some college", "native born abroad". A fill city (Iqaluit) is null: every table here is CMA and CA only.
+* `citizens.py` defines `check(web_dir)`: keys, a row (or null for a fill city) for every city, categories in the
+  groups' order, figures summing to `figures`, shares in 0..1, birthplace only for CMAs.
 
 ### districts.json (lazy)
 
