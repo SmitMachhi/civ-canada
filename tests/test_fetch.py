@@ -124,6 +124,20 @@ class FetchTest(unittest.TestCase):
         self._dl("/ok", force=True)
         self.assertEqual(Handler.hits["/ok"], 2)
 
+    def test_reused_file_must_match_its_manifest(self):
+        dest = self._dl("/ok")
+        dest.write_bytes(BODY + b"edited")
+        with self.assertRaises(fetch.CacheMismatchError):
+            self._dl("/ok")
+        with mock.patch.object(fetch, "OFFLINE", True), \
+                self.assertRaises(fetch.CacheMismatchError):
+            self._dl("/ok")
+        (self.raw / "src" / "stray.csv").write_bytes(BODY)  # no manifest entry
+        with self.assertRaises(fetch.CacheMismatchError):
+            self._dl("/ok", "stray.csv")
+        self.assertEqual(Handler.hits["/ok"], 1)
+        self.assertEqual(self._dl("/ok", force=True).read_bytes(), BODY)
+
     def test_retries_transient_5xx(self):
         dest = self._dl("/flaky")
         self.assertEqual(dest.read_bytes(), BODY)

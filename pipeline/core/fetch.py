@@ -7,6 +7,8 @@ an exact file.
 
 Downloads are retried (RETRIES attempts, exponential backoff) on network errors,
 timeouts and HTTP 5xx; a failed attempt never leaves a partial file behind.
+A cached file is re-hashed every time it is reused and must match its manifest sha256 (about
+1 s for the whole 0.8 GB cache); a changed or unrecorded file raises CacheMismatchError.
 discard() forgets a cached file that turned out to be bad.
 
 OFFLINE (set by `python -m pipeline ... --offline`) means "use only what is
@@ -16,6 +18,7 @@ Sources should consult it to skip discovery requests when cached data exists.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 import urllib.error
@@ -35,6 +38,10 @@ BACKOFF = 2.0  # seconds before the 2nd attempt; doubles each time
 
 class OfflineError(RuntimeError):
     """A network request was needed while running with --offline."""
+
+
+class CacheMismatchError(RuntimeError):
+    """A cached raw file is not the one its manifest entry records."""
 
 
 def url_exists(url: str, timeout: int = 30) -> bool:
@@ -63,15 +70,33 @@ def read_manifest(source_id: str) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_cached(source_id: str, rel_path: str, dest: Path) -> None:
+    """Raise CacheMismatchError unless `dest` hashes to its manifest entry's sha256."""
+    entry = read_manifest(source_id).get(rel_path)
+    if entry is None or file_sha256(dest) != entry["sha256"]:
+        raise CacheMismatchError(
+            f"{source_id}/{rel_path}: the cached file does not match its manifest sha256 "
+            "(changed or never recorded); fetch it again with --force")
+
+
 def _download_with(
     source_id: str, url: str, rel_path: str, attempt: Callable[[Path], tuple[str, int]], *,
     force: bool, note: str = "", extra: dict | None = None,
 ) -> Path:
-    """Body of download(): cache check, --offline, retries, atomic
-    replace and the manifest entry. `attempt(tmp)` writes one try into `tmp` and returns
+    """Body of download(): cache check (re-hashed against the manifest), --offline, retries,
+    atomic replace and the manifest entry. `attempt(tmp)` writes one try into `tmp` and returns
     (sha256 hex, size); `extra` (a dict, may be filled in by `attempt`) is merged into the entry."""
     dest = RAW / source_id / rel_path
     if dest.exists() and not force:
+        verify_cached(source_id, rel_path, dest)
         return dest
     if OFFLINE:
         raise OfflineError(f"--offline: {source_id}/{rel_path} is not cached ({url})")
