@@ -121,6 +121,7 @@ class MapSitesTest(unittest.TestCase):
         self.assertEqual((mine["type"], mine["value"], lost), ("base_metals", None, []))
         self.assertEqual((field["type"], field["value"], offshore), ("oil_field", None, 0))
         self.assertEqual(mine["vintage"], "Map 900A, 75th edition, 2025")
+        self.assertNotIn("_coast", field)
 
 
 def item(type_, value, province="24", cell=7):

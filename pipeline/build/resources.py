@@ -34,7 +34,7 @@ def collect(place: Placer) -> tuple[list[dict], dict]:
     field_items, offshore = fields(map900a, place)
     assert not lost_mines, f"mines off the map: {lost_mines}"
     log = {"plants off the map": lost_plants, "wind projects off the map": lost_wind,
-           "offshore fields on a water cell": offshore}
+           "offshore fields": offshore}
     inputs = {"mines": len(map900a["mines"]), "fields": len(map900a["fields"])}
     return power + winds + solar(nacei, place) + mine_items + field_items, log | inputs
 
@@ -49,7 +49,8 @@ def build() -> None:
     moved = settle(items, place.grid)
     cma = cma_of(cities)
     for it in items:
-        it["cma"] = cma.get(it["cell"])
+        # a field shown on the coast hex (beyond the map's edge) belongs to no city
+        it["cma"] = None if it.pop("_coast", False) else cma.get(it["cell"])
     present = {it["type"] for it in items}
     types = [t for t in TYPES if t["id"] in present]
     vintages = {"plants": "NACEI 2017 release (reference periods 2000 to 2017-08)",

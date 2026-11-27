@@ -31,17 +31,17 @@ def mines(map900a: dict, place) -> tuple[list[dict], list[str]]:
 
 
 def fields(map900a: dict, place) -> tuple[list[dict], int]:
-    """(items, how many sit offshore on a water cell) for every oil and gas field point."""
+    """(items, how many sit offshore) for every oil and gas field point."""
     items, offshore = [], 0
     for f in map900a["fields"]:
         x, y, cell = place(f["lon"], f["lat"], f["province"], offshore=True)
         detail = f["product"] or ""
-        if place.grid.cell_at(x, y) < 0:
-            offshore += 1
+        coast = place.grid.cell_at(x, y) < 0
+        if coast:
             detail += "; offshore beyond the map's edge, shown on the nearest coast hex"
         elif place.owner[cell] < 0:
-            offshore += 1
             detail += "; offshore"
+        offshore += coast or place.owner[cell] < 0
         items.append(_item(FIELD_TYPE[f["kind"]], f, x, y, cell, detail, place,
-                           map900a["edition"]))
+                           map900a["edition"]) | ({"_coast": True} if coast else {}))
     return items, offshore

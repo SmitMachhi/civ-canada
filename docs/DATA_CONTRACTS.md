@@ -488,7 +488,7 @@ Loaded with the core files (the first frame draws it). About 170 kB.
 * **Placement**: `cell` is the Canadian land cell at the point, else the nearest land cell within 3 rings preferring
   the site's province (island mines, coastal plants). An oil or gas field farther offshore keeps the **water** cell
   at its point (the one exception to "a site's cell is land"); one beyond the map frame (the Grand Banks) goes to its
-  province's land cell nearest the point and its `detail` says so. `x`/`y` are the true position, moved to the cell's
+  province's land cell nearest the point, its `detail` says so and its `cma` is null. `x`/`y` are the true position, moved to the cell's
   centre only when they do not fall in the cell. `province` = the `pruid` the source files the site under (names
   matched accent-folded); `cma` = the most populous cities.json city whose `footprint` holds the cell, else null.
 * **Summary**: `value` is the MW sum for a type with a unit and `null` for an unranked one; `summary.provinces` has, per
