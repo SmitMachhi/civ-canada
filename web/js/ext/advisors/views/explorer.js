@@ -12,12 +12,14 @@ import { extendData } from "../core/extend.js";
 import { rowsHighlight } from "../core/data.js";
 import { chart, chartControls, draw } from "./explorerChart.js";
 import { chips, filterBar, filtered } from "./explorerFilters.js";
+import { loadState, saveState, savedAxes, savedCols } from "./explorerState.js";
 
 const DEFAULTS = {
   provinces: { x: "median_income", y: "unemployment", s: "population", c: "growth" },
   cities: { x: "median_income", y: "growth", s: "population", c: "unemployment" },
   divisions: { x: "income", y: "bachelors", s: "population", c: "median_age" },
 };
+const LEVELS = Object.keys(DEFAULTS);
 
 const nameCol = (lv) => ({ key: "name", label: lv.field("name").label, align: "l",
   width: "minmax(0,1.5fr)", value: (r) => r.name,
@@ -51,19 +53,23 @@ function picker(X, host) {
     else X.cols.delete(k);
     host.querySelector("summary").textContent = `Columns: ${int(X.cols.size)} shown of `
       + int(lv.fields.length - 1);
+    X.persist();
     X.table.setColumns(columns(X));
   });
 }
 
 function setLevel(X, id) {
   X.level = id;
-  X.axes = { ...DEFAULTS[id] };
-  X.cols = new Set(Object.values(X.axes));
+  const saved = X.saved;
+  X.axes = savedAxes(saved.axes, X.lv(), DEFAULTS[id]);
+  X.cols = new Set(savedCols(saved.cols, X.lv()) || Object.values(X.axes).filter((k) =>
+    typeof k === "string"));
   X.filters = X.filters.filter((f) => X.lv().field(f.key));
   picker(X, X.pickHost);
   X.filterUi();
-  X.table.setColumns(columns(X), { key: X.axes.s, dir: "desc" });
+  X.table.setColumns(columns(X), { key: X.axes.s || "population", dir: "desc" });
   chartControls(X);
+  X.persist();
   X.refilter();
 }
 
@@ -78,7 +84,6 @@ function refilter(X) {
   const rows = filtered(X), lv = X.lv();
   X.shown = rows;
   chips(X);
-  X.table.setRows(rows);
   X.summary.innerHTML = X.filters.length ? `<b>${int(rows.length)}</b> of ${int(lv.rows.length)}`
     + ` ${esc(lv.label.toLowerCase())} pass · ${count3(rows.reduce((a, r) => a
       + (r.v.population || 0), 0))} people` : "";
@@ -86,32 +91,32 @@ function refilter(X) {
   draw(X);
 }
 
+/** The table's rows: those that pass the filters, or only the selected ones when asked. */
+const tableRows = (X) => (X.onlySel && X.selected ? X.shown.filter((r) => X.selected.has(r.key))
+  : X.shown);
+
 function select(X, set) {
   const lv = X.lv();
   const sel = set ? lv.rows.filter((r) => set.has(r.key)) : [];
   X.selected = sel.length ? set : null;
+  if (!X.selected) X.onlySel = false;
   X.link.base(sel.length ? rowsHighlight(lv, sel, { dim: true }) : filterLight(X, X.shown),
     { frame: sel.length > 1 || (!sel.length && X.filters.length > 0) });
+  X.table.setRows(tableRows(X));
   X.table.setSelected(X.selected);
   if (!set) X.scatter?.setSelected(null);
   X.line.set(sel.length ? `<b>${int(sel.length)}</b> ${esc(lv.label.toLowerCase())} selected · `
-    + `${count3(sel.reduce((a, r) => a + (r.v.population || 0), 0))} people` : "");
+    + `${count3(sel.reduce((a, r) => a + (r.v.population || 0), 0))} people <label
+    class="csl-check"><input type="checkbox" data-only${X.onlySel ? " checked" : ""}> Only show
+    the selection</label>` : "");
 }
 
-export async function mount(ctx) {
-  await extendData(ctx.data, ["military", "districts", "citizens", "disasters"]);
-  const X = { ...ctx, level: "provinces", filters: [], shown: [] };
-  X.lv = () => ctx.data.levels[X.level];
-  X.hover = (r) => X.link.hover(r ? rowsHighlight(X.lv(), [r]) : null);
-  X.select = (set) => select(X, set);
-  X.refilter = () => refilter(X);
+function tableSection(X) {
   const body = section(X.el, { title: "Table", note: "Pick a level, filter it and choose the "
     + "columns to show. Click a column to sort; hover a row to find it on the map; click it to "
-    + "fly there." });
-  segmented(row(body), { label: "Level", value: X.level, options: [
-    { value: "provinces", label: `Provinces and territories (${ctx.data.levels.provinces.rows
-      .length})` }, { value: "cities", label: `Cities (${ctx.data.levels.cities.rows.length})` },
-    { value: "divisions", label: `Census divisions (${ctx.data.levels.divisions.rows.length})` }],
+    + "fly there. Your level, columns and chart axes are remembered on this device." });
+  segmented(row(body), { label: "Level", value: X.level, options: LEVELS.map((k) => ({
+    value: k, label: `${X.data.levels[k].label} (${X.data.levels[k].rows.length})` })),
   onChange: (v) => setLevel(X, v) });
   X.pickHost = el("div");
   body.appendChild(X.pickHost);
@@ -124,12 +129,39 @@ export async function mount(ctx) {
     },
     onClick: (r) => X.lv().focus(r) });
   X.line = selLine(body, () => X.select(null));
+  X.line.el.addEventListener("change", (e) => {
+    if (!e.target.matches("[data-only]")) return;
+    X.onlySel = e.target.checked;
+    X.table.setRows(tableRows(X));
+  });
+}
+
+// Upstream lenses with no Canadian source, with lenses.json's reasons.
+const gaps = (app) => (app.data.lenses?.omitted || []).map((o) => `<b>${esc(o.name)}</b> lens: `
+  + esc(o.reason));
+
+export async function mount(ctx) {
+  await extendData(ctx.data, ["military", "districts", "citizens", "disasters"]);
+  const saved = loadState();
+  const level = [ctx.params.level, saved.level].find((k) => LEVELS.includes(k)) || "provinces";
+  const X = { ...ctx, level, filters: [], shown: [], saved, onlySel: false };
+  X.lv = () => ctx.data.levels[X.level];
+  X.hover = (r) => X.link.hover(r ? rowsHighlight(X.lv(), [r]) : null);
+  X.select = (set) => select(X, set);
+  X.refilter = () => refilter(X);
+  X.persist = () => {
+    saved.level = X.level;
+    saved.axes = { ...saved.axes, [X.level]: X.axes };
+    saved.cols = { ...saved.cols, [X.level]: [...X.cols] };
+    saveState(saved);
+  };
+  tableSection(X);
   chart(X);
   setLevel(X, X.level);
   X.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, ctx.data.app.data.sources
     .map((s) => s.id), ["Each column's tooltip in the picker gives its table, vintage and "
     + "caveat. A dash is no data (suppressed, not published for that place, or not "
-    + "applicable), never zero."]));
+    + "applicable), never zero."], gaps(ctx.app)));
   return {
     onMapHover(h) {
       const r = h.cell >= 0 ? X.lv().rowAtCell(h.cell) : null;
