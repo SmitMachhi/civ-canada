@@ -65,22 +65,33 @@ def industry_code(name: str) -> tuple[str, str]:
     return m.group(1), m.group(2)
 
 
+def count_areas(rows: list[dict], levels: dict, key, total: str) -> tuple[dict, dict]:
+    """({key: title}, {level: {code: {key: count}}}) for counts by one category.
+
+    `key(row)` gives (key, title) or None to skip the row. Every area has every key; a count the
+    table leaves out is 0, so an area must have its `total` row or the call fails.
+    """
+    titles, out = {}, {lv: {} for lv in set(levels.values())}
+    for row in rows:
+        kt = key(row)
+        if kt is None:
+            continue
+        assert titles.get(kt[0], kt[1]) == kt[1], f"two categories with key {kt[0]}"
+        titles[kt[0]] = kt[1]
+        level = levels.get(row["DGUID"][:9])
+        if level is not None:
+            out[level].setdefault(row["DGUID"][9:], {})[kt[0]] = row["value"]
+    for areas in out.values():
+        for code, vals in sorted(areas.items()):
+            assert total in vals, f"area {code} has no {total!r} row"
+            areas[code] = {c: vals.get(c, 0) for c in titles}
+    return titles, out
+
+
 def by_area(rows: list[dict], levels: dict) -> tuple[dict, dict]:
     """({code: title}, {level: {code: {industry: count}}}) with absent counts read as 0."""
     col = next(k for k in rows[0] if k.startswith(INDUSTRY))
-    titles, out = {}, {lv: {} for lv in set(levels.values())}
-    for row in rows:
-        code, title = industry_code(row[col])
-        assert titles.get(code, title) == title, f"two industries with code {code}"
-        titles[code] = title
-        level = levels.get(row["DGUID"][:9])
-        if level is not None:
-            out[level].setdefault(row["DGUID"][9:], {})[code] = row["value"]
-    for areas in out.values():
-        for code, vals in areas.items():
-            assert "all" in vals, f"area {code} has no all-industries row"
-            areas[code] = {c: vals.get(c, 0) for c in titles}
-    return titles, out
+    return count_areas(rows, levels, lambda r: industry_code(r[col]), "all")
 
 
 class IndustryDivisions(Source):
