@@ -74,7 +74,7 @@ Owns: `web/js/ext/advisors/index.js`, `core/`, `views/economy.js`, `web/css/advi
 
 ## A2-A9 One advisor each
 A2 People, A3 Prosperity, A4 Knowledge, A5 Land, A6 Energy (after L1), A7 Military (after L3), A8 Commerce (after L2, L5), A9 Culture (after L4, L7).
-Owns: `web/js/ext/advisors/views/<name>.js`. Done: as A1. Status: A2 done (growth by city or province from census counts, density histogram and age against immigrants over divisions; immigrants, not born abroad); A3 done (home value against income for divisions or cities, LIM-AT low income not a poverty line, rent burden, unemployment May 2021); A4 done (Science yield share of the labour force, degrees against income for divisions or cities, research universities by NSERC, SSHRC and CIHR awards; broadband removed: no Canadian source); A5-A9 todo
+Owns: `web/js/ext/advisors/views/<name>.js`. Done: as A1. Status: A2 done (growth by city or province from census counts, density histogram and age against immigrants over divisions; immigrants, not born abroad); A3 done (home value against income for divisions or cities, LIM-AT low income not a poverty line, rent burden, unemployment May 2021); A4 done (Science yield share of the labour force, degrees against income for divisions or cities, research universities by NSERC, SSHRC and CIHR awards; broadband removed: no Canadian source); A5 done (2020 Land Cover of Canada with tundra, wetland and shrubland, provinces as table or donuts, farm, forestry and fishing workers; pasture is not a separate class); A6-A9 todo
 
 ## A10 Explorer
 Owns: `web/js/ext/advisors/views/explorer.js`. Done: table and scatter over provinces, metros and county equivalents; selection highlights the map. Status: todo

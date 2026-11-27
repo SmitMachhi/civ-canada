@@ -16,6 +16,9 @@ export const ADVISORS = [
   { id: "knowledge", name: "Knowledge", role: "Royal Scholar", color: "#4a86d6",
     dark: "#0a1c3a", blurb: "Degrees, the science workforce and the research universities.",
     load: () => import("./views/knowledge.js") },
+  { id: "land", name: "Land", role: "Surveyor General", color: "#6e9a3c", dark: "#18280a",
+    blurb: "Forest, tundra, farmland and city: what covers the country.",
+    load: () => import("./views/land.js") },
 ];
 
 // The council picker groups its advisors (an advisor not listed here joins the last group).
