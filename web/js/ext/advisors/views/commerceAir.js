@@ -7,6 +7,7 @@ import { segmented } from "../core/controls.js";
 import { section } from "../core/view.js";
 import { sizeLegend } from "../core/legends.js";
 import { focusPoint, siteScale } from "../core/frame.js";
+import { missingText } from "../../layers/airportMissing.js";
 
 const AIR_COLOR = "rgba(47,164,184,.35)";
 // Rank-by modes: the airports.json field each ranks and sizes by, and how it reads.
@@ -21,7 +22,8 @@ function columns(T, mode) {
   const max = Math.max(1, ...T.air.map((a) => a[k] || 0));
   const col = (m) => ({ key: METRIC[m].key, label: m === "pax" ? "Boarding" : "Cargo",
     value: (a) => a[METRIC[m].key], title: METRIC[m].unit,
-    text: (a) => (fin(a[METRIC[m].key]) ? METRIC[m].fmt(a[METRIC[m].key]) : "withheld"),
+    text: (a) => (fin(a[METRIC[m].key]) ? METRIC[m].fmt(a[METRIC[m].key])
+      : missingText(a, METRIC[m].key, false)),
     bar: m === mode ? { max, color: AIR_COLOR } : null });
   return [{ key: "name", label: "Airport", align: "l", width: "minmax(0,1.8fr)",
     value: (a) => a.name,
@@ -29,7 +31,7 @@ function columns(T, mode) {
   col("pax"), col("cargo")];
 }
 
-/** Airport circles sized by the rank-by metric; a withheld count draws no circle. */
+/** Airport circles sized by the rank-by metric; a count with no published figure draws none. */
 function drawCircles(T) {
   const { key, fmt } = METRIC[T.airMode];
   const list = T.airShow === "routes" ? [] : T.air.filter((a) => fin(a[key]));
@@ -54,7 +56,8 @@ function showOnMap(T, body) {
 export function airports(T) {
   const infra = T.infra;
   const body = section(T.el, { title: "Airports", kicker: infra.vintage?.airports,
-    note: `${esc(infra.rules?.airports || "")} A withheld count says so and draws no circle.` });
+    note: `${esc(infra.rules?.airports || "")} A count with no published figure says why `
+      + "and draws no circle." });
   T.air = (infra.airports || []).map((a) => ({ ...a, key: a.id }));
   T.airMode = "pax";
   T.airShow = "both";
@@ -81,7 +84,6 @@ export function airports(T) {
   drawCircles(T);
   if ((infra.unplaced || []).length) {
     body.insertAdjacentHTML("beforeend", `<p class="csl-note">${int(infra.unplaced.length)} `
-      + "airports of the tables match no CanVec aerodrome and are not drawn (listed in the "
-      + "Almanac).</p>");
+      + "airports of the tables match no CanVec aerodrome and are not drawn.</p>");
   }
 }

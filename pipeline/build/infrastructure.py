@@ -97,8 +97,9 @@ def report(roads, rail, airports, unplaced, owner, aeros_in) -> None:
     known = [s for s in airports + unplaced if s["enplaned"] is not None]
     ranked = sorted(known, key=lambda s: -s["enplaned"])[:100]
     top = sum(1 for s in ranked if "cell" in s)
+    year = airports[0]["year"] if airports else "?"
     print(f"    airports: {len(airports)} placed, {len(unplaced)} unplaced; {top} of the "
-          f"{len(ranked)} busiest with a 2025 enplaned count are placed; by class "
+          f"{len(ranked)} busiest with a {year} enplaned count are placed; by class "
           f"{dict(Counter(a['class'] for a in airports))}")
 
 

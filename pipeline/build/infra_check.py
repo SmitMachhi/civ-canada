@@ -12,7 +12,9 @@ from pathlib import Path
 
 from ..checks.report import is_int, is_num
 from ..core.hexgrid import HexGrid
-from .infra_airports import ZOOM, ZOOM_RULE
+from .infra_airports import COUNTS, ZOOM, ZOOM_RULE
+from .infra_missing import interim_errors, missing_error, missing_notes, ref_years
+from .infra_missing import unplaced_errors
 from .infra_ports import city_hexes, port_errors
 
 KEYS = ["version", "vintage", "sources", "rules", "zoom", "road_classes", "rail_tiers",
@@ -20,9 +22,8 @@ KEYS = ["version", "vintage", "sources", "rules", "zoom", "road_classes", "rail_
         "port_zoom", "ports_foreign"]
 AIRPORT_KEYS = {"id", "name", "aerodrome", "city", "class", "enplaned", "enplaned_prev",
                 "passengers", "cargo_t", "year", "cargo_year", "x", "y", "cell", "province",
-                "division", "cma", "placed_by"}
+                "division", "cma", "placed_by", "missing"}
 HOW = {"exact name", "name words", "name part"}
-COUNTS = ("enplaned", "enplaned_prev", "passengers", "cargo_t")
 
 
 def load(web_dir, name):
@@ -54,7 +55,12 @@ def airport_error(a, grid, world, city_ids, classes) -> str | None:
     if math.dist(grid.center(*grid.col_row(c)), (a["x"], a["y"])) > 3 * 2 * grid.radius:
         return "x/y far from its cell"
     if any(a[k] is not None and not (is_int(a[k]) and a[k] >= 0) for k in COUNTS):
-        return "counts must be null (withheld) or whole numbers, never negative"
+        return "counts must be null (no published figure) or whole numbers, never negative"
+    if not (is_int(a["year"]) and is_int(a["cargo_year"])):
+        return "year and cargo_year"
+    why = missing_error(a, COUNTS, ref_years(a))
+    if why:
+        return why
     pruids = [p["pruid"] for p in world["provinces"]]
     if a["province"] not in pruids or a["class"] not in classes or a["placed_by"] not in HOW:
         return "province, class or placed_by"
@@ -64,7 +70,8 @@ def airport_error(a, grid, world, city_ids, classes) -> str | None:
     return None
 
 
-def check_infrastructure(web_dir) -> list[tuple[str, str]]:
+def check_infrastructure(web_dir, traffic: dict | None = None) -> list[tuple[str, str]]:
+    """traffic: the airport_traffic interim data (read from data/interim when None)."""
     doc = load(web_dir, "infrastructure.json")
     if doc is None:
         return [("NOTE", "infrastructure.json not built")]
@@ -98,12 +105,9 @@ def check_infrastructure(web_dir) -> list[tuple[str, str]]:
     world["grid_obj"] = grid
     taken = city_hexes(grid, cities) | {w["cell"] for w in wonders}
     out += [("FAIL", f"infrastructure.json ports: {e}") for e in port_errors(doc, world, taken)]
-    if any(not (isinstance(u, dict) and u.get("name") and u.get("reason")
-                and (u.get("enplaned") is None or (is_int(u["enplaned"]) and u["enplaned"] >= 0)))
-           for u in doc["unplaced"]):
-        out.append(("FAIL", "infrastructure.json unplaced: each needs a name, a reason and an "
-                            "enplaned count that is null or a whole number"))
-    return out or summary(doc, world["owner"])
+    out += unplaced_errors(doc)
+    out += [] if out else interim_errors(doc, world["provinces"], traffic)
+    return out or summary(doc, world["owner"]) + missing_notes(doc)
 
 
 def dead_end_errors(doc: dict, owner: list) -> list[tuple[str, str]]:
@@ -123,7 +127,6 @@ def summary(doc: dict, owner: list) -> list[tuple[str, str]]:
     roads, airports, ports = doc["roads"], doc["airports"], doc["ports"]
     cells = {c for x in roads for c in x[:2] if owner[c] >= 0}
     n0 = sum(1 for x in roads if x[2] == 0)
-    withheld = sum(1 for a in airports if a["enplaned"] is None)
     provs = Counter(a["province"] for a in airports)
     return [("PASS", f"infrastructure.json: {n0} National Highway System and {len(roads) - n0} "
                      f"highway links on {len(cells)} land hexes, {len(doc['rail'])} rail links"),
@@ -133,5 +136,4 @@ def summary(doc: dict, owner: list) -> list[tuple[str, str]]:
             ("PASS", f"infrastructure.json: {len(ports)} Canadian ports, each on its own hex, "
                      f"by province {dict(sorted(Counter(p['province'] for p in ports).items()))}"
                      f"; {len(doc['ports_foreign'])} foreign ports left out"),
-            ("NOTE", f"infrastructure.json: {withheld} placed airports have their enplaned count "
-                     f"withheld; airports by province {dict(sorted(provs.items()))}")]
+            ("NOTE", f"infrastructure.json: airports by province {dict(sorted(provs.items()))}")]

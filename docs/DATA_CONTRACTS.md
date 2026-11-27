@@ -889,8 +889,10 @@ country test). About 200 kB.
                 "class": "nas|regional|arctic|other", "enplaned": 22934955 | null, "enplaned_prev": … | null,
                 "passengers": … | null, "cargo_t": … | null, "year": 2025, "cargo_year": 2025,
                 "x": …, "y": …, "cell": …, "province": "35", "division": "3521" | null, "cma": "535" | null,
-                "placed_by": "exact name|name words|name part"}],  // by enplaned, desc; ids unique
-  "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null}]
+                "placed_by": "exact name|name words|name part",
+                "missing": {"cargo_t": {"status": "no row", "last_year": 2024 | null}}}],  // by enplaned, desc; ids unique
+  "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null,
+                "missing": {"enplaned": {"status": "x", "last_year": null}}}]
 }
 ```
 
@@ -938,12 +940,20 @@ country test). About 200 kB.
   if no other unmatched airport wants the same aerodrome. `placed_by` names the step. No hand-typed table.
   Anything still unmatched is in `unplaced` with its reason and is never drawn. `enplaned` (passengers enplaned, the
   FAA-enplanement equivalent), `passengers` (enplaned + deplaned) and `cargo_t` (tonnes loaded + unloaded) are
-  StatCan's newest year; a suppressed count is `null` and the app says "withheld"; `0` is a published zero. `class` is
+  StatCan's newest year (`enplaned_prev` the year before); `0` is a published zero. A count with no published figure
+  is `null` and has an entry in `missing` (exactly the null counts; for `unplaced`, `enplaned` only):
+  `{status, last_year}`, status = the publisher's symbol on that year's row (`x` suppressed, `..` not available, `...`
+  not applicable, `F` too unreliable), `"no value"` (a row with neither value nor symbol) or `"no row"` (that year's
+  table has no row for it), and `last_year` = for `"no row"` only, the newest earlier year with a published value, else
+  `null`. Only `x` reads "withheld"; the app says each other case as it is (`airportMissing.js`). An airport is listed
+  when either table has a row for it in its newest year or the one before. `class` is
   CanVec's airport class (no FAA hub equivalent exists).
 * A site's `cell` is the Canadian land cell at its point, else the nearest within 2 rings; `x`/`y` stay the true
   position. `division` = the cduid of that cell, `cma` = the most populous cities.json city whose footprint holds it.
 * `infrastructure.py` defines `check(web_dir)`: link shape and ends, duplicates, airport keys, land cells, counts
-  null or whole, references, the port rules above, and a summary of links, airports by class and by province.
+  null or whole, `missing` naming exactly the null counts with a known status, the same `missing` as the
+  `airport_traffic` interim (re-read, as trade.json's check re-reads cfaf), references, the port rules above, and a
+  summary of links, airports by class and by province, and the null counts split by status.
 
 ### trade.json (eager)
 

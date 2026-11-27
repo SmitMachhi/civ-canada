@@ -2,6 +2,7 @@
 // where the number comes from and the caveat that matters for it (suppressed counts are withheld;
 // CFAF covers three modes and understates air; the trade arc is a drawing aid).
 import { esc, compact, int } from "../../format.js";
+import { missingText } from "./airportMissing.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
 const num = (n, d = 1) => (n == null || !Number.isFinite(n) ? "–" : compact(n));
@@ -98,8 +99,9 @@ export const tips = {
       const r = a.enplaned / a.enplaned_prev - 1;
       ch = ` (${sign(r)}${Math.abs(r * 100).toFixed(1)}% on ${a.year - 1})`;
     }
-    const pax = a.enplaned == null ? withheld : `<b>${num(a.enplaned)}</b>${ch}`;
-    const cargo = a.cargo_t == null ? withheld : `${num(a.cargo_t)} tonnes`;
+    const why = (key) => muted(esc(missingText(a, key)));
+    const pax = a.enplaned == null ? why("enplaned") : `<b>${num(a.enplaned)}</b>${ch}`;
+    const cargo = a.cargo_t == null ? why("cargo_t") : `${num(a.cargo_t)} tonnes`;
     lines.push(`Passengers enplaned in ${esc(a.year)}: ${pax}`);
     lines.push(`Cargo loaded and unloaded in ${esc(a.cargo_year)}: ${cargo}`);
     lines.push(muted("Statistics Canada tables 23-10-0253-01 and 23-10-0254-01; placed on "
