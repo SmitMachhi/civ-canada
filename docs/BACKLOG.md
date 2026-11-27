@@ -3,6 +3,9 @@
 Use: take the first `todo` item, set it to `doing`, and work only in the files it owns; when its Done lines hold and both gates pass, set it to `done` in the same commit.
 No real public Canadian source, or a choice that is the owner's: set the item to `parked` and add one line under Needs user. Never approximate.
 The size ratchet (`tests/test_limits.py`) runs with the gates; follow its message and lower the baseline with the change that earned it.
+Lanes: one integrator at a time builds `web/data` and ports a layer's builders and browser code.
+Source workers, in parallel, add only new `pipeline/sources/<id>.py` modules and their tests, run only `fetch` and `process` for their ids, and never rebuild `web/data`.
+One browser-refactor worker at a time.
 
 Port: no commit mixes US and Canadian files in `web/data`; gates are green at every commit; checks and test expectations are never weakened.
 C2 removes every US layer it does not replace; each later item brings one layer back from `git show usaciv-baseline:<path>`, split to the size limits as it comes in.
