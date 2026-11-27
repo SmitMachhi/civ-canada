@@ -24,7 +24,7 @@ ECON = {"population": 1000, "employed": 500, "yields": YIELDS,
         "gdp_year": 2022, "growth": 0.031, "growth_years": [2016, 2021]}
 RULES = {k: "rule text"
          for k in ("cities", "principal", "point", "footprint", "capital", "fill", "centre",
-                   "specialty", "banners", "economy_scatter")}
+                   "specialty", "banners", "economy_scatter", "seat")}
 
 
 def owner_of(i):

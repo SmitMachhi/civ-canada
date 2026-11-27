@@ -13,7 +13,7 @@ ECON_KEYS = ["population", "employed", "yields", "jobs", "median_income", "media
              "growth_years"]
 GROWTH_MAX = 0.25  # the pipeline nulls |growth| above this (see pipeline/build/growth.py)
 RULES = ["cities", "principal", "point", "footprint", "capital", "fill", "centre",
-         "specialty", "banners", "economy_scatter"]
+         "specialty", "banners", "economy_scatter", "seat"]
 
 
 def check_econ(r: Report, what: str, obj: dict, yield_keys) -> None:

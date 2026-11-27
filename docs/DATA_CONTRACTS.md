@@ -353,6 +353,7 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   "id": "505",                          // CMAUID, or the CSDUID of a fill city
   "name": "Ottawa", "full": "Ottawa - Gatineau",
   "provinces": ["35", "24"], "metro": true, "capital": true,
+  "seat": "35" | null,                  // the pruid whose seat of government the city holds
   "principal": {"csduid": "3506008", "name": "Ottawa", "cgndb": "<CGNDB ID>"},
   "x": 4123.4, "y": 3456.7,            // the CGNDB point, or the population centre (rule "centre"), map km
   "cell": 9876,                         // Canadian land cell, unique per city where possible; banners anchor here
@@ -383,6 +384,15 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
 * **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest, `null` where the value is null; the 5 cities
   closest in population by |log(p / q)|).
 * Rules for `principal`, `x`/`y`, `cell`, `footprint`, `capital`: "5. Metro equivalent" above.
+* **`seat`** (`build/seats.py`, nation.json `rules.seat`): the 13 provincial and territorial capitals of Natural
+  Earth's populated places (`natural_earth_places`, feature class "Admin-1 capital"). Each place takes the province or
+  territory whose 2021 boundary (`statcan_boundaries`) holds its point (Natural Earth's `adm1name` is never a key),
+  then the nearest city point of that province or territory within 30 km; no name is matched. Natural Earth's
+  "Admin-0 capital" (Ottawa) must land on the city marked `capital` (the build asserts it). `check` (seats.py) FAILs
+  unless exactly one city holds each of the 13 pruids, each in its city's `provinces`, and one city is `capital`.
+  Shown as upstream shows a state capital: districts.json's city type reads "Seat of government" when the city's
+  Government plaza leads on provincial and territorial government (NAICS 912); the city panel adds a line, and the
+  Almanac quotes the rule.
 
 ## provinces.json
 

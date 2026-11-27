@@ -152,3 +152,4 @@ button.chip:hover { background: rgba(201,164,92,.2); }
 .est:hover, .est:focus-visible { color: #e2d6ff; outline: 1px solid rgba(185, 166, 232, .6); }
 .tooltip { z-index: 60; }
 .tooltip .nowrap { white-space: nowrap; }
+.cp-head .seat { margin-top: 4px; font-size: 12px; color: var(--gold-bright); }

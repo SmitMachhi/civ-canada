@@ -26,7 +26,9 @@ RULE_TEXT = (
     "strongest district, or after a listed district with a quotient of at least "
     f"{BADGE_LQ:g} and at least {BADGE_SHARE:.0%} of the city's employed residents when there "
     "is one, and labelled by its speciality when that passes; 'Capital city' goes only to the "
-    "national capital's Government plaza.")
+    "national capital's Government plaza, and 'Seat of government' only to a provincial or "
+    "territorial seat of government whose Government plaza is led by provincial and "
+    "territorial government.")
 RESIDENCE = (
     "Employed residents are employed people aged 15 and over in May 2021, counted where they "
     "live, not where they work (2021 Census, 25% sample, rounded to 5). Self-employed people "

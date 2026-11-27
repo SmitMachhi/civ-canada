@@ -38,6 +38,10 @@ export function openCityPanel(city, ctx) {
   const capIcon = icon("capital", "•", { size: 18 });
   const capTag = `<span class="cap" title="National capital">${capIcon}</span> `;
   const cap = isCapital(city) ? capTag : "";
+  // A provincial or territorial seat of government (cities.json `seat`, nation.json rules.seat).
+  const seatOf = w.raw.provinces.find((p) => p.pruid === city.seat)?.name;
+  const seat = seatOf ? `<div class="seat" title="${esc(nation.rules?.seat || "")}">`
+    + `${icon("capital", "•", { size: 13 })} Seat of government of ${esc(seatOf)}</div>` : "";
   const gdp = nation.gdp_vintage ? `; GDP: ${esc(nation.gdp_vintage)}` : "";
 
   showPanel({
@@ -45,7 +49,7 @@ export function openCityPanel(city, ctx) {
     stripe: col,
     title: city.name,
     titleHtml: `${cap}${esc(city.name)}`,
-    sub: `${esc(city.full || "")}${unitTag}${chips}`,
+    sub: `${esc(city.full || "")}${unitTag}${chips}${seat}`,
     headExtra: popLine(city, growth),
     sections: [
       { title: "Yields", html: `<div class="yield-grid">${yieldGrid(nation, city.yields)}</div>` },

@@ -37,7 +37,8 @@ def city_rows(cities, metros, wet) -> dict:
             continue
         dists = evaluate(area, nat, c["id"] in wet)
         out[c["id"]] = {"emp": area["all"], "top": top_industries(area, nat),
-                        "districts": dists, "badge": badge(dists, c["capital"])}
+                        "districts": dists,
+                        "badge": badge(dists, c["capital"], bool(c.get("seat")))}
     return out
 
 

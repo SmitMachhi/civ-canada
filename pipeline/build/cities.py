@@ -14,12 +14,12 @@ import math
 from ..core.geo import MapProjection, Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
-from . import centres, gdp_industries, metros, placement
+from . import centres, gdp_industries, metros, placement, seats
 from .growth import growth
 from .yields import INDUSTRIES, YIELDS, economy
 
 REQUIRES = ["_world", "statcan_boundaries", "sac_2021", "census_population", "cgndb",
-            "census_profile", "metro_gdp", "gdp_industry", "cma_estimates"]
+            "census_profile", "metro_gdp", "gdp_industry", "cma_estimates", "natural_earth_places"]
 PRODUCES = ["cities.json", "nation.json"]
 
 PEERS = 5
@@ -148,6 +148,10 @@ def build() -> None:
     for line in centres.recentre(cities, centres.centres(proj, bounds["centres"], profile), shapes):
         print(f"    moved to a population centre: {line}")
     place(cities, world, shapes)
+    seat = seats.seats(cities, load_interim("natural_earth_places")["places"],
+                       bounds["provinces"], proj)
+    for c in cities:
+        c["seat"] = seat.get(c["id"])
     add_ranks(cities)
     print(f"    {len(cities)} cities; {sum(c['gdp'] is None for c in cities)} without GDP")
     by_industry = load_interim_payload("gdp_industry")
@@ -162,7 +166,7 @@ def build() -> None:
         "nation": nation, "yields": YIELDS,
         "industries": {k: label for k, (_, label) in INDUSTRIES.items()},
         "rules": {**metros.RULES, "specialty": SPECIALTY_RULE, "banners": BANNER_RULE,
-                  "economy_scatter": ECONOMY_SCATTER_RULE},
+                  "economy_scatter": ECONOMY_SCATTER_RULE, "seat": seats.RULE},
         "specialty": SPECIALTY, "banners": BANNERS, "economy_scatter": ECONOMY_SCATTER,
         "sources": [s for s in REQUIRES if not s.startswith("_")],
     })

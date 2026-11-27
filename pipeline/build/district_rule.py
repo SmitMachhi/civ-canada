@@ -74,8 +74,10 @@ def evaluate(area: dict, nat: dict, wet: bool = True) -> list[dict]:
     return rows[:MAX_PER_CITY]
 
 
-def badge(dists: list[dict], capital: bool) -> dict | None:
-    """The city type: the strongest district, unless a listed one is extreme."""
+def badge(dists: list[dict], capital: bool, seat: bool = False) -> dict | None:
+    """The city type: the strongest district, unless a listed one is extreme. A Government plaza
+    of the national capital is 'Capital city'; one led by provincial and territorial government
+    in a seat of government is 'Seat of government' (upstream's state-capital label)."""
     if not dists:
         return None
     extreme = [r for r in dists if r["lq"] >= BADGE_LQ and r["share"] >= BADGE_SHARE]
@@ -85,6 +87,8 @@ def badge(dists: list[dict], capital: bool) -> dict | None:
     label = d["badge"]["labels"][sub] if use_sub else d["badge"]["label"]
     if capital and d["id"] == "government_plaza":
         label = "Capital city"
+    elif seat and d["id"] == "government_plaza" and use_sub and sub == "912":
+        label = "Seat of government"
     name, q = (d["sub"][sub], best["sub_lq"]) if use_sub else (d["name"], best["lq"])
     return {"id": d["badge"]["id"], "label": label, "district": d["id"],
             "text": f"{name}: {q:.1f}× the national share of employed residents"}
