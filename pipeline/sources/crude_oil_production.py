@@ -91,7 +91,7 @@ class CrudeOilProduction(Source):
     )
 
     def fetch(self, force=False):
-        self.download(URL, FILE, force=force, expect_binary=True)
+        self.download(URL, FILE, force=force)
 
     def process(self):
         out = production((self.raw_dir / FILE).read_text(encoding="utf-8-sig"))

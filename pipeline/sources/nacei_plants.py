@@ -144,7 +144,7 @@ class NaceiPlants(Source):
 
     def fetch(self, force=False):
         for name in FILES.values():
-            self.download(BASE + name, name, force=force, expect_binary=True)
+            self.download(BASE + name, name, force=force)
 
     def process(self):
         rows = {f: list(xlsx_records(self.raw_dir / n, "Country")) for f, n in FILES.items()}

@@ -70,7 +70,7 @@ class CensusProfile(Source):
 
     def fetch(self, force=False):
         for flow in FLOWS:
-            path = self.download(url(flow), f"{flow}.csv", force=force, expect_binary=True)
+            path = self.download(url(flow), f"{flow}.csv", force=force)
             try:
                 values(path.read_text(encoding="utf-8"))
             except (ValueError, KeyError):

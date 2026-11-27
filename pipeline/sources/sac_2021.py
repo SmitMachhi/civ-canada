@@ -50,7 +50,9 @@ class Sac2021(Source):
 
     def fetch(self, force=False):
         for kind in KINDS:
-            path = self.download(PAGE.format(kind), f"sac_{kind}.html", force=force)
+            # the data is an HTML page; parse() fails on anything else
+            path = self.download(PAGE.format(kind), f"sac_{kind}.html", force=force,
+                                 allow_html=True)
             try:
                 parse(path.read_text(encoding="utf-8"), KINDS[kind])
             except (ValueError, AssertionError):

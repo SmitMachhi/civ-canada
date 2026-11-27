@@ -72,9 +72,10 @@ class Broadband(Source):
 
     def fetch(self, force=False):
         for name in DICTS:
-            self.download(API + name, name, force=force)
+            # ISED serves every file as text/html; the zips are checked by magic below
+            self.download(API + name, name, force=force, allow_html=True)
         for name in (SPEEDS, PHH):
-            path = self.download(API + name, name, force=force)
+            path = self.download(API + name, name, force=force, allow_html=True)
             with open(path, "rb") as f:
                 head = f.read(4)
             if head != ZIP_MAGIC:

@@ -134,8 +134,8 @@ class AirportTraffic(Source):
 
     def fetch(self, force=False):
         for pid in TABLES.values():  # one file at a time: StatCan rate-limits
-            self.download(STATCAN.format(pid), f"{pid}-eng.zip", force=force, expect_binary=True)
-        self.download(CANVEC_URL, CANVEC, force=force, expect_binary=True)
+            self.download(STATCAN.format(pid), f"{pid}-eng.zip", force=force)
+        self.download(CANVEC_URL, CANVEC, force=force)
 
     def _table(self, pid: str, dim: str):
         with zipfile.ZipFile(self.raw_dir / f"{pid}-eng.zip") as z:

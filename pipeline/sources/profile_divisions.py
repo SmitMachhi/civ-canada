@@ -139,8 +139,7 @@ class ProfileDivisions(Source):
     )
 
     def fetch(self, force=False):
-        path = self.download(url("DF_CD", CHARACTERISTICS), "DF_CD.csv", force=force,
-                             expect_binary=True)
+        path = self.download(url("DF_CD", CHARACTERISTICS), "DF_CD.csv", force=force)
         try:
             divisions(values(path.read_text(encoding="utf-8")), CHARACTERISTICS)
         except (ValueError, KeyError):

@@ -183,12 +183,13 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(Handler.hits["/short-once"], 2)
         self.assertEqual(fetch.read_manifest("src")["f.bin"]["bytes"], len(BODY))
 
-    def test_html_guard(self):
+    def test_html_guard_is_the_default(self):
         with self.assertRaises(transfer.UnexpectedContentError):
-            self._dl("/html", "x.zip", expect_binary=True)
+            self._dl("/html", "x.zip")
         self.assertFalse((self.raw / "src" / "x.zip").exists())
         self.assertEqual(Handler.hits["/html"], 1)
-        self.assertTrue(self._dl("/html", "page.html").exists())  # fine when not expecting binary
+        self.assertEqual(fetch.read_manifest("src"), {})
+        self.assertTrue(self._dl("/html", "page.html", allow_html=True).exists())  # opted out
 
     def test_extra_headers_are_sent(self):
         self._dl("/ok", headers={"X-Test": "yes"})

@@ -65,8 +65,7 @@ class ProfileCitizens(Source):
     def fetch(self, force=False):
         geos = {}
         for flow in FLOWS:
-            path = self.download(url(flow, CHARACTERISTICS), f"{flow}.csv", force=force,
-                                 expect_binary=True)
+            path = self.download(url(flow, CHARACTERISTICS), f"{flow}.csv", force=force)
             try:
                 geos.update(values(path.read_text(encoding="utf-8")))
             except (ValueError, KeyError):

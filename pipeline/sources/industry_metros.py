@@ -43,7 +43,7 @@ class IndustryMetros(Source):
 
     def fetch(self, force=False):
         members = [range(1, 175), [2], [1], [1], [1], range(1, 429), [1]]
-        self.download(cube_url("98100448", members), FILE, force=force, expect_binary=True)
+        self.download(cube_url("98100448", members), FILE, force=force)
         try:
             self.areas()
         except (ValueError, KeyError, AssertionError):

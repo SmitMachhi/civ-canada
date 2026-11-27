@@ -116,8 +116,7 @@ class IndustryDivisions(Source):
 
     def fetch(self, force=False):
         members = [range(1, 308), [1], [2], [1], [1], range(1, 429), [1]]
-        path = self.download(cube_url("98100592", members), FILE, force=force,
-                             expect_binary=True)
+        path = self.download(cube_url("98100592", members), FILE, force=force)
         try:
             self.areas()
         except (ValueError, KeyError, AssertionError):

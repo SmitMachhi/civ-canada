@@ -68,8 +68,7 @@ class CommuteDivisions(Source):
 
     def fetch(self, force=False):
         members = [[1], [1], [1], [1], [1], range(1, 12), [1, 7]]
-        self.download(cube_url("98100458", members, "0D1,0D2,0D3"), FILE, force=force,
-                      expect_binary=True)
+        self.download(cube_url("98100458", members, "0D1,0D2,0D3"), FILE, force=force)
         try:
             self.areas()
         except (ValueError, KeyError, AssertionError):

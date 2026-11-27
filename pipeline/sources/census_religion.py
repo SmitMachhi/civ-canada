@@ -75,7 +75,7 @@ class CensusReligion(Source):
     )
 
     def fetch(self, force=False):
-        self.download(URL, FILE, force=force, expect_binary=True)
+        self.download(URL, FILE, force=force)
 
     def process(self):
         with zipfile.ZipFile(self.raw_dir / FILE) as z, z.open(MEMBER) as f:

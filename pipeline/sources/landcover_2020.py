@@ -71,7 +71,7 @@ class Landcover2020(Source):
     )
 
     def fetch(self, force=False):
-        self.download(URL, FILE, force=force, headers={"Range": RANGE}, expect_binary=True)
+        self.download(URL, FILE, force=force, headers={"Range": RANGE})
 
     def process(self):
         out = raster((self.raw_dir / FILE).read_bytes(), IFD)

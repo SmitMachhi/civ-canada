@@ -60,7 +60,7 @@ class AgeMetros(Source):
 
     def fetch(self, force=False):
         members = [range(1, 175), [1], range(1, 129), [1]]
-        self.download(cube_url("98100020", members), FILE, force=force, expect_binary=True)
+        self.download(cube_url("98100020", members), FILE, force=force)
         try:
             self.areas()
         except (ValueError, KeyError, AssertionError):

@@ -75,7 +75,7 @@ class WindTurbines(Source):
     )
 
     def fetch(self, force=False):
-        self.download(URL, FILE, force=force, expect_binary=True)
+        self.download(URL, FILE, force=force)
 
     def process(self):
         out = projects(xlsx_records(self.raw_dir / FILE, "Province_Territory"))

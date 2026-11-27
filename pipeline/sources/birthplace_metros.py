@@ -49,7 +49,7 @@ class BirthplaceMetros(Source):
 
     def fetch(self, force=False):
         members = [range(1, 58), [1], [1], [1], [1], range(1, 17), [1]]
-        self.download(cube_url("98100302", members), FILE, force=force, expect_binary=True)
+        self.download(cube_url("98100302", members), FILE, force=force)
         try:
             self.areas()
         except (ValueError, KeyError, AssertionError):

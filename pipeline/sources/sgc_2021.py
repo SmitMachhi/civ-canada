@@ -45,7 +45,7 @@ class Sgc2021(Source):
     )
 
     def fetch(self, force=False):
-        self.download(URL, FILE, force=force, expect_binary=True)
+        self.download(URL, FILE, force=force)
 
     def process(self):
         text = (self.raw_dir / FILE).read_bytes().decode("cp1252")  # not UTF-8: 0xE9 is é

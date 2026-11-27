@@ -91,7 +91,7 @@ class IncomeMetros(Source):
 
     def fetch(self, force=False):
         for flow, (area, name) in FILES.items():
-            path = self.download(url(flow, area), name, force=force, expect_binary=True)
+            path = self.download(url(flow, area), name, force=force)
             try:
                 areas(path.read_text(encoding="utf-8"))
             except (ValueError, KeyError):

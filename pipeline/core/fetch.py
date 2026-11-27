@@ -109,17 +109,18 @@ def _download_with(
 
 def download(
     source_id: str, url: str, rel_path: str, *, force: bool = False, timeout: int = 600,
-    headers: dict | None = None, expect_binary: bool = False,
+    headers: dict | None = None, allow_html: bool = False,
 ) -> Path:
     """Download `url` to data/raw/<source_id>/<rel_path> unless already cached.
 
     `headers` are extra request headers; a "Range" one gets a "partial" note in the manifest.
-    With `expect_binary=True` a text/html response is an error (some publishers answer missing
-    files with a 200 page).
+    A text/html response is an error (some publishers answer missing files with a 200 page)
+    unless `allow_html=True`: a source that wants an HTML page, or whose server labels its files
+    text/html, opts out with a one-line reason and checks the content itself.
     """
     rng = (headers or {}).get("Range")
     extra = {"partial": f"HTTP Range {rng} of the remote file"} if rng else None
-    attempt = lambda tmp: fetch_to(url, tmp, timeout, headers, expect_binary)  # noqa: E731
+    attempt = lambda tmp: fetch_to(url, tmp, timeout, headers, allow_html)  # noqa: E731
     return _download_with(source_id, url, rel_path, attempt, force=force, extra=extra)
 
 

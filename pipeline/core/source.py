@@ -53,10 +53,11 @@ class Source:
 
     def download(
         self, url: str, rel_path: str, *, force: bool = False, headers: dict | None = None,
-        expect_binary: bool = False,
+        allow_html: bool = False,
     ) -> Path:
+        """A text/html answer is a failure unless `allow_html` (see fetch.download)."""
         return fetch.download(
-            self.id, url, rel_path, force=force, headers=headers, expect_binary=expect_binary)
+            self.id, url, rel_path, force=force, headers=headers, allow_html=allow_html)
 
     def download_prefix(
         self, url: str, rel_path: str, prefix: str, *, header_start: str = "", force: bool = False

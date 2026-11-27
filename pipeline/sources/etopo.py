@@ -52,7 +52,7 @@ class Etopo(Source):
 
     def fetch(self, force=False):
         for band in BANDS:
-            self.download(url(*band), filename(*band), force=force, expect_binary=True)
+            self.download(url(*band), filename(*band), force=force)
 
     def process(self):
         out: dict = {"lat": [], "lon": [], "alt": []}

@@ -42,7 +42,7 @@ def short_read(length: str | None, identity: bool, received: int) -> bool:
 
 
 def fetch_to(
-    url: str, tmp: Path, timeout: int, headers: dict | None, expect_binary: bool
+    url: str, tmp: Path, timeout: int, headers: dict | None, allow_html: bool
 ) -> tuple[str, int]:
     """One download attempt into `tmp`. Returns (sha256 hex, size)."""
     digest = hashlib.sha256()
@@ -51,7 +51,7 @@ def fetch_to(
         ctype = (resp.headers.get("Content-Type") or "").lower()
         length = resp.headers.get("Content-Length")
         identity = not resp.headers.get("Content-Encoding")
-        if expect_binary and ctype.startswith("text/html"):
+        if not allow_html and ctype.startswith("text/html"):
             raise UnexpectedContentError(
                 f"{url} returned an HTML page (Content-Type {ctype!r}), not a data file")
         with open(tmp, "wb") as out:

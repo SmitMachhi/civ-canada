@@ -85,7 +85,7 @@ class SshrcAwards(Source):
     )
 
     def fetch(self, force=False):
-        self.download(URL, FILE, force=force, expect_binary=True)
+        self.download(URL, FILE, force=force)
 
     def process(self):
         with open(self.raw_dir / FILE, encoding="utf-8-sig", newline="") as f:

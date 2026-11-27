@@ -43,7 +43,7 @@ class CommuteMetros(Source):
 
     def fetch(self, force=False):
         members = [range(1, 175), [1], [1], [1], [1], range(1, 22), [1, 7]]
-        self.download(cube_url("98100457", members), FILE, force=force, expect_binary=True)
+        self.download(cube_url("98100457", members), FILE, force=force)
         try:
             self.areas()
         except (ValueError, KeyError, AssertionError):

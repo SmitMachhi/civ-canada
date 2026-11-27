@@ -59,7 +59,7 @@ class OccupationMetros(Source):
 
     def fetch(self, force=False):
         members = [range(1, 175), [1], [1], [1], MEMBERS, [2]]
-        self.download(cube_url("98100449", members), FILE, force=force, expect_binary=True)
+        self.download(cube_url("98100449", members), FILE, force=force)
         try:
             self.areas()
         except (ValueError, KeyError, AssertionError):
