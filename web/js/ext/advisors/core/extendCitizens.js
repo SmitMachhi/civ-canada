@@ -21,6 +21,9 @@ export function extendCitizens(data, cz) {
   cities.addFields([...fields,
     F("cz_median_age", "Median age", "years", { unit: "years", group: ROW_GROUP.age,
       source: "age_metros", description: `Median age of residents (${vint}).` }),
+    F("cz_degree", "Bachelor's or higher", "pct", { unit: "of adults 25+",
+      group: ROW_GROUP.education, source: "education_metros",
+      description: `Adults 25+ with a bachelor's degree or higher (${vint}).` }),
     F("cz_specialist", "Most over-represented", "text", { group: "Citizens",
       description: `The category most over-represented against Canada's share. ${cz.rule?.text
         || ""}` }),
@@ -31,6 +34,7 @@ export function extendCitizens(data, cz) {
       for (const g of list) r.v[`cz_${row}_${g.key}`] = c?.[row]?.shares?.[g.key] ?? null;
     }
     r.v.cz_median_age = c?.age?.median ?? null;
+    r.v.cz_degree = c?.education?.bachelors_plus ?? null;
     const sp = (c?.specialists || []).find((s) => s.ratio >= 1);
     r.v.cz_specialist = sp ? `${label.get(`${sp.row}.${sp.key}`) || sp.key} ×`
       + sp.ratio.toFixed(1) : null;

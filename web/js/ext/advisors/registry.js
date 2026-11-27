@@ -13,6 +13,9 @@ export const ADVISORS = [
     color: "#3f9c82", dark: "#082a22",
     blurb: "Incomes, home values, rents and who is being left behind.",
     load: () => import("./views/prosperity.js") },
+  { id: "knowledge", name: "Knowledge", role: "Royal Scholar", color: "#4a86d6",
+    dark: "#0a1c3a", blurb: "Degrees, the science workforce and the research universities.",
+    load: () => import("./views/knowledge.js") },
 ];
 
 // The council picker groups its advisors (an advisor not listed here joins the last group).

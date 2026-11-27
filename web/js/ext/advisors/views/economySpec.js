@@ -1,6 +1,6 @@
 // Economy: who specialises in what (location quotients of the census labour force by industry)
 // and growth against output (CMAs, the only cities with a GDP).
-import { esc, fin, ratio, robustDomain } from "../core/util.js";
+import { esc, fin, labourForce, ratio, robustDomain } from "../core/util.js";
 import { RAMPS, colorScale } from "../core/color.js";
 import { count3, dollars, fmtShort, money, pct, signedPct } from "../core/fmt.js";
 import { rampLegend } from "../core/legends.js";
@@ -13,10 +13,7 @@ import { rowsHighlight } from "../core/data.js";
 import { CITY_MIN } from "./economyCities.js";
 
 /** Share of the labour force with an industry (2021 Census, where they live) in industry k. */
-const shareOf = (o, k) => {
-  const tot = Object.values(o.jobs || {}).reduce((a, v) => a + (fin(v) ? v : 0), 0);
-  return ratio(o.jobs?.[k], tot);
-};
+const shareOf = (o, k) => ratio(o.jobs?.[k], labourForce(o));
 
 function specColumns(E, maxLq) {
   const k = E.industry, lq = E.lq;

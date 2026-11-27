@@ -1,7 +1,7 @@
 // Map colourings the advisors add beside the built-in lenses. Each is an ordinary lens object
 // ({id, name, ramp, domain, scale, format, values: per cell}) that app.setLens() accepts, built
 // once per data model and cached. They hold only values already in web/data.
-import { fin, quantile } from "./util.js";
+import { fin, labourForce, quantile } from "./util.js";
 
 // Diverging: shrinking (brick) ← no change (parchment) → growing (teal).
 const GROWTH_RAMP = ["#7a1f2b", "#c2463d", "#e8a07a", "#efe6d2", "#8fcbb8", "#2e9c8a", "#0f5e57"];
@@ -58,17 +58,18 @@ export function growthLens(data, by = "cities") {
   });
 }
 
-/** Science-yield workers as a share of employed residents, by city (other hexes grey). */
+/** Science-yield workers as a share of the labour force, by city (other hexes grey). */
 export function scienceLens(data) {
   return memo(data, "science", () => {
-    const share = (c) => (fin(c.yields?.science) && c.employed > 0
-      ? c.yields.science / c.employed : null);
+    const share = (c) => (fin(c.yields?.science) && labourForce(c) > 0
+      ? c.yields.science / labourForce(c) : null);
     const sci = data.nation.yields?.find((y) => y.key === "science");
     return lens({ id: "csl-science-share", group: "knowledge", name: "Science workers",
-      icon: "l-degrees", unit: "of employed residents", format: "pct",
+      icon: "l-degrees", unit: "of the labour force", format: "pct",
       domain: robust(data.levels.cities.rows.map((r) => share(r.ref))), ramp: SCIENCE_RAMP,
       source: "census_profile", description: `${sci?.label || "Science"} workers as a share of `
-        + "employed residents, by city (where they live). Grey hexes lie outside the cities.",
+        + "the labour force with an industry, by city (where they live). Grey hexes lie "
+        + "outside the cities.",
       values: cityValues(data, share) });
   });
 }

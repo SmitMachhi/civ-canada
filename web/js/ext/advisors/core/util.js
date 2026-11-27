@@ -135,3 +135,9 @@ export function medianOf(rows, key) {
   const s = rows.map((r) => r.v[key]).filter(fin).sort((a, b) => a - b);
   return s.length ? quantile(s, 0.5) : null;
 }
+
+/** The labour force with an industry (2021 Census): the sum of a place's `jobs` sectors. */
+export function labourForce(o) {
+  const v = Object.values(o?.jobs || {}).filter(fin);
+  return v.length ? v.reduce((a, x) => a + x, 0) : null;
+}
