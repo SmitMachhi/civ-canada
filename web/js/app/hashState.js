@@ -42,7 +42,8 @@ function write(H, force = false) {
   if (H.applying) return;
   if (!force && H.opts.busy?.()) return schedule(H); // wait for the camera to settle
   const core = H.opts.read();
-  const ex = readExtras(H);
+  // keys of the loaded link whose extension has not registered yet stay as they were
+  const ex = [...readExtras(H), ...H.pending];
   const hash = format(core, ex);
   if (hash === location.hash || (!hash && !location.hash)) {
     H.lastWritten = location.hash;
@@ -75,6 +76,9 @@ function setExtra(key, h, value) {
 
 function applyCurrent(H, initial = false) {
   const p = params(location.hash);
+  if (!initial) {
+    H.pending.clear(); // a new link: its keys are applied below or by register()
+  }
   H.applying = true;
   try {
     H.opts.apply(parseHash(location.hash), { initial });
@@ -92,7 +96,8 @@ function register(H, key, h) {
     throw new Error("hash.register needs {get, set}");
   }
   H.extras.set(key, h);
-  const v = params(location.hash).get(key);
+  const v = H.pending.get(key) ?? params(location.hash).get(key);
+  H.pending.delete(key);
   if (v != null) {
     queueMicrotask(() => {
       if (H.extras.get(key) !== h) return;
@@ -127,6 +132,9 @@ function register(H, key, h) {
  */
 export function createHashState(opts) {
   const H = { opts, extras: new Map(), timer: 0, lastWritten: location.hash, applying: false };
+  // extension keys of the loaded link, until their extension registers (it loads after the first
+  // hash write may happen)
+  H.pending = new Map([...params(location.hash)].filter(([k]) => !CORE_KEYS.has(k)));
   H.entrySig = hashSig(H, location.hash);
   const onNav = () => {
     if (location.hash === H.lastWritten) return;
