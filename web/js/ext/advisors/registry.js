@@ -25,6 +25,9 @@ export const ADVISORS = [
   { id: "military", name: "Military", role: "General", color: "#8796ab", dark: "#141b26",
     blurb: "Defence properties, serving members, civilians and value added by province.",
     load: () => import("./views/military.js") },
+  { id: "commerce", name: "Commerce", role: "Master of Trade", color: "#2fa4b8",
+    dark: "#062630", blurb: "The great freight flows between cities and provinces, and the "
+      + "busiest airports.", load: () => import("./views/commerce.js") },
 ];
 
 // The council picker groups its advisors (an advisor not listed here joins the last group).
