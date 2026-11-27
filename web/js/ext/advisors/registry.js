@@ -9,6 +9,10 @@ export const ADVISORS = [
   { id: "people", name: "People", role: "Keeper of the Census", color: "#c46a4f", dark: "#3a140c",
     blurb: "Where people live, where they are moving, how old and how new.",
     load: () => import("./views/people.js") },
+  { id: "prosperity", name: "Prosperity and Housing", role: "Steward of the Hearth",
+    color: "#3f9c82", dark: "#082a22",
+    blurb: "Incomes, home values, rents and who is being left behind.",
+    load: () => import("./views/prosperity.js") },
 ];
 
 // The council picker groups its advisors (an advisor not listed here joins the last group).
