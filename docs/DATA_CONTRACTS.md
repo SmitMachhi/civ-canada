@@ -326,7 +326,9 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   labour force aged 15+ by industry, NAICS 2017 sectors, by place of residence; it includes unemployed people whose
   last job was in that sector), the four worker yields, `median_income` (household, income year 2020), `median_rent`
   (median monthly shelter cost of renters), `home_value` (median dwelling value), `unemployment` (unemployed ÷ labour
-  force) and `rent_burden` (12 × rent ÷ income); `metro_gdp` for `gdp`/gold (`gdp_year` 2022; null for every CA,
+  force) and `rent_burden` (12 × the median shelter cost of renter households ÷ the median income of all
+  households, owners included: two medians of different households, so it is not renters' own burden);
+  `metro_gdp` for `gdp`/gold (`gdp_year` 2022; null for every CA,
   StatCan publishes none). `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
   counts on 2021 boundaries); null beyond ±25%. `pop_series` (cities only): `{year (string): population}` of
   `cma_estimates` (Table 17-10-0148-01, July 1 estimates on 2021 boundaries, the whole CMA or CA row, all genders

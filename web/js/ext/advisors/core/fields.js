@@ -52,10 +52,12 @@ export function econFields(nation) {
     F("affordability", "Home value ÷ income", "ratio", { unit: "years of income",
       higher_is: "bad", group: "Prosperity",
       description: "Median dwelling value ÷ median household income." }),
-    F("rent_burden", "Rent ÷ income", "pct", { unit: "12 × rent ÷ income", higher_is: "bad",
+    F("rent_burden", "Renters' cost ÷ all households' income", "pct", {
+      unit: "12 × renters' shelter cost ÷ all households' income", higher_is: "bad",
       source: CP, group: "Prosperity",
-      description: "12 × median renter shelter cost ÷ median household income (a ratio of "
-        + "medians)." }),
+      description: "12 × the median monthly shelter cost of renter households ÷ the median "
+        + "total income of all households, owners included: a ratio of two medians from "
+        + "different households, not what renters themselves pay of their own income." }),
     F("unemployment", "Unemployment", "pct", { unit: "unemployed ÷ labour force",
       higher_is: "bad", source: CP, group: "Prosperity",
       description: `Unemployed ÷ labour force aged 15+, May 2021, during COVID-19 (${v}).` }),
