@@ -1,5 +1,5 @@
 """Ports for infrastructure.json: Natural Earth's 1:10m ports that are Canadian, each on the nearest
-Canadian land hex of its province or territory, tiered by Natural Earth's own map rank.
+Canadian land hex of its province or territory, all drawn alike (no open source ranks them).
 
 Helper module (no build()): infrastructure.py calls build_ports; infra_check.py calls
 port_errors. Country test: a port is Canadian when it lies within RIVER_KM of Canadian land
@@ -14,9 +14,7 @@ import math
 
 
 RIVER_KM = 0.5
-PORT_TIERS = [{"tier": 0, "max_scalerank": 4, "zoom": 10},
-              {"tier": 1, "max_scalerank": 6, "zoom": 22},
-              {"tier": 2, "max_scalerank": 10, "zoom": 40}]
+PORT_ZOOM = 15  # every port is drawn from this hex radius (css px), at one size
 SNAP_MAX_KM = 60.0
 RULE = (
     "Ports are Natural Earth's 1:10m ports (public domain). A port is Canadian when it lies within "
@@ -26,10 +24,10 @@ RULE = (
     "one with the nearest land. It stands on the hex holding its point when that is land of its "
     "province or territory, else on that province's or territory's land hex nearest the point "
     "(ports in the water or on a border river); its true point and the distance moved are "
-    "kept. Its size is Natural Earth's map rank (scalerank), not cargo tonnage: "
-    + "; ".join(f"tier {t['tier']} up to rank {t['max_scalerank']}, drawn from a hex radius of "
-                f"{t['zoom']} px" for t in PORT_TIERS)
-    + ". Tonnage is blank: no openly licensed source gives Canadian port tonnage. The file is a "
+    f"kept. Every port is drawn at one size, from a hex radius of {PORT_ZOOM} px: no openly "
+    "licensed source gives Canadian port tonnage, and Natural Earth's map rank (scalerank), "
+    "kept as a plain field, says how early a cartographer draws a port, not how big it is "
+    "(Liverpool, N.S. has the rank of Vancouver). The file is a "
     "map-making selection, not a register: Churchill, Thunder Bay, Kitimat, Baie-Comeau, "
     "Port-Cartier, Belledune, Sarnia and Iqaluit, among others, are not in it.")
 
@@ -83,10 +81,6 @@ def nearest(lands: dict, x: float, y: float) -> tuple[str | None, float]:
     return key, best
 
 
-def tier(scalerank: int) -> int:
-    return next(t["tier"] for t in PORT_TIERS if scalerank <= t["max_scalerank"])
-
-
 def place(grid, owner: list, prov: int, x: float, y: float) -> tuple[int, float]:
     """(the hex at the point if it is land of the province, else that province's land hex
     nearest the point; km from the point to that hex, 0 inside)."""
@@ -113,14 +107,14 @@ def build_ports(ports, canada: dict, others: dict, grid, world) -> tuple[list, l
         cell, snap = place(grid, world["owner"], index[pruid], x, y)
         assert snap <= SNAP_MAX_KM, f"port {p['name']}: no land hex within {SNAP_MAX_KM} km"
         out.append({"id": str(p["ne_id"]), "name": p["name"], "scalerank": p["scalerank"],
-                    "tier": tier(p["scalerank"]), "tonnes": None, "website": p["website"],
+                    "tonnes": None, "website": p["website"],
                     "lon": p["lon"], "lat": p["lat"], "x": round(x, 1), "y": round(y, 1),
                     "cell": cell, "snap_km": round(snap, 1), "province": pruid})
-    out.sort(key=lambda q: (q["scalerank"], q["name"]))
+    out.sort(key=lambda q: (q["province"], q["name"]))
     return out, sorted(left, key=lambda q: q["name"])
 
 
-PORT_KEYS = {"id", "name", "scalerank", "tier", "tonnes", "website", "lon", "lat", "x", "y", "cell",
+PORT_KEYS = {"id", "name", "scalerank", "tonnes", "website", "lon", "lat", "x", "y", "cell",
              "snap_km", "province", "division", "cma"}
 # The rule's anchors (a test of the country rule, not a list the map is built from):
 # (name as Natural Earth spells it, latitude above or below, in Canada)
@@ -130,20 +124,19 @@ ANCHORS = [("Vancouver", 49.0, True), ("Vancouver", -46.0, False),
 
 
 def port_errors(doc: dict, world: dict) -> list[str]:
-    """Shape, province of the hex, tier rule, null tonnage, and the anchors of the country rule."""
+    """Shape, province of the hex, one zoom, null tonnage, and the anchors of the country rule."""
     out, ports = [], doc["ports"]
     pruids = [p["pruid"] for p in world["provinces"]]
-    if doc.get("port_tiers") != PORT_TIERS or not doc["rules"].get("ports"):
-        out.append("port_tiers must be the stored tier rule, stated in rules.ports")
+    if doc.get("port_zoom") != PORT_ZOOM or f"{PORT_ZOOM} px" not in doc["rules"].get("ports", ""):
+        out.append(f"port_zoom must be {PORT_ZOOM}, stated in rules.ports")
     for p in ports:
         if not isinstance(p, dict) or set(p) != PORT_KEYS:
             return out + [f"port keys must be {sorted(PORT_KEYS)}"]
         own = world["owner"][p["cell"]]
         if own < 0 or pruids[own] != p["province"]:
             out.append(f"{p['name']}: placed on a hex outside its province or territory")
-        off_rule = p["tier"] != tier(p["scalerank"]) or p["tonnes"] is not None
-        if off_rule or p["snap_km"] > SNAP_MAX_KM:
-            out.append(f"{p['name']}: tier must follow scalerank, tonnes null, snap within reach")
+        if p["tonnes"] is not None or p["snap_km"] > SNAP_MAX_KM:
+            out.append(f"{p['name']}: tonnes must be null and the snap within reach")
     seen = [(p["name"], p["lat"]) for p in ports if isinstance(p, dict)]
     for name, lat, canadian in ANCHORS if ports else []:
         here = any(n == name and (q > lat if lat > 0 else q < -lat) for n, q in seen)

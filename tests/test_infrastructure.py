@@ -181,14 +181,15 @@ def dataset(doc):
     x, y = centre(a)
     base = {
         "version": 1, "vintage": {}, "sources": [],
-        "rules": {"ports": "Ports by map rank.", "airports": infra_airports.ZOOM_RULE},
+        "rules": {"ports": f"Ports from {infra_ports.PORT_ZOOM} px.",
+                  "airports": infra_airports.ZOOM_RULE},
         "zoom": infra_airports.ZOOM,
         "road_classes": infra_network.ROAD_CLASSES, "rail_tiers": infra_network.RAIL_TIERS,
         "airport_classes": infra_airports.CLASSES,
         "roads": [[min(a, b), max(a, b), 0, "Route 1"]], "rail": [[min(a, b), max(a, b), 1]],
         "water_ends": {"roads": [], "rail": []},
         "ports": [], "unplaced": [{"name": "Firebag", "province": "48", "reason": "none"}],
-        "port_tiers": infra_ports.PORT_TIERS, "ports_foreign": [],
+        "port_zoom": infra_ports.PORT_ZOOM, "ports_foreign": [],
         "airports": [{"id": "CYYZ", "name": "P", "aerodrome": "P", "city": None, "class": "nas",
                       "enplaned": None, "enplaned_prev": 0, "passengers": None, "cargo_t": None,
                       "year": 2025, "cargo_year": 2025, "x": x, "y": y, "cell": a,
@@ -220,7 +221,7 @@ class CheckTest(unittest.TestCase):
         apt = good["airports"][0]
         cases = {
             "port without its keys": {"ports": [{"id": "x"}]},
-            "port tier rule changed": {"port_tiers": []},
+            "port zoom changed": {"port_zoom": 3},
             "not neighbours": {"roads": [[0, 50, 0, None]]},
             "duplicate": {"rail": good["rail"] * 2},
             "withheld as zero is fine but negative is not": {"airports": [dict(apt, cargo_t=-1)]},
@@ -257,9 +258,6 @@ class PortRuleTest(unittest.TestCase):
         self.assertAlmostEqual(km, 0.4)
         self.assertEqual(infra_ports.nearest(self.other, 5, 5)[0], "Elsewhere")
         self.assertEqual(infra_ports.distance(self.canada["35"], 5, 5), 0.0)
-
-    def test_tier_follows_scalerank(self):
-        self.assertEqual([infra_ports.tier(r) for r in (3, 4, 5, 6, 7, 8)], [0, 0, 1, 1, 2, 2])
 
     def test_ports_on_foreign_land_stay_out_unless_on_the_canadian_shore(self):
         grid = HexGrid(5, 6, 6)

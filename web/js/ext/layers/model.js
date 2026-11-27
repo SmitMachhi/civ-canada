@@ -14,7 +14,7 @@
 // item.cell stays the true hex and item.drawCell is where the glyph stands (item.nudged = true).
 // Tooltips always describe the true site.
 import {
-  prepareNetwork, prepareRoutes, portTier, airportTier,
+  prepareNetwork, prepareRoutes, airportTier,
 } from "../../render/art/improvements.js";
 import { prepareCellSet } from "../../render/art/sites.js";
 import { hashStr, nearWater, place, towards, waterAngle } from "./placement.js";
@@ -46,9 +46,8 @@ export function wonderMotif(w, x) {
 // the docs. Airports are drawn from the hex radius infrastructure.json `zoom` gives their class.
 export const SITE_RULES = {
   port: {
-    // the zoom of the port's tier in infrastructure.json `port_tiers`
-    minRpx: (p, tiers) => tiers[p.tier].zoom,
-    size: (tier, Rpx) => clamp(Rpx * [1.0, 0.86, 0.72][tier], 13, [66, 58, 50][tier]),
+    // one size and one zoom for every port (infrastructure.json `port_zoom`): no source ranks them
+    size: (Rpx) => clamp(Rpx * 0.86, 13, 58),
   },
   airport: {
     size: (tier, Rpx) => clamp(Rpx * [1.0, 0.86, 0.72, 0.62, 0.62][tier], 12,
@@ -68,8 +67,8 @@ export const SITE_RULES = {
 function setInfrastructure(m, w, data) {
   m.net = data ? prepareNetwork(w, data) : null;
   m.ports = (data?.ports || []).filter(okCell(w)).map((p) => ({
-    kind: "port", data: p, cell: p.cell, tier: portTier(p), prio: 300 + p.scalerank,
-    minRpx: SITE_RULES.port.minRpx(p, data.port_tiers), pref: waterAngle(w, p),
+    kind: "port", data: p, cell: p.cell, prio: 300, minRpx: data.port_zoom,
+    pref: waterAngle(w, p),
   }));
   m.airports = (data?.airports || []).filter(okCell(w)).map((a, k) => {
     const tier = airportTier(a);
@@ -128,7 +127,7 @@ const okCell = (w) => (x) => x && Number.isInteger(x.cell) && x.cell >= 0
 /** Glyph size (css px) of a site at a zoom. */
 export function siteSize(it, Rpx) {
   const k = Rpx >= 16 ? it.k ?? 1 : 1; // zoomed out only one site per hex shows anyway
-  if (it.kind === "port") return k * SITE_RULES.port.size(it.tier, Rpx);
+  if (it.kind === "port") return k * SITE_RULES.port.size(Rpx);
   if (it.kind === "airport") return k * SITE_RULES.airport.size(it.tier, Rpx);
   if (it.kind === "fort") return k * SITE_RULES.fort.size(it.tier, Rpx);
   return k * SITE_RULES.wonder.size(it.data.rank || 99, Rpx);

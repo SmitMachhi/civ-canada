@@ -17,7 +17,7 @@ from .infra_ports import port_errors
 
 KEYS = ["version", "vintage", "sources", "rules", "zoom", "road_classes", "rail_tiers",
         "airport_classes", "roads", "rail", "water_ends", "ports", "airports", "unplaced",
-        "port_tiers", "ports_foreign"]
+        "port_zoom", "ports_foreign"]
 AIRPORT_KEYS = {"id", "name", "aerodrome", "city", "class", "enplaned", "enplaned_prev",
                 "passengers", "cargo_t", "year", "cargo_year", "x", "y", "cell", "province",
                 "division", "cma", "placed_by"}

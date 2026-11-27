@@ -105,7 +105,7 @@ function hubsLayer(H) {
     id: "hubs", z: 65, minRpx: 10, data: "infrastructure",
     visible: () => !!on.hubs && (m.ports.length > 0 || m.airports.length > 0),
   }, () => [...m.ports, ...m.airports], (ctx, it, size) => {
-    if (it.kind === "port") drawPort(ctx, it.x, it.y, size, { tier: it.tier, type: it.data.type });
+    if (it.kind === "port") drawPort(ctx, it.x, it.y, size);
     else drawAirport(ctx, it.x, it.y, size, { tier: it.tier });
   }, (it) => moved(it, (it.kind === "port" ? tips.port?.(it.data, m)
     : tips.airport?.(it.data, m)) ?? null));

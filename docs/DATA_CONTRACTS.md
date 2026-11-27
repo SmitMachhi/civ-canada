@@ -879,11 +879,10 @@ country test). About 200 kB.
   "roads": [[3721, 3722, 0, "Queen Elizabeth Way"]],   // [cell a, cell b, class index, route name or null]; a < b, neighbours, unique pair
   "rail": [[3721, 3845, 0]],                            // [a, b, tier index]; a < b, neighbours, unique pair
   "water_ends": {"roads": [12539], "rail": []},         // water hexes where a source line really ends
-  "port_tiers": [{"tier": 0, "max_scalerank": 4, "zoom": 10}, {"tier": 1, "max_scalerank": 6, "zoom": 22},
-                 {"tier": 2, "max_scalerank": 10, "zoom": 40}],    // the port size rule; zoom = drawn from this hex radius
-  "ports": [{"id": "1159…", "name": "Vancouver", "scalerank": 3, "tier": 0, "tonnes": null, "website": "…" | null,
+  "port_zoom": 15,                                      // every port drawn from this hex radius (css px), one size
+  "ports": [{"id": "1730…", "name": "Vancouver", "scalerank": 3, "tonnes": null, "website": "…" | null,
              "lon": -123.07, "lat": 49.30, "x": …, "y": …, "cell": …, "snap_km": 0.0, "province": "59",
-             "division": "5915" | null, "cma": "933" | null}],   // by scalerank, then name
+             "division": "5915" | null, "cma": "933" | null}],   // by province, then name
   "ports_foreign": [{"name": "Vancouver", "country": "United States of America", "km_to_canada": 300.4}],
   "airports": [{"id": "CYYZ", "name": "Toronto/Lester B Pearson International", "aerodrome": "…", "city": "Toronto",
                 "class": "nas|regional|arctic|other", "enplaned": 22934955 | null, "enplaned_prev": … | null,
@@ -916,10 +915,12 @@ country test). About 200 kB.
   to it than to any other country's land (`natural_earth` 1:50m countries); the 0.5 km clause settles border rivers,
   which 1:50m draws as foreign land. Its `province` is the one with the nearest land. `cell`: the hex holding the
   point when that is land of the province, else the province's land hex nearest the point; `snap_km` = km from the
-  point to that hex's centre (0 inside), at most 60. `tier` follows `port_tiers` on Natural Earth's `scalerank`
-  (a map rank, not tonnage: the tooltip says so); `tonnes` is always null (no openly licensed source).
+  point to that hex's centre (0 inside), at most 60. Every port is drawn at one size from `port_zoom`: no open
+  source ranks Canadian ports (`tonnes` is always null), and Natural Earth's `scalerank` is a cartographer's map
+  rank (Liverpool, N.S. ranks with Vancouver), kept as a plain field, shown in the tooltip ("map rank N (Natural
+  Earth), not cargo tonnage") and as a sortable column, never as a size or a default ranking.
   `ports_foreign` lists the ports the test left out. Names are Natural Earth's. `check` FAILs on a port on a hex
-  outside its province, a tier off the rule, a non-null tonnage, a changed `port_tiers`, and on the anchors:
+  outside its province, a non-null tonnage, a `port_zoom` other than the rule's, and on the anchors:
   Vancouver BC, the Ontario Sault Ste. Marie, Halifax, Montréal and Prince Rupert in; Vancouver WA and the
   Michigan Sault Ste. Marie out. The app shows ports with the airports under one switch ("Ports & airports", as
   upstream), a tooltip and a Commerce advisor table.

@@ -22,7 +22,7 @@
 //                                         world transform (km), o = the static-layer options
 //   ROAD_MIN_RPX, MAJOR_MIN_RPX, RAIL2_MIN_RPX
 //                                         zoom thresholds (hex radius in css px)
-//   portTier(port), drawPort(ctx, x, y, sizeKm, opts), drawAirport(ctx, x, y, sizeKm, opts)
+//   drawPort(ctx, x, y, sizeKm, opts), drawAirport(ctx, x, y, sizeKm, opts)
 //                                         (any transform)
 //   prepareRoutes(w, trade) → routes; drawTradeRoutes(ctx, routes, vp, o);
 //   hitRoute(routes, x, y, Rpx, s)
@@ -37,7 +37,7 @@ export {
   MAJOR_MIN_RPX, RAIL2_MIN_RPX, ROAD_MIN_RPX, prepareNetwork,
 } from "./improvements/network.js";
 export { airportTier, drawAirport } from "./improvements/airports.js";
-export { drawPort, portTier } from "./improvements/ports.js";
+export { drawPort } from "./improvements/ports.js";
 export { drawRail, drawRoads, roadWidths } from "./improvements/roads.js";
 export { drawTradeRoutes, hitRoute } from "./improvements/routeDraw.js";
 export {

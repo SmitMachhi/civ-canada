@@ -1,14 +1,7 @@
-// Ports: tiers, and the harbour stamp (water, timber quay, a coal barge or containers,
-// a gantry crane or a derrick, bollards).
+// Ports: the harbour stamp (water, timber quay, a coal barge or containers, a gantry crane or a
+// derrick, bollards). The map draws every port alike (no source ranks them); the gallery shows
+// the art variants.
 import { BOX, inkStroke, stamp } from "./stamp.js";
-
-/**
- * 0, 1 or 2: the port's `tier` in infrastructure.json, set by the file's stored rule
- * (`port_tiers`) from Natural Earth's map rank, not from tonnage.
- */
-export function portTier(p) {
-  return p.tier;
-}
 
 /**
  * A harbour: timber quay on the water line, a gantry crane (big ports) or a derrick (small ones),

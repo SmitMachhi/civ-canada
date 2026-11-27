@@ -19,7 +19,7 @@ from .infra_airports import build_airports
 from .infra_airports import pruid_lookup
 from .infra_check import check_infrastructure
 from .infra_network import RAIL_TIERS, ROAD_CLASSES, RULES, build_rail, build_roads
-from .infra_ports import PORT_TIERS, RULE as PORT_RULE, build_ports, prep
+from .infra_ports import PORT_ZOOM, RULE as PORT_RULE, build_ports, prep
 from .placement import nearest_land
 from .resource_place import cma_of
 
@@ -76,7 +76,7 @@ def build() -> None:
                     "statcan_boundaries", "natural_earth"],
         "rules": {**rules, "ports": PORT_RULE, "airports": f"{RULE} {ZOOM_RULE}"}, "zoom": ZOOM,
         "road_classes": ROAD_CLASSES, "rail_tiers": RAIL_TIERS, "airport_classes": CLASSES,
-        "port_tiers": PORT_TIERS,
+        "port_zoom": PORT_ZOOM,
         "roads": roads, "rail": rail, "water_ends": {"roads": road_ends, "rail": rail_ends},
         "ports": ports, "ports_foreign": foreign, "airports": airports, "unplaced": unplaced})
     print(f"    ports: {len(ports)} Canadian by province "

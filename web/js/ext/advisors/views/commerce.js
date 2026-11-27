@@ -25,9 +25,10 @@ function ports(T) {
   const abbr = new Map(T.app.data.provinces.map((p) => [p.pruid, p.abbr]));
   const body = section(T.el, { title: "Ports", kicker: infra.vintage?.ports, open: false,
     note: esc(infra.rules?.ports || "") });
-  T.portTable = createTable(body, { caption: "Ports by map rank", rank: true, maxHeight: 240,
+  // listed by province then name (the file's order): no source ranks ports
+  T.portTable = createTable(body, { caption: "Ports", maxHeight: 240,
     search: "Search ports", rows: infra.ports, rowKey: (r) => r.id,
-    sort: { key: "rank", dir: "asc" }, columns: [
+    sort: { key: "prov", dir: "asc" }, columns: [
       { key: "name", label: "Port", align: "l", value: (r) => r.name, text: (r) => r.name },
       { key: "prov", label: "Prov.", align: "l", width: "50px",
         value: (r) => abbr.get(r.province), text: (r) => abbr.get(r.province) },
@@ -66,7 +67,7 @@ export async function mount(ctx) {
     { label: "Largest flow", value: top ? `${T.zone(top.a)?.short} – ${T.zone(top.b)?.short}`
       : "–", sub: top ? `${topValue(top)} in 2017` : "" },
     { label: "Airports", value: int(infra.airports.length), sub: "with 2025 traffic" },
-    { label: "Ports", value: int(infra.ports.length), sub: "by map rank, no tonnage" },
+    { label: "Ports", value: int(infra.ports.length), sub: "Natural Earth, no tonnage" },
   ]));
   showLayers(T);
   routes(T);
@@ -77,7 +78,7 @@ export async function mount(ctx) {
   T.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, [...trade.sources,
     ...infra.sources], [esc(trade.path_note || ""), "Freight values are 2017 (the framework "
     + "is archived); airport counts are 2025."], ["Port tonnage: no openly licensed source "
-    + "gives it, so ports are sized by Natural Earth's map rank."]));
+    + "gives it, so every port is drawn at one size."]));
   return {
     onMapHover(h) {
       if (h.item?.kind === "airport") T.airTable.setHot(h.item.data?.id);

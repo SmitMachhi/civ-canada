@@ -2,7 +2,7 @@
 // airports), National Defence properties as forts and freight trade routes, each as a static
 // layer drawn into the cached map (nothing animates; an idle map draws no frames), with a switch
 // in the "Map" menu, and wonders with their protected land; disasters (disasters.js) load
-// when their switch is first turned on. Ports (Natural Earth, by map rank) share the airports'
+// when their switch is first turned on. Ports (Natural Earth, one size) share the airports'
 // switch, as upstream's "Ports & airports". The province panel gains a section per loaded file
 // (provinceExtras.js).
 //
@@ -25,8 +25,8 @@ const TOGGLES = [
     title: "Main lines; other Class 1, passenger and commuter lines when zoomed in",
     vintage: "rail" },
   { id: "hubs", label: "Ports & airports", icon: "d-harbor", def: true, layers: ["hubs"],
-    title: "Ports from Natural Earth, sized by its map rank (not tonnage: no open source gives "
-      + "it), and airports with Statistics Canada passenger and cargo counts, 2025" },
+    title: "Ports from Natural Earth, all one size (no open source gives tonnage), and "
+      + "airports with Statistics Canada passenger and cargo counts, 2025" },
   { id: "military", label: "Military", icon: "m-fort", def: true, layers: ["forts", "restricted"],
     title: "National Defence properties (Directory of Federal Real Property) as forts, sized by "
       + "land area; properties of 200 km² or more hatch their own hex" },

@@ -30,8 +30,7 @@ function infrastructure({ at, walk, links, site }) {
     ...links(walk(at(11, 12), [0, 0, 0, 0]), 0),
     ...links(walk(at(8, 14), [1, 1, 0, 1, 1]), 1),
   ];
-  const port = (cell, id, name, scalerank, tier) =>
-    site(cell, { id, name, scalerank, tier, tonnes: null });
+  const port = (cell, id, name, scalerank) => site(cell, { id, name, scalerank, tonnes: null });
   const airport = (cell, id, name, cls, passengers, cargo) =>
     site(cell, { id, name, class: cls, passengers, cargo_t: cargo, year: 2025 });
   return {
@@ -41,12 +40,11 @@ function infrastructure({ at, walk, links, site }) {
     airport_classes: { nas: "National Airports System", regional: "Regional or local airport",
       arctic: "Arctic airport", other: "Other airport" },
     ports: [
-      port(at(11, 5), "p1", "Harbour City Port", 3, 0),
-      port(at(8, 10), "p2", "Lake Port", 6, 1),
-      port(at(6, 14), "p3", "River Landing", 8, 2),
+      port(at(11, 5), "p1", "Harbour City Port", 3),
+      port(at(8, 10), "p2", "Lake Port", 6),
+      port(at(6, 14), "p3", "River Landing", 8),
     ],
-    port_tiers: [{ tier: 0, max_scalerank: 4, zoom: 10 }, { tier: 1, max_scalerank: 6, zoom: 22 },
-      { tier: 2, max_scalerank: 10, zoom: 40 }],
+    port_zoom: 15,
     airports: [
       airport(at(12, 9), "AAA", "Harbour City International", "nas", 3e7, 4e5),
       airport(at(8, 15), "BBB", "Midtown Regional", "regional", 5e5, 2e3),

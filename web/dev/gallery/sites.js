@@ -27,7 +27,7 @@ const GROUPS = [
       label: MOTIF_LABELS[mo] || mo, kind: "wonder", w: k, motif: mo, rank: j === 0 ? 1 : 9,
     }))) },
   { name: "Ports & airports", items: [
-    ...[0, 1, 2].map((t) => ({ label: `port tier ${t}`, kind: "port", tier: t, type: "coastal" })),
+    ...[0, 1, 2].map((t) => ({ label: `port art ${t}`, kind: "port", tier: t, type: "coastal" })),
     { label: "Great Lakes", kind: "port", tier: 1, type: "great_lakes" },
     { label: "river port", kind: "port", tier: 2, type: "inland" },
     ...AIRPORT_TIERS.map((label, tier) => ({ label, kind: "airport", tier })),
@@ -78,7 +78,7 @@ function drawItem(ctx, it, Rpx, px, py) {
     const size = SITE_RULES.wonder.size(it.rank, Rpx) / s;
     drawWonder(ctx, it.w, 0, 0, size, { motif: it.motif, rank: it.rank });
   } else if (it.kind === "port") {
-    drawPort(ctx, 0, 0, SITE_RULES.port.size(it.tier, Rpx) / s, { tier: it.tier, type: it.type });
+    drawPort(ctx, 0, 0, SITE_RULES.port.size(Rpx) / s, { tier: it.tier, type: it.type });
   } else if (it.kind === "airport") {
     drawAirport(ctx, 0, 0, SITE_RULES.airport.size(it.tier, Rpx) / s, { tier: it.tier });
   } else {
