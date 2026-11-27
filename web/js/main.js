@@ -51,11 +51,11 @@ const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
 const isMobile = () => matchMedia("(max-width: 700px)").matches;
 
 async function main() {
-  const [world, cities, nation, lenses, sources, provincesData] = await Promise.all([
+  const [world, cities, nation, lenses, sources, provincesData, resources] = await Promise.all([
     loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
     loadJSON("lenses", true), loadJSON("sources", true), loadJSON("provinces", true),
+    loadJSON("resources", true),
   ]);
-  const resources = null; // resources.json returns with backlog L1
   const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
   const w = prepareWorld(world, cities, { resources });
   const state = {

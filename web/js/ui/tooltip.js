@@ -33,12 +33,16 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true) {
   }
   const res = showResources && w.resources?.byCell.get(i);
   if (res) {
-    for (const it of res.slice(0, 4)) {
+    for (const [k, it] of res.slice(0, 4).entries()) {
       const t = w.resources.typeById.get(it.type);
       const num = it.value == null ? "" : Math.abs(it.value) < 1e6 ? int(it.value) : compact(it.value);
       const val = num ? ` · ${num}${t.unit ? " " + esc(t.unit) : ""}` : "";
       const kind = it.name && it.name !== t.name ? ` <span class="muted">· ${esc(t.name)}${val}</span>` : `<span class="muted">${val}</span>`;
       lines.push(`<span style="color:${esc(t.color || "#efe4c6")}">${glyph(t, 13)}</span> ${esc(it.name || t.name)}${kind}`);
+      // The first site's detail and every site's vintage: the layer mixes 2017, 2025 and 2026 data.
+      const more = k === 0 && it.detail ? `${esc(it.detail)} · ` : "";
+      const when = esc(it.vintage || "");
+      if (when) lines.push(`<span class="muted">&nbsp;&nbsp;${more}${when}</span>`);
     }
     if (res.length > 4) lines.push(`<span class="muted">+${res.length - 4} more</span>`);
   }

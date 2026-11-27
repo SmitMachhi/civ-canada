@@ -105,9 +105,14 @@ export function initPedia(data) {
       const cats = [...new Set(r.types.map((t) => t.category || "other"))];
       return `
       ${h2("resources", "⛏️", "Resources")}
-      <p>Resources mark the country's biggest power plants, mines and oil &amp; gas fields on the tiles where they are.
-      Only meaningful sites are shown: each type's threshold is in its description. When zoomed out, a hex shows its
-      highest-ranked resource; zoom in to see more. Press <b>R</b> to show or hide them.</p>
+      <p>Resources mark Canada's power plants of 100 MW or more, hexes with 100 MW or more of
+      wind or solar, and every producing mine and oil and gas field on NRCan's Map 900A, on the
+      tiles where they are. Wind is current to 2025; the other plants are a 2017 snapshot; the
+      mines and fields are the 2025 map. Each site shows its own vintage. No public source sizes
+      a mine or field, so they carry no value and appear only once you zoom in to a region;
+      zoomed out, each province shows its biggest power sites. Press <b>R</b> to show or hide
+      them.</p>
+      ${Object.values(r.rules || {}).map((t) => `<p class="muted">${esc(t)}</p>`).join("")}
       ${cats.map((c) => `<h4>${esc(CATEGORY[c] || c)}</h4><table class="res-table">
         <tr><th></th><th>Type</th><th>What counts</th><th>Sites</th></tr>
         ${r.types.filter((t) => (t.category || "other") === c).map((t) => `<tr>

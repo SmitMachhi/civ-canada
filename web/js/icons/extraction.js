@@ -105,6 +105,35 @@ export const EXTRACTION_ICONS = {
       T('M2.4 20.4h19.2v2H2.4Z'),
     ],
   },
+  // a cut gem: table, crown facets and pavilion
+  'r-diamonds': {
+    bg: '#2f5a6a',
+    paths: [F(poly([[6.4, 4], [17.6, 4], [22, 9.4], [12, 21.4], [2, 9.4]])),
+      D('M2 9.4h20M8.4 4l-2 5.4L12 21.4l5.6-12-2-5.4M12 4v5.4', 1)],
+  },
+  // a heap of mined rock with a shovel: salt, potash, limestone, gypsum
+  'r-industrial': {
+    bg: '#6a5a3a',
+    paths: [F('M1.6 21.6c1.8-5.4 5-9.2 9-9.2s7.6 3.8 9.8 9.2Z'),
+      T(poly(rot([[-0.9, -9], [0.9, -9], [0.9, 3], [-0.9, 3]], 17.4, 8, 30))),
+      T(poly(rot([[-2.6, 3], [2.6, 3], [1.8, 7.4], [-1.8, 7.4]], 17.4, 8, 30))),
+      D('M5.6 18.4h3M10.8 16.4h2.6M8.6 20h3', 1)],
+  },
+  // a lump of bitumen with sand grains: oil sands
+  'r-bitumen': {
+    bg: '#2a2420',
+    paths: [F('M2.4 19.6c0-5 2.6-9.6 6.8-11.4 1.4-3.4 5.4-4.6 8.2-2.6 3 1.4 4.2 5.4 4.2 9' +
+        'c0 3.2-1.4 5-3 5H3.4Z'),
+      T(circle(7.4, 15.4, 1)), T(circle(12, 12.6, 1)), T(circle(15.6, 16.2, 1)),
+      T(circle(17.2, 10.4, 0.9)), T(circle(10.6, 18, 0.9))],
+  },
+  // a drop and a flame side by side: oil and gas
+  'r-oil_gas': {
+    bg: '#34484a',
+    paths: [F('M7.4 4.6S2 11 2 14.6a5.4 5.4 0 0 0 10.8 0C12.8 11 7.4 4.6 7.4 4.6Z'),
+      T('M17 3c.3 2.6 4.4 4.6 4.4 9.2a4.8 4.8 0 0 1-9.6 0c0-2.4 1.3-4 2.3-4.9-.1 1.6.6 2.6 1.5 3' +
+        '-.4-2.6.2-5.2 1.4-7.3Z')],
+  },
   'r-gas': { bg: '#2f5a7a', paths: [F(FLAME + 'M12.2 12.4c.6 2.2 3 2.8 3 5.2a3.2 3.2 0 0 1-6.4 0' +
       'c0-1.8 2-3 3.4-5.2Z')] },
 };

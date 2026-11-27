@@ -43,7 +43,7 @@ Goal: Wood Buffalo's banner sits about 110 km from Fort McMurray under the CGNDB
 Owns: `pipeline/build/cities.py`, its sources, `cities.json`. Done: the banner is at Fort McMurray by a rule stored in `nation.json`; the other 151 points unchanged. Status: done (rule "centre" moves 27 other points by 1.2..26.5 km, at most one hex; see DATA_CONTRACTS "Metro equivalent")
 
 ## L1 Resources
-Goal: power plants, mines, oil and gas. Owns: `pipeline/build/resources.py`, its sources, `resources.json`, energy fields of `provinces.json`. Done: L* rule. Status: todo
+Goal: power plants, mines, oil and gas. Owns: `pipeline/build/resources.py`, its sources, `resources.json`, energy fields of `provinces.json`. Done: L* rule. Status: done (plants NACEI 2017 >= 100 MW, wind per hex to 2025, all 183 mines and 275 fields of Map 900A unranked)
 
 ## L2 Infrastructure
 Goal: roads, rail, ports, airports. Owns: `pipeline/build/infrastructure.py`, its sources, `infrastructure.json`, `web/js/render/art/improvements.js`. Done: L* rule. Status: todo

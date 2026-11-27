@@ -57,6 +57,18 @@ export const POWER_ICONS = {
       D('M4.6 19.4c2.2-1.4 4.6-2 7.4-2', 1),
     ],
   },
+  // an oil drum with a bolt cut through it
+  'r-oil_plant': {
+    bg: '#5a4024',
+    paths: [F(rrect(4.6, 2.6, 14.8, 18.8, 2.4) + BOLT(0, -0.6, 0.8)),
+      D('M4.6 6h14.8M4.6 18h14.8', 1)],
+  },
+  // a leaf with a bolt cut through it
+  'r-biomass_plant': {
+    bg: '#4f6a1f',
+    paths: [F('M3.4 21C3.4 10.4 9.6 3.4 20.8 2.8 21.2 14.2 14.8 21 3.4 21Z' + BOLT(0.4, 0, 0.75)),
+      D('M3.4 21L9 15.4', 1.2)],
+  },
   'r-battery': {
     bg: '#2f6b2a',
     paths: [
