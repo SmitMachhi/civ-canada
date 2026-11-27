@@ -46,7 +46,8 @@ export function wonderMotif(w, x) {
 // the docs. Airports are drawn from the hex radius infrastructure.json `zoom` gives their class.
 export const SITE_RULES = {
   port: {
-    minRpx: (p) => (p.rank <= 12 ? 10 : p.rank <= 50 ? 22 : 40),
+    // the zoom of the port's tier in infrastructure.json `port_tiers`
+    minRpx: (p, tiers) => tiers[p.tier].zoom,
     size: (tier, Rpx) => clamp(Rpx * [1.0, 0.86, 0.72][tier], 13, [66, 58, 50][tier]),
   },
   airport: {
@@ -67,8 +68,8 @@ export const SITE_RULES = {
 function setInfrastructure(m, w, data) {
   m.net = data ? prepareNetwork(w, data) : null;
   m.ports = (data?.ports || []).filter(okCell(w)).map((p) => ({
-    kind: "port", data: p, cell: p.cell, tier: portTier(p), prio: 300 + (p.rank || 999),
-    minRpx: SITE_RULES.port.minRpx(p), pref: waterAngle(w, p),
+    kind: "port", data: p, cell: p.cell, tier: portTier(p), prio: 300 + p.scalerank,
+    minRpx: SITE_RULES.port.minRpx(p, data.port_tiers), pref: waterAngle(w, p),
   }));
   m.airports = (data?.airports || []).filter(okCell(w)).map((a, k) => {
     const tier = airportTier(a);

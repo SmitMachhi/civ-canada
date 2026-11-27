@@ -1,9 +1,12 @@
 // Commerce advisor ("Master of Trade"): freight trade routes and zones (CFAF 2017), the busiest
-// airports (Statistics Canada air traffic) and the road and rail network (CanVec). No ports.
+// airports (Statistics Canada air traffic), the ports (Natural Earth, by map rank) and the road
+// and rail network (CanVec).
 import { esc } from "../core/util.js";
 import { count3, int } from "../core/fmt.js";
 import { missing, section, sourcesHtml, tiles } from "../core/view.js";
 import { routes, zones } from "./commerceTrade.js";
+import { createTable } from "../core/table.js";
+import { focusPoint, siteScale } from "../core/frame.js";
 import { airports } from "./commerceAir.js";
 
 function network(T) {
@@ -15,6 +18,22 @@ function network(T) {
     c.name)}</b>: ${int(count(infra.roads, i))} hex links`).join(" · ")}<br>${(infra.rail_tiers
     || []).map((c, i) => `<b>${esc(c.name)}</b>: ${int(count(infra.rail, i))} hex links`)
     .join(" · ")}</p>`;
+}
+
+function ports(T) {
+  const infra = T.infra;
+  const abbr = new Map(T.app.data.provinces.map((p) => [p.pruid, p.abbr]));
+  const body = section(T.el, { title: "Ports", kicker: infra.vintage?.ports, open: false,
+    note: esc(infra.rules?.ports || "") });
+  T.portTable = createTable(body, { caption: "Ports by map rank", rank: true, maxHeight: 240,
+    search: "Search ports", rows: infra.ports, rowKey: (r) => r.id,
+    sort: { key: "rank", dir: "asc" }, columns: [
+      { key: "name", label: "Port", align: "l", value: (r) => r.name, text: (r) => r.name },
+      { key: "prov", label: "Prov.", align: "l", width: "50px",
+        value: (r) => abbr.get(r.province), text: (r) => abbr.get(r.province) },
+      { key: "rank", label: "Map rank", value: (r) => r.scalerank, text: (r) => r.scalerank,
+        title: "Natural Earth's map rank (lower = drawn at smaller scales), not tonnage" }],
+    onClick: (r) => focusPoint(T.app, r.x, r.y, siteScale(T.app, 3)) });
 }
 
 const LAYERS = ["trade", "hubs", "roads", "rail"];
@@ -47,19 +66,22 @@ export async function mount(ctx) {
     { label: "Largest flow", value: top ? `${T.zone(top.a)?.short} – ${T.zone(top.b)?.short}`
       : "–", sub: top ? `${topValue(top)} in 2017` : "" },
     { label: "Airports", value: int(infra.airports.length), sub: "with 2025 traffic" },
-    { label: "Ports", value: "–", sub: "no licensed source" },
+    { label: "Ports", value: int(infra.ports.length), sub: "by map rank, no tonnage" },
   ]));
   showLayers(T);
   routes(T);
   zones(T);
   airports(T);
+  ports(T);
   network(T);
   T.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, [...trade.sources,
     ...infra.sources], [esc(trade.path_note || ""), "Freight values are 2017 (the framework "
-    + "is archived); airport counts are 2025."], [esc(infra.rules?.ports || "Ports: none.")]));
+    + "is archived); airport counts are 2025."], ["Port tonnage: no openly licensed source "
+    + "gives it, so ports are sized by Natural Earth's map rank."]));
   return {
     onMapHover(h) {
       if (h.item?.kind === "airport") T.airTable.setHot(h.item.data?.id);
+      T.portTable.setHot(h.item?.kind === "port" ? h.item.data?.id : null);
       const r = h.item?.kind === "route" ? h.item.data?.route : null;
       T.routeBars.setHot(r ? `${r.a}-${r.b}` : null);
     },

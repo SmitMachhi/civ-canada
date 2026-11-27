@@ -1,8 +1,8 @@
 """Tile improvements: Canada's National Highway System, other highways and railways rasterised
-onto hex links (CanVec 1:1M), plus airports with their StatCan passenger and cargo counts.
+onto hex links (CanVec 1:1M), airports with their StatCan passenger and cargo counts, and ports
+from Natural Earth by map rank (infra_ports.py; no open source gives their tonnage).
 
-Lines are never shipped as polylines (hexlinks.py). There are no ports: no licensed public source
-gives Canadian port locations or tonnage, so the file says so and ships none.
+Lines are never shipped as polylines (hexlinks.py).
 """
 
 from __future__ import annotations
@@ -19,15 +19,13 @@ from .infra_airports import build_airports
 from .infra_airports import pruid_lookup
 from .infra_check import check_infrastructure
 from .infra_network import RAIL_TIERS, ROAD_CLASSES, RULES, build_rail, build_roads
+from .infra_ports import PORT_TIERS, RULE as PORT_RULE, build_ports, prep
 from .placement import nearest_land
 from .resource_place import cma_of
 
-REQUIRES = ["_world", "statcan_boundaries", "canvec_transport", "airport_traffic", "cities.json"]
+REQUIRES = ["_world", "statcan_boundaries", "canvec_transport", "airport_traffic", "cities.json",
+            "natural_earth_ports", "natural_earth"]
 PRODUCES = ["infrastructure.json"]
-
-PORTS = ("Not available: no public source with an open licence gives Canadian port locations or "
-         "tonnage (Transport Canada's port authority table states no licence), so the map shows "
-         "no ports.")
 
 
 def locator(world, grid, proj):
@@ -60,20 +58,30 @@ def build() -> None:
     aero_prov = aerodrome_provinces(aeros, provinces, proj, grid, owner, world["provinces"])
     airports, unplaced = build_airports(traffic["data"], aeros, aero_prov,
                                         pruid_lookup(provinces), locator(world, grid, proj))
-    for a in airports:
+    canada = {p["pruid"]: prep(p["rings"], proj) for p in provinces}
+    others = {c["name"]: prep(c["rings"], proj) for c in load_interim("natural_earth")["countries"]}
+    ports_in = load_interim_payload("natural_earth_ports")
+    ports, foreign = build_ports(ports_in["data"]["ports"], canada, others, grid,
+                                 {**world, "proj": proj})
+    for a in airports + ports:
         d = world["division"][a["cell"]]
         a["division"] = world["divisions"][d] if d >= 0 else None
         a["cma"] = cma.get(a["cell"])
     rules = {k: v.format(as_of=canvec["data"]["as_of"]) for k, v in RULES.items()}
     write_web("infrastructure.json", {
         "version": 1,
-        "vintage": {"roads": canvec["vintage"], "rail": canvec["vintage"], "ports": None,
-                    "airports": traffic["vintage"]},
-        "sources": ["canvec_transport", "airport_traffic"],
-        "rules": {**rules, "ports": PORTS, "airports": f"{RULE} {ZOOM_RULE}"}, "zoom": ZOOM,
+        "vintage": {"roads": canvec["vintage"], "rail": canvec["vintage"],
+                    "ports": ports_in["vintage"], "airports": traffic["vintage"]},
+        "sources": ["canvec_transport", "airport_traffic", "natural_earth_ports",
+                    "statcan_boundaries", "natural_earth"],
+        "rules": {**rules, "ports": PORT_RULE, "airports": f"{RULE} {ZOOM_RULE}"}, "zoom": ZOOM,
         "road_classes": ROAD_CLASSES, "rail_tiers": RAIL_TIERS, "airport_classes": CLASSES,
+        "port_tiers": PORT_TIERS,
         "roads": roads, "rail": rail, "water_ends": {"roads": road_ends, "rail": rail_ends},
-        "ports": [], "airports": airports, "unplaced": unplaced})
+        "ports": ports, "ports_foreign": foreign, "airports": airports, "unplaced": unplaced})
+    print(f"    ports: {len(ports)} Canadian by province "
+          f"{dict(sorted(Counter(p['province'] for p in ports).items()))}, {len(foreign)} "
+          f"foreign; largest snap {max(p['snap_km'] for p in ports)} km")
     report(roads, rail, airports, unplaced, owner, len(aero_prov) - aero_prov.count(None))
 
 

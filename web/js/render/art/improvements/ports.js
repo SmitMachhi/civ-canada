@@ -3,12 +3,11 @@
 import { BOX, inkStroke, stamp } from "./stamp.js";
 
 /**
- * 0, 1 or 2 by a port's tonnage `tons` (100M+, 25–100M, less). infrastructure.json has no
- * Canadian port yet and so no tier rule of its own: a port without `tons` is tier 2.
+ * 0, 1 or 2: the port's `tier` in infrastructure.json, set by the file's stored rule
+ * (`port_tiers`) from Natural Earth's map rank, not from tonnage.
  */
 export function portTier(p) {
-  const t = p?.tons;
-  return t == null ? 2 : t >= 1e8 ? 0 : t >= 2.5e7 ? 1 : 2;
+  return p.tier;
 }
 
 /**

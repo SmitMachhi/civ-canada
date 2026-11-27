@@ -830,18 +830,19 @@ Districts (fixed ids, in this order; NAICS 2017 codes as the census publishes th
 
 ### infrastructure.json (eager)
 
-Tile improvements: roads and rail rasterised onto hex links (no polylines), plus airports as sites. **No ports.**
+Tile improvements: roads and rail rasterised onto hex links (no polylines), plus airports and ports as sites.
 Built by `pipeline/build/infrastructure.py` (helpers `hexlinks.py`, `infra_network.py`, `infra_airports.py`,
-`infra_check.py`) from `canvec_transport` (CanVec 1:1M Transport) and `airport_traffic` (StatCan tables 23-10-0253-01
-and 23-10-0254-01). About 200 kB.
+`infra_ports.py`, `infra_check.py`) from `canvec_transport` (CanVec 1:1M Transport), `airport_traffic` (StatCan tables
+23-10-0253-01 and 23-10-0254-01) and `natural_earth_ports` (with `statcan_boundaries` and `natural_earth` for the
+country test). About 200 kB.
 
 ```jsonc
 {
   "version": 1,
-  "vintage": {"roads": "CanVec 1:1M Transport, files of 2018-07-20", "rail": "…", "ports": null,
+  "vintage": {"roads": "CanVec 1:1M Transport, files of 2018-07-20", "rail": "…", "ports": "Natural Earth v5.1.2",
               "airports": "Statistics Canada air traffic 2025, cargo 2025; CanVec 1:1M aerodromes"},
-  "sources": ["canvec_transport", "airport_traffic"],
-  "rules": {"roads": "…", "rail": "…", "ports": "Not available: …", "airports": "… (ends with the zoom rule)"},   // quoted in the UI
+  "sources": ["canvec_transport", "airport_traffic", "natural_earth_ports", "statcan_boundaries", "natural_earth"],
+  "rules": {"roads": "…", "rail": "…", "ports": "…", "airports": "… (ends with the zoom rule)"},   // quoted in the UI
   "zoom": {"nas": 10, "regional": 15, "arctic": 22, "other": 36},   // airports drawn from this hex radius (css px), by class
   "road_classes": [{"id": "nhs", "name": "National Highway System or freeway"}, {"id": "highway", "name": "Other multi-lane highway"}],
   "rail_tiers": [{"id": "main", "name": "Main line"}, {"id": "other", "name": "Other Class 1, passenger or commuter line"}],
@@ -849,7 +850,12 @@ and 23-10-0254-01). About 200 kB.
   "roads": [[3721, 3722, 0, "Queen Elizabeth Way"]],   // [cell a, cell b, class index, route name or null]; a < b, neighbours, unique pair
   "rail": [[3721, 3845, 0]],                            // [a, b, tier index]; a < b, neighbours, unique pair
   "water_ends": {"roads": [12539], "rail": []},         // water hexes where a source line really ends
-  "ports": [],                                          // always empty: see rules.ports
+  "port_tiers": [{"tier": 0, "max_scalerank": 4, "zoom": 10}, {"tier": 1, "max_scalerank": 6, "zoom": 22},
+                 {"tier": 2, "max_scalerank": 10, "zoom": 40}],    // the port size rule; zoom = drawn from this hex radius
+  "ports": [{"id": "1159…", "name": "Vancouver", "scalerank": 3, "tier": 0, "tonnes": null, "website": "…" | null,
+             "lon": -123.07, "lat": 49.30, "x": …, "y": …, "cell": …, "snap_km": 0.0, "province": "59",
+             "division": "5915" | null, "cma": "933" | null}],   // by scalerank, then name
+  "ports_foreign": [{"name": "Vancouver", "country": "United States of America", "km_to_canada": 300.4}],
   "airports": [{"id": "CYYZ", "name": "Toronto/Lester B Pearson International", "aerodrome": "…", "city": "Toronto",
                 "class": "nas|regional|arctic|other", "enplaned": 22934955 | null, "enplaned_prev": … | null,
                 "passengers": … | null, "cargo_t": … | null, "year": 2025, "cargo_year": 2025,
@@ -876,9 +882,18 @@ and 23-10-0254-01). About 200 kB.
   other track whose owner class (`owncls_en`) is Class 1 Carrier, Passenger Carrier or Commuter Rail; short-line,
   regional and tourist railways are left out. The browser draws tier 1 only when zoomed in. The network is CanVec's
   2019 file at 1:1M: map art, not traffic.
-* **Ports**: none. No public source with an open licence gives Canadian port locations or tonnage (Transport Canada's
-  port authority table states no licence and its host does not resolve from here). `ports` is `[]`, `rules.ports`
-  says why, the app has no port switch and says the data is not available.
+* **Ports** (`infra_ports.py`, `rules.ports`): Natural Earth's 1:10m ports (public domain). Country test: a port is
+  Canadian when it lies within 0.5 km of Canadian land (`statcan_boundaries`, 2021 cartographic boundaries) or nearer
+  to it than to any other country's land (`natural_earth` 1:50m countries); the 0.5 km clause settles border rivers,
+  which 1:50m draws as foreign land. Its `province` is the one with the nearest land. `cell`: the hex holding the
+  point when that is land of the province, else the province's land hex nearest the point; `snap_km` = km from the
+  point to that hex's centre (0 inside), at most 60. `tier` follows `port_tiers` on Natural Earth's `scalerank`
+  (a map rank, not tonnage: the tooltip says so); `tonnes` is always null (no openly licensed source).
+  `ports_foreign` lists the ports the test left out. Names are Natural Earth's. `check` FAILs on a port on a hex
+  outside its province, a tier off the rule, a non-null tonnage, a changed `port_tiers`, and on the anchors:
+  Vancouver BC, the Ontario Sault Ste. Marie, Halifax, Montréal and Prince Rupert in; Vancouver WA and the
+  Michigan Sault Ste. Marie out. The app shows ports with the airports under one switch ("Ports & airports", as
+  upstream), a tooltip and a Commerce advisor table.
 * **Airports**: every airport of the two StatCan tables placed on a CanVec aerodrome by name. Each aerodrome takes the
   province or territory whose 2021 boundary (`statcan_boundaries`) holds its point, else the owner of the nearest land
   cell within 2 rings; the source's name rule (`airport_traffic`) then runs per province, so an airport only matches
@@ -894,7 +909,7 @@ and 23-10-0254-01). About 200 kB.
 * A site's `cell` is the Canadian land cell at its point, else the nearest within 2 rings; `x`/`y` stay the true
   position. `division` = the cduid of that cell, `cma` = the most populous cities.json city whose footprint holds it.
 * `infrastructure.py` defines `check(web_dir)`: link shape and ends, duplicates, airport keys, land cells, counts
-  null or whole, references, empty `ports` with a rule, and a summary of links, airports by class and by province.
+  null or whole, references, the port rules above, and a summary of links, airports by class and by province.
 
 ### trade.json (eager)
 
@@ -1188,7 +1203,7 @@ has a `partial` note and `sha256`/`bytes` of the saved block.
 ## Browser extension API (window.__app; main.js "extension API", app/api.js)
 
 Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/index.js` loads `cityView`, `advisors` and
-`layers` (roads, rail, airports, Defence forts, wonders, trade routes and disasters; no ports). The API:
+`layers` (roads, rail, ports and airports, Defence forts, wonders, trade routes and disasters). The API:
 
 **Data.**
 * `app.data.<name>`: the core files (`world`, `cities`, `provinces`, `nation`, `lenses`, `sources`) are loaded before

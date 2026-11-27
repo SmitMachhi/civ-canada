@@ -74,6 +74,19 @@ function routeValue(r, t) {
 }
 
 export const tips = {
+  port(p, m) {
+    const infra = m.data.infrastructure || {};
+    const prov = m.w.raw.provinces.find((x) => x.pruid === p.province)?.name || "";
+    const lines = [`<b>${esc(p.name)}</b> ${muted(`Port, ${esc(prov)}`)}`,
+      `Map rank ${esc(p.scalerank)} (Natural Earth), not cargo tonnage`,
+      `Tonnage ${muted("not available: no openly licensed source")}`];
+    if (p.snap_km > 0) {
+      lines.push(muted(`Drawn on the nearest land hex of ${esc(prov)}, ${esc(p.snap_km)} km from `
+        + "its point."));
+    }
+    lines.push(muted(`Natural Earth ports, ${esc(infra.vintage?.ports || "")}.`));
+    return lines.join("<br>");
+  },
   airport(a, m) {
     const infra = m.data.infrastructure || {};
     const prov = m.w.raw.provinces.find((p) => p.pruid === a.province)?.name;

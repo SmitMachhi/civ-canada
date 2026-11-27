@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pipeline.build import hexlinks, infra_airports, infra_check, infra_network
+from pipeline.build import hexlinks, infra_airports, infra_check, infra_network, infra_ports
 from pipeline.core.hexgrid import HexGrid
 
 GRID = HexGrid(10.0, 12, 10)
@@ -181,13 +181,14 @@ def dataset(doc):
     x, y = centre(a)
     base = {
         "version": 1, "vintage": {}, "sources": [],
-        "rules": {"ports": "Not available.", "airports": infra_airports.ZOOM_RULE},
+        "rules": {"ports": "Ports by map rank.", "airports": infra_airports.ZOOM_RULE},
         "zoom": infra_airports.ZOOM,
         "road_classes": infra_network.ROAD_CLASSES, "rail_tiers": infra_network.RAIL_TIERS,
         "airport_classes": infra_airports.CLASSES,
         "roads": [[min(a, b), max(a, b), 0, "Route 1"]], "rail": [[min(a, b), max(a, b), 1]],
         "water_ends": {"roads": [], "rail": []},
         "ports": [], "unplaced": [{"name": "Firebag", "province": "48", "reason": "none"}],
+        "port_tiers": infra_ports.PORT_TIERS, "ports_foreign": [],
         "airports": [{"id": "CYYZ", "name": "P", "aerodrome": "P", "city": None, "class": "nas",
                       "enplaned": None, "enplaned_prev": 0, "passengers": None, "cargo_t": None,
                       "year": 2025, "cargo_year": 2025, "x": x, "y": y, "cell": a,
@@ -218,7 +219,8 @@ class CheckTest(unittest.TestCase):
         good = dataset({})["infrastructure.json"]
         apt = good["airports"][0]
         cases = {
-            "ports shipped": {"ports": [{"id": "x"}]},
+            "port without its keys": {"ports": [{"id": "x"}]},
+            "port tier rule changed": {"port_tiers": []},
             "not neighbours": {"roads": [[0, 50, 0, None]]},
             "duplicate": {"rail": good["rail"] * 2},
             "withheld as zero is fine but negative is not": {"airports": [dict(apt, cargo_t=-1)]},
@@ -237,6 +239,38 @@ class CheckTest(unittest.TestCase):
         self.assertIn("FAIL", levels(files))
         files["infrastructure.json"]["water_ends"] = {"roads": [b], "rail": [b]}
         self.assertNotIn("FAIL", levels(files))
+
+
+
+def square(x0, y0, x1, y1):
+    return infra_ports.prep([[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]], lambda a, b: (a, b))
+
+
+class PortRuleTest(unittest.TestCase):
+    """Canada left of x = 10, the other country right of it, a 1 km river between."""
+    canada = {"35": square(0, 0, 10, 10)}
+    other = {"Elsewhere": square(10.6, 0, 20, 10)}
+
+    def test_nearer_land_and_the_river_clause(self):
+        key, km = infra_ports.nearest(self.canada, 10.4, 5)
+        self.assertEqual(key, "35")
+        self.assertAlmostEqual(km, 0.4)
+        self.assertEqual(infra_ports.nearest(self.other, 5, 5)[0], "Elsewhere")
+        self.assertEqual(infra_ports.distance(self.canada["35"], 5, 5), 0.0)
+
+    def test_tier_follows_scalerank(self):
+        self.assertEqual([infra_ports.tier(r) for r in (3, 4, 5, 6, 7, 8)], [0, 0, 1, 1, 2, 2])
+
+    def test_ports_on_foreign_land_stay_out_unless_on_the_canadian_shore(self):
+        grid = HexGrid(5, 6, 6)
+        world = {"provinces": ["35"], "owner": [0] * grid.size, "proj": lambda a, b: (a, b)}
+        ports = [{"ne_id": 1, "name": "Shore", "lon": 10.3, "lat": 5, "scalerank": 7,
+                  "website": None},
+                 {"ne_id": 2, "name": "Across", "lon": 10.6, "lat": 5, "scalerank": 7,
+                  "website": None}]
+        out, left = infra_ports.build_ports(ports, self.canada, self.other, grid, world)
+        self.assertEqual([p["name"] for p in out], ["Shore"])
+        self.assertEqual(left[0]["country"], "Elsewhere")
 
 
 if __name__ == "__main__":
