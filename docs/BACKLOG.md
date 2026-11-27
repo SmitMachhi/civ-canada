@@ -49,7 +49,7 @@ Goal: power plants, mines, oil and gas. Owns: `pipeline/build/resources.py`, its
 Goal: roads, rail, ports, airports. Owns: `pipeline/build/infrastructure.py`, its sources, `infrastructure.json`, `web/js/render/art/improvements.js`. Done: L* rule. Status: done (CanVec NHS and highways, main and other rail, 420 airports by name per province; no ports, see Needs user)
 
 ## L3 Military
-Goal: bases, ranges, personnel and spending by province. Owns: `pipeline/build/military.py`, its sources, `military.json`, `tests/test_military.py`. Done: L* rule. Status: todo
+Goal: bases, ranges, personnel and spending by province. Owns: `pipeline/build/military.py`, its sources, `military.json`, `tests/test_military.py`. Done: L* rule. Status: done (580 of 614 DFRP Defence properties placed, tiered by land area, 13 of 200 km² or more hatched; census serving members, DND civilians, Defence services value added by province; no branch, outlines, contracts or grants)
 
 ## L4 Wonders
 Goal: parks, universities, landmarks, each picked by a rule stored in the file. Owns: `pipeline/build/wonders.py`, its sources, `wonders.json`, `tests/test_wonders.py`. Done: L* rule; the rule shows in the app. Status: todo

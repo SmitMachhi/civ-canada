@@ -1,16 +1,19 @@
 // Map-art extension: tile improvements (the National Highway System and other highways, railways,
-// airports) and freight trade routes, each as a static layer drawn into the cached map (nothing
-// animates; an idle map draws no frames), with a switch in the "Map" menu. Military (L3) and
-// wonders (L4) add their switches here when they return. There is no port switch: no licensed
-// public source gives Canadian port locations or tonnage.
+// airports), National Defence properties as forts and freight trade routes, each as a static
+// layer drawn into the cached map (nothing animates; an idle map draws no frames), with a switch
+// in the "Map" menu; wonders (L4) add theirs when they return. There is no port switch: no
+// licensed public source gives Canadian port locations or tonnage. The province panel gains a
+// section per loaded file (provinceExtras.js).
 //
-// Data: infrastructure.json and trade.json (loaded eagerly by main.js right after the first
-// frame; app.loadData returns the same promise). A missing file (null) leaves its layers off.
-// Defaults: roads, rail and airports on (from the region view in: see each layer's minRpx), trade
-// routes off.
+// Data: infrastructure.json, military.json and trade.json (loaded eagerly by main.js right after
+// the first frame; app.loadData returns the same promise). A missing file (null) leaves its
+// layers off. Defaults: roads, rail, airports and military on (from the region view in: see each
+// layer's minRpx), trade routes off.
 import { createModel } from "./model.js";
 import { makeLayers } from "./layers.js";
 import { tips } from "./tips.js";
+import { installProvinceExtras } from "./provinceExtras.js";
+import { militarySection } from "./provinceMilitary.js";
 
 const TOGGLES = [
   { id: "roads", label: "Roads", icon: "t-road", def: true, layers: ["roads"],
@@ -20,12 +23,15 @@ const TOGGLES = [
   { id: "hubs", label: "Airports", icon: "t-airport", def: true, layers: ["hubs"],
     title: "Airports with Statistics Canada passenger and cargo counts, 2025. "
       + "Port data is not available: no licensed public source." },
+  { id: "military", label: "Military", icon: "m-army", def: true, layers: ["forts", "restricted"],
+    title: "National Defence properties (Directory of Federal Real Property) as forts, sized by "
+      + "land area; properties of 200 km² or more hatch their own hex" },
   { id: "trade", label: "Trade routes", icon: "t-trade", def: false, layers: ["trade"],
     title: "The 30 largest 2017 freight flows between metro and whole-province zones at "
       + "least 150 km apart (air, rail and for-hire truck only, Statistics Canada CFAF). "
       + "Flows with a rest-of-province zone are not drawn; route tooltips name them." },
 ];
-const DATA = ["infrastructure", "trade"];
+const DATA = ["infrastructure", "military", "trade"];
 
 export function install(app) {
   const model = createModel(app.w);
@@ -54,6 +60,8 @@ export function install(app) {
     else app.loadData(name).then((d) => apply(name, d),
       (err) => console.warn(`map layers: ${name} failed to load`, err));
   }
+
+  installProvinceExtras(app, [{ data: "military", html: militarySection }]);
 
   // For debugging and the gallery: the model and switches.
   app.mapArt = { model, on, layers };

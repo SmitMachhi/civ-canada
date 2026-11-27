@@ -12,7 +12,7 @@
 // nearest free hex one ring out, leaning toward their true point; item.cell stays the true hex and item.drawCell is
 // where the glyph stands (item.nudged = true). Tooltips always describe the true site.
 import { prepareNetwork, prepareRoutes, portTier, airportTier } from "../../render/art/improvements.js";
-import { prepareCellSet, fortKind, isAirfieldName } from "../../render/art/sites.js";
+import { prepareCellSet } from "../../render/art/sites.js";
 import { metroSpill } from "../../render/art/city.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -93,10 +93,10 @@ export function createModel(w) {
       });
     } else if (name === "military") {
       m.installations = (data?.installations || []).filter(okCell(w)).map((f, k) => ({
-        kind: "fort", data: f, cell: f.cell, tier: f.tier, fort: fortKind(f.component), prio: 200 + k,
-        minRpx: SITE_RULES.fort.minRpx(f), pref: 150, muted: f.status && f.status !== "act", coastal: nearWater(w, f.cell), airfield: isAirfieldName(f.name),
+        kind: "fort", data: f, cell: f.cell, tier: f.tier, fort: "defence", prio: 200 + k,
+        minRpx: data.zoom?.[f.tier] ?? SITE_RULES.fort.minRpx(f), pref: 150, coastal: nearWater(w, f.cell),
       }));
-      m.ranges = (data?.ranges || []).filter((r) => Array.isArray(r.cells) && r.cells.length).map((r) => ({ range: r, ...prepareCellSet(w, r.cells) }));
+      m.ranges = m.installations.filter((f) => f.data.large).map((f) => ({ range: f.data, ...prepareCellSet(w, [f.cell]) }));
       m.rangeById = new Map(m.ranges.map((r) => [r.range.id, r]));
     } else if (name === "wonders") {
       m.wonders = (data?.wonders || []).filter(okCell(w)).map((x, k) => ({
@@ -193,7 +193,7 @@ function chooseCell(m, it, blocked, load) {
     let best = -1, bestS = Infinity;
     for (const c of cand) {
       if (!(c >= 0) || c === it.cell || blocked.has(c)) continue;
-      if (m.w.water?.[c] && !waterOk) continue;
+      if ((m.w.water?.[c] && !waterOk) || m.w.raw.owner[c] === -2) continue;
       const sc = Math.hypot(grid.cx(c) - tx, grid.cy(c) - ty) / grid.R + extra + (load.get(c) || 0) * 0.7 - (own.has(c) ? 0.4 : 0) +
         (m.w.resources?.byCell?.get(c)?.length ? 0.3 : 0);
       if (sc < bestS) { bestS = sc; best = c; }

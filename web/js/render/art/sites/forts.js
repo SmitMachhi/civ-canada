@@ -19,6 +19,8 @@ export const FORT_KINDS = {
       pad: "rgba(90,106,122,.55)" },
   reserve: { name: "Reserve", wall: "#a49e92", accent: "#6a6258", flag: "#d8cfba",
       pad: "rgba(106,98,88,.5)" },
+  defence: { name: "National Defence", wall: "#a8966a", accent: "#7a2a2a", flag: "#e8e2d0",
+      pad: "rgba(122,42,42,.55)" },
   other: { name: "Defense agency", wall: "#a2a2a2", accent: "#4a4a5a", flag: "#d0d0d0",
       pad: "rgba(74,74,90,.5)" },
 };
@@ -93,7 +95,9 @@ function paintFort(g, upx, kind, tier, joint, muted, sea, air = false) {
   g.save();
   g.scale(k, k);
   if (air) paintAirBase(g, upx / k, pal, tier, "anchor");
-  else if (kind === "army" || kind === "other") paintStarFort(g, upx / k, pal, tier);
+  else if (kind === "army" || kind === "defence" || kind === "other") {
+    paintStarFort(g, upx / k, pal, tier);
+  }
   else if (kind === "navy") paintNavalFort(g, upx / k, pal, tier, sea);
   else if (kind === "air" || kind === "air_guard") paintAirBase(g, upx / k, pal, tier);
   else if (kind === "marines") paintPalisade(g, upx / k, pal, tier, true);

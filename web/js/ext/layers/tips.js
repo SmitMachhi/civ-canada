@@ -2,7 +2,7 @@
 // from and the caveat that matters for it (suppressed counts are withheld; CFAF covers three modes
 // and understates air; the trade arc is a drawing aid).
 import { esc, compact, int, pct } from "../../format.js";
-import { FORT_KINDS, fortKind, WONDER_KINDS } from "../../render/art/sites.js";
+import { WONDER_KINDS } from "../../render/art/sites.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
 const num = (n, d = 1) => (n == null || !Number.isFinite(n) ? "–" : compact(n));
@@ -24,6 +24,10 @@ function usd(n) {
   if (a >= 1e6) return `$${(n / 1e6).toFixed(1)} million`;
   return `$${int(n)}`;
 }
+
+const num2 = (n) => (n >= 10 ? int(n) : Number(n).toFixed(2));
+const abbrOf = (m, pruid) => m.w.raw.provinces.find((p) => p.pruid === pruid)?.abbr || "";
+const rule = (m, id) => m.data.military?.rules?.[id] || "";
 
 const withheld = muted("withheld (suppressed by Statistics Canada)");
 
@@ -56,25 +60,20 @@ export const tips = {
     return lines.join("<br>");
   },
   fort(f, m) {
-    const comp = m.data.military?.components?.find((c) => c.id === f.component);
-    const name = comp?.name || FORT_KINDS[fortKind(f.component)]?.name || "Defense site";
-    const tier = { major: "Major installation", base: "Base", site: "Site" }[f.tier] || "";
-    const status = { act: "", semi: " · semi-active", care: " · caretaker status" }[f.status] ?? "";
-    const lines = [
-      `<b>${esc(f.name)}</b> ${muted(esc(f.state || ""))}`,
-      `${esc(name)}${f.joint ? " · joint base" : ""} · ${esc(tier)}${esc(status)}`,
-    ];
-    if (f.area_km2 != null) lines.push(`Boundary ${int(f.area_km2)} km²`);
-    lines.push(muted("DoD MIRTA. Sized by boundary area: no per-base headcount is published."));
+    const tier = { major: "Major property", base: "Base-sized property", site: "Small site" };
+    const where = [f.csd, abbrOf(m, f.province)].filter(Boolean).join(", ");
+    const lines = [`<b>${esc(f.name)}</b> ${muted(esc(where))}`,
+      `National Defence · ${esc(tier[f.tier] || "")}`];
+    const land = `${num2(f.area_km2)} km² of land (${esc(f.parcels)} parcels)`;
+    if (f.area_km2 != null) lines.push(land);
+    const ref = `Directory of Federal Real Property, no. ${esc(f.id)}.`;
+    lines.push(muted(`${ref} ${esc(rule(m, "tier"))}`));
     return lines.join("<br>");
   },
   range(r, m) {
-    const comp = m.data.military?.components?.find((c) => c.id === r.component);
-    return [
-      `<b>${esc(r.name)}</b> ${muted(esc(r.state || ""))}`,
-      `Restricted ground · ${esc(comp?.name || "")} · ${int(r.area_km2)} km²`,
-      muted("One of the 30 largest DoD boundaries (MIRTA), drawn on the hexes it covers."),
-    ].join("<br>");
+    return [`<b>${esc(r.name)}</b> ${muted(esc(abbrOf(m, r.province)))}`,
+      `Large Defence land · ${num2(r.area_km2)} km²`,
+      muted(esc(rule(m, "large_ground")))].join("<br>");
   },
   wonder(x, m) {
     const k = WONDER_KINDS[x.kind]?.name || "Wonder";
