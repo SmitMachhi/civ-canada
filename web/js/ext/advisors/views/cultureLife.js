@@ -13,13 +13,14 @@ export function faith(C) {
   const dv = C.data.levels.divisions;
   const lens = C.app.lensById?.get("faith_tradition");
   const body = section(C.el, { title: "Faith", kicker: "2021 Census", note: `${esc(lens?.note
-    || "")} The largest religion group by division, counted in divisions and in people.` });
+    || "")} The largest religion group by division: how many divisions each leads, and how `
+    + "many residents (of any faith or none) those divisions hold." });
   const cats = lens?.categories || [];
   const rows = cats.map((c) => {
     const list = dv.rows.filter((r) => r.v.faith_tradition === c.name);
     return { key: c.id, label: c.name, value: list.length, color: c.color, list,
-      text: `${int(list.length)} divisions`,
-      sub: `${count3(list.reduce((a, r) => a + (r.v.population || 0), 0))} people` };
+      text: `${int(list.length)} division${list.length === 1 ? "" : "s"}`,
+      sub: `home to ${count3(list.reduce((a, r) => a + (r.v.population || 0), 0))}` };
   }).filter((r) => r.value).sort((a, b) => b.value - a.value);
   barList(body, { rows, ariaLabel: "Largest religion group by division",
     onHover: (r) => C.link.hover(r ? rowsHighlight(dv, r.list, { dim: true, label: r.label })
