@@ -28,6 +28,9 @@ export const ADVISORS = [
   { id: "commerce", name: "Commerce", role: "Master of Trade", color: "#2fa4b8",
     dark: "#062630", blurb: "The great freight flows between cities and provinces, and the "
       + "busiest airports.", load: () => import("./views/commerce.js") },
+  { id: "culture", name: "Culture", role: "Keeper of Wonders", color: "#c25b9a",
+    dark: "#2e0c22", blurb: "Wonders of the land, faith and wellbeing, and the disasters "
+      + "places endure.", load: () => import("./views/culture.js") },
 ];
 
 // The council picker groups its advisors (an advisor not listed here joins the last group).
