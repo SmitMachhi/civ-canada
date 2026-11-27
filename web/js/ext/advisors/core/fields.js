@@ -1,6 +1,7 @@
 // The typed columns of the advisors' three levels (provinces and territories, cities, census
 // divisions). A field is {key, label, format, unit, higher_is, source, description, lens, group}.
 // Descriptions name the real table and vintage; values come only from web/data.
+import { RENT_BURDEN } from "../../../ui/infoPanel.js";
 
 export const F = (key, label, format, o = {}) => ({
   key, label, format, unit: o.unit || null, higher_is: o.higher_is || "neutral",
@@ -52,12 +53,10 @@ export function econFields(nation) {
     F("affordability", "Home value ÷ income", "ratio", { unit: "years of income",
       higher_is: "bad", group: "Prosperity",
       description: "Median dwelling value ÷ median household income." }),
-    F("rent_burden", "Renters' cost ÷ all households' income", "pct", {
+    F("rent_burden", RENT_BURDEN.label, "pct", {
       unit: "12 × renters' shelter cost ÷ all households' income", higher_is: "bad",
       source: CP, group: "Prosperity",
-      description: "12 × the median monthly shelter cost of renter households ÷ the median "
-        + "total income of all households, owners included: a ratio of two medians from "
-        + "different households, not what renters themselves pay of their own income." }),
+      description: RENT_BURDEN.description }),
     F("unemployment", "Unemployment", "pct", { unit: "unemployed ÷ labour force",
       higher_is: "bad", source: CP, group: "Prosperity",
       description: `Unemployed ÷ labour force aged 15+, May 2021, during COVID-19 (${v}).` }),

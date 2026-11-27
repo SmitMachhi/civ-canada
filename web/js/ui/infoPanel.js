@@ -3,6 +3,15 @@
 import { compact, dollars, esc, int, money, pct, yieldValue } from "../format.js";
 import { icon, glyph } from "./icon.js";
 
+// Rent burden's name and caveat, one text for the panels, the City View and the advisors
+// (ext/advisors/core/fields.js): cities.json `rent_burden` is a ratio of two medians.
+export const RENT_BURDEN = {
+  label: "Renters' cost ÷ all households' income",
+  description: "12 × the median monthly shelter cost of renter households ÷ the median total "
+    + "income of all households, owners included: a ratio of two medians from different "
+    + "households, not what renters themselves pay of their own income.",
+};
+
 // Industry → a "district" glyph: SVG icons i-<key> from icons.js; these emoji are only the
 // fallback.
 export const DISTRICT_ICON = {
@@ -32,7 +41,7 @@ export function yieldGrid(nation, yields, ranks = null, rankOf = 0) {
 }
 
 // One "value ▲ Canada value" row. higherIsGood: true / false / null (neutral).
-export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood) {
+export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood, title = "") {
   let cmp = "";
   if (v != null && nv != null && nv !== 0) {
     const ratio = v / nv;
@@ -44,7 +53,8 @@ export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood) {
     cmp = `<span class="cmp ${cls}">${arrow} Canada ${fmt(nv)}</span>`;
   }
   const head = `<span class="sl">${icon(ic, fallback, { size: 14 })}${esc(label)}</span>`;
-  return `<div class="stat-row">${head}<span><b>${fmt(v)}</b>${cmp}</span></div>`;
+  const tip = title ? ` title="${esc(title)}"` : "";
+  return `<div class="stat-row"${tip}>${head}<span><b>${fmt(v)}</b>${cmp}</span></div>`;
 }
 
 export function amenities(o, n) {
@@ -56,8 +66,8 @@ export function amenities(o, n) {
     ${statRow("l-home", "🏠", "Median dwelling value", o.home_value, n.home_value, dollars, null)}
     ${statRow("l-homeownership", "🔑", "Median renter cost / mo", o.median_rent, n.median_rent,
       dollars, false)}
-    ${statRow("l-rent-burden", "•", "Rent ÷ income", o.rent_burden, n.rent_burden, (x) => pct(x),
-      false)}`;
+    ${statRow("l-rent-burden", "•", RENT_BURDEN.label, o.rent_burden, n.rent_burden,
+      (x) => pct(x), false, RENT_BURDEN.description)}`;
 }
 
 /** The labour force aged 15+ with an industry: the sum of `jobs` (null when there is none). */

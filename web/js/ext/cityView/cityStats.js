@@ -3,6 +3,7 @@
 import { dollars, esc, int, pct } from "../../format.js";
 import { compact, money, popShort } from "./fmt.js";
 import { icon } from "../../ui/icon.js";
+import { RENT_BURDEN } from "../../ui/infoPanel.js";
 import { sparkline, meter, bar } from "./charts.js";
 import { popSeries, LAND } from "./model.js";
 import { citizensHtml } from "./citizens.js";
@@ -31,8 +32,9 @@ function stats(c, n) {
     ${stat("l-homeownership", "•", "Median renter shelter cost / month", c.median_rent,
       n.median_rent, dollars, null)}
     ${stat("l-home", "•", "Median dwelling value", c.home_value, n.home_value, dollars, null)}
-    ${stat("l-rent-burden", "•", "Rent burden (rent ÷ income)", c.rent_burden, n.rent_burden,
-      (x) => pct(x), "low")}
+    ${stat("l-rent-burden", "•", RENT_BURDEN.label, c.rent_burden, n.rent_burden,
+      (x) => pct(x), "low").replace('class="cv-stat"',
+      `class="cv-stat" title="${esc(RENT_BURDEN.description)}"`)}
   </div>`;
 }
 
