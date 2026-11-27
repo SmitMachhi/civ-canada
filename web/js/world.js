@@ -306,7 +306,7 @@ function computeProvinceLabels(w) {
       pick = bestFit(provinces[s].abbr);
       pick.size = Math.min(pick.size, 40);
     }
-    labels.push({ state: s, text: pick.text, x: pick.x, y: pick.y, angle: pick.angle, size: pick.size, depth: dist[a] });
+    labels.push({ state: s, text: pick.text, abbr: pick.text !== name, x: pick.x, y: pick.y, angle: pick.angle, size: pick.size, depth: dist[a] });
   }
   return labels;
 }
