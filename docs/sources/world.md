@@ -15,8 +15,9 @@ Content-Length or Last-Modified.
 - Same on `https://www150.statcan.gc.ca/n1/en/catalogue/92-160-X` (403).
 - These are NOT blocked: `www150.statcan.gc.ca/n1/tbl/csv/*.zip` (206), `www150.statcan.gc.ca/t1/wds/rest/*` (200),
   `www.statcan.gc.ca` (200), `www23.statcan.gc.ca/imdb` (200, slow), `geo.statcan.gc.ca` (200).
-- The open.canada.ca records for StatCan boundary files (CKAN `package_show`) link to www12 only. No 2021
-  boundary datasets are listed on open.canada.ca at all; the newest are 2016.
+- The open.canada.ca records for StatCan boundary files (CKAN `package_show`) link to www12 only. Two CKAN searches
+  ("boundary files 2021 census", "2021 Census boundary file provinces") found no 2021 boundary record; the newest
+  were 2016. That rests on those two searches only.
 - So every StatCan geography below comes from the **ArcGIS REST service `geo.statcan.gc.ca/geo_wa`**: plain GET URLs
   that return GeoJSON in lon/lat.
 
@@ -56,8 +57,9 @@ Content-Length or Last-Modified.
   - CBF is clipped to the shoreline and the **Great Lakes are cut out**. Point tests on the PR 35 polygon: Lake Ontario,
     Huron and Superior are outside, and so is Hudson Bay. **Lake Winnipeg, Great Slave Lake and Lake Nipigon are inside**
     (land). Keep upstream's rule that checks lake first, using Natural Earth lakes.
-  - `maxAllowableOffset` (here 0.01 degrees, about 1 km) simplifies **each feature on its own**, so neighbouring
-    polygons may not meet exactly. Upstream already tolerates this with its 7-sample majority and sliver fix.
+  - `maxAllowableOffset` (here 0.01 degrees, about 1 km) does work: the PEI polygon has 43,044 vertices without it
+    and 809 with it. It simplifies **each feature on its own**, so neighbouring polygons may not meet exactly.
+    Upstream already tolerates this with its 7-sample majority and sliver fix.
   - Size: PR at 0.01 degrees is still 760k vertices and 16.7 MB because of the Arctic coastline. The full CSD layer with
     geometry is about 40 MB or more (Nunavut alone is 6.1 MB), so fetch it **paged by `PRUID`**, one request per province.
   - There is no `exceededTransferLimit` on any query above, but keep a check for it: the record cap is 6000.
@@ -67,7 +69,7 @@ Content-Length or Last-Modified.
   `.../2026/Generalized_cartographic_boundary_files/MapServer` (published 2026-11-18). The generalized layer counts are
   PR 13, CD 290, CSD 5,046, with **no CMA or PC layer yet**. The 2026 generalized PR layer at full detail was 200,
   39,107,903 bytes, 1.83M vertices (no `maxAllowableOffset`). Recommend **2021**, because every 2021 Census table
-  (the ACS equivalent) is on 2021 geography; 2026 Census counts are not out yet.
+  (the ACS equivalent) is on 2021 geography. Whether any 2026 Census counts have been released was not checked here.
 
 ## census_gazetteer -> land area: StatCan `LANDAREA`; city points: NRCan CGNDB
 
@@ -84,7 +86,8 @@ Content-Length or Last-Modified.
 - Columns: CGNDB ID, Geographical Name, ISO Language Code, Language, Syllabic Form, Generic Term, Generic Category,
   Concise Code, Toponymic Feature ID, Latitude, Longitude, Location, Province - Territory, Relevance at Scale,
   Decision Date, Source.
-- Licence: OGL-Canada (CKAN `license_id` `ca-ogl-lgo` for NRCan records). Attribution (OGL text, fetched):
+- Licence: OGL-Canada. The CKAN record "Canadian Geographical Names - CGN" (`e27c6eba-3c5d-4051-9db2-082dc6411c2c`,
+  org nrcan-rncan, `license_id` `ca-ogl-lgo`) links to this `prov_csv_eng/` folder. Attribution (OGL text, fetched):
   "Contains information licensed under the Open Government Licence – Canada." Link: https://open.canada.ca/en/open-government-licence-canada
 - Format: zip, then CSV (UTF-8 with BOM). Parse with `zipfile` + `csv.DictReader` after `decode("utf-8-sig")`,
   the same way upstream reads the Gazetteer.
@@ -97,6 +100,9 @@ Content-Length or Last-Modified.
     - Lloydminster (840): two CITY points, one in AB and one in SK.
     - Squamish (934): two hits, neither a CITY.
   - Quebec names often have both a MUN1 and a CITY point.
+  - Of the 149 matched points, **145 fall inside their own CMA/CA polygon** (2021 CBF at 0.01 degrees). Four do not:
+    Saint John, Bathurst, Ladysmith and Prince Rupert. All are coastal, so the point probably sits just off the
+    clipped shoreline; this was not checked. Snap such a point to the CMA's land.
   - Alternative with no join problem: an interior point computed from the CSD polygon (StatCan REST, above). It is
     derived geometry, not a published point.
 
@@ -113,18 +119,22 @@ Content-Length or Last-Modified.
 - Format: HTML. Areas are `<li class="list-group-item indent-2"><a ...>535 - Toronto</a>` and member CSDs are
   `<li class="list-group-item indent-3">3520005 - Toronto`. Parse with `html.parser` or a regex (stdlib). Names are
   HTML entities (`&#45;`, `&#233;`), so run `html.unescape`.
-- Polygons and type: CMA layer 6 on the REST service (above): 152 areas, `CMATYPE` B = CMA (41), D = CA with tracts,
-  K = CA without tracts (D+K = 111).
+- Polygons and type: CMA layer 6 on the REST service (above): 152 areas, `CMATYPE` B 41, D 105 parts, K 9 parts
+  (D+K = 111 areas). B = CMA and D/K = CA is **inferred** from the counts matching SAC A (41) and B (111). The meaning
+  of D versus K was not fetched.
+- Join check: the 152 SAC area codes equal the 152 REST `CMAUID`s, and all 1,007 SAC member CSD codes exist in the REST
+  CSD layer's `CSDUID`s.
 - Licence: StatCan Open Licence / OGL-Canada, same attribution as the boundaries ("Adapted from Statistics Canada,
   Standard Geographical Classification (SGC) 2021, Statistical Area Classification variant").
-- Coverage: every PR/T except **Nunavut (no CMA or CA)**. **PEI has no CMA**, only CAs (Charlottetown, Summerside).
+- Coverage: every PR/T except **Nunavut (no CMA or CA)**. **PEI has no CMA**, only two type-D areas (Charlottetown,
+  Summerside).
   YT has Whitehorse (CA 990) and NT has Yellowknife (CA 995).
 - Gaps compared with upstream:
   - **No "principal city" list exists.** The SAC member list is in CSD code order (Toronto's begins with Pickering).
     The implementer needs a published rule. Options: the CSD whose name equals the CMA name (multi-name CMAs such as
     "Kitchener - Cambridge - Waterloo" take the first name); or the largest member CSD by 2021 population (needs the
     population table, another worker's domain).
-  - Also on www23: SGC 2021 structure CSV (PR > CD > CSD),
+  - Also fetched, from www.statcan.gc.ca: the SGC 2021 structure CSV (PR > CD > CSD),
     `https://www.statcan.gc.ca/en/statistical-programs/document/sgc-cgt-2021-structure-eng.csv`
     -> 200, text/csv, 239,897 bytes. It has no CMA column.
 - Recommendation: build the metro footprint by **sampling hexes against the CMA polygons directly**, rather than via
@@ -176,8 +186,13 @@ Content-Length or Last-Modified.
   | 5 | 5,937x5,000 | 960 m | 120 | 2,106,590 (offsets 2,680,127..4,786,793) |
   | 6 | 2,968x2,500 | 1,920 m | 30 | **559,145** (offsets 2,120,742..2,678,944) |
   | 9 | 371x312 | | 1 | |
-  - All overviews sit in the **first about 4.8 MB** of the file, so one leading-block download (upstream has
-    `Source.download_prefix`) or a few Range GETs gets every level from 960 m up.
+  - The 960 m and coarser overviews (IFD5 to IFD9) and all IFD headers and tile indexes sit in bytes
+    **0..4,787,668** (the last IFD5 tile ends there; IFD6 tiles end at 2,680,118). The finer IFD0 to IFD4 levels are
+    elsewhere in the file.
+  - How to fetch: upstream's `core.fetch.download()` takes `headers=`, and `_fetch_to` accepts any 2xx, so
+    `download(..., headers={"Range": "bytes=0-4787668"}, expect_binary=True)` saves that block. The manifest
+    sha256/bytes then describe the block, not the 2.1 GB file. `download_prefix()` does not fit: it filters text rows
+    by a line prefix, it does not count bytes.
   - IFD6 is about 2 km, the same as upstream's 2 km NLCD grid.
 - Decode proof (stdlib only, a 40-line pure-Python TIFF-LZW decoder):
   - The IFD9 tile and IFD6 tiles 2, 3, 15, 19, 22 and 27 were fetched by Range (5,037 to 42,361 bytes each) and each
@@ -199,11 +214,13 @@ Content-Length or Last-Modified.
   upstream's NLCD is outside CONUS.
 - Parse note: stdlib can read it, but needs new code, not upstream's `nlcd.py`:
   - BigTIFF IFD reader (`struct`)
-  - TIFF-LZW decoder (no stdlib codec; `zlib` does not apply)
+  - TIFF-LZW decoder (no stdlib codec; `zlib` does not apply): MSB-first codes of 9 to 12 bits, clear code 256,
+    end code 257, "early change" (widen one code before the table fills)
   - **Ellipsoidal LCC forward for EPSG:3979.** Upstream only has `AlbersEllipsoid` for EPSG:5070.
-  - Prototype scripts: `scratchpad\tiffhdr.py`, `scratchpad\lzwtile.py`, `scratchpad\world-tools\lc_ifd6.py`.
-- Gaps against NLCD classes (no Canadian national source fills them):
-  - **No pasture/hay** (NLCD 81). Class 15 cropland is the only agricultural class, so `pct.pasture` has no source.
+  - Prototype scripts (scratch): `scratchpad\world-tools\tiffhdr.py`, `lzwtile.py`, `lzwtile_lib.py`, `lc_ifd6.py`.
+- Gaps against NLCD classes:
+  - **No pasture/hay** (NLCD 81). Class 15 cropland is the only agricultural class. Partial source: AAFC Annual Crop
+    Inventory (below).
   - **No developed intensity levels** (21/22/23/24). There is one urban class (17), so upstream's "22+23+24 >= 30%"
     rule must become a class-17 share. NLCD 21 (developed open space) has no equivalent.
   - **No woody vs emergent wetland split** (90/95): one class, 14.
@@ -212,10 +229,17 @@ Content-Length or Last-Modified.
   - The **overview resampling method is not recorded** in the file (producer "PCI Geomatica"). Nearest versus mode
     is unknown; verify against full-resolution tiles or document it.
   - Vintage 2020.
-- Not a national alternative: AAFC Annual Crop Inventory (`https://agriculture.canada.ca/imagery-images/rest/services/annual_crop_inventory/2024/ImageServer`).
-  `exportImage ... &format=tiff&compression=None&interpolation=RSP_NearestNeighbor&f=image` returns 200, image/tiff,
-  17,554 bytes, uncompressed. But it covers provinces + Yukon only, and its `rasterAttributeTable` came back empty
-  (no legend verified). Do not use it for pasture without a fetched legend.
+- Partial source for pasture: AAFC Annual Crop Inventory 2024. CKAN "Annual Crop Inventory", OGL-Canada,
+  copyright "Agriculture and Agri-Food Canada".
+  - Service: `https://agriculture.canada.ca/imagery-images/rest/services/annual_crop_inventory/2024/ImageServer`
+    (30 m, U8; Web Mercator 3857 extent).
+  - Proof: `exportImage?bbox=-11700000,6400000,-11600000,6500000&bboxSR=3857&size=100,100&format=tiff&compression=None&interpolation=RSP_NearestNeighbor&f=image`
+    returned 200, image/tiff, 17,554 bytes, uncompressed tiled TIFF (readable with `struct`).
+  - `/legend?f=json`: 200, 25,852 bytes, 75 classes, including **"Pasture/forages"**, "Grassland" and "Urban/developed".
+    The legend gives labels only, not pixel values; `rasterAttributeTable` came back empty. The pasture pixel code is
+    **unverified**.
+  - Coverage per the service description: "all Canadian provinces and the Yukon Territory". NT and NU are not
+    covered, so pasture there must be null, not 0.
 
 ## natural_earth / natural_earth_roads -> keep Natural Earth v5.1.2 (same pinned URLs)
 
@@ -238,7 +262,8 @@ Content-Length or Last-Modified.
   raster map data @ naturalearthdata.com."
 - Format: GeoJSON. Upstream `load_geojson` and `geojson_rings`/`geojson_lines` work unchanged. The `BBOX` constant
   must become the projected frame.
-- Canada coverage (features with a vertex in lon -141.1..-52.5, lat 41.6..83.2):
+- Coverage, as **box counts**: features with a vertex in lon -141.1..-52.5, lat 41.6..83.2. The box includes the
+  northern US. Per-territory road and rail coverage was not tested.
   - 50m lakes: 146 (39 north of 60N). Includes Great Bear, Great Slave, Winnipeg, Superior, Nettilling.
   - 10m lakes: 439 (165 north of 60N).
   - 50m rivers: 75 (19 north of 60N). Includes Mackenzie, Yukon, Back, Thelon, Nelson, Churchill, Fraser, St. Lawrence.
@@ -248,8 +273,8 @@ Content-Length or Last-Modified.
     - type: 679 Secondary Highway, 149 Major Highway, 67 Ferry Route, 5 Beltway
     - level: 503 State, 153 Federal, 73 Interstate, 67 Ferry, 33 Other, 71 none
 - Caveats:
-  - NE's `level` values are US words. On Canadian roads "Interstate" carries route names such as 1, 20, 40 and 401,
-    so they are NE's tiers, not Canadian designations. The port must relabel them.
+  - NE's `level` values are US words. On Canadian roads, "Interstate" features carry route names 1, 20, 55, 40, 440
+    and 10, so they are NE's tiers, not Canadian designations. The port must relabel them.
   - Railroads have no country field: clip them to Canadian land, as upstream clips to US land.
   - Generalised line work; NE says the road alignment dates from v1.5/v2.0.
 
@@ -292,7 +317,8 @@ All numbers below are from the Natural Earth 50m Canada outline, using upstream'
   - B halves the High Arctic distortion (1.14 against 1.34 at 83N; Albers is equal-area, so this is shape only), but
     its frame crosses the antimeridian (top-left at -180.7), which upstream code does not handle.
 - Frame in lon/lat for A: corners (-178.4, 69.0), (-8.4, 62.4), (-123.4, 36.0), (-61.4, 32.8); top-middle (-68.6, 86.6).
-  The north pole is just outside the frame. The ETOPO, Natural Earth and other windows must use this frame.
+  Sampling the frame edges gives a latitude range of 32.8 to 88.8N and a longitude range of -178.4 to -8.4. The ETOPO,
+  Natural Earth and other windows must use this frame.
 
 ### Q3. Neighbours (NE 50m countries with a vertex inside frame A)
 | neighbour | NE ADMIN (ADM0_A3) | vertices in frame | lat / lon range | in NE? |
@@ -312,8 +338,11 @@ All numbers below are from the Natural Earth 50m Canada outline, using upstream'
 ## Gaps (no real Canadian public source found)
 1. **Principal cities**: StatCan publishes no principal-city list for CMAs/CAs. A rule must be chosen; see cbsa_delineation.
 2. **City point keyed to StatCan codes**: no Gazetteer-style internal point per CSD/CMA. CGNDB points need a name join
-   (149/152 resolved), or compute interior points from polygons.
-3. **Pasture/hay share**: not in 2020 Land Cover of Canada. AAFC ACI is not national and its legend is unverified.
+   (149/152 resolved by name; 145 of those land inside their own CMA polygon), or compute interior points from polygons.
+3. **Pasture/hay share, partial**:
+   - Not in 2020 Land Cover of Canada.
+   - AAFC ACI has a "Pasture/forages" class, but only for the provinces and Yukon, and its pixel code is unverified.
+   - NT and NU have no source, so their value must be null.
 4. **Developed intensity levels** (NLCD 21-24) and **developed open space**: one urban class only.
 5. **Woody vs emergent wetland split**: one wetland class only.
 6. **Scripted download of StatCan www12 static files** (boundary zips, Geographic Attribute File, relationship
