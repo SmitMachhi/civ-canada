@@ -324,6 +324,7 @@ CASES = {
     "sources without sha": lambda w: w[S][0]["files"][0].pop("sha256"),
     "empty attribution": setp([S, 0], "attribution", " "),
     "no licence link": lambda w: w[S][1].pop("license_url"),
+    "second licence unlinked": setp([S, 1], "more_licenses", [{"license": "OGL"}]),
 }
 
 

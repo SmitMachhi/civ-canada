@@ -36,8 +36,12 @@ RULE = ("Every airport of Statistics Canada's passenger and cargo tables, placed
         "at '/' is tried the same way; among several aerodromes the one named exactly so wins, "
         "else the one of the highest CanVec policy class (National Airports System, regional, "
         "Arctic) if it is alone, and only if no other unmatched airport wants it. Airports still "
-        "unmatched are listed, not drawn. Counts StatCan suppresses are null and shown as "
-        "withheld.")
+        "unmatched are listed, not drawn. A count with no published figure is null and says "
+        "why: withheld (suppressed by Statistics Canada), another Statistics Canada symbol "
+        "(not available, not applicable, too unreliable), or no row in that year's table, "
+        "with the last year that had a published figure.")
+COUNTS = ("enplaned", "enplaned_prev", "passengers", "cargo_t")  # the counts infrastructure.json
+# ships; a null one has an entry in `missing` (pipeline/sources/airport_cells.py)
 
 
 def aerodrome_provinces(aeros, provinces, proj, grid, owner, pruids) -> list[str | None]:
@@ -111,6 +115,7 @@ def site(a: dict, hit: dict, at: tuple, pruid: str, years: tuple) -> dict:
             "city": hit["community"], "class": CLASS_CODE.get(hit["cls"], "other"),
             "enplaned": num(a["enplaned"]), "enplaned_prev": num(a["enplaned_prev"]),
             "passengers": num(a["passengers"]), "cargo_t": num(a["cargo_t"]),
+            "missing": {k: v for k, v in a["missing"].items() if k in COUNTS},
             "year": years[0], "cargo_year": years[1], "x": round(x, 1), "y": round(y, 1),
             "cell": cell, "province": pruid, "placed_by": hit["placed_by"]}
 
@@ -127,7 +132,9 @@ def build_airports(traffic, aeros, aero_prov, pruid_of, locate) -> tuple[list, l
         if at is None:
             reason = hit if isinstance(hit, str) else "its aerodrome is off Canadian land"
             unplaced.append({"name": a["name"], "province": pruid, "reason": reason,
-                             "enplaned": a["enplaned"] and round(a["enplaned"])})
+                             "enplaned": None if a["enplaned"] is None else round(a["enplaned"]),
+                             "missing": {k: v for k, v in a["missing"].items()
+                                         if k == "enplaned"}})
         else:
             placed.append(site(a, hit, at, pruid, years))
     placed.sort(key=lambda s: (s["enplaned"] is None, -(s["enplaned"] or 0), s["name"]))

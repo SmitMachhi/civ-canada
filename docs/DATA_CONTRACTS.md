@@ -947,14 +947,16 @@ country test). About 200 kB.
   "port_zoom": 15,                                      // every port drawn from this hex radius (css px), one size
   "ports": [{"id": "1730…", "name": "Vancouver", "scalerank": 3, "tonnes": null, "website": "…" | null,
              "lon": -123.07, "lat": 49.30, "x": …, "y": …, "cell": …, "snap_km": 0.0, "province": "59",
-             "division": "5915" | null, "cma": "933" | null}],   // by province, then name
+             "division": "5915", "cma": "933" | null}],   // by province, then name
   "ports_foreign": [{"name": "Vancouver", "country": "United States of America", "km_to_canada": 300.4}],
   "airports": [{"id": "CYYZ", "name": "Toronto/Lester B Pearson International", "aerodrome": "…", "city": "Toronto",
                 "class": "nas|regional|arctic|other", "enplaned": 22934955 | null, "enplaned_prev": … | null,
                 "passengers": … | null, "cargo_t": … | null, "year": 2025, "cargo_year": 2025,
-                "x": …, "y": …, "cell": …, "province": "35", "division": "3521" | null, "cma": "535" | null,
-                "placed_by": "exact name|name words|name part"}],  // by enplaned, desc; ids unique
-  "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null}]
+                "x": …, "y": …, "cell": …, "province": "35", "division": "3521", "cma": "535" | null,
+                "placed_by": "exact name|name words|name part",
+                "missing": {"cargo_t": {"status": "no row", "last_year": 2024 | null}}}],  // by enplaned, desc; ids unique
+  "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null,
+                "missing": {"enplaned": {"status": "x", "last_year": null}}}]
 }
 ```
 
@@ -1002,12 +1004,28 @@ country test). About 200 kB.
   if no other unmatched airport wants the same aerodrome. `placed_by` names the step. No hand-typed table.
   Anything still unmatched is in `unplaced` with its reason and is never drawn. `enplaned` (passengers enplaned, the
   FAA-enplanement equivalent), `passengers` (enplaned + deplaned) and `cargo_t` (tonnes loaded + unloaded) are
-  StatCan's newest year; a suppressed count is `null` and the app says "withheld"; `0` is a published zero. `class` is
+  StatCan's newest year (`enplaned_prev` the year before); `0` is a published zero. A count with no published figure
+  is `null` and has an entry in `missing` (exactly the null counts; for `unplaced`, `enplaned` only):
+  `{status, last_year}`, status = the publisher's symbol on that year's row (`x` suppressed, `..` not available, `...`
+  not applicable, `F` too unreliable), `"no value"` (a row with neither value nor symbol) or `"no row"` (that year's
+  table has no row for it), and `last_year` = for `"no row"` only, the newest earlier year with a published value, else
+  `null`. Only `x` reads "withheld"; the app says each other case as it is (`airportMissing.js`). An airport is listed
+  when either table has a row for it in its newest year or the one before. `class` is
   CanVec's airport class (no FAA hub equivalent exists).
-* A site's `cell` is the Canadian land cell at its point, else the nearest within 2 rings; `x`/`y` stay the true
-  position. `division` = the cduid of that cell, `cma` = the most populous cities.json city whose footprint holds it.
+* An airport's `cell` is the Canadian land cell at its point, else the nearest within 2 rings (a port's: the rule
+  above); `x`/`y` stay the true position. The hex is only where the site is drawn: `division` and `cma` describe the
+  true point (`infra_where.py`). `division` = the 2021 census division of the site's own province or territory whose
+  boundary (`statcan_boundaries`) is nearest the point, 0 km inside (the generalised boundaries leave some shore
+  points just outside every division), so it is never null and always of the site's province. `cma` = the
+  cities.json city whose 2021 CMA/CA boundary holds the point or lies within 1 km of it (the boundaries' generalisation;
+  airports such as Camrose and Cranbrook, and harbour points such as Vancouver's, sit just outside), else null; a
+  city with no such boundary (Iqaluit, one
+  census subdivision) is matched instead when its footprint holds the site's `cell`. `check` FAILs on an airport or
+  port whose `division` is null, unknown or not of its province.
 * `infrastructure.py` defines `check(web_dir)`: link shape and ends, duplicates, airport keys, land cells, counts
-  null or whole, references, the port rules above, and a summary of links, airports by class and by province.
+  null or whole, `missing` naming exactly the null counts with a known status, the same `missing` as the
+  `airport_traffic` interim (re-read, as trade.json's check re-reads cfaf), references, the port rules above, and a
+  summary of links, airports by class and by province, and the null counts split by status.
 
 ### trade.json (eager)
 
@@ -1034,7 +1052,8 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
               "tonnes_k": … | null, "tkm_m": … | null,
               "mode_mcad": {"air": 6550.5 | null, "rail": …, "truck": …},
               "modes": {"air": 0.1135 | null, "rail": …, "truck": …}, "top_mode": "truck", "top_commodity": 0,
-              "suppressed": 0, "lower_bound": false, "dist_km": 506}],   // rank order (published_mcad, desc)
+              "suppressed": 0, "lower_bound": false, "withheld_modes": ["air"] | [],
+              "dist_km": 506}],   // rank order (published_mcad, desc)
   "listed": [{"a": "18", "b": "20", "published_mcad": 117867.2, "…": "as a route without rank and dist_km",
               "reason": "a rest-of-province zone has no single point"}]           // the 12 largest flows not drawn
 }
@@ -1057,7 +1076,9 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   mode's `mode_mcad`, every share in `modes`, a partner's value and a zone's `totals_mcad` entry. `suppressed` counts
   the pair's suppressed value cells and `lower_bound` is true when there is any. `published_mcad` is the sum of the
   published value cells only: equal to `value_mcad` when nothing is suppressed, else a lower bound used only to rank
-  routes and size arcs. A mode with no row in the table has `mode_mcad` and share null. `modes` sum to 1 when nothing
+  routes and size arcs. A mode with no row in the table has `mode_mcad` and share null too, but is not withheld:
+  `withheld_modes` lists exactly the modes with a suppressed value cell (`check` FAILs otherwise, against the cfaf
+  interim), and the app says "withheld" only for those. `modes` sum to 1 when nothing
   is suppressed. A pair with no published value cell is neither a route nor listed. In 2017, 22 of the 30 routes
   have their total withheld (two suppressed air cells each).
 * Values are CFAF's published survey and administrative figures in **million current Canadian dollars**
@@ -1296,8 +1317,9 @@ map switch is first turned on.
 
 ## sources.json
 
-A list of `{id, title, publisher, homepage, license, license_url, attribution, description, used_for, vintage, files:
-[{file, url, retrieved, sha256, bytes}]}`, one per source that a builder `REQUIRES` (a fetched source no built layer
+A list of `{id, title, publisher, homepage, license, license_url, attribution, description, used_for, more_licenses,
+vintage, files: [{file, url, retrieved, sha256, bytes}]}`, where `more_licenses` = `[{license, license_url}]` lists
+each further licence a source's files come under (an https link each; `[]` for most), one per source that a builder `REQUIRES` (a fetched source no built layer
 uses yet is not listed). `attribution` is the exact credit text the licence asks for (see "11.
 Licences and attribution"); `check` FAILs when it is empty. `landcover_2020`'s file is a byte range: its manifest entry
 has a `partial` note and `sha256`/`bytes` of the saved block.

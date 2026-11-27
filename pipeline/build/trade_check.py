@@ -14,7 +14,7 @@ from .trade_withheld import withheld_errors
 KEYS = ["version", "vintage", "year", "sources", "rule", "path_note", "scope", "units", "modes",
         "commodities", "zones", "routes", "listed"]
 FLOW_KEYS = {"a", "b", "value_mcad", "published_mcad", "tonnes_k", "tkm_m", "mode_mcad", "modes",
-             "top_mode", "top_commodity", "suppressed", "lower_bound"}
+             "top_mode", "top_commodity", "suppressed", "lower_bound", "withheld_modes"}
 KINDS = {"cma", "province", "rest_of_province"}
 
 
@@ -34,6 +34,10 @@ def flow_error(r, zones: dict, modes: set, commodities: dict) -> str | None:
     known = [v for v in shares.values() if v is not None]
     if set(shares) != modes or set(r["mode_mcad"]) != modes or r["top_mode"] not in modes:
         return "modes and mode_mcad must cover the file's modes"
+    held = r["withheld_modes"]
+    if not (isinstance(held, list) and set(held) <= modes
+            and all(r["mode_mcad"][k] is None for k in held) and not (held and whole)):
+        return "withheld_modes must be modes with a null mode_mcad, only when a cell is suppressed"
     if (whole and abs(sum(known) - 1) > 0.01) or (not whole and known):
         return "mode shares must sum to 1 when no cell is suppressed, else be null"
     if r["top_commodity"] is not None and str(r["top_commodity"]) not in commodities:
