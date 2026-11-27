@@ -82,10 +82,11 @@ export function initPedia(data) {
     },
     Lenses: () => `
       ${h2("layers", "▤", "Lenses")}
-      <p>Lenses recolour the map by one measure, built from county data (${esc(data.lenses.vintage)}). Each hex is sampled
-      at 7 points. A county covering some of them is assumed to cover that share of the hex. Small dense counties that no
-      sample hits (Manhattan, Virginia's independent cities) are added to the hex containing their centre. Income and home
-      value are averaged over the counties in a hex, weighted by population.</p>
+      <p>Lenses recolour the map by one measure, built from census division data
+      (${esc(data.lenses.vintage)}). Each hex is sampled at 7 points. A division covering some of
+      them is assumed to cover that share of the hex. A small division that no sample hits is
+      added to the hex nearest its centre. The other division figures are averaged over the
+      divisions in a hex, weighted by their people in it. Each legend states its lens's caveat.</p>
       <p>The legend shows how many hexes fall at each value. Hover or drag on it to show only that range on the map.</p>
       ${(data.lenses.groups || [{ id: null, name: "" }]).map((g) => {
         const ls = data.lenses.lenses.filter((l) => !g.id || l.group === g.id);
@@ -96,7 +97,10 @@ export function initPedia(data) {
           <i class="le-ramp" style="background:linear-gradient(90deg, ${(l.ramp || []).map(esc).join(",")})"></i>
           <span class="muted">Scale: ${esc(l.scale)}, ${l.domain[0].toLocaleString()}–${l.domain[1].toLocaleString()} ${esc(l.unit)}${
             l.higher_is === "good" ? " · higher is better" : l.higher_is === "bad" ? " · higher is worse" : ""}${l.source ? " · " + esc(srcName(l.source)) : ""}</span></p></div></div>`).join("")}`;
-      }).join("")}`,
+      }).join("")}
+      ${(data.lenses.omitted || []).length ? `<h3 class="grp">Not available for Canada</h3>
+        ${data.lenses.omitted.map((o) => `<p><b>${esc(o.name)}</b>: ${esc(o.reason)}</p>`)
+          .join("")}` : ""}`,
     Resources: () => {
       const r = data.resources;
       if (!r?.types?.length) return `${h2("resources", "⛏️", "Resources")}<p class="muted">This data build has no resources layer.</p>`;

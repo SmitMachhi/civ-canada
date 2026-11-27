@@ -73,7 +73,7 @@
   "web/js/ui/icon.js": {"long_lines": 2},
   "web/js/ui/infoPanel.js": {"long_lines": 24},
   "web/js/ui/minimap.js": {"long_lines": 2},
-  "web/js/ui/pedia.js": {"long_functions": 1, "long_lines": 44},
+  "web/js/ui/pedia.js": {"long_functions": 1, "long_lines": 41},
   "web/js/ui/provincePanel.js": {"long_functions": 1, "long_lines": 8},
   "web/js/ui/tooltip.js": {"long_lines": 8},
   "web/js/ui/topbar.js": {"long_lines": 6}

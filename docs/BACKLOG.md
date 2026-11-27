@@ -58,7 +58,7 @@ Goal: parks, universities, landmarks, each picked by a rule stored in the file. 
 Goal: largest freight flows as arcs. Owns: `pipeline/build/trade.py`, its sources, `trade.json`, `tests/test_trade.py`. Done: L* rule. Status: done (CFAF 2017, 30 routes between CMA and whole-province zones; rest-of-province flows listed)
 
 ## L6 County-equivalent lenses
-Goal: `counties.json` equivalent and its lenses. Owns: `pipeline/build/counties.py`, its sources, that file, `tests/test_county_lenses.py`. Done: L* rule; every C1 county equivalent has a row (nulls allowed). Status: doing
+Goal: `counties.json` equivalent and its lenses. Owns: `pipeline/build/counties.py`, its sources, that file, `tests/test_county_lenses.py`. Done: L* rule; every C1 county equivalent has a row (nulls allowed). Status: done (`divisions.json`, 293 rows; 13 division lenses on 2021 Census, CCHS 2023/2024 by the health-region rule; no broadband, uninsured, veterans or disasters lens: listed in the Almanac)
 
 ## L7 Disasters
 Goal: disaster lens and records. Owns: `pipeline/build/disasters.py`, its sources, `disasters.json`. Done: L* rule. Status: done (all 1,489 CDD events to December 2022, 1,321 drawn at their published point, counts by province; no county declarations lens: no Canadian source)
