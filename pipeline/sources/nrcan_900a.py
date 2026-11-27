@@ -53,7 +53,8 @@ def text(value: str) -> str | None:
 
 
 def mine(r: dict) -> dict:
-    parts = re.split(r",\s*|\s+and\s+", r["PRD_DESC_E"])
+    # split on commas and "and" outside parentheses: "Coal (metallurgical, thermal)" is one item
+    parts = re.split(r"(?:,\s*|\s+and\s+)(?![^()]*\))", r["PRD_DESC_E"])
     return {"name": r["NAME_E"], "operation": r["OPERATIO_E"], "owner": text(r["OWNER_E"]),
             "facility": text(r["FACILITY_E"]), "product": text(r["PRODUCT_E"]),
             "commodities": [p.strip() for p in parts if p.strip()], "city": text(r["CITY_E"]),

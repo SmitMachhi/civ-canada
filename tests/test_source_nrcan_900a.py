@@ -53,6 +53,14 @@ class Nrcan900aTest(unittest.TestCase):
         self.assertEqual((m["lat"], m["lon"]), (56.33, -62.1))
         self.assertNotIn("employees", m)
 
+    def test_comma_inside_parentheses_is_one_commodity(self):
+        row = {"NAME_E": "Elk", "OPERATIO_E": "Coal mines", "OWNER_E": "", "FACILITY_E": "",
+               "PRODUCT_E": "Coal", "PRD_DESC_E": "Coal (metallurgical, thermal) and lime",
+               "CITY_E": "", "PROVINCE_E": "British Columbia", "LATITUDE": "50",
+               "LONGITUDE": "-115"}
+        self.assertEqual(nrcan_900a.mine(row)["commodities"],
+                         ["Coal (metallurgical, thermal)", "lime"])
+
     def test_fields(self):
         (f,) = [nrcan_900a.field(r) for r in nrcan_900a.layer(self.z, "_OilAndGas")]
         self.assertEqual((f["name"], f["kind"], f["province"]),
