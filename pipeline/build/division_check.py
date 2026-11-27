@@ -8,6 +8,9 @@ from __future__ import annotations
 from ..checks.report import is_int, is_num
 from .resource_check import load
 
+DENSEST = 3  # the most densely peopled divisions are cities: each must be mostly built-up
+COVER = ("forest", "crop", "developed")
+
 
 def value_error(f: dict, v, ctx: dict) -> bool:
     """True when value v does not fit field f."""
@@ -39,6 +42,29 @@ def errors(doc: dict, ctx: dict) -> list[str]:
     return out
 
 
+def cover_errors(doc: dict) -> list[str]:
+    """Land cover is the division's own (division_cover.py): its shares fit in its land, the
+    densest divisions are mostly built-up, Nunavut has no cropland and the Prairies have a
+    division that is mostly cropland."""
+    col = {c: j for j, c in enumerate(doc["columns"])}
+    rows = [r for r in doc["rows"] if r[col["forest"]] is not None]
+    out = []
+    over = [r[0] for r in rows if sum(r[col[k]] for k in COVER) > 1.0015]
+    if over:
+        out.append(f"forest + crop + developed above 1 in {over[:3]}")
+    dense = sorted((r for r in doc["rows"] if r[col["density"]] is not None),
+                   key=lambda r: -r[col["density"]])[:DENSEST]
+    if any(r[col["developed"]] is None or r[col["developed"]] <= 0.5 for r in dense):
+        out.append(f"the {DENSEST} densest divisions must be mostly built-up, got "
+                   f"{[(r[1], r[col['developed']]) for r in dense]}")
+    if any(r[col["crop"]] for r in rows if r[2] == "62"):
+        out.append("a Nunavut division has cropland")
+    sask = [r[col["crop"]] for r in rows if r[2] == "47"]
+    if sask and max(sask) <= 0.5:
+        out.append("no Saskatchewan division is mostly cropland")
+    return out
+
+
 def check_divisions(web_dir) -> list[tuple[str, str]]:
     doc = load(web_dir, "divisions.json")
     if doc is None:
@@ -53,6 +79,7 @@ def check_divisions(web_dir) -> list[tuple[str, str]]:
            "cities": {c["id"] for c in load(web_dir, "cities.json") or []},
            "traditions": {c["id"] for c in trad.get("categories", [])}}
     out = [("FAIL", f"divisions.json: {e}") for e in errors(doc, ctx)]
+    out += [("FAIL", f"divisions.json land cover: {e}") for e in cover_errors(doc)]
     if out:
         return out
     n = len(doc["rows"])

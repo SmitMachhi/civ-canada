@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pipeline.build import (division_check, division_columns, division_faith, division_fields,
+from pipeline.build import (division_check, division_columns, division_cover, division_faith,
+                            division_fields,
                             division_health, division_lenses)
 
 PROFILE = {"7": 100.0, "229": 80000, "1474": 400000, "331": 12.5, "40": 41.2, "1513": 1000,
@@ -108,12 +109,17 @@ class ColumnsTest(unittest.TestCase):
         self.assertEqual(division_columns.city_of("1001", 100, pops, csd_city), "x")
         self.assertIsNone(division_columns.city_of("1001", 130, pops, csd_city))
 
-    def test_land_shares_mean_over_samples(self):
-        world = {"divisions": ["a", "b"], "division_samples": [[0, 0, 1], [0]],
-                 "pct": {"forest": [30, 90], "crop": [0, 0], "developed": [10, 0]}}
-        out = division_columns.land_shares(world)
-        self.assertEqual(out[0]["forest"], 0.5)
-        self.assertEqual(out[1]["developed"], 0.1)
+    def test_cover_counts_pixel_centres_inside_the_rings(self):
+        # 4 x 4 raster, pixel centres at 0..3; classes: A = no data, P = 15 crop, R = 17 built-up,
+        # S = 18 water, B = 1 forest. The ring covers centres x 1..2, y 1..2; the hole x 2, y 2.
+        raster = {"x0": 0.0, "dx": 1.0, "y0": 0.0, "dy": 1.0, "cols": 4, "rows_n": 4,
+                  "rows": ["PPPP", "PRBP", "PRSP", "PPPP"]}
+        ring = [[0.5, 0.5], [2.5, 0.5], [2.5, 2.5], [0.5, 2.5]]
+        hole = [[1.5, 1.5], [2.5, 1.5], [2.5, 2.5], [1.5, 2.5]]
+        counts = division_cover.pixel_counts([ring, hole], raster, lambda x, y: (x, y))
+        self.assertEqual(counts, {17: 2, 1: 1})
+        counts = division_cover.pixel_counts([ring], raster, lambda x, y: (x, y))
+        self.assertEqual(counts, {17: 2, 1: 1, 18: 1})
 
 
 def dataset(**edit):

@@ -21,6 +21,8 @@ def field(key, label, fmt, unit, higher, source, desc) -> dict:
 
 P, N = "profile_divisions", "neutral"
 LENS = "Same value as the lens of that name."
+COVER = ("Share of the division's land pixels (1,920 m overview; water left out) whose centres "
+         "fall inside its own 2021 boundary.")
 FIELDS = [
     field("cduid", "Census division", "text", None, N, "statcan_boundaries", "CDUID."),
     field("name", "Name", "text", None, N, "statcan_boundaries", "As published."),
@@ -49,31 +51,15 @@ FIELDS = [
     field("faith", "Reports a religion", "pct", None, N, "census_religion", LENS),
     field("faith_tradition", "Largest religion", "text", None, N, "census_religion",
           "A category id of the Largest religion lens."),
-    field("forest", "Forest", "pct", None, N, "landcover_2020", "Mean share over its samples."),
-    field("crop", "Cropland", "pct", None, N, "landcover_2020", "Mean share over its samples."),
-    field("developed", "Built-up", "pct", None, N, "landcover_2020",
-          "Mean share over its samples."),
+    field("forest", "Forest", "pct", None, N, "landcover_2020", COVER),
+    field("crop", "Cropland", "pct", None, N, "landcover_2020", COVER),
+    field("developed", "Built-up", "pct", None, N, "landcover_2020", COVER),
     field("cma", "City", "text", None, N, "sac_2021",
           "The city whose member CSDs hold more than half of the division's people."),
     field("cell", "Hex", "int", None, N, "statcan_boundaries",
           "A Canadian land cell at the centroid of its largest ring, or the nearest one."),
 ]
 COLUMNS = [f["key"] for f in FIELDS]
-
-
-def land_shares(world: dict) -> list[dict]:
-    """Per division: {forest, crop, developed} as the mean share over its sample points."""
-    acc = defaultdict(lambda: [0, 0, 0, 0])
-    for i, s in enumerate(world["division_samples"]):
-        for k in s:
-            if k >= 0:
-                a = acc[k]
-                for j, key in enumerate(("forest", "crop", "developed")):
-                    a[j] += world["pct"][key][i]
-                a[3] += 1
-    return [{key: round(acc[k][j] / acc[k][3] / 100, 3) if acc[k][3] else None
-             for j, key in enumerate(("forest", "crop", "developed"))}
-            for k in range(len(world["divisions"]))]
 
 
 def city_of(cduid: str, pop: int | None, csd_pop: dict, csd_city: dict) -> str | None:

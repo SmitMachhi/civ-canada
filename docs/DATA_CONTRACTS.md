@@ -557,9 +557,10 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
   `bachelors`, `commute`, `homeownership`, `wellbeing` (with its three converted CCHS shares as 0..1), `faith`,
   `faith_tradition` (the category id).
 * `population`: 2021 Census (`census_population`); `land_km2`: Census Profile land area; `density` = population ÷
-  land area. `forest`, `crop`, `developed`: the mean of the world.json `pct` shares over the division's sample points
-  (`_world.division_samples`; a hex counts once per sample of the division in it), as 0..1; null when no sample hits
-  the division.
+  land area. `forest`, `crop`, `developed`: the division's own land cover (`division_cover.py`): the
+  `landcover_2020` pixels (1,920 m overview) whose centres fall inside the division's 2021 boundary (rings projected to
+  EPSG:3979, filled even-odd so lakes cut out of a ring stay out), as shares of its land pixels (water 18 and no-data
+  0 left out), 0..1 to 3 decimals; null when no land pixel centre falls inside. Never an average of whole hexes.
 * `cma`: the cities.json `id` whose member CSDs (`csds`) hold more than half of the division's 2021 population
   (`census_population` CSD counts; a null CSD count is left out), else null. A census division does not nest in a
   CMA or CA, so most rural divisions have none.
@@ -568,7 +569,8 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
   placement).
 * `divisions.py` defines `check(web_dir)`: columns and fields agree, all 293 cduids in world order, province =
   first two digits, pct in 0..1, `cma` and `cell` valid, `faith_tradition` among the lens categories, and the share
-  of divisions with a value per column.
+  of divisions with a value per column. Land cover: forest + crop + developed at most 1, the 3 densest divisions
+  mostly built-up (developed > 0.5), no cropland in Nunavut, and a Saskatchewan division that is mostly cropland.
 
 ## Optional map-layer files
 

@@ -12,11 +12,12 @@ import json
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, load_interim_payload, write_web
 from .division_check import check_divisions
-from .division_columns import COLUMNS, FIELDS, cells, city_of, land_shares
+from .division_columns import COLUMNS, FIELDS, cells, city_of
+from .division_cover import cover_shares
 from .division_lenses import SOURCES as DIVISION_SOURCES, division_metrics
 
-REQUIRES = ["_world", "statcan_boundaries", "census_population", *DIVISION_SOURCES,
-            "cities.json"]
+REQUIRES = ["_world", "statcan_boundaries", "census_population", "landcover_2020",
+            *DIVISION_SOURCES, "cities.json"]
 PRODUCES = ["divisions.json"]
 
 
@@ -31,7 +32,8 @@ def build() -> None:
     for c in sorted(cities, key=lambda c: c["population"]):
         csd_city.update({csd: c["id"] for csd in c["csds"]})   # the most populous city wins
     figs, _, _ = division_metrics(world["divisions"])
-    land, hexes = land_shares(world), cells(world, rings_of)
+    land = cover_shares([rings_of[c] for c in world["divisions"]], load_interim("landcover_2020"))
+    hexes = cells(world, rings_of)
     csd_pop, div_pop = pop["data"]["csds"], pop["data"]["divisions"]
     rows = []
     for k, c in enumerate(world["divisions"]):
