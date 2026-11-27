@@ -1,8 +1,5 @@
 {
   "web/css/style.css": {"file_lines_over": 349, "long_lines": 168},
   "web/dev/trailer.html": {"long_lines": 9},
-  "web/index.html": {"long_lines": 16},
-  "web/js/ui/cityPanel.js": {"long_lines": 5},
-  "web/js/ui/infoPanel.js": {"long_lines": 24},
-  "web/js/ui/provincePanel.js": {"long_functions": 1, "long_lines": 8}
+  "web/index.html": {"long_lines": 16}
 }

@@ -6,7 +6,7 @@ import { Camera } from "./camera.js";
 import { prepareWorld } from "./world.js";
 import { renderTopbar } from "./ui/topbar.js";
 import { hideTooltip } from "./ui/tooltip.js";
-import { installSheetSwipe } from "./ui/infoPanel.js";
+import { installSheetSwipe } from "./ui/panelSheet.js";
 import { initPedia } from "./ui/pedia.js";
 import { Minimap } from "./ui/minimap.js";
 import { createEmitter, createModes } from "./app/api.js";
