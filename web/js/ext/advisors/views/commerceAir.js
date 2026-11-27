@@ -1,7 +1,7 @@
 // Commerce: the airports (Statistics Canada air traffic, placed on CanVec), ranked by passengers or
 // by cargo as upstream does, and what the map shows: airport circles, trade routes, or both.
 import { esc, fin } from "../core/util.js";
-import { count3, int } from "../core/fmt.js";
+import { count3, int, signedPct } from "../core/fmt.js";
 import { createTable } from "../core/table.js";
 import { segmented } from "../core/controls.js";
 import { section } from "../core/view.js";
@@ -28,7 +28,19 @@ function columns(T, mode) {
   return [{ key: "name", label: "Airport", align: "l", width: "minmax(0,1.8fr)",
     value: (a) => a.name,
     html: (a) => `${esc(a.name)} <span class="sub">${esc(cls[a.class] || "")}</span>` },
-  col("pax"), col("cargo")];
+  col("pax"), col("cargo"), changeColumn(T)];
+}
+
+/** Passengers enplaned against the year before (upstream's change on the year). With no
+ * count this year the Boarding cell says why; with no count last year this cell does. */
+function changeColumn(T) {
+  const prev = (T.air.find((a) => fin(a.year))?.year ?? 0) - 1;
+  const ch = (a) => (fin(a.enplaned) && fin(a.enplaned_prev) && a.enplaned_prev > 0
+    ? a.enplaned / a.enplaned_prev - 1 : null);
+  return { key: "chg", label: `vs ${prev}`, value: ch,
+    text: (a) => (fin(ch(a)) ? signedPct(ch(a)) : fin(a.enplaned) && !fin(a.enplaned_prev)
+      ? missingText(a, "enplaned_prev", false) : ""),
+    title: `Passengers enplaned, change on ${prev}` };
 }
 
 /** Airport circles sized by the rank-by metric; a count with no published figure draws none. */
@@ -82,8 +94,18 @@ export function airports(T) {
   T.airLegend = document.createElement("div");
   body.appendChild(T.airLegend);
   drawCircles(T);
-  if ((infra.unplaced || []).length) {
-    body.insertAdjacentHTML("beforeend", `<p class="csl-note">${int(infra.unplaced.length)} `
-      + "airports of the tables match no CanVec aerodrome and are not drawn.</p>");
-  }
+  body.insertAdjacentHTML("beforeend", unplacedHtml(T));
+}
+
+/** The airports of the tables that are not drawn, each under its own `reason`. */
+function unplacedHtml(T) {
+  const list = T.infra.unplaced || [];
+  if (!list.length) return "";
+  const abbr = new Map(T.app.data.provinces.map((p) => [p.pruid, p.abbr]));
+  const by = new Map();
+  for (const u of list) by.set(u.reason, [...(by.get(u.reason) || []), u]);
+  const group = ([why, us]) => `<p class="csl-note"><b>${esc(why)}</b>: ${us.map((u) =>
+    `${esc(u.name)} (${esc(abbr.get(u.province) || "")})`).join(" · ")}</p>`;
+  return `<details class="csl-more"><summary class="csl-note">${int(list.length)} airports of `
+    + `the tables are not drawn: show them</summary>${[...by].map(group).join("")}</details>`;
 }

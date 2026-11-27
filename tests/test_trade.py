@@ -77,6 +77,14 @@ class FlowsTest(unittest.TestCase):
         f = trade_flows.route_fields(pairs[(1, 2)])
         self.assertEqual((f["value_mcad"], f["published_mcad"]), (None, None))
 
+    def test_national_domestic_counts_each_cell_once(self):
+        zones = trade_zones.build_zones(cfaf([]), CITIES, PRUID)
+        dom = trade_flows.national_domestic(cfaf(FLOWS), 2017, zones)
+        # 300 + 100 + 900 + 800 + 70 within; the foreign and 2016 cells are left out
+        self.assertEqual(dom, {"published_mcad": 2170.0, "suppressed": 1, "value_mcad": None})
+        whole = trade_flows.national_domestic(cfaf(FLOWS[:2]), 2017, zones)
+        self.assertEqual(whole["value_mcad"], 400.0)
+
 
 class RuleTest(unittest.TestCase):
     def test_rest_of_province_and_close_pairs_are_listed(self):
@@ -98,7 +106,9 @@ def doc():
     return {"version": 1, "vintage": "v", "year": 2017, "sources": ["cfaf"], "rule": "r",
             "path_note": "p", "scope": "s", "units": {}, "modes": trade_flows.MODES,
             "commodities": {"0": "Food", "1": "Coal"}, "zones": list(zones.values()),
-            "routes": [route], "listed": []}
+            "routes": [route], "listed": [],
+            "national_mcad": {"domestic": trade_flows.national_domestic(cfaf(FLOWS), 2017,
+                                                                        zones)}}
 
 
 def levels(d):
@@ -125,13 +135,17 @@ class CheckTest(unittest.TestCase):
             "withheld zone total as 0": lambda d: d["zones"][0]["totals_mcad"].update(
                 other_zones=0.0),
             "lower bound hidden": lambda d: d["routes"][0].update(lower_bound=False),
-            "suppressed mode not listed": lambda d: d["routes"][0].update(withheld_modes=[]),
-            "no-row mode called withheld": lambda d: d["routes"][0].update(
-                withheld_modes=["air", "rail"]),
             "shares not summing": lambda d: d["routes"][0]["modes"].update(air=0.5),
             "rest-of zone anchored": lambda d: d["zones"][2].update(
                 anchor={"cell": 1, "city": None}),
             "foreign partner": lambda d: d["zones"][1]["partners"].append(["26", 5.0, "truck"]),
+            "suppressed mode not listed": lambda d: d["routes"][0].update(withheld_modes=[]),
+            "no-row mode called withheld": lambda d: d["routes"][0].update(
+                withheld_modes=["air", "rail"]),
+            "national total with a suppressed cell": lambda d: d["national_mcad"]["domestic"]
+            .update(value_mcad=2170.0),
+            "national suppressed count": lambda d: d["national_mcad"]["domestic"].update(
+                suppressed=0, value_mcad=2170.0),
         }
         for name, change in cases.items():
             with self.subTest(name):

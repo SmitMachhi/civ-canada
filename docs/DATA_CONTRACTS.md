@@ -1041,6 +1041,7 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   "scope": "… air, rail and for-hire truck only (no marine, pipeline or own-account trucking) …",  // quote in the UI
   "units": {"value_mcad": "million current Canadian dollars", "tonnes_k": "thousand tonnes",
             "tkm_m": "million tonne-kilometres"},
+  "national_mcad": {"domestic": {"value_mcad": null, "published_mcad": 1916288.8, "suppressed": 220}},
   "modes": [{"id": "air", "name": "Air"}, {"id": "rail", "name": "Rail"}, {"id": "truck", "name": "For-hire truck"}],
   "commodities": {"1": "Fuel oils and crude petroleum"},          // CFAF commodity group index (a string key) → its name
   "zones": [{"id": "7", "name": "Montréal, Quebec", "short": "Montréal", "kind": "cma|province|rest_of_province",
@@ -1081,6 +1082,10 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   interim), and the app says "withheld" only for those. `modes` sum to 1 when nothing
   is suppressed. A pair with no published value cell is neither a route nor listed. In 2017, 22 of the 30 routes
   have their total withheld (two suppressed air cells each).
+* **National total**: `national_mcad.domestic` is every value cell of the year whose origin and destination are both
+  domestic zones (within-zone flows included), each cell once. `published_mcad` sums the published cells, `suppressed`
+  counts the null ones and `value_mcad` is null when any is suppressed (in 2017: 220 cells, so the app reads "$X +
+  withheld").
 * Values are CFAF's published survey and administrative figures in **million current Canadian dollars**
   (`value_mcad`), **thousand tonnes** (`tonnes_k`, from kilograms) and **million tonne-kilometres** (`tkm_m`).
   `top_mode` and `top_commodity` are the mode and commodity group with the largest published value for the pair.
@@ -1090,7 +1095,8 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   `published_mcad`, `value_mcad` equal to it exactly when nothing is suppressed (else null), mode shares summing to 1
   exactly when nothing is suppressed (else null), `lower_bound` matching `suppressed`, ranks in published value order,
   no route on an unanchored zone. It also re-reads the cfaf interim (`trade_withheld.py`) and FAILs when any route,
-  listed flow, mode value or zone total that includes a suppressed source cell is not null.
+  listed flow, mode value or zone total that includes a suppressed source cell is not null, when `withheld_modes`
+  differs from the modes with a suppressed cell, and when `national_mcad.domestic` differs from a recount of the cells.
 
 ### military.json (eager)
 
