@@ -42,7 +42,7 @@ export function provincesLevel(app, idx) {
       name: p.name, abbr: p.abbr, ...econValues(p, nation), land_km2: land,
       density: ratio(p.population, land), gdp_industry_total: p.gdp_industry_total ?? null,
       ...Object.fromEntries(LAND_KEYS.map((k) => [`land_${k}`, p.land?.[k] ?? null])),
-      energy_mw: p.energy ? p.energy.total : null,
+      energy_mw: p.energy ? p.energy.total : null, faith: p.faith ?? null,
     } };
   });
   return makeLevel({
