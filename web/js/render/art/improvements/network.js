@@ -13,9 +13,9 @@ const DIR_SIN = [0, 1, 2, 3, 4, 5].map((d) => Math.sin((d * Math.PI) / 3));
 export const ROAD_MIN_RPX = 10;
 
 // other highways and other rail (infrastructure.json class 1) only when zoomed in
-export const MAJOR_MIN_RPX = 24;
+export const MAJOR_MIN_RPX = 30;
 
-export const RAIL2_MIN_RPX = 24;
+export const RAIL2_MIN_RPX = 30;
 
 export const DETAIL_RPX = 30; // cobbles, centre dashes, sleepers
 
