@@ -62,6 +62,8 @@ def check_trade(web_dir) -> list[tuple[str, str]]:
     modes = {m["id"] for m in doc["modes"]}
     out = [("FAIL", f"trade.json zone {z.get('id')}: {e}") for z in doc["zones"]
            if (e := zone_error(z, cities))]
+    out += [("FAIL", f"trade.json zone {z['id']}: partners must be domestic zones")
+            for z in doc["zones"] if any(p[0] not in zones for p in z.get("partners", []))]
     for key in ("routes", "listed"):
         out += [("FAIL", f"trade.json {key} {r.get('a')}-{r.get('b')}: {e}") for r in doc[key]
                 if (e := flow_error(r, zones, modes, doc["commodities"]))]

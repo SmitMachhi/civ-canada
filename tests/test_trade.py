@@ -110,6 +110,7 @@ class CheckTest(unittest.TestCase):
             "shares not summing": lambda d: d["routes"][0]["modes"].update(air=0.5),
             "rest-of zone anchored": lambda d: d["zones"][2].update(
                 anchor={"cell": 1, "city": None}),
+            "foreign partner": lambda d: d["zones"][1]["partners"].append(["26", 5.0, "truck"]),
         }
         for name, change in cases.items():
             with self.subTest(name):

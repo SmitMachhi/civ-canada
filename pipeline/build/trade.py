@@ -62,7 +62,8 @@ def add_partners(zones: dict, pairs: dict, totals: dict) -> None:
     for zid, z in zones.items():
         ps = [[str(b if a == zid else a), round(acc["value"] / 1e6, 1),
                route_fields(acc)["top_mode"]]
-              for (a, b), acc in pairs.items() if zid in (a, b) and acc["value"]]
+              for (a, b), acc in pairs.items()
+              if zid in (a, b) and a in zones and b in zones and acc["value"]]
         z["partners"] = sorted(ps, key=lambda p: (-p[1], p[0]))[:PARTNERS]
         foreign = [k for k in {o for _, o in totals} if k != "within" and k not in zones]
         z["totals_mcad"] = {"within": round(totals[(zid, "within")] / 1e6, 1),
