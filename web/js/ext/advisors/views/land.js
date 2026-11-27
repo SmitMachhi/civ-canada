@@ -7,17 +7,16 @@ import { shareBar } from "../core/shares.js";
 import { lensButton, segmented } from "../core/controls.js";
 import { row, section, selLine, sourcesHtml, tiles } from "../core/view.js";
 import { el } from "../core/dom.js";
-import { LAND_COLOR, LAND_KEYS, LAND_LABEL } from "../core/fields.js";
+import { LAND_COLOR, LAND_KEYS, LAND_LABEL, LAND_LENS } from "../core/fields.js";
 import { rowsHighlight } from "../core/data.js";
 import { provinceMakeup } from "./landProvinces.js";
-
-const LENS_OF = { forest: "forest", crop: "farmland", developed: "developed" };
 
 /** National shares (mean over Canadian land hexes with a cover) and each hex's largest cover. */
 function cover(app) {
   const P = app.w.raw.pct, owner = app.w.raw.owner;
   const sums = Object.fromEntries(LAND_KEYS.map((k) => [k, 0]));
   const dominant = new Map(LAND_KEYS.map((k) => [k, []]));
+  const domOf = new Map();
   let cells = 0;
   for (let i = 0; i < app.w.grid.size; i++) {
     if (!(owner[i] >= 0) || !app.w.raw.cover?.[i]) continue;
@@ -31,11 +30,14 @@ function cover(app) {
       }
     }
     cells++;
-    if (best) dominant.get(best).push(i);
+    if (best) {
+      dominant.get(best).push(i);
+      domOf.set(i, best);
+    }
   }
   const share = Object.fromEntries(LAND_KEYS.map((k) => [k, cells ? sums[k] / (cells * 100)
     : 0]));
-  return { share, dominant, cells };
+  return { share, dominant, domOf, cells };
 }
 
 function pin(L, k) {
@@ -44,8 +46,11 @@ function pin(L, k) {
   L.link.base(k ? L.domHighlight(k) : null, { frame: true });
   if (!k) return L.line.set("");
   const n = L.C.dominant.get(k).length;
+  const lens = L.app.lensById?.get(LAND_LENS[k]);
   L.line.set(`<b>${esc(LAND_LABEL[k])}</b> is the largest cover on <b>${int(n)}</b> hexes `
-    + `(${pct(n / L.C.cells, 0)} of the land hexes) and covers ${pct(L.C.share[k])} of all land.`);
+    + `(${pct(n / L.C.cells, 0)} of the land hexes) and covers ${pct(L.C.share[k])} of all land.`
+    + (lens ? ` <button type="button" class="csl-mini" data-lens="${esc(lens.id)}">Show the `
+      + `${esc(lens.name)} lens</button>` : ""));
 }
 
 function composition(L) {
@@ -66,6 +71,10 @@ function composition(L) {
       color: "#fff3c4" } : null),
     onClick: (p) => pin(L, p.key === "other" || L.pinned === p.key ? null : p.key) });
   L.line = selLine(body, () => pin(L, null));
+  L.line.el.addEventListener("click", (e) => {
+    const id = e.target.closest("[data-lens]")?.dataset.lens;
+    if (id) L.app.setLens(id);
+  });
   const lr = row(body);
   for (const [id, label] of [["forest", "Forest lens"], ["farmland", "Farmland lens"],
     ["developed", "Built-up lens"]]) {
@@ -111,9 +120,11 @@ export function mount(ctx) {
   composition(L);
   const table = provinceMakeup(L);
   workers(L);
+  // R is the hex circumradius in km of an equal-area map, so a hex is (3√3/2)·R² km².
+  const hexKm2 = 1.5 * Math.sqrt(3) * ctx.app.w.grid.R ** 2;
   L.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, ["landcover_2020",
     "census_profile"], [
-    "Land cover is the 2020 Land Cover of Canada (30 m) sampled into hexes about 2,000 km² "
+    `Land cover is the 2020 Land Cover of Canada (30 m) sampled into hexes of ${int(hexKm2)} km² `
       + "each, so small features (a river valley's farms, a small town) blur into their "
       + "surroundings.",
     "Cropland is annual crops only; pasture and hay count as grassland. Built-up is the "
@@ -124,6 +135,7 @@ export function mount(ctx) {
     onMapHover(h) {
       const r = h.cell >= 0 ? L.data.levels.provinces.rowAtCell(h.cell) : null;
       table.setHot(r ? r.key : null);
+      L.sb.setHot(h.cell >= 0 ? L.C.domOf.get(h.cell) ?? null : null);
     },
     onEscape() {
       if (!L.pinned) return false;
