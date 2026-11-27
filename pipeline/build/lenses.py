@@ -101,10 +101,11 @@ def unsampled_cells(world, proj, grid, rings_of: dict, hits: Counter, pops: list
     return out
 
 
-def density(world, grid, pops: list, hits: Counter, small: dict) -> list:
+def density(world, grid, pops: list, hits: Counter, small: dict) -> tuple[list, list]:
+    """(people per km² of land, people) per cell, from the even spread of each division."""
     samples = world["division_samples"]
     hex_area = 1.5 * math.sqrt(3) * grid.radius**2
-    out = [None] * grid.size
+    out, people = [None] * grid.size, [None] * grid.size
     for i, s in enumerate(samples):
         if not s:
             continue
@@ -114,7 +115,8 @@ def density(world, grid, pops: list, hits: Counter, small: dict) -> list:
         land = sum(mix.values()) or 1  # a hex whose samples all miss still counts its centre
         if parts:
             out[i] = round(sum(parts) / (hex_area * land / len(s)), 2)
-    return out
+            people[i] = round(sum(parts))
+    return out, people
 
 
 def land_lenses(world: dict) -> list[dict]:
@@ -138,6 +140,7 @@ def build() -> None:
     hits = Counter(k for s in world["division_samples"] for k in s if k >= 0)
     small = unsampled_cells(world, proj, grid, rings_of, hits, pops)
     divs, omitted = division_lenses(world, pops, small)
+    values, residents = density(world, grid, pops, hits, small)
     lenses = [{
         "id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "👥",
         "unit": "people / km²", "format": "int", "scale": "log",
@@ -145,8 +148,8 @@ def build() -> None:
         "higher_is": "neutral", "source": "census_population",
         "description": "Residents per km² of land. Each census division's 2021 Census population "
         "is spread over its hexes in proportion to how much of the division each hex covers.",
-        "note": "An even spread inside each census division, not where people live within it.",
-        "values": density(world, grid, pops, hits, small),
+        "note": "2021 Census residents, counted where they live.",
+        "estimate": ["even_spread"], "values": values, "residents": residents,
     }] + land_lenses(world) + divs
     for lens in lenses:
         if lens["format"] == "category":

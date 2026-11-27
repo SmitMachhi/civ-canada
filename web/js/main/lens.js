@@ -15,7 +15,10 @@ export function initLens(c) {
   // Values loaded by anyone (app.loadData("lenses/<id>"), the eager list) join their lens.
   c.events.on("data", ({ name, data }) => {
     const lens = name.startsWith("lenses/") && c.lensById.get(name.slice(7));
-    if (lens && data?.id === lens.id && Array.isArray(data.values)) lens.values = data.values;
+    if (lens && data?.id === lens.id && Array.isArray(data.values)) {
+      lens.values = data.values;
+      lens.residents = data.residents; // density only: the people of each hex
+    }
   });
 }
 

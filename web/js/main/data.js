@@ -12,12 +12,13 @@ export async function loadJSON(name, optional = false) {
   }
 }
 
-/** [world, cities, nation, lenses, sources, provinces, resources]; optional ones may be null. */
+/** [world, cities, nation, lenses, sources, provinces, resources, estimates]; optional ones may
+ * be null. */
 export function loadCoreData() {
   return Promise.all([
     loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
     loadJSON("lenses", true), loadJSON("sources", true), loadJSON("provinces", true),
-    loadJSON("resources", true),
+    loadJSON("resources", true), loadJSON("estimates", true),
   ]);
 }
 

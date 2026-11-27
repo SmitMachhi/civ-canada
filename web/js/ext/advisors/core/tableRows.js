@@ -1,6 +1,7 @@
 // The HTML and the ordering of table.js: header cells, sorted and filtered rows, row cells.
 import { esc, fin } from "./util.js";
 import { caretSvg } from "./dom.js";
+import { estMark } from "../../../ui/estimate.js";
 
 export const template = (cols, rank) => `${rank ? "26px " : ""}${cols.map((c) => c.width
   || (c.align === "l" ? "minmax(0,1.6fr)" : "minmax(0,1fr)")).join(" ")}`;
@@ -12,7 +13,7 @@ export function headHtml(cols, sort, rank) {
     return `<span class="th ${c.align === "l" ? "l" : "r"}" role="columnheader" aria-sort="${aria}">
       <button type="button" data-sort="${esc(c.key)}" title="${esc(c.title
         || `Sort by ${c.label}`)}">${c.short ? c.short : esc(c.label)}${s ? caretSvg(s === "asc")
-        : ""}</button></span>`;
+        : ""}</button>${estMark(c.estimate, 11)}</span>`;
   };
   return `${rank ? `<span class="th r" role="columnheader">#</span>` : ""}${cols.map(th).join("")}`;
 }

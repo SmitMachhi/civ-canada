@@ -4,6 +4,7 @@
 // remembered in localStorage.
 import { icon } from "../../ui/icon.js";
 import { esc } from "../../format.js";
+import { estMark } from "../../ui/estimate.js";
 
 const LEGEND_KEY = "cityview.legendOpen";
 
@@ -42,8 +43,8 @@ function legendHtml(m, col, n) {
       <div class="cv-ml-sch">${icon("layers", "▦", { size: 11 })}`
     + `District positions are schematic</div>
       <div class="cv-ml-body" id="cv-ml-body">
-        <div class="cv-ml-r"><span class="cv-ml-pill">${icon("pop", "•", { size: 11 })}≈</span>`
-    + `residents per hex <small>(density × area)</small></div>
+        <div class="cv-ml-r"><span class="cv-ml-pill">${icon("pop", "•", { size: 11 })}`
+    + `${estMark(m.residentsEstimate, 11)}</span>residents per hex</div>
         <div class="cv-ml-r"><span class="cv-ml-pill">`
     + `${icon("l-developed", "▦", { size: 11 })}%</span>`
     + `main land use</div>

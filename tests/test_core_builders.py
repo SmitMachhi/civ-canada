@@ -214,9 +214,10 @@ class DensityTest(unittest.TestCase):
         world = {"owner": [0, 0], "provinces": ["10"], "divisions": ["1001", "1002"],
                  "division_samples": [[0] * 7, [0, 0, 0, 0, -1, -1, -1]]}
         area = 1.5 * 3**0.5 * 25**2
-        vals = lenses.density(world, grid, [1100000, None], Counter({0: 11}), {})
+        vals, people = lenses.density(world, grid, [1100000, None], Counter({0: 11}), {})
         self.assertAlmostEqual(vals[0] * area / 700000, 1, places=4)  # 7 of the 11 samples
         self.assertAlmostEqual(vals[1] * area * 4 / 7 / 400000, 1, places=4)  # on 4/7 of its area
+        self.assertEqual(people, [700000, 400000])  # residents: people, not density × hex area
 
 
 if __name__ == "__main__":

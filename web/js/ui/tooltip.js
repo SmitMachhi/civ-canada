@@ -1,6 +1,7 @@
 import { esc, int, popShort, compact } from "../format.js";
 import { formatLensValue } from "./lenses.js";
 import { glyph } from "./icon.js";
+import { estMark } from "./estimate.js";
 import { FOREIGN } from "../world.js";
 
 const el = () => document.getElementById("tooltip");
@@ -31,7 +32,11 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true) {
     const division = raw.division[i] >= 0 ? raw.divisions[raw.division[i]].name + ", " : "";
     lines.push(`${esc(division)}${esc(raw.provinces[o].name)}`);
     const value = lens && formatLensValue(lens, lens.values[i]);
-    if (lens) lines.push(`${glyph(lens, 13)} ${esc(lens.name)}: <b>${value}</b>`);
+    if (lens) {
+      const mark = lens.values[i] == null ? "" : estMark(lens.estimate, 11);
+      lines.push(`${glyph(lens, 13)} ${esc(lens.name)}: <span class="nowrap"><b>${value}</b>`
+        + `${mark}</span>`);
+    }
   } else if (o === FOREIGN) {
     lines.push(muted("Beyond the borders (not mapped)"));
   }
@@ -39,7 +44,7 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true) {
   if (res) lines.push(...resourceLines(w.resources, res));
   if (city) lines.push(muted("Click to open the city"));
   else if (o >= 0) lines.push(muted(`Click to open ${esc(raw.provinces[o].name)}`));
-  show(mx, my, lines.join("<br>"));
+  showTooltipAt(mx, my, lines.join("<br>"));
 }
 
 // Up to four resource sites on the cell, each with its value, then "+N more".
@@ -70,14 +75,14 @@ function resourceLines(resources, res) {
 export function showHtmlTooltip(mx, my, content) {
   if (content == null || content === "") return hideTooltip();
   const html = typeof content === "string" ? content : esc(content.text ?? "");
-  show(mx, my, html);
+  showTooltipAt(mx, my, html);
 }
 
 export function showCityTooltip(mx, my, city) {
-  show(mx, my, `<b>${esc(city.full)}</b><br>${muted("Click to open the city")}`);
+  showTooltipAt(mx, my, `<b>${esc(city.full)}</b><br>${muted("Click to open the city")}`);
 }
 
-function show(mx, my, html) {
+export function showTooltipAt(mx, my, html) {
   const t = el();
   t.innerHTML = html;
   t.hidden = false;

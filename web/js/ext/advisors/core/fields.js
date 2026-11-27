@@ -1,12 +1,13 @@
 // The typed columns of the advisors' three levels (provinces and territories, cities, census
-// divisions). A field is {key, label, format, unit, higher_is, source, description, lens, group}.
+// divisions). A field is {key, label, format, unit, higher_is, source, description, lens, group,
+// estimate} (estimate: the data's estimates.json method ids, or null).
 // Descriptions name the real table and vintage; values come only from web/data.
 import { RENT_BURDEN } from "../../../ui/infoPanel.js";
 
 export const F = (key, label, format, o = {}) => ({
   key, label, format, unit: o.unit || null, higher_is: o.higher_is || "neutral",
   source: o.source || "", description: o.description || "", lens: o.lens || null,
-  group: o.group || "Other",
+  group: o.group || "Other", estimate: o.estimate || null,
 });
 
 export const LAND_KEYS = ["forest", "crop", "grass", "shrub", "wetland", "tundra", "developed"];

@@ -27,7 +27,7 @@ function divisionFields(file) {
   return file.fields.filter((f) => f.key !== "cduid" && f.key !== "cell").map((f) =>
     F(f.key, LABEL[f.key] || f.label, f.format, { unit: f.unit, higher_is: f.higher_is,
       source: f.source, description: f.description, lens: DIVISION_LENS[f.key],
-      group: GROUP[f.key] || "Other" }));
+      group: GROUP[f.key] || "Other", estimate: f.estimate }));
 }
 
 function divisionRows(app, file) {

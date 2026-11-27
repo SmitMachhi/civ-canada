@@ -3,6 +3,7 @@
 import { dollars, esc, int, pct } from "../../format.js";
 import { compact, money, popShort } from "./fmt.js";
 import { icon } from "../../ui/icon.js";
+import { estMark } from "../../ui/estimate.js";
 import { RENT_BURDEN } from "../../ui/infoPanel.js";
 import { sparkline, meter, bar } from "./charts.js";
 import { popSeries, LAND } from "./model.js";
@@ -45,11 +46,11 @@ function tileLegend(m) {
     + `style="background:${esc(m.landColor(g.key))}"></i>${esc(g.label)} `
     + `<small>${counts.get(g.key)}</small></span>`).join("");
   const note = m.tiles.length > 1
-    ? `On the map each city hex shows <b>≈ residents</b> (census division population density × hex `
-      + "area, an estimate) and its <b>main land use</b> (share of the hex's land)"
+    ? `On the map each city hex shows its <b>residents</b>${estMark(m.residentsEstimate)} and `
+      + "its <b>main land use</b> (share of the hex's land)"
       + `${m.residentsSum > 0
-        ? `. Together the ${m.tiles.length} hexes hold about ${compact(m.residentsSum)} people by `
-          + "that estimate" : ""}.`
+        ? `. Together the ${m.tiles.length} hexes hold ${compact(m.residentsSum)} people`
+          + estMark(m.residentsEstimate) : ""}.`
     : `This city fits inside one map hex (about ${compact(m.hexArea)} km²), shown with its city.`;
   return `<div class="cv-legend-tiles"><div class="cv-tl">${items}</div><p>${note}</p></div>`;
 }

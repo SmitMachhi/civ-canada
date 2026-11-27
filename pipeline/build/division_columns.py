@@ -59,6 +59,10 @@ FIELDS = [
     field("cell", "Hex", "int", None, N, "statcan_boundaries",
           "A Canadian land cell at the centroid of its largest ring, or the nearest one."),
 ]
+HEALTH = ("wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder")
+for f in FIELDS:
+    if f["key"] in HEALTH:
+        f["estimate"] = ["health_regions"]
 COLUMNS = [f["key"] for f in FIELDS]
 
 

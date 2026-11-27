@@ -80,8 +80,8 @@ function bboxOf(grid, footprint) {
 }
 
 /**
- * Everything the City View shows for one city. Per footprint hex: estimated residents (lens
- * "density" value × hex area: an estimate, not a count) and the dominant land-use group with its
+ * Everything the City View shows for one city. Per footprint hex: residents (lens "density"
+ * `residents`, an estimate flagged by the lens) and the dominant land-use group with its
  * share of the hex's land.
  */
 export function buildModel(app, city) {
@@ -97,10 +97,10 @@ export function buildModel(app, city) {
   const density = lenses?.lenses?.find((l) => l.id === "density");
   const area = HEX_AREA(grid.R);
   const tiles = footprint.map((cell) => {
-    const d = density?.values?.[cell];
+    const d = density?.residents?.[cell];
     return {
       cell, x: grid.cx(cell), y: grid.cy(cell),
-      residents: Number.isFinite(d) ? d * area : null,
+      residents: Number.isFinite(d) ? d : null,
       land: landOf(w, cell),
       isCity: cell === city.cell,
     };
@@ -117,7 +117,8 @@ export function buildModel(app, city) {
   const residentsSum = tiles.reduce((a, t) => a + (t.residents || 0), 0);
   return {
     city, N: cities.length, nation, provinceIdx, hexArea: area, provinceRGB, provinces, footprint,
-    mask: new Set(footprint), tiles, residentsSum, sites, siteCells, inds, free, districts: [],
+    mask: new Set(footprint), tiles, residentsSum, residentsEstimate: density?.estimate, sites,
+    siteCells, inds, free, districts: [],
     placed: [], inCity: [], abbr: new Map(w.raw.provinces.map((p) => [p.pruid, p.abbr])),
     bbox: bboxOf(grid, footprint), peers,
   };

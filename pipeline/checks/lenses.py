@@ -76,6 +76,13 @@ def check_values(r: Report, what: str, lens: dict, ctx: dict) -> None:
             r.fail(f"{what}: {len(off)} values on non-Canadian cells (must be null)")
     if lens["format"] == "pct" and any(is_num(v) and not -1e-9 <= v <= 1 + 1e-9 for v in vals):
         r.fail(f"{what}: format pct but some values are outside 0..1 (pct lenses are fractions)")
+    res = lens.get("residents")
+    if res is not None and (lens["id"] != "density" or not isinstance(res, list)
+                            or len(res) != len(vals)
+                            or any((v is None) != (vals[i] is None) or v is not None
+                                   and not (is_int(v) and v >= 0) for i, v in enumerate(res))):
+        r.fail(f"{what}: residents must be the density lens's people per cell (int where it has "
+               "a value, else null)")
     if lens["format"] == "category":
         n = len(lens["categories"]) if isinstance(lens.get("categories"), list) else 0
         if any(is_num(v) and not (is_int(v) and 0 <= v < n) for v in vals):

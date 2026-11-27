@@ -34,6 +34,7 @@ export function faith(C) {
 export function wellbeing(C) {
   const dv = C.data.levels.divisions;
   const lens = C.app.lensById?.get("wellbeing");
+  const est = (k) => dv.field(k)?.estimate;
   const body = section(C.el, { title: "Wellbeing", kicker: "Canadian Community Health Survey",
     note: `${esc(lens?.description || "")} ${esc(lens?.note || "")}` });
   C.wellTable = createTable(body, { caption: "Wellbeing by division", rank: true,
@@ -42,12 +43,14 @@ export function wellbeing(C) {
       { key: "name", label: "Division", align: "l", width: "minmax(0,1.6fr)",
         value: (r) => r.name, html: nameHtml },
       { key: "index", label: "Index", value: (r) => r.v.wellbeing,
-        text: (r) => r.v.wellbeing.toFixed(0), title: "100 = the average division" },
+        text: (r) => r.v.wellbeing.toFixed(0), title: "100 = the average division",
+        estimate: est("wellbeing") },
       { key: "health", label: "Fair or poor health", short: "Health fair/poor",
-        value: (r) => r.v.health_fair_poor, text: (r) => pct(r.v.health_fair_poor) },
+        value: (r) => r.v.health_fair_poor, text: (r) => pct(r.v.health_fair_poor),
+        estimate: est("health_fair_poor") },
       { key: "mental", label: "Fair or poor mental health", short: "Mental fair/poor",
         value: (r) => r.v.mental_fair_poor, text: (r) => pct(r.v.mental_fair_poor),
-        hideBelow: 380 }],
+        hideBelow: 380, estimate: est("mental_fair_poor") }],
     onHover: (r) => C.link.hover(r ? rowsHighlight(dv, [r]) : null),
     onClick: (r) => dv.focus(r) });
   const none = dv.rows.filter((r) => !fin(r.v.wellbeing)).length;

@@ -9,15 +9,17 @@ import json
 from pathlib import Path
 
 DIR = "lenses"
+PER_CELL = ("values", "residents")  # per-cell arrays: the values file, never the index
 
 
 def split(doc: dict) -> dict[str, dict]:
     """{relative path: document}: the index and one values file per lens."""
-    index = {**doc, "lenses": [{k: v for k, v in lens.items() if k != "values"}
+    index = {**doc, "lenses": [{k: v for k, v in lens.items() if k not in PER_CELL}
                                for lens in doc["lenses"]]}
     files = {"lenses.json": index}
     for lens in doc["lenses"]:
-        files[f"{DIR}/{lens['id']}.json"] = {"id": lens["id"], "values": lens["values"]}
+        files[f"{DIR}/{lens['id']}.json"] = {"id": lens["id"], **{
+            k: lens[k] for k in PER_CELL if k in lens}}
     return files
 
 
@@ -39,13 +41,13 @@ def join(web_dir: Path, index: dict) -> tuple[dict, list[str]]:
             lenses.append(lens)
             continue
         part = json.loads(p.read_text(encoding="utf-8"))
-        if not isinstance(part, dict) or part.get("id") != lens.get("id") or set(part) != {
-                "id", "values"}:
+        if not isinstance(part, dict) or part.get("id") != lens.get("id") \
+                or "values" not in part or not set(part) <= {"id", *PER_CELL}:
             errors.append(f"lens {lens.get('id')}: {DIR}/{lens.get('id')}.json must be "
-                          "{id, values} with the lens's id")
+                          "{id, values} (and residents) with the lens's id")
             lenses.append(lens)
             continue
-        lenses.append({**lens, "values": part["values"]})
+        lenses.append({**lens, **{k: v for k, v in part.items() if k != "id"}})
     return {**index, "lenses": lenses}, errors
 
 

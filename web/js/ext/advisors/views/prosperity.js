@@ -81,8 +81,7 @@ export function mount(ctx) {
     "Rent ÷ income compares two medians from different households; it is a rough guide, not "
       + "the share of renters who are cost-burdened.",
     "Low income uses LIM-AT, a relative line (half the median adjusted after-tax income), the "
-      + "same everywhere; it is not a poverty line and is not adjusted for local costs. "
-      + "The overall figure is a population-weighted mean of divisions (an estimate).",
+      + "same everywhere; it is not a poverty line and is not adjusted for local costs.",
     "Incomes are for 2020, a year of pandemic benefits.",
   ]));
   return {

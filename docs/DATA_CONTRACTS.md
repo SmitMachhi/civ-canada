@@ -264,6 +264,49 @@ FAILs on an empty `attribution`.
   `census_population`: `{nation, provinces, divisions, csds: {code: int|null}, names: {csduid: name}}`.
   `cma_estimates`: `{areas: {CMAUID: {year: int|null}}}`, whole CMAs (`2021S0503`) and CAs (`2021S0504`) only.
 
+## Estimates
+
+An **estimate** is a value that depends on an allocation or a model: it is not measured or published for the unit
+it is shown for (a hex, a division, the country). Not estimates: a real measure shown under its true name even when
+it stands in for something else (broadband availability, defence employment, a port's map rank), a publisher's own
+estimate under its published name (population estimates, owner-estimated dwelling values, survey estimates), and
+plain arithmetic on published cells (sums, ratios, shares). An estimate is shown with one small icon after the
+value and no text label; its tooltip text comes from `estimates.json`.
+
+`estimates.json` (core, built by `pipeline/build/estimates.py`) holds every method:
+
+```jsonc
+{
+  "version": 1,
+  "methods": {
+    "even_spread": {
+      "label": "Spread evenly over the division",      // short: the tooltip title
+      "method": "…",                                    // one or two plain sentences: what the number is, how
+      "inputs": ["census_population", "statcan_boundaries"],   // sources.json ids
+      "vintage": "2021 Census"
+    }
+  }
+}
+```
+
+* **Field level**: a field descriptor whose whole field is estimated carries `"estimate": [method id, …]` (the
+  methods in the order applied): a lens object in `lenses.json` (it covers every per-cell array of the lens's values
+  file) and a `fields[j]` of `divisions.json`.
+* **Row level**, when a column mixes measured and estimated rows: the row object carries `"estimates": {field key:
+  [method id, …]}`, listing only its estimated fields.
+* The browser computes an estimate only from flagged data or by a method id of the file (`ui/estimate.js`
+  `estMark(id)`); a unit test fails on a method id in `web/js` that the registry does not define.
+* `estimates.py` `MODELLED` is the single registry of modelled fields. `check` FAILs on a flag whose method id is
+  unknown or whose method lacks `label`, `method`, `inputs` (known sources) or `vintage`, and on a registered field
+  that carries no flag.
+
+| method id | used by |
+|---|---|
+| `even_spread` | `density` lens (`values`, and `residents` in `lenses/density.json`); City View residents per hex |
+| `division_spread` | every division lens (L6) at hex level |
+| `health_regions` | `wellbeing` lens (then `division_spread`); divisions.json `wellbeing`, `health_fair_poor`, `mental_fair_poor`, `mood_disorder` |
+| `division_weighted` | advisors' figures for a whole level taken as the population-weighted mean of its divisions' rates |
+
 ## world.json
 
 ```jsonc
@@ -405,7 +448,7 @@ industry for any CMA or CA). `check` FAILs on a missing code, a non-number, part
 
 Produced by `pipeline/build/lenses.py`. **Split for the first frame**: `lenses.json` is the index (every key below
 except `values`), loaded with the core files; each lens's `values` live in `web/data/lenses/<id>.json` as
-`{"id": "<id>", "values": [...]}` and load through `app.loadData("lenses/<id>")` when the lens is first shown (or before
+`{"id": "<id>", "values": [...]}` (plus `residents` for `density`) and load through `app.loadData("lenses/<id>")` when the lens is first shown (or before
 the first frame when the URL names it). A lens object never exposes `values` until its file has arrived; consumers
 that need values (`ensureLensValues` in `web/js/main/lens.js`) await it. `check` FAILs on `values` inside the index,
 on a missing or mismatched values file, and runs every value check below on the joined lens.
@@ -421,14 +464,16 @@ on a missing or mismatched values file, and runs every value check below on the 
     "ramp": ["#..", "..."], "higher_is": "good|bad|neutral",
     "source": "census_population", "description": "...",
     "values": [number|null],       // per cell; null on non-Canadian cells (in lenses/<id>.json, not the index)
-    "note": "..."                  // optional: a short caveat the legend always shows
+    "note": "...",                 // optional: a short caveat the legend always shows
+    "estimate": ["even_spread"]    // optional: estimates.json method ids ("Estimates")
   }],
   "omitted": [{"id": "broadband", "name": "Broadband", "reason": "..."}]   // upstream lenses with no source
 }
 ```
 
 C2 ships four lenses: `density` (people; CD 2021 Census population from
-`census_population` spread to hexes by sample share, ÷ the hex's land area, as upstream), `forest` (land; `pct.forest`),
+`census_population` spread to hexes by sample share, ÷ the hex's land area, as upstream; its values file also has
+`"residents": [int|null]`, the people that spread puts in each hex, which the City View shows), `forest` (land; `pct.forest`),
 `farmland` (land; `pct.crop`, LCC 15 only, the description says so), `developed` (land; `pct.developed`, LCC 17). L6 adds the
 division lenses below; `check` requires all of them.
 
@@ -462,7 +507,7 @@ same split of each division's counts.
 | `bachelors` | knowledge | `pct` | adults 25+ with a bachelor's degree or higher (98-10-0387, 25-64 + 65+) | `education_divisions` | |
 | `commute` | life | `minutes`, higher bad | average commuting duration, all modes (98-10-0458) | `commute_divisions` | commuters only, May 2021 during COVID-19 |
 | `homeownership` | life | `pct` | owner households ÷ private households (1401 ÷ 1400) | `profile_divisions` | band housing counts as not owned |
-| `wellbeing` | life | `float`, `index (100 = average division)`, higher good | `100 − 10 × mean(z)` over three CCHS shares: perceived health fair or poor, perceived mental health fair or poor, mood disorder (z against the unweighted mean and SD of the divisions that have all three; printed in `description`) | `cchs_health`, `health_regions_2023` | survey estimates by health region, converted to divisions (the rule below); not a happiness measure; no physical-activity indicator exists in the table |
+| `wellbeing` | life | `float`, `index (100 = average division)`, higher good | `100 − 10 × mean(z)` over three CCHS shares: perceived health fair or poor, perceived mental health fair or poor, mood disorder (z against the unweighted mean and SD of the divisions that have all three; printed in `description`) | `cchs_health`, `health_regions_2023` | survey estimates, not a happiness measure (the conversion from health regions, the rule below, is the `health_regions` estimate); no physical-activity indicator exists in the table |
 | `faith` | faith | `pct` | residents reporting a religion: 1 − no religion and secular perspectives ÷ total | `census_religion` | what residents of private households report, not congregation counts or attendance |
 | `faith_tradition` | faith | `category` | the published religion group (98-10-0354, the 23 groups under the total and below "Christian") with the most people; "no religion" is not a category | `census_religion` | same caveat; categories are the groups that are largest in at least one division |
 
@@ -558,6 +603,8 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
   `home_value` (lens `home`), `low_income`, `median_age` (lens `age`), `immigrants`, `french`, `indigenous`,
   `bachelors`, `commute`, `homeownership`, `wellbeing` (with its three converted CCHS shares as 0..1), `faith`,
   `faith_tradition` (the category id).
+* The four health columns' `fields[j]` carry `"estimate": ["health_regions"]` ("Estimates"): they are converted
+  from health regions.
 * `population`: 2021 Census (`census_population`); `land_km2`: Census Profile land area; `density` = population ÷
   land area. `forest`, `crop`, `developed`: the division's own land cover (`division_cover.py`): the
   `landcover_2020` pixels (1,920 m overview) whose centres fall inside the division's 2021 boundary (rings projected to
@@ -1113,7 +1160,7 @@ Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/
 
 **Data.**
 * `app.data.<name>`: the core files (`world`, `cities`, `provinces`, `nation`, `lenses`, `sources`) are loaded before
-  anything runs (`resources` with them, or null when missing). Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
+  anything runs (`resources` and `estimates` with them, or null when missing). Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
 * `app.loadData(name) → Promise<data | null>`: loads `data/<name>.json` once (cached promise; later calls return the same
   promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military`,
   `wonders` and `trade` are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and

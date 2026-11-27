@@ -7,6 +7,7 @@ import { createTable } from "../core/table.js";
 import { segmented } from "../core/controls.js";
 import { row, section, selLine, sourcesHtml } from "../core/view.js";
 import { el } from "../core/dom.js";
+import { estMark } from "../../../ui/estimate.js";
 import { extendData } from "../core/extend.js";
 import { rowsHighlight } from "../core/data.js";
 import { chart, chartControls, draw } from "./explorerChart.js";
@@ -26,7 +27,7 @@ const nameCol = (lv) => ({ key: "name", label: lv.field("name").label, align: "l
 function columns(X) {
   const lv = X.lv();
   return [nameCol(lv), ...[...X.cols].map((k) => lv.field(k)).filter(Boolean).map((f) => ({
-    key: f.key, label: f.label, title: `${f.label}: ${f.description || ""}`,
+    key: f.key, label: f.label, title: `${f.label}: ${f.description || ""}`, estimate: f.estimate,
     align: f.format === "text" ? "l" : "r", value: (r) => r.v[f.key],
     text: (r) => fmtCell(f.format, r.v[f.key]) }))];
 }
@@ -43,7 +44,7 @@ function picker(X, host) {
     ${[...groups].map(([g, list]) => `<fieldset>
     <legend>${esc(g)}</legend>${list.map((f) => `<label title="${esc(f.description)}"><input
     type="checkbox" value="${esc(f.key)}"${X.cols.has(f.key) ? " checked" : ""}> ${esc(f.label)}
-    </label>`).join("")}</fieldset>`).join("")}</div></details>`;
+    ${estMark(f.estimate, 11)}</label>`).join("")}</fieldset>`).join("")}</div></details>`;
   host.querySelector("details").addEventListener("change", (e) => {
     const k = e.target.value;
     if (e.target.checked) X.cols.add(k);

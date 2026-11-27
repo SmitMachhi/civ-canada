@@ -9,12 +9,15 @@ from __future__ import annotations
 
 SPREAD = (" Each hex shows the mean of its census divisions weighted by the people of each in "
           "the hex.")
+SPREAD_CATEGORY = (" Each hex shows the group with the most people after splitting its census "
+                   "divisions' counts by the people of each in the hex.")
 
 
 def lens(lid, column, group, name, icon, emoji, unit, fmt, higher, source, ramp, desc, note):
     return {"id": lid, "column": column, "group": group, "name": name, "icon": icon,
             "emoji": emoji, "unit": unit, "format": fmt, "scale": "linear", "higher_is": higher,
-            "source": source, "ramp": ramp, "description": desc + SPREAD, "note": note}
+            "source": source, "ramp": ramp, "note": note, "estimate": ["division_spread"],
+            "description": desc + (SPREAD_CATEGORY if fmt == "category" else SPREAD)}
 
 
 P = "profile_divisions"
@@ -70,10 +73,7 @@ LENSES = [
     lens("wellbeing", "wellbeing", "life", "Wellbeing", "l-amenities", "🎭",
          "index (100 = average division)", "float", "good", "cchs_health",
          ["#3b0a1e", "#7a1f3d", "#b9534f", "#e3a35c", "#c9d97a", "#7ecf8e"], "",
-         "Survey estimates by health region converted to census divisions: a division takes its "
-         "regions' values weighted by its population in each; regions without a value are left "
-         "out, and a division whose regions with a value hold under half its people has no data. "
-         "Not a happiness measure."),
+         "Canadian Community Health Survey estimates. Not a happiness measure."),
     lens("faith", "faith", "faith", "Religion", "l-faith", "🕍", "share of residents", "pct",
          "neutral", "census_religion",
          ["#1a1033", "#3d2466", "#6b3d8f", "#a5649c", "#d99a8f", "#f7dca0"],

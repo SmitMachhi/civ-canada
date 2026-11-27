@@ -1,5 +1,5 @@
 // The City View's small map labels (screen space): the tile-yield pill under a footprint hex
-// ([people ≈12K | land 41%]) and a resource site's name label.
+// ([people 12K ~ | land 41%], ~ = the estimate mark) and a resource site's name label.
 import { drawIcon, hasIcon } from "../../icons.js";
 import { compact } from "./fmt.js";
 import { css } from "../../color.js";
@@ -17,13 +17,21 @@ export function landColors(app) {
   return out;
 }
 
+// The residents figure and, after it, the estimate mark (the method is in the map key's mark).
+function residentsPart(ctx, t, ic) {
+  const txt = t.residents != null ? compact(t.residents) : "–";
+  const tw = ctx.measureText(txt).width;
+  const em = t.residents != null ? Math.round(ic * 0.8) : 0;
+  return { txt, tw, em, w: tw + (em ? em + 1 : 0) };
+}
+
 export function pillWidth(ctx, t, full) {
   const h = full ? 16 : 13;
   ctx.font = `600 ${full ? 10 : 9}px ${SANS}`;
-  const resTxt = t.residents != null ? `≈${compact(t.residents)}` : "–";
   const landTxt = t.land && full ? `${Math.round(t.land.share * 100)}%` : "";
   const ic = h - 4;
-  const wRes = ic + 2 + ctx.measureText(resTxt).width;
+  const res = residentsPart(ctx, t, ic);
+  const wRes = ic + 2 + res.w;
   const wLand = t.land ? ic + (landTxt ? 2 + ctx.measureText(landTxt).width : 0) : 0;
   return 8 + wRes + (t.land ? 6 : 0) + wLand;
 }
@@ -49,10 +57,10 @@ export function pill(ctx, sx, sy, t, full, colors) {
   const h = full ? 16 : 13;
   const fs = full ? 10 : 9;
   ctx.font = `600 ${fs}px ${SANS}`;
-  const resTxt = t.residents != null ? `≈${compact(t.residents)}` : "–";
   const landTxt = t.land && full ? `${Math.round(t.land.share * 100)}%` : "";
   const ic = h - 4;
-  const wRes = ic + 2 + ctx.measureText(resTxt).width;
+  const res = residentsPart(ctx, t, ic);
+  const wRes = ic + 2 + res.w;
   const wLand = t.land ? ic + (landTxt ? 2 + ctx.measureText(landTxt).width : 0) : 0;
   const gap = t.land ? 6 : 0;
   const W = 8 + wRes + gap + wLand;
@@ -68,7 +76,11 @@ export function pill(ctx, sx, sy, t, full, colors) {
   px += ic + 2;
   ctx.fillStyle = "#f3e6c4";
   ctx.textAlign = "left";
-  ctx.fillText(resTxt, px, sy + 0.5);
+  ctx.fillText(res.txt, px, sy + 0.5);
+  if (res.em) {
+    const o = { medallion: false, color: "#b9a6e8", shadow: false };
+    drawIcon(ctx, "estimate", px + res.tw + 1 + res.em / 2, sy, res.em, o);
+  }
   px += wRes - ic - 2 + gap;
   if (t.land) pillLand(ctx, t, px, sy, ic, landTxt, colors);
 }

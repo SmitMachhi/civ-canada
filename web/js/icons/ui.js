@@ -4,6 +4,15 @@ import { circle, poly, rrect, star, S, F, T, TS, D, PERSON_A, PERSON_B } from '.
 export const UI_ICONS = {
   // the national capital's star (city panels, the City View)
   capital: { bg: '#7a5a14', paths: [F(star(12, 12.6, 10.6, 0.44))] },
+  // the estimate mark: a value allocated or modelled, not published for its unit (ui/estimate.js)
+  estimate: {
+    bg: '#5d4a7a',
+    paths: [
+      TS(circle(12, 12, 9.4), 1.6),
+      S('M6.4 10c1.9-1.8 3.7-1.8 5.6 0s3.7 1.8 5.6 0M6.4 15c1.9-1.8 3.7-1.8 5.6 0s3.7 1.8 5.6 0',
+          2.2),
+    ],
+  },
   pop: { bg: '#2f4a6b', paths: [...PERSON_B.map((p) => T(p.d)), ...PERSON_A] },
   unemployment: {
     bg: '#6b3a2f',

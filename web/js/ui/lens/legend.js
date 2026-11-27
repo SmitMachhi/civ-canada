@@ -6,6 +6,7 @@ import { rampColor, parseHex } from "../../color.js";
 import { icon, glyph } from "../icon.js";
 import { same, setBand, wireScale } from "./band.js";
 import { formatLensTick } from "./format.js";
+import { estMark } from "../estimate.js";
 
 export const BINS = 40;
 
@@ -69,7 +70,7 @@ function headHtml(D, l) {
   const x = D.legendExpanded;
   return `
       <div class="lg-head"><span class="lg-ic">${glyph(l, 18)}</span>`
-    + `<span class="title">${esc(l.name)}</span>
+    + `<span class="title">${esc(l.name)}${estMark(l.estimate, 14)}</span>
         <button class="icon-btn lg-more" aria-expanded="${x}" aria-label="Show the full legend" `
     + `title="Details">${x ? "−" : "+"}</button>
         <button class="icon-btn lg-close" aria-label="Turn the lens off (back to terrain)" `

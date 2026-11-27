@@ -143,3 +143,12 @@ button.chip:hover { background: rgba(201,164,92,.2); }
 .cp-section p.muted { font-size: 12px; margin: 4px 0; }
 .cp-foot { padding: 10px 16px 0; font-size: 11px; color: var(--ink-dim); }
 .cp-foot a { color: var(--gold); cursor: pointer; }
+
+/* The estimate mark (ui/estimate.js): a small icon after an estimated value. */
+.est {
+  display: inline-flex; align-items: center; color: #b9a6e8; cursor: help;
+  margin-left: 3px; padding: 1px; border-radius: 50%; vertical-align: -2px;
+}
+.est:hover, .est:focus-visible { color: #e2d6ff; outline: 1px solid rgba(185, 166, 232, .6); }
+.tooltip { z-index: 60; }
+.tooltip .nowrap { white-space: nowrap; }

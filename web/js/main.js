@@ -27,12 +27,13 @@ import { initMapButtons } from "./main/mapButtons.js";
 import { installPointer } from "./main/pointer.js";
 import { installKeyboard } from "./main/keyboard.js";
 import { installExtensionApi } from "./main/extensionApi.js";
+import { initEstimates } from "./ui/estimate.js";
 
 // render/snapshot.js draws a whole view into any canvas; optional, with a local fallback.
 const snapshotModule = import("./render/snapshot.js").catch(() => null);
 
 function createContext(data) {
-  const [world, cities, nation, lenses, sources, provincesData, resources] = data;
+  const [world, cities, nation, lenses, sources, provincesData, resources, estimates] = data;
   const lensFile = lenses && Array.isArray(lenses.lenses)
     ? lenses : { vintage: "", groups: [], lenses: [] };
   const w = prepareWorld(world, cities, { resources });
@@ -44,7 +45,7 @@ function createContext(data) {
     resourceFilter: null, // {types?: Set<typeId>, minValue?: number}
   };
   return {
-    world, cities, nation, lensFile, sources, resources, w, state,
+    world, cities, nation, lensFile, sources, resources, estimates, w, state,
     provinces: Array.isArray(provincesData) ? provincesData : null,
     lensById: new Map(lensFile.lenses.map((l) => [l.id, l])),
     cityById: new Map(cities.map((x) => [x.id, x])),
@@ -97,6 +98,7 @@ function initView(c) {
 
 async function main() {
   const c = createContext(await loadCoreData());
+  initEstimates(c.estimates, c.sources);
   c.requestDraw = () => requestDraw(c);
   c.modes = createModes(c.app);
   c.events.on("mode", () => hideTooltip()); // a stale tooltip must not float over a mode's panels
