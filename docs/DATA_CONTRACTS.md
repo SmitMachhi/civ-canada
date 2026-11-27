@@ -763,7 +763,7 @@ and 23-10-0254-01). About 200 kB.
   "vintage": {"roads": "CanVec 1:1M Transport, files of 2018-07-20", "rail": "…", "ports": null,
               "airports": "Statistics Canada air traffic 2025, cargo 2025; CanVec 1:1M aerodromes"},
   "sources": ["canvec_transport", "airport_traffic"],
-  "rules": {"roads": "…", "rail": "…", "ports": "Not available: …", "airports": "…", "zoom": "…"},   // quoted in the UI
+  "rules": {"roads": "…", "rail": "…", "ports": "Not available: …", "airports": "… (ends with the zoom rule)"},   // quoted in the UI
   "zoom": {"nas": 10, "regional": 15, "arctic": 22, "other": 36},   // airports drawn from this hex radius (css px), by class
   "road_classes": [{"id": "nhs", "name": "National Highway System or freeway"}, {"id": "highway", "name": "Other multi-lane highway"}],
   "rail_tiers": [{"id": "main", "name": "Main line"}, {"id": "other", "name": "Other Class 1, passenger or commuter line"}],

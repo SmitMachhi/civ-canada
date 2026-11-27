@@ -70,7 +70,7 @@ def build() -> None:
         "vintage": {"roads": canvec["vintage"], "rail": canvec["vintage"], "ports": None,
                     "airports": traffic["vintage"]},
         "sources": ["canvec_transport", "airport_traffic"],
-        "rules": {**rules, "ports": PORTS, "airports": RULE, "zoom": ZOOM_RULE}, "zoom": ZOOM,
+        "rules": {**rules, "ports": PORTS, "airports": f"{RULE} {ZOOM_RULE}"}, "zoom": ZOOM,
         "road_classes": ROAD_CLASSES, "rail_tiers": RAIL_TIERS, "airport_classes": CLASSES,
         "roads": roads, "rail": rail, "water_ends": {"roads": road_ends, "rail": rail_ends},
         "ports": [], "airports": airports, "unplaced": unplaced})

@@ -181,7 +181,7 @@ def dataset(doc):
     x, y = centre(a)
     base = {
         "version": 1, "vintage": {}, "sources": [],
-        "rules": {"ports": "Not available.", "zoom": infra_airports.ZOOM_RULE},
+        "rules": {"ports": "Not available.", "airports": infra_airports.ZOOM_RULE},
         "zoom": infra_airports.ZOOM,
         "road_classes": infra_network.ROAD_CLASSES, "rail_tiers": infra_network.RAIL_TIERS,
         "airport_classes": infra_airports.CLASSES,

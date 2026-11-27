@@ -89,8 +89,8 @@ def check_infrastructure(web_dir) -> list[tuple[str, str]]:
     ids = [a.get("id") for a in doc["airports"] if isinstance(a, dict)]
     if len(ids) != len(set(ids)):
         out.append(("FAIL", "infrastructure.json airports: duplicate ids"))
-    if doc["zoom"] != ZOOM or doc["rules"].get("zoom") != ZOOM_RULE:
-        out.append(("FAIL", f"infrastructure.json: zoom must be {ZOOM} with its rule text"))
+    if doc["zoom"] != ZOOM or ZOOM_RULE not in doc["rules"].get("airports", ""):
+        out.append(("FAIL", f"infrastructure.json: zoom must be {ZOOM}, stated in rules.airports"))
     if doc["ports"] or not doc["rules"].get("ports"):
         out.append(("FAIL", "infrastructure.json: ports must be [] with a rule saying why"))
     if any(not (isinstance(u, dict) and u.get("name") and u.get("reason"))

@@ -65,7 +65,7 @@ function setInfrastructure(m, w, data) {
     const tier = airportTier(a);
     return {
       kind: "airport", data: a, cell: a.cell, tier, prio: 400 + tier * 1000 + k,
-      minRpx: data.zoom[a.class], pref: towards(w, a, 30),
+      minRpx: data.zoom?.[a.class], pref: towards(w, a, 30),
     };
   });
 }
