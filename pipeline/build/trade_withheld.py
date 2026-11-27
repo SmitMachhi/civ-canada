@@ -42,6 +42,8 @@ def flow_errors(r: dict, hit: set) -> list[str]:
             and r["mode_mcad"][k] is not None]
     if "value_mcad" in hit and any(v is not None for v in r["modes"].values()):
         bad.append("modes")
+    if set(r.get("withheld_modes", [])) != {h[5:] for h in hit if h.startswith("mode:")}:
+        bad.append("withheld_modes")
     return bad
 
 
@@ -53,6 +55,19 @@ def zone_errors(z: dict, zones: dict, domestic: set) -> list[str]:
                          and k[1] not in domestic]}
     return [f"totals_mcad.{k}" for k, keys in parts.items()
             if tot[k] is not None and any(zones[x] for x in keys)]
+
+
+def national_errors(doc: dict, cfaf: dict, domestic: set) -> list[str]:
+    """national_mcad.domestic against a recount of the domestic value cells."""
+    vi = cfaf["characteristics"].index("Value")
+    cells = [vals[vi] for y, o, d, _, _, *vals in cfaf["flows"]
+             if y == doc["year"] and o in domestic and d in domestic]
+    n = sum(v is None for v in cells)
+    pub = sum(v for v in cells if v is not None) / 1e6
+    dom = doc["national_mcad"]["domestic"]
+    bad = [] if dom["suppressed"] == n else ["suppressed"]
+    bad += [] if abs(dom["published_mcad"] - pub) <= 0.15 else ["published_mcad"]
+    return bad + (["value_mcad"] if n and dom["value_mcad"] is not None else [])
 
 
 def withheld_errors(doc: dict, cfaf: dict | None = None) -> list[tuple[str, str]]:
@@ -69,4 +84,6 @@ def withheld_errors(doc: dict, cfaf: dict | None = None) -> list[tuple[str, str]
     for z in doc["zones"]:
         out += [("FAIL", f"trade.json zone {z['id']}: {f} includes a suppressed cell but is "
                          "not null") for f in zone_errors(z, zones, domestic)]
+    out += [("FAIL", f"trade.json national_mcad.domestic: {f} does not match the cells")
+            for f in national_errors(doc, cfaf, domestic)]
     return out

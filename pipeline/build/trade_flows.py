@@ -64,6 +64,25 @@ def scaled(v, k: float):
     return None if v is None else round(v / k, 1)
 
 
+def national_domestic(cfaf: dict, year: int, zones: dict) -> dict:
+    """The domestic national value total: every value cell whose origin and destination are both
+    domestic zones, each cell once (within-zone flows included). Published cells are summed,
+    suppressed value cells counted; the total is withheld when any is suppressed."""
+    vi = cfaf["characteristics"].index("Value")
+    published = 0.0
+    suppressed = 0
+    for y, o, d, m, g, *vals in cfaf["flows"]:
+        if y != year or o not in zones or d not in zones:
+            continue
+        v = vals[vi]
+        if v is None:
+            suppressed += 1
+        else:
+            published += v
+    return {"published_mcad": scaled(published, 1e6), "suppressed": suppressed,
+            "value_mcad": None if suppressed else scaled(published, 1e6)}
+
+
 def route_fields(acc: dict) -> dict:
     """The published numbers of one pair: million CAD, thousand tonnes, million tonne-km, value
     by mode and value shares by mode (null where a cell is suppressed or no row exists), the
@@ -80,4 +99,5 @@ def route_fields(acc: dict) -> dict:
             "mode_mcad": {k: scaled(v, 1e6) for k, v in by_mode.items()}, "modes": shares,
             "top_mode": max(published, key=acc["modes"].get) if published else None,
             "top_commodity": max(acc["groups"], key=acc["groups"].get) if acc["groups"] else None,
-            "suppressed": acc["suppressed"], "lower_bound": acc["suppressed"] > 0}
+            "suppressed": acc["suppressed"], "lower_bound": acc["suppressed"] > 0,
+            "withheld_modes": [m["id"] for m in MODES if m["id"] in acc["withheld"]]}
