@@ -3,6 +3,7 @@
 import { drawIcon, hasIcon } from "../icons.js";
 import { drawMapleLeaf } from "../ui/emblem.js";
 import { paintCredit } from "./shareCreditLine.js";
+import { drawEstIcon, estLabel } from "../ui/estimate.js";
 
 // The published site's address, ending in "/": printed on shared images and the trailer's end
 // card, and what index.html's canonical, og:url, og:image and twitter:image must point at
@@ -106,6 +107,14 @@ function paintRamp(ctx, info, lens, rx, ry) {
   ctx.textAlign = "left";
 }
 
+/** An estimated lens: the estimate icon after its title (x, width tw) and its method above. */
+function paintEstimate(ctx, lens, x, tw, cy) {
+  if (!drawEstIcon(ctx, lens?.estimate, x + tw + 14, cy - 16, 18)) return;
+  ctx.font = `13px ${SANS}`;
+  ctx.fillStyle = "#b9a6e8";
+  ctx.fillText(fit(ctx, `Estimate: ${estLabel(lens.estimate)}`, 420), x, cy - 36);
+}
+
 /** The lens name with its icon, and its ramp with the end values (or the terrain blurb). */
 function paintLens(ctx, info, cy) {
   const mx = 640;
@@ -118,7 +127,9 @@ function paintLens(ctx, info, cy) {
   spaced(ctx, 1.5);
   const title = (lens ? lens.name : "Terrain").toUpperCase() + (lens ? " LENS" : "");
   ctx.fillText(title, mx + 50, cy - 8);
+  const tw = ctx.measureText(title).width;
   spaced(ctx, 0);
+  paintEstimate(ctx, lens, mx + 50, tw, cy);
   if (lens?.ramp?.length) {
     paintRamp(ctx, info, lens, mx + 50, cy + 4);
   } else {
