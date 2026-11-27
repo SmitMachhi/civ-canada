@@ -22,15 +22,15 @@ DURATION = "Commuting duration"
 AVERAGE = "Average commuting duration (in minutes)"
 
 
-def by_area(rows: list[dict]) -> tuple[list, dict]:
-    """(mode labels, {level: {code: area}}) from the table rows."""
+def by_area(rows: list[dict], levels: dict = LEVELS) -> tuple[list, dict]:
+    """(mode labels, {level: {code: area}}) from the table rows; `levels` maps DGUID prefixes."""
     mode = next(k for k in rows[0] if k.startswith(MODE))
     dur = next(k for k in rows[0] if k.startswith(DURATION))
-    modes, raw = [], {lv: {} for lv in set(LEVELS.values())}
+    modes, raw = [], {lv: {} for lv in set(levels.values())}
     for row in rows:
         if row[mode] not in modes:
             modes.append(row[mode])
-        level = LEVELS.get(row["DGUID"][:9])
+        level = levels.get(row["DGUID"][:9])
         if level is not None:
             key = "average_minutes" if row[dur] == AVERAGE else "commuters"
             area = raw[level].setdefault(row["DGUID"][9:], {})
