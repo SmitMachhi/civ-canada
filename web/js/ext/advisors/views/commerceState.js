@@ -45,6 +45,10 @@ export function apply(T, { frame = false } = {}) {
 /** Each setter toggles: choosing the current one again clears it. */
 export function selectRoute(T, key) {
   T.st.route = T.st.route === key ? null : key;
+  // a route the filters hide (clicked on the map) clears them rather than being dropped
+  if (T.st.route && !visibleRoutes(T).some((r) => routeKey(r) === key)) {
+    Object.assign(T.st, { mode: null, zone: null });
+  }
   apply(T, { frame: !!T.st.route });
 }
 
