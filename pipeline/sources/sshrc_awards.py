@@ -81,7 +81,7 @@ class SshrcAwards(Source):
         description="Grants, scholarships and institutional payments made by SSHRC in the "
         "latest published fiscal year, summed for each institution. Federal research awards "
         "from one council only, not total research spending. The wonders ranking adds it to "
-        "the other two councils' latest years, which are different fiscal years.",
+        "the other two councils' latest years, which are not one common year.",
         used_for=["Wonders: research awards per university"],
     )
 

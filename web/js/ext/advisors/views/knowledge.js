@@ -67,7 +67,7 @@ function universities(K, won) {
 function awardsCaveat(won) {
   const y = (won?.wonders || []).find((w) => w.kind === "university")?.metrics?.years;
   const years = y ? ` (NSERC ${esc(y.nserc)}, SSHRC ${esc(y.sshrc)}, CIHR ${esc(y.cihr)}: `
-    + "three different fiscal years)" : "";
+    + "not one common year)" : "";
   return "Universities are ranked by the federal research council awards they received, each "
     + `council's latest published year added together${years}, not by research spending.`;
 }
