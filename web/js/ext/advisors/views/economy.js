@@ -109,8 +109,9 @@ export function mount(ctx) {
     "GDP by industry is the 2023 table (36-10-0487); GDP totals for cities and the tiles are the "
       + "2022 table (36-10-0468). Both are at basic prices, but they are different years: "
       + "shares are always taken of the same table's total.",
-    "GDP is counted where the work is done; jobs and specialisation are counted where workers "
-      + "live (2021 Census), so a commuter town's workers count in their own city.",
+    "GDP is counted where the work is done; the labour force by industry and specialisation "
+      + "are counted where people live (2021 Census), so a commuter town's labour force counts "
+      + "in its own city.",
     "Census counts are from May 2021, during COVID-19.",
   ], [
     "GDP for census agglomerations (CAs): Statistics Canada publishes GDP for the 41 census "

@@ -55,7 +55,8 @@ function panelOf(data, city) {
     ],
     districts: cityDistricts(data.districts, city.id).slice(0, 2)
       .map((d) => ({ icon: d.icon, name: d.name, line: lqLine(d) })),
-    source: `Statistics Canada: ${cz.vintage}, GDP ${city.gdp_year}, workers by where they live`,
+    source: `Statistics Canada: ${cz.vintage}, GDP ${city.gdp_year}, `
+      + "labour force by where it lives",
   };
 }
 

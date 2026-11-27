@@ -48,7 +48,7 @@ function yieldRow(y) {
 
 export const yieldsPage = (data) => `
       ${h2("y-production", "⚙️", "Yields")}
-      <p>Civilization's yields mapped onto real measures. Worker yields count the labour force
+      <p>Civilization's yields mapped onto real measures. Labour-force yields count the labour force
       aged 15+ by industry, where people <i>live</i>, not where they work (it includes unemployed
       people whose last job was in that industry). <b>Gold is GDP</b> at basic prices: output per
       year, counted where the work is done, published for CMAs only. Money is in Canadian

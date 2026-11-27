@@ -58,8 +58,8 @@ function jobsContext(rep, inds, nation, n) {
     const year = n.gdp_year ? `, ${n.gdp_year}` : "";
     rep.context.push(`${who} ${money(sum)} of GDP (${pct(sum / n.gdp)}${year})`);
   }
-  // Worker counts are the census labour force (where people live); GDP is counted where the work
-  // is done: credit both.
+  // Labour-force counts are the census labour force (where people live); GDP is counted where
+  // the work is done: credit both.
   const gdpSource = nation.gdp_vintage && nation.gdp_vintage !== rep.source;
   if (inds.some((k) => fin(n.gdp_by_industry?.[k])) && gdpSource) {
     rep.source = `${rep.source ? `${rep.source} (labour force); ` : ""}${nation.gdp_vintage} (GDP)`;
