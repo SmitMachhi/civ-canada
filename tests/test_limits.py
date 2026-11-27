@@ -33,10 +33,17 @@ SUFFIXES = {"pipeline": (".py",), "web": (".js", ".css", ".html"), "tests": (".p
 
 
 def scoped_files():
-    """Tracked plus untracked-but-not-ignored files in scope, as posix paths."""
+    """Tracked plus untracked-but-not-ignored files in scope, as posix paths. Skips the test
+    outside a git checkout (the source zip of `pipeline package` ships these tests)."""
     cmd = ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
     cmd += list(SUFFIXES)
-    out = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=True).stdout
+    try:
+        run = subprocess.run(cmd, cwd=ROOT, capture_output=True)
+    except FileNotFoundError:
+        raise unittest.SkipTest("git is not installed") from None
+    if run.returncode:
+        raise unittest.SkipTest("not a git checkout: the size ratchet needs git ls-files")
+    out = run.stdout
     paths = sorted(set(p for p in out.decode("utf-8").split("\0") if p))
     keep = []
     for p in paths:
