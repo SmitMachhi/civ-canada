@@ -39,41 +39,8 @@ class Albers:
         rho = math.hypot(x, dy)
         theta = math.atan2(x, dy)
         s = (self.c - (rho * self.n / R_EARTH_KM) ** 2) / (2 * self.n)
-        return math.degrees(self.lon0 + theta / self.n), math.degrees(math.asin(max(-1.0, min(1.0, s))))
-
-
-class AlbersEllipsoid:
-    """Ellipsoidal Albers equal-area (Snyder 1987, eqs. 14-3..14-6), output in metres.
-
-    Defaults are EPSG:5070 (NAD83 / Conus Albers): GRS80, lat0 23, lon0 -96,
-    standard parallels 29.5 and 45.5. Used to look up rasters such as NLCD.
-    """
-
-    def __init__(self, lat1=29.5, lat2=45.5, lat0=23.0, lon0=-96.0, a=6378137.0, inv_f=298.257222101):
-        f = 1 / inv_f
-        self.a = a
-        self.e2 = f * (2 - f)
-        self.e = math.sqrt(self.e2)
-        self.lon0 = math.radians(lon0)
-        p1, p2, p0 = map(math.radians, (lat1, lat2, lat0))
-        m1, m2 = self._m(p1), self._m(p2)
-        q1, q2, q0 = self._q(p1), self._q(p2), self._q(p0)
-        self.n = (m1 * m1 - m2 * m2) / (q2 - q1)
-        self.c = m1 * m1 + self.n * q1
-        self.rho0 = a * math.sqrt(self.c - self.n * q0) / self.n
-
-    def _m(self, phi: float) -> float:
-        s = math.sin(phi)
-        return math.cos(phi) / math.sqrt(1 - self.e2 * s * s)
-
-    def _q(self, phi: float) -> float:
-        s, e = math.sin(phi), self.e
-        return (1 - self.e2) * (s / (1 - self.e2 * s * s) - math.log((1 - e * s) / (1 + e * s)) / (2 * e))
-
-    def __call__(self, lon: float, lat: float) -> tuple[float, float]:
-        rho = self.a * math.sqrt(self.c - self.n * self._q(math.radians(lat))) / self.n
-        theta = self.n * (math.radians(lon) - self.lon0)
-        return rho * math.sin(theta), self.rho0 - rho * math.cos(theta)
+        lat = math.asin(max(-1.0, min(1.0, s)))
+        return math.degrees(self.lon0 + theta / self.n), math.degrees(lat)
 
 
 @dataclass
@@ -175,6 +142,6 @@ def load_geojson(path) -> list[dict]:
         return json.load(f)["features"]
 
 
-def bbox_intersects(points: Iterable[tuple[float, float]], bbox: tuple[float, float, float, float]) -> bool:
+def bbox_intersects(points: Iterable[tuple[float, float]], bbox: tuple) -> bool:
     x0, y0, x1, y1 = bbox
     return any(x0 <= x <= x1 and y0 <= y <= y1 for x, y in points)

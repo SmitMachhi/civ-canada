@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pipeline import check
 
-from test_check import dataset
+from test_check import N, dataset
 
 
 def write(web, interim, tmp):
@@ -17,9 +17,9 @@ def write(web, interim, tmp):
     idir.mkdir()
     for name, doc in web.items():
         if doc is not None:
-            (wd / name).write_text(json.dumps(doc))
+            (wd / name).write_text(json.dumps(doc), encoding="utf-8")
     for name, doc in interim.items():
-        (idir / f"{name}.json").write_text(json.dumps(doc))
+        (idir / f"{name}.json").write_text(json.dumps(doc), encoding="utf-8")
     return wd, idir
 
 
@@ -86,13 +86,13 @@ class BuilderChecksTest(unittest.TestCase):
 
 class CategoricalLensTest(unittest.TestCase):
     def lens(self):
-        return {"id": "faith_tradition", "group": "people", "name": "Largest tradition", "icon": "l-faith", "emoji": "*",
-                "unit": "", "format": "category", "scale": "linear", "domain": [0, 2],
-                "ramp": ["#aa0000", "#00aa00", "#0000aa"],
-                "categories": [{"id": "a", "name": "A", "color": "#aa0000"}, {"id": "b", "name": "B", "color": "#00aa00"},
-                               {"id": "c", "name": "C", "color": "#0000aa"}],
-                "note": "Counts congregations' adherents, not residents' beliefs.",
-                "higher_is": "neutral", "source": "acs_5yr", "description": "d", "values": [0, 1, None, 2, None, None]}
+        cats = [{"id": k, "name": k.upper(), "color": c}
+                for k, c in (("a", "#aa0000"), ("b", "#00aa00"), ("c", "#0000aa"))]
+        return {"id": "largest", "group": "people", "name": "Largest group", "icon": "l-x",
+                "emoji": "*", "unit": "", "format": "category", "scale": "linear", "domain": [0, 2],
+                "ramp": [c["color"] for c in cats], "categories": cats, "note": "A caveat.",
+                "higher_is": "neutral", "source": "census_population", "description": "d",
+                "values": [0, 1, None, 2] + [None] * (N - 4)}
 
     def run_lens(self, lens):
         web, interim = dataset()
@@ -109,7 +109,7 @@ class CategoricalLensTest(unittest.TestCase):
 
     def test_categorical_violations(self):
         cases = {
-            "values": lambda l: l.update(values=[0, 1.5, None, 3, None, None]),
+            "values": lambda l: l.update(values=[0, 1.5, None, 3] + [None] * (N - 4)),
             "ramp": lambda l: l.update(ramp=["#aa0000", "#0000aa", "#00aa00"]),
             "domain": lambda l: l.update(domain=[0, 3]),
             "categories": lambda l: l.update(categories=[{"id": "a", "name": "A"}]),

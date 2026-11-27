@@ -26,10 +26,10 @@ class SourceInfo:
     publisher: str
     homepage: str
     license: str
+    license_url: str
+    attribution: str  # the exact credit text the licence asks for (docs/DATA_CONTRACTS.md)
     description: str
     used_for: list[str] = field(default_factory=list)
-    license_url: str = ""
-    attribution: str = ""  # the exact credit text the licence asks for
 
     def to_dict(self) -> dict:
         return asdict(self)

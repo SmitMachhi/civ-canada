@@ -54,7 +54,7 @@ export function initPedia(data) {
       Hawaii and the territories are not mapped yet, so they are not ranked.</p>
       <p>Metro areas that cross state lines (New York–Newark, Kansas City, Philadelphia…) are listed under every state they
       touch, with their whole-metro numbers.</p>
-      ${data.states ? "" : `<p class="muted">This data build has no states.json, so state panels show names and cities only.</p>`}`,
+      ${data.provinces ? "" : `<p class="muted">This data build has no provinces.json, so state panels show names and cities only.</p>`}`,
     Terrain: () => {
       const t = data.w?.tables || resolveTables(data.world.tables);
       const hasCover = Array.isArray(data.world.cover);

@@ -1,7 +1,7 @@
 // Per-frame layers on top of the cached map: the highlight (app.state.highlight) and extension overlays
 // (app.registerOverlay). Both are drawn by main.js every frame, after map.js drawOverlay (selection / hover).
 //
-// Highlight: state.highlight = {cells?: Set<cell>, cities?: Set<cityId>, states?: Set<stateIdx>,
+// Highlight: state.highlight = {cells?: Set<cell>, cities?: Set<cityId>, provinces?: Set<stateIdx>,
 //                              resources?: Set<itemIndex into resources.json items>, dimOthers?: bool, color?: css}
 //   * the highlighted cell group = cells ∪ every cell of the listed states
 //   * dimOthers: everything outside that group is darkened (all land, if the group is empty)
@@ -21,7 +21,7 @@ export function invalidateHighlight() {
 }
 
 function geometry(w, h) {
-  const sig = `${version}|${h.cells?.size ?? -1}|${h.states ? [...h.states].join(",") : ""}`;
+  const sig = `${version}|${h.cells?.size ?? -1}|${h.provinces ? [...h.provinces].join(",") : ""}`;
   let g = cacheByHighlight.get(h);
   if (g && g.sig === sig && g.w === w) return g;
   const { grid } = w;
@@ -29,8 +29,8 @@ function geometry(w, h) {
   const mask = new Uint8Array(grid.size);
   let count = 0;
   if (h.cells) for (const i of h.cells) if (i >= 0 && i < grid.size && !mask[i]) { mask[i] = 1; count++; }
-  if (h.states && h.states.size) {
-    for (let i = 0; i < grid.size; i++) if (!mask[i] && h.states.has(owner[i])) { mask[i] = 1; count++; }
+  if (h.provinces && h.provinces.size) {
+    for (let i = 0; i < grid.size; i++) if (!mask[i] && h.provinces.has(owner[i])) { mask[i] = 1; count++; }
   }
   // Even-odd "everything but the group" path, and the group's outer edges.
   const dim = new Path2D();

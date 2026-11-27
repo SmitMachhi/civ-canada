@@ -21,15 +21,13 @@ def build() -> None:
         except FileNotFoundError:
             payload = {}
         manifest = read_manifest(s.id)
-        used = payload.get("files")  # raw files the latest process() said it used, else cite them all
+        used = payload.get("files")  # raw files the latest process() used, else cite them all
         names = sorted(manifest) if used is None else [f for f in sorted(used) if f in manifest]
         if used is not None and len(names) < len(used):
             print(f"    ! {s.id}: {len(used) - len(names)} used file(s) missing from manifest")
-        files = [
-            {"file": name, "url": m["url"], "retrieved": m["retrieved"], "sha256": m["sha256"], "bytes": m["bytes"]}
-            for name in names
-            for m in [manifest[name]]
-        ]
+        keys = ("url", "retrieved", "sha256", "bytes", "partial")
+        files = [{"file": name, **{k: manifest[name][k] for k in keys if k in manifest[name]}}
+                 for name in names]
         vintage = payload.get("vintage")
         out.append({**s.info.to_dict(), "vintage": vintage, "files": files})
     write_web("sources.json", out)

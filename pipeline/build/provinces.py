@@ -1,0 +1,60 @@
+"""Provinces and territories: the same economic profile as a city (2021 Census Profile + GDP),
+growth, ranks, land-cover shares and a label anchor (see labels.py).
+
+Ranks are among the 13 (1 = largest). `energy` stays null until L1 brings the energy layer back.
+"""
+
+from __future__ import annotations
+
+from ..core.hexgrid import HexGrid
+from ..core.store import load_interim, write_web
+from .growth import growth
+from .labels import label_anchor
+from .landcover import PCT
+from .yields import YIELDS, economy
+
+REQUIRES = ["_world", "statcan_boundaries", "sgc_2021", "census_profile", "metro_gdp"]
+PRODUCES = ["provinces.json"]
+
+
+def land_shares(world: dict, s: int) -> dict:
+    """Mean world `pct` (0..100) over the province's cells with a cover, as 0..1 fractions."""
+    pct, cover, owner = world["pct"], world["cover"], world["owner"]
+    cells = [i for i, o in enumerate(owner) if o == s and cover[i]]
+    assert cells, f"province {s} has no cell with a land cover"
+    return {k: round(sum(pct[k][i] for i in cells) / len(cells) / 100, 3) for k in PCT}
+
+
+def add_ranks(rows: list[dict]) -> None:
+    for r in rows:
+        r["ranks"] = {}
+    for y in YIELDS:
+        key = y["key"]
+        ranked = [r for r in rows if r["yields"][key] is not None]
+        ranked.sort(key=lambda r: -r["yields"][key])
+        for n, r in enumerate(ranked, 1):
+            r["ranks"][key] = n
+        for r in rows:
+            r["ranks"].setdefault(key, None)
+
+
+def build() -> None:
+    world = load_interim("_world")
+    profile = load_interim("census_profile")["geos"]
+    gdp = load_interim("metro_gdp")
+    grid = HexGrid(**world["grid"])
+    meta = {p["pruid"]: p for p in load_interim("statcan_boundaries")["provinces"]}
+    territory = {p["pruid"]: p["territory"] for p in load_interim("sgc_2021")["provinces"]}
+    rows = []
+    for i, pruid in enumerate(world["provinces"]):
+        rec = profile["2021A0002" + pruid]
+        m = meta[pruid]
+        rows.append({
+            "pruid": pruid, "abbr": m["abbr"], "name": m["name"], "territory": territory[pruid],
+            **economy(rec, gdp["provinces"].get(pruid), gdp["year"]), **growth(rec),
+            "label": label_anchor(grid, world["owner"], i, m["name"]),
+            "land": land_shares(world, i), "energy": None,
+        })
+    add_ranks(rows)
+    write_web("provinces.json", rows)
+    print(f"    {len(rows)} provinces and territories")

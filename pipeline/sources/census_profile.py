@@ -1,0 +1,78 @@
+"""Census Profile, 2021 Census of Population, through StatCan's keyless SDMX API.
+
+One request per geography level: DF_PR (Canada, the provinces and territories) and DF_CMACA (the
+CMAs and CAs and their provincial parts), each for the characteristics in CHARACTERISTICS. Values
+are kept per DGUID and characteristic; an empty value or a "not available", "not applicable" or
+"too unreliable" flag is null.
+"""
+
+import csv
+import io
+
+from ..core.source import Source, SourceInfo
+
+API = "https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{}/A5..1.{}.1"
+FLOWS = ("DF_PR", "DF_CMACA")
+CHARACTERISTICS = {  # Census Profile characteristic code -> what it is
+    "1": "Population, 2021", "2": "Population, 2016",
+    "229": "Median total income of household in 2020 ($)",
+    "1474": "Median value of dwellings ($)",
+    "1480": "Median monthly shelter costs for rented dwellings ($)",
+    "2224": "In the labour force", "2225": "Employed", "2226": "Unemployed",
+    "2261": "Labour force by industry: all industries",
+    **{str(c): "Labour force by industry: one NAICS 2017 sector" for c in range(2262, 2282)},
+}
+NULL_FLAGS = {"1", "2", "4"}  # .. not available, ... not applicable, F too unreliable
+
+
+def url(flow: str) -> str:
+    return API.format(flow, "+".join(CHARACTERISTICS)) + "?format=csvfile"
+
+
+def values(text: str) -> dict[str, dict[str, float | None]]:
+    """{DGUID: {characteristic: value or None}} from one SDMX CSV answer."""
+    out: dict[str, dict] = {}
+    for row in csv.DictReader(io.StringIO(text)):
+        v = row["OBS_VALUE"]
+        num = None if v == "" or row["FLAG"] in NULL_FLAGS else float(v)
+        if num is not None and num.is_integer():
+            num = int(num)
+        out.setdefault(row["REF_AREA"], {})[row["CHARACTERISTIC"]] = num
+    if not out:
+        raise ValueError("Census Profile answer without rows")
+    return out
+
+
+class CensusProfile(Source):
+    info = SourceInfo(
+        id="census_profile",
+        title="Census Profile, 2021 Census of Population",
+        publisher="Statistics Canada",
+        homepage="https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm",
+        license="Statistics Canada Open Licence",
+        license_url="https://www.statcan.gc.ca/en/terms-conditions/open-licence",
+        attribution="Adapted from Statistics Canada, Census Profile, 2021 Census of Population, "
+        "2021. This does not constitute an endorsement by Statistics Canada of this product.",
+        description="Population (2021 and 2016, on 2021 boundaries), median household income "
+        "(income year 2020), median dwelling value, median monthly shelter cost of renters, "
+        "labour force status and the labour force by industry (NAICS 2017 sectors, by place of "
+        "residence) for Canada, each province and territory and each CMA and CA. Income, "
+        "labour and housing come from the 25% long-form sample.",
+        used_for=["City, province and nation figures", "Yields (workers by industry)", "Growth"],
+    )
+
+    def fetch(self, force=False):
+        for flow in FLOWS:
+            path = self.download(url(flow), f"{flow}.csv", force=force, expect_binary=True)
+            try:
+                values(path.read_text(encoding="utf-8"))
+            except (ValueError, KeyError):
+                self.discard(f"{flow}.csv")
+                raise
+
+    def process(self):
+        geos = {}
+        for flow in FLOWS:
+            geos.update(values((self.raw_dir / f"{flow}.csv").read_text(encoding="utf-8")))
+        return {"vintage": "2021 Census", "year": 2021, "_files": [f"{f}.csv" for f in FLOWS],
+                "characteristics": CHARACTERISTICS, "geos": geos}

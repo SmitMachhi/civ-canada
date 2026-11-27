@@ -4,19 +4,20 @@ import { isCapital } from "../world.js";
 import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, showPanel, hidePanel } from "./infoPanel.js";
 
 /**
- * ctx: {w, nation, onClose, onPedia, onState(stateIndex)}
+ * ctx: {w, nation, onClose, onPedia, onProvince(provinceIndex)}
  */
 export function openCityPanel(city, ctx) {
   const { w, nation } = ctx;
   const n = nation.nation;
   const owner = city.cell != null ? w.raw.owner[city.cell] : -1;
-  const col = css(w.stateColor[owner] || [190, 190, 190]);
+  const col = css(w.provinceColor[owner] || [190, 190, 190]);
 
-  // The city's states as links to their state panels.
-  const states = (city.states || [])
-    .map((abbr) => ({ abbr, i: w.raw.states.findIndex((s) => s.abbr === abbr) }))
-    .map(({ abbr, i }) => (i >= 0 && ctx.onState
-      ? `<button class="chip" data-state="${i}" title="Open ${esc(w.raw.states[i].name)}">${esc(abbr)}</button>`
+  // The city's provinces (pruids) as links to their province panels, labelled by abbreviation.
+  const provinces = (city.provinces || [])
+    .map((pruid) => ({ pruid, i: w.raw.provinces.findIndex((s) => s.pruid === pruid) }))
+    .map(({ pruid, i }) => ({ abbr: i >= 0 ? w.raw.provinces[i].abbr : pruid, i }))
+    .map(({ abbr, i }) => (i >= 0 && ctx.onProvince
+      ? `<button class="chip" data-state="${i}" title="Open ${esc(w.raw.provinces[i].name)}">${esc(abbr)}</button>`
       : `<span class="chip">${esc(abbr)}</span>`))
     .join("");
 
@@ -27,7 +28,7 @@ export function openCityPanel(city, ctx) {
     stripe: col,
     title: city.name,
     titleHtml: `${isCapital(city) ? `<span class="cap" title="National capital">★</span> ` : ""}${esc(city.name)}`,
-    sub: `${esc(city.full || "")}${states ? `<div class="chips">${states}</div>` : ""}`,
+    sub: `${esc(city.full || "")}${provinces ? `<div class="chips">${provinces}</div>` : ""}`,
     headExtra: popLine(city, growth),
     sections: [
       { title: "Yields", html: `<div class="yield-grid">${yieldGrid(nation, city.yields)}</div>` },
@@ -39,7 +40,7 @@ export function openCityPanel(city, ctx) {
     onClose: ctx.onClose,
     onPedia: ctx.onPedia,
     wire(panel) {
-      panel.querySelectorAll("[data-state]").forEach((b) => (b.onclick = () => ctx.onState(+b.dataset.state)));
+      panel.querySelectorAll("[data-state]").forEach((b) => (b.onclick = () => ctx.onProvince(+b.dataset.state)));
     },
   });
 }

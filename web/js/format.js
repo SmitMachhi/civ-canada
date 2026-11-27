@@ -14,7 +14,7 @@ export const int = (n) => (n == null ? "–" : Math.round(n).toLocaleString("en-
 export const pct = (x, d = 1) => (x == null ? "–" : (x * 100).toFixed(d) + "%");
 
 export function yieldValue(y, v) {
-  return y.unit === "usd" ? money(v) : compact(v);
+  return y.unit === "cad" ? money(v) : compact(v);
 }
 
 export function popShort(n) {

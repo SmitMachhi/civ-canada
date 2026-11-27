@@ -1,7 +1,7 @@
 // Top-bar reports: click a national stat (population, a yield, unemployment) for a Civ-style dropdown with its
 // definition, what makes it up, and state / metro leaderboards.
 //
-// The first half is pure data (statDefs, buildReport): plain objects from nation.json, states.json, cities.json and
+// The first half is pure data (statDefs, buildReport): nation.json, provinces.json, cities.json and
 // lenses.json, no DOM, so it is easy to check from the console (`window.__app.reports`). The second half renders.
 import { compact, dollars, esc, int, money, pct } from "../format.js";
 import { hasIcon } from "../icons.js";
@@ -44,10 +44,10 @@ export function count3(n) {
   return int(n);
 }
 
-// Formats a value of a stat ("usd" → $, "rate" → %, anything else → compact count).
+// Formats a value of a stat ("cad" → $, "rate" → %, anything else → compact count).
 export function fmtStat(def, v) {
   if (!fin(v)) return "–";
-  if (def.unit === "usd") return money(v);
+  if (def.unit === "cad") return money(v);
   if (def.unit === "rate") return pct(v);
   return compact(v);
 }
@@ -85,14 +85,14 @@ const industryLabel = (nation, k, gdp = false) => {
 };
 const industryIcon = (k) => (hasIcon(`i-${k}`) ? `i-${k}` : k === "government" && hasIcon("i-public_admin") ? "i-public_admin" : null);
 
-// Areas the leaderboards rank: states (index into states.json = world.json states) and metro areas.
-function areas(states, cities) {
-  const st = (Array.isArray(states) ? states : [])
-    .map((o, i) => (o ? { kind: "state", ref: i, name: o.name || o.abbr || "?", sub: o.abbr || "", o } : null))
+// Areas the leaderboards rank: provinces (index into provinces.json = world.json) and metro areas.
+function areas(provinces, cities) {
+  const st = (Array.isArray(provinces) ? provinces : [])
+    .map((o, i) => (o ? { kind: "province", ref: i, name: o.name || o.abbr || "?", sub: o.abbr || "", o } : null))
     .filter(Boolean);
   const metros = (Array.isArray(cities) ? cities : [])
     .filter((c) => c && c.metro !== false)
-    .map((c) => ({ kind: "city", ref: c.id, name: c.name, sub: (c.states || []).join("–"), o: c }));
+    .map((c) => ({ kind: "city", ref: c.id, name: c.name, sub: (c.provinces || []).join("–"), o: c }));
   return { st, metros };
 }
 
@@ -108,7 +108,7 @@ function rank(list, valueOf, { asc = false, min = 0, fmt = count3, exact = int, 
     .map(({ r, v }, i) => ({ rank: i + 1, kind: r.kind, ref: r.ref, name: r.name, sub: subOf ? subOf(r.o) : r.sub, value: v, text: fmt(v), exact: exact ? exact(v) : "" }));
 }
 
-// Which states the "States" rankings cover. states.json holds the states drawn on the map; when the U.S. total
+// Which rows the "States" rankings cover (provinces.json, all on the map); when the national total
 // includes people outside them (Alaska and Hawaii are not on the map), say so rather than imply all 50 are ranked.
 function stateScope(n, st) {
   const abbrs = new Set(st.map((r) => r.o.abbr).filter(Boolean));
@@ -140,14 +140,14 @@ function sorted(list, valueOf, min = 0) {
  * {key, def, total, totalText, context: [str], definition, source,
  *  breakdown: {title, note, groups: [{title, rows: [{label, full, iconId, emoji, value, text, sub, tone, strong}]}],
  *              collapseAfter} | null,
- *  boards: {note, modes: [{id, label, hint, states: [row], metros: [row]}]},   row: {rank, kind, ref, name, sub, value, text}
+ *  boards: {note, modes: [{id, label, hint, provinces: [row], metros: [row]}]},   row: {rank, kind, ref, name, sub, value, text}
  *  lens: {id, name} | null}
  */
-export function buildReport(key, { nation, states, cities, lenses, lensVintage } = {}) {
+export function buildReport(key, { nation, provinces, cities, lenses, lensVintage } = {}) {
   const def = statDefs(nation).find((d) => d.key === key);
   if (!def) return null;
   const n = nation.nation || {};
-  const { st, metros } = areas(states, cities);
+  const { st, metros } = areas(provinces, cities);
   const scope = stateScope(n, st);
   const fmt = (v) => fmtStat(def, v);
   const rep = {
@@ -163,7 +163,7 @@ export function buildReport(key, { nation, states, cities, lenses, lensVintage }
 
   if (key === "population") reportPopulation(rep, n, st, metros);
   else if (key === "unemployment") reportUnemployment(rep, n, st, metros);
-  else if (def.unit === "usd") reportGold(rep, nation, n, st, metros);
+  else if (def.unit === "cad") reportGold(rep, nation, n, st, metros);
   else reportJobs(rep, def, nation, n, st, metros);
   return rep;
 }
@@ -193,10 +193,10 @@ function reportPopulation(rep, n, st, metros) {
   if (groups.length) rep.breakdown = { title: yrs ? `Population change ${yrs[0]}–${yrs[1]}` : "Population change", note: rep.scope.note, groups };
 
   rep.boards.modes = [
-    { id: "abs", label: "Largest", states: rank(st, (o) => o.population), metros: rank(metros, (o) => o.population) },
+    { id: "abs", label: "Largest", provinces: rank(st, (o) => o.population), metros: rank(metros, (o) => o.population) },
     {
       id: "rel", label: "Fastest growing", hint: `Population change${since}; metros of ${compact(METRO_MIN)}+ people.`,
-      states: rank(st, g, { fmt: signedPct, exact: (v) => signedPct(v, 2) }), metros: rank(metros, g, { fmt: signedPct, exact: (v) => signedPct(v, 2), min: METRO_MIN }),
+      provinces: rank(st, g, { fmt: signedPct, exact: (v) => signedPct(v, 2) }), metros: rank(metros, g, { fmt: signedPct, exact: (v) => signedPct(v, 2), min: METRO_MIN }),
     },
   ];
 }
@@ -220,8 +220,8 @@ function reportUnemployment(rep, n, st, metros) {
   const hint = `Metros of ${compact(BIG_METRO_MIN)}+ people.`;
   const o = { fmt: pct, exact: (v) => pct(v, 2) };
   rep.boards.modes = [
-    { id: "abs", label: "Highest", hint, states: rank(st, u, o), metros: rank(metros, u, { ...o, min: BIG_METRO_MIN }) },
-    { id: "rel", label: "Lowest", hint, states: rank(st, u, { ...o, asc: true }), metros: rank(metros, u, { ...o, asc: true, min: BIG_METRO_MIN }) },
+    { id: "abs", label: "Highest", hint, provinces: rank(st, u, o), metros: rank(metros, u, { ...o, min: BIG_METRO_MIN }) },
+    { id: "rel", label: "Lowest", hint, provinces: rank(st, u, { ...o, asc: true }), metros: rank(metros, u, { ...o, asc: true, min: BIG_METRO_MIN }) },
   ];
 }
 
@@ -246,10 +246,10 @@ function reportGold(rep, nation, n, st, metros) {
 
   const perPerson = (o) => ratio(gdp(o), o.population);
   rep.boards.modes = [
-    { id: "abs", label: "Largest GDP", states: rank(st, gdp, { fmt: money, exact: dollars }), metros: rank(metros, gdp, { fmt: money, exact: dollars }) },
+    { id: "abs", label: "Largest GDP", provinces: rank(st, gdp, { fmt: money, exact: dollars }), metros: rank(metros, gdp, { fmt: money, exact: dollars }) },
     {
       id: "rel", label: "Per person", hint: `${years}; metros of ${compact(METRO_MIN)}+ people.`,
-      states: rank(st, perPerson, { fmt: money, exact: dollars }), metros: rank(metros, perPerson, { fmt: money, exact: dollars, min: METRO_MIN }),
+      provinces: rank(st, perPerson, { fmt: money, exact: dollars }), metros: rank(metros, perPerson, { fmt: money, exact: dollars, min: METRO_MIN }),
     },
   ];
 }
@@ -294,11 +294,11 @@ function reportJobs(rep, def, nation, n, st, metros) {
   const fmtLq = (v) => `×${v.toFixed(2)}`;
   const exactLq = (v) => `×${v.toFixed(3)}`;
   rep.boards.modes = [
-    { id: "abs", label: "Most workers", states: rank(st, y), metros: rank(metros, y) },
+    { id: "abs", label: "Most workers", provinces: rank(st, y), metros: rank(metros, y) },
     {
       id: "rel", label: "Specialisation",
       hint: `Share of the area's employed in ${def.label.toLowerCase()} jobs ÷ the U.S. share (${pct(nShare)}); metros of ${compact(METRO_MIN)}+ people.`,
-      states: rank(st, lq, { fmt: fmtLq, exact: exactLq, subOf: shareSub }), metros: rank(metros, lq, { fmt: fmtLq, exact: exactLq, subOf: shareSub, min: METRO_MIN }),
+      provinces: rank(st, lq, { fmt: fmtLq, exact: exactLq, subOf: shareSub }), metros: rank(metros, lq, { fmt: fmtLq, exact: exactLq, subOf: shareSub, min: METRO_MIN }),
     },
   ];
 }
@@ -354,14 +354,14 @@ function boardHtml(rows) {
 
 /**
  * Wire the top-bar buttons (rendered by topbar.js with data-report="<key>") to the dropdown #yield-report.
- * opts: {nation, states, cities, lenses (array), lensVintage, onState(index), onCity(city), onLens(lensId)}
+ * opts: {nation, provinces, cities, lenses (array), lensVintage, onProvince(index), onCity(city), onLens(lensId)}
  */
 export function initYieldReports(opts) {
   const bar = document.getElementById("yields");
   const pop = document.getElementById("yield-report");
   const none = { open() {}, close() {}, toggle() {}, get isOpen() { return false; }, build: () => null };
   if (!bar || !pop) return none;
-  const data = { nation: opts.nation, states: opts.states, cities: opts.cities, lenses: opts.lenses, lensVintage: opts.lensVintage };
+  const data = { nation: opts.nation, provinces: opts.provinces, cities: opts.cities, lenses: opts.lenses, lensVintage: opts.lensVintage };
   const cityById = new Map((opts.cities || []).map((c) => [String(c.id), c]));
   const cache = new Map();
   const build = (key) => {
@@ -369,7 +369,7 @@ export function initYieldReports(opts) {
     return cache.get(key);
   };
   let current = null; // {key, btn, rep}
-  let tab = opts.states?.length ? "states" : "metros"; // remembered across reports
+  let tab = opts.provinces?.length ? "states" : "metros"; // remembered across reports
   let mode = "abs";
   let expanded = false;
 
@@ -396,7 +396,7 @@ export function initYieldReports(opts) {
     const modes = rep.boards.modes;
     if (!modes.some((m) => m.id === mode)) mode = modes[0]?.id || "abs";
     const m = modes.find((x) => x.id === mode);
-    const hasStates = modes.some((x) => x.states.length), hasMetros = modes.some((x) => x.metros.length);
+    const hasStates = modes.some((x) => x.provinces.length), hasMetros = modes.some((x) => x.metros.length);
     if (tab === "states" && !hasStates && hasMetros) tab = "metros";
     pop.style.setProperty("--yc", def.color || "var(--gold-bright)");
     pop.innerHTML = `
@@ -530,9 +530,9 @@ export function initYieldReports(opts) {
       close();
       return opts.onLens?.(id);
     }
-    if (t.dataset.kind === "state") {
+    if (t.dataset.kind === "province") {
       close(false);
-      return opts.onState?.(Number(t.dataset.ref));
+      return opts.onProvince?.(Number(t.dataset.ref));
     }
     if (t.dataset.kind === "city") {
       const city = cityById.get(t.dataset.ref);

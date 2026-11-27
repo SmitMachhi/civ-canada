@@ -2,13 +2,13 @@
 // Works with world.json v2 (water / relief / cover / pct / tables) and falls back to v1 (`terrain` codes).
 import { makeGrid, hash01 } from "./hex.js";
 import { V1_TERRAIN, resolveTables, elevColor, OCEAN_DEEP } from "./terrain.js";
-import { css, mix, shade, desaturate, rampColor, parseHex, STATE_PALETTE } from "./color.js";
+import { css, mix, shade, desaturate, rampColor, parseHex, PROVINCE_PALETTE } from "./color.js";
 
 export const WATER = -1;
 export const FOREIGN = -2;
 
 // pct group → the cover id whose colour represents it (for blending mixed cells).
-const PCT_COVER = { forest: 3, crop: 7, pasture: 6, grass: 5, shrub: 4, wetland: 8, developed: 9 };
+const PCT_COVER = { forest: 3, crop: 7, tundra: 12, grass: 5, shrub: 4, wetland: 8, developed: 9 };
 
 export function prepareWorld(world, cities, extras = {}) {
   const grid = makeGrid(world.grid);
@@ -37,8 +37,8 @@ export function prepareWorld(world, cities, extras = {}) {
   }
 
   // State colours: greedy graph colouring so neighbours differ.
-  const nStates = world.states.length;
-  const adj = Array.from({ length: nStates }, () => new Set());
+  const nProvinces = world.provinces.length;
+  const adj = Array.from({ length: nProvinces }, () => new Set());
   for (let i = 0; i < n; i++) {
     if (owner[i] < 0) continue;
     for (let d = 0; d < 3; d++) {
@@ -49,18 +49,18 @@ export function prepareWorld(world, cities, extras = {}) {
       }
     }
   }
-  const stateColor = new Array(nStates);
-  const order = [...Array(nStates).keys()].sort((a, b) => adj[b].size - adj[a].size);
+  const provinceColor = new Array(nProvinces);
+  const order = [...Array(nProvinces).keys()].sort((a, b) => adj[b].size - adj[a].size);
   for (const s of order) {
-    const used = new Set([...adj[s]].map((t) => stateColor[t]).filter(Boolean));
-    let k = (s * 5) % STATE_PALETTE.length;
-    for (let m = 0; m < STATE_PALETTE.length && used.has(STATE_PALETTE[k]); m++) k = (k + 1) % STATE_PALETTE.length;
-    stateColor[s] = STATE_PALETTE[k];
+    const used = new Set([...adj[s]].map((t) => provinceColor[t]).filter(Boolean));
+    let k = (s * 5) % PROVINCE_PALETTE.length;
+    for (let m = 0; m < PROVINCE_PALETTE.length && used.has(PROVINCE_PALETTE[k]); m++) k = (k + 1) % PROVINCE_PALETTE.length;
+    provinceColor[s] = PROVINCE_PALETTE[k];
   }
 
   // Border segments, grouped for batched drawing. coastLines also carry the water-side normal for foam.
   const bands = new Map(); // stateIdx -> [x0,y0,x1,y1, ix0,iy0,ix1,iy1, ...]
-  const stateLines = [], nationLines = [], coastLines = [];
+  const provinceLines = [], nationLines = [], coastLines = [];
   const INSET = 0.16;
   for (let i = 0; i < n; i++) {
     const o = owner[i];
@@ -75,7 +75,7 @@ export function prepareWorld(world, cities, extras = {}) {
       const seg = [cx + ax, cy + ay, cx + bx, cy + by];
       if (!bands.has(o)) bands.set(o, []);
       bands.get(o).push(...seg, cx + ax * (1 - INSET), cy + ay * (1 - INSET), cx + bx * (1 - INSET), cy + by * (1 - INSET));
-      if (oj >= 0) { if (j > i) stateLines.push(...seg); }
+      if (oj >= 0) { if (j > i) provinceLines.push(...seg); }
       else if (oj === FOREIGN) nationLines.push(...seg);
       else coastLines.push(...seg);
     }
@@ -98,19 +98,19 @@ export function prepareWorld(world, cities, extras = {}) {
   for (const c of cities) if (c.cell != null && !cityByCell.has(c.cell)) cityByCell.set(c.cell, c);
 
   const prepared = {
-    raw: world, version: v2 ? 2 : 1, grid, water, relief, cover, pct, tables, shadeK, stateColor, bands,
-    stateLines, nationLines, coastLines, foreignCoast, cityByCell, coverRGB: null, stateLabels: null,
+    raw: world, version: v2 ? 2 : 1, grid, water, relief, cover, pct, tables, shadeK, provinceColor, bands,
+    provinceLines, nationLines, coastLines, foreignCoast, cityByCell, coverRGB: null, provinceLabels: null,
     resources: null, terrainColors: null, colors: null, rgb: null, dim: null,
   };
   prepared.coverRGB = tables.cover.reduce((a, t) => ((a[t.id] = t.color ? parseHex(t.color) : null), a), []);
   prepared.waterRGB = tables.water.reduce((a, t) => ((a[t.id] = t.color ? parseHex(t.color) : null), a), []);
   prepared.terrainColors = terrainColors(prepared);
-  prepared.stateLabels = computeStateLabels(prepared);
+  prepared.provinceLabels = computeProvinceLabels(prepared);
   prepared.resources = prepareResources(extras.resources);
   return prepared;
 }
 
-export const isCapital = (city) => (city.capital != null ? !!city.capital : city.id === "47900");
+export const isCapital = (city) => !!city.capital;
 
 // --- tile colours ---------------------------------------------------------------------------------------------
 
@@ -213,9 +213,9 @@ export function applyLens(w, lens, band = null) {
 
 // For each state: anchor at the hex farthest from its border (BFS), angle from the PCA of the hex centres of
 // that part of the state (clamped to ±35°), and a font size (km) that fits the state's extent.
-function computeStateLabels(w) {
+function computeProvinceLabels(w) {
   const { grid } = w;
-  const { owner, states } = w.raw;
+  const { owner, provinces } = w.raw;
   const n = grid.size;
   const dist = new Int16Array(n).fill(-1);
   const queue = new Int32Array(n);
@@ -236,13 +236,13 @@ function computeStateLabels(w) {
   }
 
   // Rough centroid per state, used to break ties between equally deep hexes.
-  const cxs = new Float64Array(states.length), cys = new Float64Array(states.length), cnt = new Int32Array(states.length);
+  const cxs = new Float64Array(provinces.length), cys = new Float64Array(provinces.length), cnt = new Int32Array(provinces.length);
   for (let i = 0; i < n; i++) {
     const o = owner[i];
     if (o < 0) continue;
     cxs[o] += grid.cx(i); cys[o] += grid.cy(i); cnt[o]++;
   }
-  const best = new Int32Array(states.length).fill(-1);
+  const best = new Int32Array(provinces.length).fill(-1);
   const score = (i) => {
     const o = owner[i];
     return dist[i] * 1e6 - Math.hypot(grid.cx(i) - cxs[o] / cnt[o], grid.cy(i) - cys[o] / cnt[o]);
@@ -255,7 +255,7 @@ function computeStateLabels(w) {
 
   const labels = [];
   const seen = new Uint8Array(n);
-  for (let s = 0; s < states.length; s++) {
+  for (let s = 0; s < provinces.length; s++) {
     const a = best[s];
     if (a < 0) continue;
     // PCA over the connected part that holds the anchor (Michigan's Lower Peninsula, not both).
@@ -288,7 +288,7 @@ function computeStateLabels(w) {
       return 3.46 * Math.sqrt(Math.max(vxx * uy * uy - 2 * vxy * ux * uy + vyy * ux * ux, 0)) + grid.W;
     };
     const depth = (dist[a] + 0.7) * 2 * grid.H; // how thick the state is at the anchor
-    const name = states[s].name.toUpperCase();
+    const name = provinces[s].name.toUpperCase();
     // Try the PCA angle (slightly preferred), horizontal and halfway; keep the largest text that stays inside.
     const tries = [angle, 0, angle / 2].filter((t, k, arr) => arr.findIndex((u) => Math.abs(u - t) < 0.03) === k);
     const bestFit = (text) => {
@@ -302,8 +302,8 @@ function computeStateLabels(w) {
     };
     let pick = bestFit(name);
     // Names that cannot be set at a readable size fall back to the postal code (capped, so it stays modest).
-    if (pick.size < 18 && states[s].abbr) {
-      pick = bestFit(states[s].abbr);
+    if (pick.size < 18 && provinces[s].abbr) {
+      pick = bestFit(provinces[s].abbr);
       pick.size = Math.min(pick.size, 40);
     }
     labels.push({ state: s, text: pick.text, x: pick.x, y: pick.y, angle: pick.angle, size: pick.size, depth: dist[a] });
@@ -398,24 +398,24 @@ function prepareResources(res) {
 
 // --- state outlines (selection highlight) ----------------------------------------------------------------------
 
-/** Resolve a state reference (index, abbr, fips, or {abbr|fips|index}) to its index in world.states, or -1. */
-export function stateIndex(w, ref) {
+/** Index in world.provinces of a reference (index, pruid, abbr or name in any case, {index|abbr|pruid}), or -1. */
+export function provinceIndex(w, ref) {
   if (ref == null) return -1;
-  const states = w.raw.states;
-  if (typeof ref === "number") return ref >= 0 && ref < states.length ? ref : -1;
+  const provinces = w.raw.provinces;
+  if (typeof ref === "number") return ref >= 0 && ref < provinces.length ? ref : -1;
   if (typeof ref === "object") {
-    if (Number.isInteger(ref.index)) return stateIndex(w, ref.index);
-    ref = ref.abbr ?? ref.fips ?? null;
+    if (Number.isInteger(ref.index)) return provinceIndex(w, ref.index);
+    ref = ref.abbr ?? ref.pruid ?? null;
     if (ref == null) return -1;
   }
-  const s = String(ref);
-  return states.findIndex((st) => st.abbr === s || st.fips === s);
+  const s = String(ref), low = s.toLowerCase(), same = (t) => String(t).toLowerCase() === low;
+  return provinces.findIndex((p) => p.pruid === s || same(p.abbr) || same(p.name));
 }
 
 /** Closed outline loops of a state as flat [x0, y0, x1, y1, ...] arrays (km), plus a Path2D of them. Cached. */
-export function stateOutline(w, s) {
-  w.stateOutlines ??= new Map();
-  let o = w.stateOutlines.get(s);
+export function provinceOutline(w, s) {
+  w.provinceOutlines ??= new Map();
+  let o = w.provinceOutlines.get(s);
   if (o) return o;
   const { grid } = w;
   const owner = w.raw.owner;
@@ -460,7 +460,7 @@ export function stateOutline(w, s) {
     path.closePath();
   }
   o = { loops, path, bbox: { x0, y0, x1, y1 } };
-  w.stateOutlines.set(s, o);
+  w.provinceOutlines.set(s, o);
   return o;
 }
 

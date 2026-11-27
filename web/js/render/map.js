@@ -11,7 +11,7 @@
 // (borders, resources, state names, fog, selection). web/dev/art.html shows every art piece side by side.
 import { css, smoothstep } from "../color.js";
 import { OCEAN_DEEP_CSS } from "../terrain.js";
-import { LABEL_FONT, LABEL_SPACING, stateIndex, stateOutline } from "../world.js";
+import { LABEL_FONT, LABEL_SPACING, provinceIndex, provinceOutline } from "../world.js";
 import { drawIcon, hasIcon } from "../icons.js";
 import { drawTerrainGlyphs, GLYPHS_MIN_RPX } from "./art/terrain.js";
 import { drawCityTile, cityTileVisible, cityIsDot, metroSpill } from "./art/city.js";
@@ -236,8 +236,8 @@ function drawCityTiles(ctx, w, Rpx, s, lod, selectedCity, vp) {
       const x = grid.cx(cell), y = grid.cy(cell);
       if (x < vp.x0 - m || x > vp.x1 + m || y < vp.y0 - m || y > vp.y1 + m) continue;
     }
-    const stateColor = w.stateColor[w.raw.owner[cell]] || [200, 200, 200];
-    drawCityTile(ctx, city, grid.cx(cell), grid.cy(cell), R, { Rpx, s, lod, stateColor, seed: cell, selected: city === selectedCity });
+    const provinceColor = w.provinceColor[w.raw.owner[cell]] || [200, 200, 200];
+    drawCityTile(ctx, city, grid.cx(cell), grid.cy(cell), R, { Rpx, s, lod, stateColor: provinceColor, seed: cell, selected: city === selectedCity });
   }
   // Big metros spill their mid-rise blocks into the most built-up neighbouring hexes, so a skyline reads as a
   // cluster across several hexes rather than one tower hex in a ring of suburbs.
@@ -245,8 +245,8 @@ function drawCityTiles(ctx, w, Rpx, s, lod, selectedCity, vp) {
     if (cityIsDot(spill, Rpx) || !cityTileVisible(spill.of, Rpx) || cityIsDot(spill.of, Rpx)) continue;
     const x = grid.cx(cell), y = grid.cy(cell);
     if (vp && (x < vp.x0 - m || x > vp.x1 + m || y < vp.y0 - m || y > vp.y1 + m)) continue;
-    const stateColor = w.stateColor[w.raw.owner[cell]] || [200, 200, 200];
-    drawCityTile(ctx, spill, x, y, R, { Rpx, s, lod, stateColor, seed: cell });
+    const provinceColor = w.provinceColor[w.raw.owner[cell]] || [200, 200, 200];
+    drawCityTile(ctx, spill, x, y, R, { Rpx, s, lod, stateColor: provinceColor, seed: cell });
   }
 }
 
@@ -330,13 +330,13 @@ function drawBorders(ctx, w, s, Rpx, lens) {
       ctx.lineTo(segs[k + 4], segs[k + 5]);
       ctx.closePath();
     }
-    ctx.fillStyle = css(w.stateColor[st], lens ? 0.45 : 0.62);
+    ctx.fillStyle = css(w.provinceColor[st], lens ? 0.45 : 0.62);
     ctx.fill();
   }
   // The smoothed shore (render/art/water.js drawShore) draws the waterline; a stroke along the hex edges here would
   // bring the hex staircase back, so it is only drawn when hexes are too small for the shore pass's lobes.
   if (Rpx < 4) strokeSegs(ctx, w.coastLines, "rgba(240,226,180,.5)", 1.1 / s);
-  strokeSegs(ctx, w.stateLines, "rgba(15,10,5,.55)", Math.max(0.8, Math.min(2, Rpx * 0.08)) / s);
+  strokeSegs(ctx, w.provinceLines, "rgba(15,10,5,.55)", Math.max(0.8, Math.min(2, Rpx * 0.08)) / s);
   strokeSegs(ctx, w.nationLines, "rgba(255,232,160,.85)", Math.max(1.2, Math.min(3, Rpx * 0.12)) / s);
 }
 
@@ -390,9 +390,9 @@ function overviewItems(w, filter = null, sig = "") {
   }
   const used = new Map();
   const out = new Map();
-  const states = [...cand.keys()].sort((a, b) => a - b);
+  const provinces = [...cand.keys()].sort((a, b) => a - b);
   for (let round = 0; round < RESOURCE_OVERVIEW_PER_STATE; round++) {
-    for (const st of states) {
+    for (const st of provinces) {
       const m = cand.get(st);
       let best = null, bestScore = 0.02;
       for (const it of m.values()) {
@@ -562,10 +562,10 @@ export function stateLabelAlpha(lbl, Rpx, s) {
   return smoothstep(8, 13, px) * (1 - smoothstep(13, 22, Rpx));
 }
 
-// Cells per state (for sizing postal-code labels of small states). Cached on w.
+// Cells per state (for sizing postal-code labels of small provinces). Cached on w.
 function stateCells(w) {
   if (!w._stateCells) {
-    const n = new Int32Array(w.raw.states.length);
+    const n = new Int32Array(w.raw.provinces.length);
     for (const o of w.raw.owner) if (o >= 0) n[o]++;
     w._stateCells = n;
   }
@@ -580,7 +580,7 @@ function drawStateLabels(ctx, vp, w, Rpx) {
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
   // Biggest labels first; a label that would collide with one already placed is dropped.
-  const order = [...w.stateLabels].sort((a, b) => b.size - a.size);
+  const order = [...w.provinceLabels].sort((a, b) => b.size - a.size);
   const placed = [];
   for (const lbl of order) {
     let a = stateLabelAlpha(lbl, Rpx, s);
@@ -650,9 +650,9 @@ let selAnim = { key: null, t0: 0 };
 
 /** True while the overlay animates (the selected state's border); main's draw loop keeps requesting frames. */
 export function isAnimating(state) {
-  if (state?.selectedState == null || reducedMotion.matches) return false;
+  if (state?.selectedProvince == null || reducedMotion.matches) return false;
   // A selection the overlay has not drawn yet starts its animation on the next frame.
-  return selAnim.key !== state.selectedState || performance.now() - selAnim.t0 < SELECT_ANIM_MS;
+  return selAnim.key !== state.selectedProvince || performance.now() - selAnim.t0 < SELECT_ANIM_MS;
 }
 
 // Selected state (dim the rest, glowing marching border), hover outline and the selected city's ring.
@@ -660,9 +660,9 @@ export function isAnimating(state) {
 export function drawOverlay(ctx, cam, w, state, now = performance.now()) {
   const { grid } = w;
   const s = cam.scale;
-  const si = state.selectedState != null ? stateIndex(w, state.selectedState) : -1;
+  const key = state.selectedProvince, si = key != null ? provinceIndex(w, key) : -1;
   // now === 0 (share images) draws the still frame and leaves the live animation's clock alone.
-  if (now && selAnim.key !== state.selectedState) selAnim = { key: state.selectedState, t0: now };
+  if (now && selAnim.key !== key) selAnim = { key, t0: now };
   const t = now && !reducedMotion.matches && si >= 0 ? Math.min(SELECT_ANIM_MS, Math.max(0, now - selAnim.t0)) : -1;
   if (si >= 0) drawSelectedState(ctx, cam, w, si, t);
   if (state.selectedCity && state.selectedCity.cell != null) {
@@ -688,7 +688,7 @@ let dimPath = null, dimFor = -1, dimWorld = null;
 // t: ms into the selection animation (it rests at SELECT_ANIM_MS), or -1 for the still frame.
 function drawSelectedState(ctx, cam, w, si, t) {
   const s = cam.scale;
-  const o = stateOutline(w, si);
+  const o = provinceOutline(w, si);
   // Everything outside the state, as one even-odd path: a big rectangle with the state's loops cut out.
   if (dimFor !== si || dimWorld !== w) {
     dimPath = new Path2D();

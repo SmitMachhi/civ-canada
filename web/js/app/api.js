@@ -1,7 +1,7 @@
 // Building blocks of the extension API (the `app` object that main.js creates and hands to ext/*/install(app)).
 //
 //   createEmitter()            app.on / app.off / app.emit
-//   createHashState(opts)      the shareable URL hash: core keys (lens, city, state, at; see app/urlstate.js) plus
+//   createHashState(opts)      the shareable URL hash: core keys (lens, city, province, at; see app/urlstate.js) plus
 //                              keys that extensions register with app.hash.register(key, {get, set})
 //   createModes(app)           app.registerMode / app.setMode (one active mode; Esc leaves it)
 //   createUi(app, opts)        app.ui.dock / undock / addTopButton / toast
@@ -51,14 +51,14 @@ export function createEmitter() {
 
 // --- URL hash ----------------------------------------------------------------------------------------------------
 
-const CORE_KEYS = new Set(["lens", "city", "state", "at"]);
+const CORE_KEYS = new Set(["lens", "city", "province", "at"]);
 const DEBOUNCE_MS = 350;
 
 /**
  * Shareable URL state:  #lens=income&city=35620&at=x,y,zoom&<extension keys>
  * Lens, selection and extension-key changes push a history entry (so Back undoes them); camera moves replace it.
  *
- * opts: {read() → {lens, city, state, at}, apply(core, {initial}), busy() → true while the camera animates}
+ * opts: {read() → {lens, city, province, at}, apply(core, {initial}), busy() → true while the camera animates}
  * Returns {schedule(), soon(), flush(), applyCurrent(initial), register(key, {get, set}) → unregister, value(key)}.
  *   get() → string | null   the key's current value (null = leave it out of the hash)
  *   set(value | null)       apply a value from the URL (on load, Back/Forward, a pasted link); null = absent.
@@ -91,7 +91,7 @@ export function createHashState(opts) {
     if (!tail) return base;
     return base ? `${base}&${tail}` : `#${tail}`;
   };
-  const sig = (core, ex) => `${core.lens || ""}|${core.city || ""}|${core.state || ""}|${ex.map((e) => e.join("=")).join("&")}`;
+  const sig = (core, ex) => `${core.lens || ""}|${core.city || ""}|${core.province || ""}|${ex.map((e) => e.join("=")).join("&")}`;
   const hashSig = (hash) => {
     const p = params(hash);
     const ex = [...extras.keys()].filter((k) => p.get(k)).map((k) => [k, p.get(k)]);

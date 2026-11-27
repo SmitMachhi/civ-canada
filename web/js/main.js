@@ -1,12 +1,12 @@
 import { Camera } from "./camera.js";
-import { prepareWorld, applyLens, stateIndex } from "./world.js";
+import { prepareWorld, applyLens, provinceIndex } from "./world.js";
 import * as mapRender from "./render/map.js";
 import { drawBanners } from "./render/banners.js";
 import { renderTopbar } from "./ui/topbar.js";
 import { showCellTooltip, showCityTooltip, showHtmlTooltip, hideTooltip } from "./ui/tooltip.js";
 import { initLensDock, formatLensValue, lensValueAt } from "./ui/lenses.js";
 import { openCityPanel, closeCityPanel } from "./ui/cityPanel.js";
-import { openStatePanel } from "./ui/statePanel.js";
+import { openProvincePanel } from "./ui/provincePanel.js";
 import { installSheetSwipe } from "./ui/infoPanel.js";
 import { initPedia } from "./ui/pedia.js";
 import { initYieldReports } from "./ui/yieldReport.js";
@@ -35,7 +35,8 @@ async function loadJSON(name, optional = false) {
 
 // Optional data files (docs/DATA_CONTRACTS.md). Small map-layer files are fetched right after the first frame; the
 // others only when something asks for them (app.loadData(name)). A missing file (404) loads as null.
-const EAGER_DATA = ["infrastructure", "military", "wonders", "trade"];
+// Empty until the map layers return (backlog L2-L5).
+const EAGER_DATA = [];
 const DATA_NAME = /^[a-z0-9_-]+$/;
 
 // render/snapshot.js draws a whole view into any canvas; optional, with a local fallback.
@@ -50,18 +51,19 @@ const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
 const isMobile = () => matchMedia("(max-width: 700px)").matches;
 
 async function main() {
-  const [world, cities, nation, lenses, sources, resources, statesData] = await Promise.all([
+  const [world, cities, nation, lenses, sources, provincesData] = await Promise.all([
     loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
-    loadJSON("lenses", true), loadJSON("sources", true), loadJSON("resources", true), loadJSON("states", true),
+    loadJSON("lenses", true), loadJSON("sources", true), loadJSON("provinces", true),
   ]);
+  const resources = null; // resources.json returns with backlog L1
   const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
   const w = prepareWorld(world, cities, { resources });
   const state = {
-    cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: !!w.resources,
-    highlight: null, // {cells?, cities?, states?, resources?, dimOthers?, color?} (render/overlays.js)
+    cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedProvince: null, showResources: !!w.resources,
+    highlight: null, // {cells?, cities?, provinces?, resources?, dimOthers?, color?} (render/overlays.js)
     resourceFilter: null, // {types?: Set<typeId>, minValue?: number}
   };
-  const states = Array.isArray(statesData) ? statesData : null;
+  const provinces = Array.isArray(provincesData) ? provincesData : null;
   const lensById = new Map(lensFile.lenses.map((l) => [l.id, l]));
   const cityById = new Map(cities.map((c) => [c.id, c]));
   const overlays = []; // app.registerOverlay(), sorted by z
@@ -96,7 +98,7 @@ async function main() {
     requestDraw();
     url.schedule();
   });
-  const pedia = initPedia({ world, nation, lenses: lensFile, sources: sources || [], w, resources, states });
+  const pedia = initPedia({ world, nation, lenses: lensFile, sources: sources || [], w, resources, provinces });
   const help = initHelp();
 
   // --- static layer cache ----------------------------------------------------------------------------------------
@@ -278,7 +280,7 @@ async function main() {
   // render/map.js says whether the selected state's border pulses (off with prefers-reduced-motion).
   function selectionAnimates() {
     if (typeof mapRender.isAnimating === "function") return !!mapRender.isAnimating(state);
-    return state.selectedState != null && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return state.selectedProvince != null && !matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
   function requestDraw() {
     if (!queued) {
@@ -480,7 +482,7 @@ async function main() {
     return s;
   }
 
-  function focusState(idx) {
+  function focusProvince(idx) {
     const b = stateBox(idx);
     if (!b) return;
     const a = visibleArea(true);
@@ -530,47 +532,47 @@ async function main() {
     announceEl.textContent = "";
     setTimeout(() => (announceEl.textContent = text), 30);
   };
-  const stateName = (idx) => states?.[idx]?.name || w.raw.states[idx]?.name || "State";
+  const provinceName = (idx) => provinces?.[idx]?.name || w.raw.provinces[idx]?.name || "State";
 
   function describeCanvas() {
     const parts = ["Hex map of the contiguous United States", state.lens ? `coloured by the ${state.lens.name} lens` : "showing terrain"];
     if (state.selectedCity) parts.push(`${state.selectedCity.name} selected`);
-    else if (state.selectedState != null) parts.push(`${stateName(state.selectedState)} selected`);
+    else if (state.selectedProvince != null) parts.push(`${provinceName(state.selectedProvince)} selected`);
     canvas.setAttribute("aria-label", parts.join(", "));
   }
 
   const panelCtx = () => ({
-    w, nation, states, cities,
+    w, nation, provinces, cities,
     onClose: () => clearSelection(),
     onPedia: () => pedia.open("Yields"),
-    onState: (idx) => selectState(idx, { fly: true }),
+    onProvince: (idx) => selectProvince(idx, { fly: true }),
     onCity: (city) => selectCity(city, { fly: true }),
   });
 
   function selectCity(city, { fly = true } = {}) {
     if (!city) return clearSelection();
     state.selectedCity = city;
-    state.selectedState = null;
+    state.selectedProvince = null;
     app.panels.city(city, panelCtx());
     if (fly && city.cell != null) focusCity(city);
     announce(`${city.name} selected. ${city.full || ""}`);
     afterSelect();
   }
 
-  function selectState(idx, { fly = false } = {}) {
-    if (idx == null || !w.raw.states[idx]) return clearSelection();
+  function selectProvince(idx, { fly = false } = {}) {
+    if (idx == null || !w.raw.provinces[idx]) return clearSelection();
     state.selectedCity = null;
-    state.selectedState = idx;
-    app.panels.state(idx, panelCtx());
-    if (fly) focusState(idx);
-    announce(`${stateName(idx)} selected.`);
+    state.selectedProvince = idx;
+    app.panels.province(idx, panelCtx());
+    if (fly) focusProvince(idx);
+    announce(`${provinceName(idx)} selected.`);
     afterSelect();
   }
 
   function clearSelection() {
-    const had = state.selectedCity || state.selectedState != null;
+    const had = state.selectedCity || state.selectedProvince != null;
     state.selectedCity = null;
-    state.selectedState = null;
+    state.selectedProvince = null;
     app.panels.close();
     if (had) announce("Selection closed.");
     afterSelect();
@@ -582,11 +584,11 @@ async function main() {
     describeCanvas();
     requestDraw();
     url.schedule();
-    const sig = state.selectedCity ? `c${state.selectedCity.id}` : state.selectedState != null ? `s${state.selectedState}` : "";
+    const sig = state.selectedCity ? `c${state.selectedCity.id}` : state.selectedProvince != null ? `s${state.selectedProvince}` : "";
     if (sig !== lastSelSig) {
       lastSelSig = sig;
       events.emit("select", state.selectedCity ? { kind: "city", city: state.selectedCity }
-        : state.selectedState != null ? { kind: "state", index: state.selectedState, state: states?.[state.selectedState] ?? null, info: w.raw.states[state.selectedState] }
+        : state.selectedProvince != null ? { kind: "province", index: state.selectedProvince, province: provinces?.[state.selectedProvince] ?? null, info: w.raw.provinces[state.selectedProvince] }
           : null);
     }
   }
@@ -594,25 +596,20 @@ async function main() {
   installSheetSwipe(() => clearSelection());
 
   // --- URL state -------------------------------------------------------------------------------------------------
-  // #state= accepts a FIPS code ("48", "6"), a postal code ("TX", "tx") or a name ("Texas"). Links keep the form
-  // they were opened with; the app itself writes FIPS.
-  function stateFromHash(ref) {
+  // #province= takes a PRUID ("24"), an abbreviation in any case ("Que.") or a name ("Quebec"). Links keep
+  // the form they were opened with; the app itself writes the PRUID.
+  function provinceFromHash(ref) {
     const t = String(ref ?? "").trim();
-    if (!t) return -1;
-    if (/^\d{1,2}$/.test(t)) return stateIndex(w, t.padStart(2, "0"));
-    const k = stateIndex(w, t.toUpperCase());
-    if (k >= 0) return k;
-    const name = t.toLowerCase().replace(/[_+]/g, " ");
-    return w.raw.states.findIndex((st, i) => (states?.[i]?.name || st.name || "").toLowerCase() === name);
+    return t ? provinceIndex(w, t.replace(/[_+]/g, " ")) : -1;
   }
-  let stateHashRef = null; // {idx, raw}: the form of the #state value the current selection came from
+  let provinceHashRef = null; // {idx, raw}: the #province value the current selection came from
   const url = createHashState({
     // A flight is not "busy": read() reports its destination. Pans and wheel zooms are, until they settle.
     busy: () => cam.moving && !cam.flight && !held.size,
     read() {
       const sel = state.selectedCity ? { city: state.selectedCity.id }
-        : state.selectedState != null ? {
-          state: stateHashRef && stateHashRef.idx === state.selectedState ? stateHashRef.raw : w.raw.states[state.selectedState]?.fips,
+        : state.selectedProvince != null ? {
+          province: provinceHashRef && provinceHashRef.idx === state.selectedProvince ? provinceHashRef.raw : w.raw.provinces[state.selectedProvince]?.pruid,
         } : {};
       return {
         lens: state.lens?.id || null,
@@ -627,13 +624,13 @@ async function main() {
       if (lens !== state.lens || state.band) setLens(lens);
       if (lens) dock.remember(lens.id);
       const city = p.city ? cities.find((c) => c.id === p.city) : null;
-      const sIdx = p.state ? stateFromHash(p.state) : -1;
-      stateHashRef = sIdx >= 0 ? { idx: sIdx, raw: p.state } : null;
+      const sIdx = p.province ? provinceFromHash(p.province) : -1;
+      provinceHashRef = sIdx >= 0 ? { idx: sIdx, raw: p.province } : null;
       if (city) {
         if (city !== state.selectedCity) selectCity(city, { fly: !p.at });
       } else if (sIdx >= 0) {
-        if (sIdx !== state.selectedState) selectState(sIdx, { fly: !p.at });
-      } else if (state.selectedCity || state.selectedState != null) clearSelection();
+        if (sIdx !== state.selectedProvince) selectProvince(sIdx, { fly: !p.at });
+      } else if (state.selectedCity || state.selectedProvince != null) clearSelection();
       if (p.at) {
         const [x, y, z] = p.at;
         const s = cam.clampScale(fitScale() * 2 ** z);
@@ -669,10 +666,10 @@ async function main() {
 
   const search = initSearch({
     cities,
-    states: w.raw.states.map((s, i) => ({ name: states?.[i]?.name || s.name, abbr: s.abbr, population: states?.[i]?.population })),
+    provinces: w.raw.provinces.map((s, i) => ({ name: provinces?.[i]?.name || s.name, abbr: s.abbr, population: provinces?.[i]?.population })),
     onPick(r) {
       if (r.kind === "city") selectCity(r.city, { fly: true });
-      else selectState(r.index, { fly: true });
+      else selectProvince(r.index, { fly: true });
     },
   });
 
@@ -777,7 +774,7 @@ async function main() {
     lens: state.lens,
     formatValue: (lens, t) => formatLensValue(lens, lensValueAt(lens, t)),
     selection: state.selectedCity ? { kind: "city", name: state.selectedCity.name }
-      : state.selectedState != null ? { kind: "state", name: stateName(state.selectedState) } : null,
+      : state.selectedProvince != null ? { kind: "province", name: provinceName(state.selectedProvince) } : null,
   });
   const slug = (s) => String(s).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const share = initShare({
@@ -800,9 +797,9 @@ async function main() {
 
   // National reports under the top-bar stats.
   const reports = initYieldReports({
-    nation, states, cities, lenses: lensFile.lenses, lensVintage: lensFile.vintage,
+    nation, provinces, cities, lenses: lensFile.lenses, lensVintage: lensFile.vintage,
     // A row picked from a report opens the place's panel; keyboard focus follows it there.
-    onState: (idx) => { selectState(idx, { fly: true }); focusPanel(); },
+    onProvince: (idx) => { selectProvince(idx, { fly: true }); focusPanel(); },
     onCity: (city) => { selectCity(city, { fly: true }); focusPanel(); },
     onLens: (id) => {
       const lens = lensById.get(id);
@@ -1037,8 +1034,8 @@ async function main() {
       if (city) selectCity(city);
       else if (owner >= 0) {
         // On phones the bottom sheet would hide the state, so bring it into the visible part of the map.
-        if (owner !== state.selectedState) selectState(owner, { fly: isMobile() });
-      } else if (state.selectedCity || state.selectedState != null) clearSelection();
+        if (owner !== state.selectedProvince) selectProvince(owner, { fly: isMobile() });
+      } else if (state.selectedCity || state.selectedProvince != null) clearSelection();
     }, DOUBLE_MS);
     // A click changes what is on screen (a panel, a mode, a flight), so drop the tooltip until the pointer moves again.
     hideTooltip();
@@ -1094,7 +1091,7 @@ async function main() {
     if (pedia.isOpen) return pedia.close();
     if (modes.escape()) return; // the active mode (e.g. the City view) goes before the panels
     if (events.emit("escape", {})) return;
-    if (state.selectedCity || state.selectedState != null) return clearSelection();
+    if (state.selectedCity || state.selectedProvince != null) return clearSelection();
   }
 
   window.addEventListener("keydown", (e) => {
@@ -1168,9 +1165,9 @@ async function main() {
   }
   Object.assign(app, {
     // data. Optional files arrive via loadData(name) (and the "data" event); see docs/DATA_CONTRACTS.md.
-    data: { world, cities, states, nation, lenses: lensFile, resources, sources: sources || [], counties: null },
+    data: { world, cities, provinces, nation, lenses: lensFile, resources, sources: sources || [], divisions: null },
     loadData,
-    loadCounties: () => loadData("counties"),
+    loadDivisions: () => loadData("divisions"),
     w, cam, state, cityById, lensById,
     // drawing
     requestDraw,
@@ -1209,9 +1206,9 @@ async function main() {
       if (typeof city === "string") city = cityById.get(city) || null;
       return city ? selectCity(city, { fly }) : clearSelection();
     },
-    selectState(ref, { fly = true } = {}) {
-      const idx = stateIndex(w, ref);
-      return idx >= 0 ? selectState(idx, { fly }) : clearSelection();
+    selectProvince(ref, { fly = true } = {}) {
+      const idx = provinceIndex(w, ref);
+      return idx >= 0 ? selectProvince(idx, { fly }) : clearSelection();
     },
     clearSelection,
     setLens(ref) {
@@ -1239,7 +1236,7 @@ async function main() {
     hash: { register: url.register, update: url.schedule, soon: url.soon, flush: url.flush, value: url.value },
     // DOM hosts; panels can be replaced by an extension (e.g. the City view)
     ui,
-    panels: { city: openCityPanel, state: openStatePanel, close: closeCityPanel, element: panelEl },
+    panels: { city: openCityPanel, province: openProvincePanel, close: closeCityPanel, element: panelEl },
     // the built-in modules, for poking at things from the console
     search, share, help, lensDock: dock, reports, pedia, minimap, shareInfo, url, perf,
     stats() {

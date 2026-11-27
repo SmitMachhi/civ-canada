@@ -26,8 +26,12 @@ Every choice below names its public source. Source ids are the `sources.json` id
 | `natural_earth` | Natural Earth v5.1.2 (pinned URLs as upstream) | 50m admin-0 countries, 50m lakes, 50m rivers; the source keeps features with a vertex in lon -180..0, lat 25..90; `world.py` keeps those that reach the projected frame | foreign land, lakes, rivers |
 | `landcover_2020` | 2020 Land Cover of Canada (NRCan, Canada Centre for Remote Sensing) | `landcover-2020-classification.tif` bytes 0-4787668 through `core.fetch.download(headers={"Range": ...})` (holds the IFD headers and the 960 m and coarser overviews); read IFD6 (1,920 m) | cover, pct |
 
-City economic fields (population, jobs, income, GDP, growth) use the sources chosen from
-`docs/sources/people-economy.md`; this section fixes only the geography.
+City economic fields come from two sources chosen from `docs/sources/people-economy.md` (C2):
+
+| id | product (publisher) | fetch | used for |
+|---|---|---|---|
+| `census_profile` | Census Profile, 2021 Census of Population (Statistics Canada) | keyless SDMX API `https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{DF_PR or DF_CMACA}/A5..1.{characteristics}.1?format=csvfile`; one request per dataflow | population 2021 and 2016, income, rent, dwelling value, labour force, labour force by industry, growth |
+| `metro_gdp` | Table 36-10-0468-01, GDP at basic prices by CMA (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/36100468-eng.zip`; latest year (2022) | Gold: Canada, provinces, the 41 CMAs; CAs have none (null) |
 
 ### 1. Projection
 - **Spherical Albers equal-area conic, R = 6371.0088 km (upstream's sphere), lat1 50, lat2 70, lat0 40, lon0 -96**: the
@@ -45,7 +49,8 @@ City economic fields (population, jobs, income, GDP, growth) use the sources cho
   - `core/geo.py`: `Albers(lat1, lat2, lat0, lon0)` has no defaults; one constant `CANADA_ALBERS = {"lat1": 50,
     "lat2": 70, "lat0": 40, "lon0": -96}`. `MapProjection` gains those four fields and `to_dict()` returns all seven, so
     `_world.projection` carries them to every `MapProjection(**world["projection"])`.
-  - `AlbersEllipsoid` (EPSG:5070, for NLCD) is replaced by an ellipsoidal Lambert conformal conic for EPSG:3979 (GRS80,
+  - `AlbersEllipsoid` (EPSG:5070, for NLCD) is replaced by an ellipsoidal Lambert conformal conic (`core/lcc.py`,
+    one idea per file) for EPSG:3979 (GRS80,
     lat1 49, lat2 77, lat0 49, lon0 -95, metres) to look up `landcover_2020`. `read_kml_placemarks` goes with the US
     census source.
   - Deleted: `CONUS_EXCLUDE` (`world.py`, `check.py`), `NON_CONUS`, `CAPITAL_CBSA`, `DISPLAY_NAME`, `HYPHENATED`,
@@ -239,8 +244,13 @@ FAILs on an empty `attribution`.
   tests run every discovered check against a dataset without your files); a check that raises is reported as a FAIL.
   Validate your file's shape against this document (keys, types, null rules, cell ranges against world.json) and add a
   short data-quality summary (counts, coverage) as PASS/NOTE lines.
-* **Census interims.** US contract (ACS line keys), pending C2: C2 writes the Canadian interims for the city,
-  province and nation figures from `docs/sources/people-economy.md` and documents their keys here.
+* **Census interims.** `census_profile`: `{year, characteristics, geos: {DGUID: {code: number|null}}}` for
+  Canada (`2021A000011124`), each PR (`2021A0002` + pruid) and each CMA (`2021S0503` + CMAUID) or CA (`2021S0504` +
+  CMAUID); codes 1 population 2021, 2 population 2016 (2021 boundaries), 229 median household income, 1474 median
+  dwelling value, 1480 median renter shelter cost, 2224/2225/2226 labour force / employed / unemployed, 2261 labour
+  force by industry (all), 2262..2281 its 20 NAICS 2017 sectors (`build/yields.py` `INDUSTRIES`). `metro_gdp`:
+  `{year, nation, provinces: {pruid: CAD}, cmas: {CMAUID: CAD}}` (Ottawa - Gatineau's two parts added).
+  `census_population`: `{nation, provinces, divisions, csds: {code: int|null}, names: {csduid: name}}`.
 
 ## world.json
 
@@ -276,8 +286,7 @@ FAILs on an empty `attribution`.
 
 Cover ids (append-only): 0 none · 1 forest_deciduous · 2 forest_evergreen · 3 forest_mixed · 4 scrub (Shrubland) ·
 5 grassland · 6 retired · 7 cropland · 8 wetland · 9 urban · 10 barren · 11 ice · 12 tundra. Mapping and the dominant
-rule: "8. Land cover" above. A cell's division must lie in its owner province (centre sample if it does, else the most
-common in-province sample), as upstream.
+rule: "8. Land cover" above. A cell's division must lie in its owner province: the centre sample if it does, else the most common in-province sample, else (a sliver hex along a border with no in-province sample) the most common division of its same-province neighbours. `check` FAILs on a Canadian land cell without a division or with one outside its province.
 
 ## cities.json
 
@@ -301,8 +310,15 @@ A list of the 152 CMAs and CAs, sorted by population, descending:
 * Economic fields keep upstream's keys and meaning (definitions: `git show usaciv-baseline:docs/DATA_CONTRACTS.md`,
   sections cities.json and states.json) (`employed`, `yields`, `jobs`, `median_income`, `median_rent`,
   `home_value`, `unemployment`, `rent_burden`, `gdp`, `gdp_year`, `growth`, `growth_years`, `pop_series`), money in CAD.
-  Their Canadian sources are chosen with `docs/sources/people-economy.md` (C2); a field with no Canadian source for an
-  area is `null`, never `0`, and `check` accepts that null.
+  C2 sources (cities, provinces and the nation alike): `census_profile` for `population`, `employed`, `jobs` (the
+  labour force aged 15+ by industry, NAICS 2017 sectors, by place of residence; it includes unemployed people whose
+  last job was in that sector), the four worker yields, `median_income` (household, income year 2020), `median_rent`
+  (median monthly shelter cost of renters), `home_value` (median dwelling value), `unemployment` (unemployed ÷ labour
+  force) and `rent_burden` (12 × rent ÷ income); `metro_gdp` for `gdp`/gold (`gdp_year` 2022; null for every CA,
+  StatCan publishes none). `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
+  counts on 2021 boundaries); null beyond ±25%. `pop_series` is null until a later item adds Table 17-10-0148
+  (yearly CMA/CA estimates). `gdp_by_industry` is null (no GDP by industry for CMAs). A field with no Canadian
+  source for an area is `null`, never `0`, and `check` accepts that null.
 * **`ranks`**, **`peers`**: as upstream (rank among all 152, 1 = highest, `null` where the value is null; the 5 cities
   closest in population by |log(p / q)|).
 * Rules for `principal`, `x`/`y`, `cell`, `footprint`, `capital`: "5. Metro equivalent" above.
@@ -325,7 +341,8 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
 
 ```jsonc
 {
-  "vintage": "...", "year": 2021,       // the census or survey the panels show (people-economy, C2)
+  "vintage": "2021 Census", "year": 2021,   // the census the panels show
+  "gdp_vintage": "GDP at basic prices, 2022",
   "nation": { /* same economic shape as a city: Canada */ },
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
               "unit": "workers|cad", "description": "..."}],
@@ -912,7 +929,7 @@ Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/
 
 **Data.**
 * `app.data.<name>`: the core files (`world`, `cities`, `provinces`, `nation`, `lenses`, `sources`) are loaded before
-  anything runs; `resources` is optional until L1. Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
+  anything runs; `resources` is null until L1. Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
 * `app.loadData(name) → Promise<data | null>`: loads `data/<name>.json` once (cached promise; later calls return the same
   promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military`,
   `wonders`, `trade` are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and
