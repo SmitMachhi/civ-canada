@@ -27,7 +27,8 @@ NOTES = {
     "map": "Events are drawn at the point the database publishes; events published as an area "
            "or with no location are counted but not drawn.",
     "provinces": "A province or territory counts every event whose province list names it, so "
-                 "an event in several is counted in each.",
+                 "an event in several is counted in each. Deaths are summed only over events "
+                 "that name that province alone, as published (a lower bound).",
 }
 
 
@@ -55,7 +56,8 @@ def by_province(events: list[dict], pruids: list[str]) -> dict:
             row["events"] += 1
             row["disasters"] += e["category"] == "Disaster"
             row["by_group"][e["group"]] += 1
-            row["dead"] += e["dead"] or 0
+            # an event naming several provinces (an epidemic) publishes one national toll
+            row["dead"] += (e["dead"] or 0) if len(e["provinces"]) == 1 else 0
             row["since_2000"] += e["start"] >= "2000"
     return out
 

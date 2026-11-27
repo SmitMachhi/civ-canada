@@ -61,7 +61,7 @@ Goal: largest freight flows as arcs. Owns: `pipeline/build/trade.py`, its source
 Goal: `counties.json` equivalent and its lenses. Owns: `pipeline/build/counties.py`, its sources, that file, `tests/test_county_lenses.py`. Done: L* rule; every C1 county equivalent has a row (nulls allowed). Status: todo
 
 ## L7 Disasters
-Goal: disaster lens and records. Owns: `pipeline/build/disasters.py`, its sources, `disasters.json`. Done: L* rule. Status: todo
+Goal: disaster lens and records. Owns: `pipeline/build/disasters.py`, its sources, `disasters.json`. Done: L* rule. Status: done (all 1,489 CDD events to December 2022, 1,321 drawn at their published point, counts by province; no county declarations lens: no Canadian source)
 
 ## L8 Districts and city-type badges
 Goal: districts from industry specialisation, city-type badge. Owns: `pipeline/build/districts.py`, its sources, `districts.json`, `web/js/ext/cityView/districts.js`, `tests/test_districts.py`. Done: L* rule. Status: todo

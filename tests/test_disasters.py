@@ -35,11 +35,11 @@ class BuildTest(unittest.TestCase):
 
     def test_multi_province_event_counts_in_each(self):
         events = [disasters.event_row(r, PROJ, GRID) for r in
-                  (raw(1, provinces=("24", "35"), dead=3), raw(2, group="Conflict", dead=None,
+                  (raw(1, provinces=("24", "35"), dead=3), raw(2, group="Conflict", dead=0,
                                                              start="1999-01-01"))]
         rows = disasters.by_province(events, ["24", "35"])
         self.assertEqual((rows["24"]["events"], rows["35"]["events"]), (2, 1))
-        self.assertEqual((rows["24"]["dead"], rows["24"]["since_2000"]), (3, 1))
+        self.assertEqual((rows["24"]["dead"], rows["24"]["since_2000"]), (0, 1))
         self.assertEqual(rows["24"]["by_group"], {"Natural": 1, "Technology": 0, "Conflict": 1})
 
 

@@ -971,7 +971,8 @@ map switch is first turned on.
   nothing is placed by guess, and no event is assigned to census divisions.
 * **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
   counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
-  `dead` = the sum of the published deaths of those events (nulls skipped, a lower bound), `since_2000` = events
+  `dead` = the published deaths of the events that name **only** that province (an epidemic naming all 13 publishes
+  one national toll, which is never given to each; nulls skipped, a lower bound), `since_2000` = events
   starting in 2000 or later.
 * Not ported: FEMA county declarations and the county `disasters` lens (no Canadian declaration file), NOAA's
   CPI-adjusted billion-dollar list (CDD costs are not adjusted and not limited by size).
@@ -1006,7 +1007,7 @@ saved by `download_prefix()` has a `partial` note in the manifest, and its `sha2
 ## Browser extension API (window.__app; main.js "extension API", app/api.js)
 
 Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/index.js` loads `cityView`, `advisors` and
-`layers` (roads, rail, airports, Defence forts, wonders and trade routes; no ports). The API:
+`layers` (roads, rail, airports, Defence forts, wonders, trade routes and disasters; no ports). The API:
 
 **Data.**
 * `app.data.<name>`: the core files (`world`, `cities`, `provinces`, `nation`, `lenses`, `sources`) are loaded before

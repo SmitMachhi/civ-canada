@@ -1,7 +1,8 @@
 // Map-art extension: tile improvements (the National Highway System and other highways, railways,
 // airports), National Defence properties as forts and freight trade routes, each as a static
 // layer drawn into the cached map (nothing animates; an idle map draws no frames), with a switch
-// in the "Map" menu, and wonders with their protected land. There is no port switch: no
+// in the "Map" menu, and wonders with their protected land; disasters (disasters.js) load
+// when their switch is first turned on. There is no port switch: no
 // licensed public source gives Canadian port locations or tonnage. The province panel gains a
 // section per loaded file (provinceExtras.js).
 //
@@ -14,6 +15,7 @@ import { makeLayers } from "./layers.js";
 import { tips } from "./tips.js";
 import { installProvinceExtras } from "./provinceExtras.js";
 import { militarySection } from "./provinceMilitary.js";
+import { installDisasters } from "./disasters.js";
 
 const TOGGLES = [
   { id: "roads", label: "Roads", icon: "t-road", def: true, layers: ["roads"],
@@ -65,7 +67,9 @@ export function install(app) {
       (err) => console.warn(`map layers: ${name} failed to load`, err));
   }
 
-  installProvinceExtras(app, [{ data: "military", html: militarySection }]);
+  const disasters = installDisasters(app);
+  installProvinceExtras(app, [{ data: "military", html: militarySection },
+    { data: "disasters", html: disasters.section }]);
 
   // For debugging and the gallery: the model and switches.
   app.mapArt = { model, on, layers };
