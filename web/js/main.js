@@ -117,9 +117,12 @@ async function main() {
   resize(c);
   setLens(c, null);
   c.dock.render(null, null);
-  // A lens named in the link is drawn in the first frame, so its values load before it.
-  const linked = c.lensById.get(new URLSearchParams(location.hash.slice(1)).get("lens"));
-  if (linked) await ensureLensValues(c, linked).catch((err) => console.error(err));
+  // A lens named in the link is drawn in the first frame, so its values load before it; so does
+  // density on a City View link (its residents per hex read it).
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const first = [c.lensById.get(hash.get("lens")),
+    hash.get("view") === "city" && c.lensById.get("density")].filter(Boolean);
+  await Promise.all(first.map((l) => ensureLensValues(c, l).catch((err) => console.error(err))));
   c.url.applyCurrent(true); // after the home fit, so "at" zoom is relative to it
   document.getElementById("loading").remove();
   kickEagerData(c.loadData);
