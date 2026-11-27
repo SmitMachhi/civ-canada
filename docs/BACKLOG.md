@@ -1,0 +1,88 @@
+# Backlog
+
+Use: take the first `todo` item, set it to `doing`, and work only in the files it owns; when its Done lines hold and both gates pass, set it to `done` in the same commit.
+No real public Canadian source, or a choice that is the owner's: set the item to `parked` and add one line under Needs user. Never approximate.
+The size ratchet (`tests/test_limits.py`) runs with the gates; follow its message and lower the baseline with the change that earned it.
+
+Port: no commit mixes US and Canadian files in `web/data`; gates are green at every commit; checks and test expectations are never weakened.
+C2 removes every US layer it does not replace; each later item brings one layer back from `git show usaciv-baseline:<path>`, split to the size limits as it comes in.
+Real data only: every figure in `web/data` traces to a download manifest entry. No hand-typed coordinates, rankings or landmark lists.
+
+Every layer item (L*) is done only when: its sources are in `sources.json` with licence and attribution, its builder has a `check()`, and the layer shows on the map at `uv run python -m pipeline serve`.
+
+## T1 Import usaciv baseline
+Goal: usaciv at tag `usaciv-baseline`, rules in AGENTS.md and skill-issues.md.
+Owns: whole repo. Done: tag exists, gates green. Status: done
+
+## T2 Loop tooling
+Goal: clean `uv.lock`, size ratchet, this backlog.
+Owns: `uv.lock`, `tests/test_limits.py`, `tests/limits_baseline.json`, `docs/BACKLOG.md`. Done: `uv run` leaves the tree clean; ratchet green. Status: done
+
+## C1 Canadian world model
+Goal: decide projection, cell size, province/territory, county equivalent (census division?), metro equivalent (CMA/CA?), how the North is drawn.
+Owns: `docs/DATA_CONTRACTS.md`. Done: each choice written with its public source and licence; orchestrator approved before C2. Status: todo
+
+## C2 Core slice
+Goal: Canadian `world.json`, `provinces.json` (replaces `states.json`), `cities.json`, `nation.json`, `lenses.json`, `sources.json`; all US-only layers removed.
+Owns: `pipeline/build/{world,states,cities,yields,growth,lenses,catalog}.py`, the sources they read, `pipeline/check.py`, `pipeline/core/geo.py` + `hexgrid.py` + `web/js/hex.js`, those six data files, the US data files, builders, sources and tests it deletes, `web/js/ui/statePanel.js`.
+Done: `pipeline check` passes with all 10 provinces and 3 territories and FAILS on a fixture missing one (test); `ls web/data` shows only the six core files; the map renders at serve with no console errors. Status: todo
+
+## L1 Resources
+Goal: power plants, mines, oil and gas. Owns: `pipeline/build/resources.py`, its sources, `resources.json`, energy fields of `provinces.json`. Done: L* rule. Status: todo
+
+## L2 Infrastructure
+Goal: roads, rail, ports, airports. Owns: `pipeline/build/infrastructure.py`, its sources, `infrastructure.json`, `web/js/render/art/improvements.js`. Done: L* rule. Status: todo
+
+## L3 Military
+Goal: bases, ranges, personnel and spending by province. Owns: `pipeline/build/military.py`, its sources, `military.json`, `tests/test_military.py`. Done: L* rule. Status: todo
+
+## L4 Wonders
+Goal: parks, universities, landmarks, each picked by a rule stored in the file. Owns: `pipeline/build/wonders.py`, its sources, `wonders.json`, `tests/test_wonders.py`. Done: L* rule; the rule shows in the app. Status: todo
+
+## L5 Trade routes
+Goal: largest freight flows as arcs. Owns: `pipeline/build/trade.py`, its sources, `trade.json`, `tests/test_trade.py`. Done: L* rule. Status: todo
+
+## L6 County-equivalent lenses
+Goal: `counties.json` equivalent and its lenses. Owns: `pipeline/build/counties.py`, its sources, that file, `tests/test_county_lenses.py`. Done: L* rule; every C1 county equivalent has a row (nulls allowed). Status: todo
+
+## L7 Disasters
+Goal: disaster lens and records. Owns: `pipeline/build/disasters.py`, its sources, `disasters.json`. Done: L* rule. Status: todo
+
+## L8 Districts and city-type badges
+Goal: districts from industry specialisation, city-type badge. Owns: `pipeline/build/districts.py`, its sources, `districts.json`, `web/js/ext/cityView/districts.js`, `tests/test_districts.py`. Done: L* rule. Status: todo
+
+## L9 Citizens and City View
+Goal: citizen rows and the whole City View. Owns: `pipeline/build/citizens.py`, `citizens.json`, `web/js/ext/cityView/`, `web/js/render/art/people.js`, `tests/test_citizens.py`, `tests/test_city_view.py`. Done: L* rule; City View opens for every city. Status: todo
+
+## A1 Advisor core and Economy
+Owns: `web/js/ext/advisors/index.js`, `core/`, `views/economy.js`, `web/css/advisors.css`. Done: advisor opens at serve, linked to the map, sources footer lists Canadian sources. Status: todo
+
+## A2-A9 One advisor each
+A2 People, A3 Prosperity, A4 Knowledge, A5 Land, A6 Energy (after L1), A7 Military (after L3), A8 Commerce (after L2, L5), A9 Culture (after L4, L7).
+Owns: `web/js/ext/advisors/views/<name>.js`. Done: as A1. Status: todo (all)
+
+## A10 Explorer
+Owns: `web/js/ext/advisors/views/explorer.js`. Done: table and scatter over provinces, metros and county equivalents; selection highlights the map. Status: todo
+
+## U1 User-facing text
+Goal: top bar, search, emblem, help, Almanac and all remaining US text. Owns: `web/index.html`, `web/js/ui/`, `web/js/app/{search,help}.js`, `web/js/ext/advisors/core/emblems.js`, `web/css/style.css`. Done: `git grep -inE "united states|u\.s\.|\bstates?\b|county|interstate" web/js web/index.html` shows only reviewed hits. Status: todo
+
+## U2 Sharing and README
+Goal: share images, `web/og-image.png`, README with usaciv credit and the Canadian source table. Owns: `web/js/app/share.js`, `web/js/render/snapshot.js`, `web/og-image.png`, `README.md`, `docs/images/`. Done: share image and og-image show Canada; README table matches `sources.json`. Status: todo
+
+## D1 Dev art gallery
+Owns: `web/dev/art.html`, `web/dev/gallery.js`. Done: `/dev/art.html` renders every specimen with Canadian data. Status: todo
+
+## D2 Trailer
+Owns: `web/dev/trailer.html`, `web/dev/trailer/`. Done: `/dev/trailer.html` renders a Canadian 30 s MP4. Status: todo
+
+## P1 Pipeline package
+Owns: `pipeline/__main__.py` (package command). Done: `uv run python -m pipeline package` builds a zip named for this project with no US names. Status: todo
+
+## R1 Ratchet to empty
+Goal: every file under the size limits. Owns: whatever `tests/limits_baseline.json` lists. Done: the baseline file is `{}`. Status: todo
+
+## F1 Final parity
+Goal: feature by feature against the README at `usaciv-baseline`, zero US leftovers in code, data or text. Done: each README feature checked at serve; a US-term `git grep` over the repo shows only the usaciv credit. Status: todo
+
+## Needs user
