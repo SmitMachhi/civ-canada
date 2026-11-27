@@ -1,7 +1,7 @@
 // Banner placement: the plate's box beside the screen edges, and a free spot for it among the
 // plates already placed (F.placed, see banners.js bannerFrame).
 import { cityIsDot } from "../art/city.js";
-import { POINTER, TAB_H } from "./style.js";
+import { LAYOUTS, POINTER, TAB_H } from "./style.js";
 
 const GAP_X = 5, GAP_Y = 4; // collision margin on each side: placed plates stay 10px / 8px apart
 const EDGE = 8; // plates of on-screen cities stay this far inside the screen edges
@@ -61,16 +61,36 @@ const LIFTS = [1, 2, 3];
 
 const leaderStart = (p) => [p.x + (p.ptr ?? p.width / 2), p.y + p.height + POINTER];
 
-/** A free lifted place for a blocked plate, or null. */
+/**
+ * Does the leader of lifted plate p pass through a placed plate (sampled every 3 px)? A plate that
+ * already covers the city itself does not count: the line ends under it either way.
+ */
+function crossesPlate(F, p) {
+  const inside = (r, x, y) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+  const others = F.placed.filter((r) => !inside(r, p.sx, p.sy));
+  const [x0, y0] = leaderStart(p);
+  const n = Math.ceil(Math.hypot(p.sx - x0, p.sy - y0) / 3);
+  for (let i = 1; i < n; i++) {
+    const x = x0 + ((p.sx - x0) * i) / n, y = y0 + ((p.sy - y0) * i) / n;
+    if (others.some((r) => inside(r, x, y))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** A free lifted place for a blocked plate (closer in, its leader crossing no plate), or null. */
 function lifted(F, city, sx, sy, m, badge0, p) {
   if (F.showYields) {
     return null;
   }
   const row = p.rect.h;
+  // national views keep every big city, even with its leader under another plate
+  const compact = F.L === LAYOUTS.compact;
   for (const n of LIFTS) {
     for (const f of [0, -0.5, 0.5]) {
       const q = plateBox(F, city, sx, sy, m, false, badge0, f * p.width, n * row);
-      if (!blocked(F, q.rect)) {
+      if (!blocked(F, q.rect) && (compact || !crossesPlate(F, q))) {
         return q;
       }
     }

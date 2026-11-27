@@ -2,6 +2,7 @@
 // selection, the data credit and the site address) in a thin gold frame.
 import { drawIcon, hasIcon } from "../icons.js";
 import { drawMapleLeaf } from "../ui/emblem.js";
+import { paintCredit } from "./shareCreditLine.js";
 
 // The published site's address, ending in "/": printed on shared images and the trailer's end
 // card, and what index.html's canonical, og:url, og:image and twitter:image must point at
@@ -79,6 +80,32 @@ function paintTitle(ctx, cy) {
   ctx.fillText("A strategy-map atlas of the real economy", 114, cy + 28);
 }
 
+/** The lens's colours: a ramp with its end values, or one band per category. */
+function paintRamp(ctx, info, lens, rx, ry) {
+  const rw = 330, rh = 12, n = lens.ramp.length, cat = lens.format === "category";
+  const rg = ctx.createLinearGradient(rx, 0, rx + rw, 0);
+  lens.ramp.forEach((c, i) => {
+    rg.addColorStop(cat ? i / n : i / (n - 1), c);
+    if (cat) {
+      rg.addColorStop((i + 1) / n, c);
+    }
+  });
+  ctx.fillStyle = "rgba(0,0,0,.6)";
+  ctx.fillRect(rx - 1, ry - 1, rw + 2, rh + 2);
+  ctx.fillStyle = rg;
+  ctx.fillRect(rx, ry, rw, rh);
+  ctx.font = `14px ${SANS}`;
+  ctx.fillStyle = "#d8cba8";
+  if (cat) {
+    ctx.fillText(`One colour per ${lens.unit}`, rx, ry + rh + 18);
+    return;
+  }
+  ctx.fillText("≤ " + info.formatValue(lens, 0), rx, ry + rh + 18);
+  ctx.textAlign = "right";
+  ctx.fillText("≥ " + info.formatValue(lens, 1), rx + rw, ry + rh + 18);
+  ctx.textAlign = "left";
+}
+
 /** The lens name with its icon, and its ramp with the end values (or the terrain blurb). */
 function paintLens(ctx, info, cy) {
   const mx = 640;
@@ -93,20 +120,7 @@ function paintLens(ctx, info, cy) {
   ctx.fillText(title, mx + 50, cy - 8);
   spaced(ctx, 0);
   if (lens?.ramp?.length) {
-    const rx = mx + 50, ry = cy + 4, rw = 330, rh = 12;
-    const rg = ctx.createLinearGradient(rx, 0, rx + rw, 0);
-    lens.ramp.forEach((c, i) => rg.addColorStop(i / (lens.ramp.length - 1), c));
-    ctx.fillStyle = "rgba(0,0,0,.6)";
-    ctx.fillRect(rx - 1, ry - 1, rw + 2, rh + 2);
-    ctx.fillStyle = rg;
-    ctx.fillRect(rx, ry, rw, rh);
-    ctx.font = `14px ${SANS}`;
-    ctx.fillStyle = "#d8cba8";
-    ctx.textAlign = "left";
-    ctx.fillText("≤ " + info.formatValue(lens, 0), rx, ry + rh + 18);
-    ctx.textAlign = "right";
-    ctx.fillText("≥ " + info.formatValue(lens, 1), rx + rw, ry + rh + 18);
-    ctx.textAlign = "left";
+    paintRamp(ctx, info, lens, mx + 50, cy + 4);
   } else {
     ctx.font = `15px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
@@ -140,28 +154,6 @@ function paintCredits(ctx, info, cy) {
   ctx.textAlign = "left";
 }
 
-/** "Data: …" across the strip's foot, wrapped onto a second line when the publishers need it. */
-function paintCredit(ctx, info, imgH) {
-  const words = `Data: ${(info.credit?.() || []).join(", ")}`.split(" ");
-  ctx.font = `13px ${SANS}`;
-  const lines = [""];
-  for (const w of words) {
-    const next = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${w}` : w;
-    if (ctx.measureText(next).width > IMG_W - 88 && lines[lines.length - 1]) {
-      lines.push(w);
-    } else {
-      lines[lines.length - 1] = next;
-    }
-  }
-  ctx.fillStyle = "#b9ab88";
-  ctx.textAlign = "center";
-  const shown = lines.slice(0, 2);
-  shown.forEach((t, i) => {
-    ctx.fillText(t, IMG_W / 2, imgH - 12 - (shown.length - 1 - i) * 16);
-  });
-  ctx.textAlign = "left";
-}
-
 /**
  * Compose the share image.
  * info: {renderMap(canvas, w, h) → bool, lens (lens object or null), formatValue(lens, t) →
@@ -181,7 +173,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
   paintTitle(ctx, cy);
   paintLens(ctx, info, cy);
   paintCredits(ctx, info, cy);
-  paintCredit(ctx, info, imgH);
+  paintCredit(ctx, info.credit?.() || [], IMG_W, imgH, SANS);
   // Thin gold frame around the whole picture
   ctx.strokeStyle = "rgba(201,164,92,.85)";
   ctx.lineWidth = 2;
