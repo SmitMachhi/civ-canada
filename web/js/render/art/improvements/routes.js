@@ -52,13 +52,25 @@ export function routeArc(grid, ca, cb, bow = 0.16) {
   return { pts, path, ends: [ax, ay, bx, by], len, bbox: [x0, y0, x1, y1] };
 }
 
+/** How many of an arc's samples fall on foreign (fogged) land or off the map. */
+function abroad(w, pts) {
+  let n = 0;
+  for (let k = 0; k < pts.length; k += 2) {
+    const c = w.grid.cellAt(pts[k], pts[k + 1]);
+    if (c < 0 || w.raw.owner[c] === -2) n++;
+  }
+  return n;
+}
+
 /**
  * trade.json → [{route, a, b, pts: Float64Array [x,y,…] (a sampled arc), path, ends, len, bbox,
  * weight, top, bow, style}], biggest first. Each route is drawn as a gentle arc between its two
  * anchor cities (trade.json zones[].anchor.cell), like a caravan route on a strategy map: arcs
  * keep the routes legible where a road-following drawing would bundle them along the same
  * highways. Routes that share an anchor fan out (alternating sides, growing bow by rank) so they
- * leave it as a spray rather than a single wedge. The arc is not data: CFAF assigns no route.
+ * leave it as a spray rather than a single wedge; a route bows to the other side when fewer of
+ * that arc's hexes are foreign land (so east-west arcs stay over Canada, not the fogged United
+ * States). The arc is not data: CFAF assigns no route.
  */
 export function prepareRoutes(w, trade) {
   const { grid } = w;
@@ -77,8 +89,10 @@ export function prepareRoutes(w, trade) {
     seen.set(ca, ia + 1);
     seen.set(cb, ib + 1);
     const idx = Math.max(ia, ib);
-    const bow = (idx % 2 ? -1 : 1) * Math.min(0.42, 0.12 + 0.08 * Math.ceil(idx / 2));
-    const arc = routeArc(grid, ca, cb, bow);
+    let bow = (idx % 2 ? -1 : 1) * Math.min(0.42, 0.12 + 0.08 * Math.ceil(idx / 2));
+    let arc = routeArc(grid, ca, cb, bow);
+    const flip = routeArc(grid, ca, cb, -bow);
+    if (abroad(w, flip.pts) < abroad(w, arc.pts)) [arc, bow] = [flip, -bow];
     routes.push({
       route: r, a: za || null, b: zb || null, ...arc, bow,
       weight: Math.sqrt((r.value_mcad || 0) / vmax), top: routes.length < TOP_ROUTES,
