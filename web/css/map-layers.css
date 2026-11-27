@@ -50,3 +50,12 @@
   body.dock-open #legend:not(.expanded) .ticks span:nth-child(2n) { display: none; }
   body.dock-open #legend:not(.expanded) .lg-unit { display: block; }
 }
+/* On a phone the docked dashboard is a bottom sheet over the legend: the legend (and its
+   estimate mark, which the map's tooltip relies on) moves to a compact strip under the top bar. */
+@media (max-width: 700px) {
+  body.dock-open #legend {
+    position: absolute; left: 0; right: 0; bottom: calc(100vh - var(--topbar-h) - 8px);
+    transform: translateY(100%);
+  }
+  body.dock-open #legend :is(.desc, .lg-note, .lg-hist, .lg-meta, .lg-hint) { display: none; }
+}
