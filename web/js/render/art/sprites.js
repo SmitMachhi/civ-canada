@@ -1,24 +1,32 @@
-// Shared sprite cache for the tile-art modules (render/art/*): small offscreen canvases painted once per
-// (key, size bucket) and stamped with drawImage, so rich vector art costs one blit per use.
+// Shared sprite cache for the tile-art modules (render/art/*): small offscreen canvases painted
+// once per (key, size bucket) and stamped with drawImage, so rich vector art costs one blit per
+// use.
 //
-// Units. A sprite is painted in "art units" chosen by the caller (terrain.js uses 1 unit = the hex radius R).
-// `upx` = device pixels per art unit at the current zoom; it is rounded to a quarter-octave bucket, so every zoom
-// between two buckets shares the same canvases and a sprite is never scaled by more than ~9% when drawn.
+// Units. A sprite is painted in "art units" chosen by the caller (terrain.js uses 1 unit = the hex
+// radius R). `upx` = device pixels per art unit at the current zoom; it is rounded to a
+// quarter-octave bucket, so every zoom between two buckets shares the same canvases and a sprite is
+// never scaled by more than ~9% when drawn.
 //
-//   bucketPx(upx, {min, max}) → number        the bucket for a device-px-per-unit value
-//   deviceScale(ctx) → number                  device px per user unit of ctx's current transform
-//   getSprite(key, upx, box, paint) → sprite   cached; box = {x0, y0, x1, y1} in art units around the anchor
-//                                              (0, 0); paint(g, upx) draws in art units (the transform is set,
-//                                              1 device px = 1 / upx units). Returns {canvas, x0, y0, w, h} (units).
-//   drawSprite(ctx, spr, x, y, k)               draw with the anchor at (x, y) in ctx user units, k user units per
-//                                              art unit (terrain.js: k = R km, times any size jitter)
-//   makePattern(ctx, key, sizePx, dpr, paint) → CanvasPattern   a cached repeating tile of sizePx css px
-//                                              (paint(g, size) in css px; wrap shapes yourself, see wrapDraw)
-//   rng(seed) → () => [0, 1)                    small deterministic PRNG (mulberry32) for painting variants
-//   spriteStats()                               {count, pixels, hits, misses, painted ms} for profiling
-//   clearSprites()                              drop everything (e.g. after a palette change)
+//   bucketPx(upx, {min, max}) → number
+//     the bucket for a device-px-per-unit value
+//   deviceScale(ctx) → number
+//     device px per user unit of ctx's current transform
+//   getSprite(key, upx, box, paint) → sprite
+//     cached; box = {x0, y0, x1, y1} in art units around the anchor (0, 0); paint(g, upx) draws in
+//     art units (the transform is set, 1 device px = 1 / upx units). Returns {canvas, x0, y0, w,
+//     h} (units).
+//   drawSprite(ctx, spr, x, y, k)
+//     draw with the anchor at (x, y) in ctx user units, k user units per art unit (terrain.js:
+//     k = R km, times any size jitter)
+//   makePattern(ctx, key, sizePx, dpr, paint) → CanvasPattern
+//     a cached repeating tile of sizePx css px (paint(g, size) in css px; wrap shapes yourself, see
+//     wrapDraw)
+//   rng(seed) → () => [0, 1)    small deterministic PRNG (mulberry32) for painting variants
+//   spriteStats()               {count, pixels, hits, misses, painted ms} for profiling
+//   clearSprites()              drop everything (e.g. after a palette change)
 //
-// Memory: canvases are evicted least-recently-used once the cache holds more than BUDGET_PX device pixels.
+// Memory: canvases are evicted least-recently-used once the cache holds more than BUDGET_PX device
+// pixels.
 
 const BUDGET_PX = 24e6; // ~96 MB of RGBA at most
 const cache = new Map(); // key → sprite; Map order = recency (re-inserted on use)
@@ -88,7 +96,8 @@ export function drawSprite(ctx, spr, x, y, k) {
   ctx.drawImage(spr.canvas, x + spr.x0 * k, y + spr.y0 * k, spr.w * k, spr.h * k);
 }
 
-// Patterns: the tile canvas is cached by (key, dpr); the CanvasPattern by context (patterns are cheap to make).
+// Patterns: the tile canvas is cached by (key, dpr); the CanvasPattern by context (patterns are
+// cheap to make).
 const patternTiles = new Map();
 const patterns = new WeakMap(); // ctx → Map<key, CanvasPattern>
 export function makePattern(ctx, key, sizePx, dpr, paint) {
@@ -111,7 +120,10 @@ export function makePattern(ctx, key, sizePx, dpr, paint) {
   return p;
 }
 
-/** Call draw(dx, dy) for the 3×3 copies of a tile of `size`, so shapes crossing an edge wrap seamlessly. */
+/**
+ * Call draw(dx, dy) for the 3×3 copies of a tile of `size`, so shapes crossing an edge wrap
+ * seamlessly.
+ */
 export function wrapDraw(size, draw) {
   for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) draw(dx, dy);
 }

@@ -6,14 +6,14 @@
 // solid parts are kept in separate path entries so they never cancel out.
 //
 // Glyphs are two-tone. Each path entry is one of three layers, painted in this order:
-//   tone   (T / TS) secondary parts (the person behind, smoke, a box's shaded side) at ~55% of the
-//          glyph colour
+//   tone   (T / TS)  secondary parts (the person behind, smoke, a box's shaded side) at ~55% of
+//                    the glyph colour
 //   main   (F / S)   the glyph itself, in the glyph colour (a soft top-lit gradient on canvas)
 //   detail (D)       thin "engraved" lines on top of the glyph (dark ink on light glyphs)
 // Main strokes use one of two weights (2.2 primary, 1.6 secondary) so the set reads as one family.
 //
 //   svgIcon(id, {size, title})              -> inline <svg> string (currentColor)
-//   drawIcon(ctx, id, x, y, size, opts)     -> canvas, centred at x,y (cached sprites, see below)
+//   drawIcon(ctx, id, x, y, size, opts)     -> canvas, centred at x,y (cached sprites, canvas.js)
 //   hasIcon(id)                             -> boolean
 //
 // All drawings are original.

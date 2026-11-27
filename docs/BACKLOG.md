@@ -96,7 +96,7 @@ Owns: `pipeline/__main__.py` (package command). Done: `uv run python -m pipeline
 
 ## R0 Split art and icon files, pixel-identical
 Goal: split the usaciv map art and icons by idea to the size limits while the US data is in, so a before/after pixel hash proves no change.
-Owns: `web/js/render/art/{terrain,city,sites,water,improvements,people,sprites,lod}.js`, `web/js/icons.js`, new files beside them. Done: those files within limits; parity hashes identical. Status: doing
+Owns: `web/js/render/art/{terrain,city,sites,water,improvements,people,sprites,lod}.js`, `web/js/icons.js`, new files beside them. Done: those files within limits; parity hashes identical. Status: done
 
 ## R1 Ratchet to empty
 Goal: every file under the size limits. Owns: whatever `tests/limits_baseline.json` lists. Done: the baseline file is `{}`. Status: todo

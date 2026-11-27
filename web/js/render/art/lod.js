@@ -4,10 +4,12 @@
 //   far    Rpx <  10   whole-country view: flat colour, at most a few strong glyphs, cities as dots
 //   mid    Rpx <  22   region view: simple glyphs (trees, fields, peaks), big cities as tiles
 //   near   Rpx <  44   state view: full glyph detail, every city as a tile
-//   close  Rpx >= 44   street-ish view: room for extra detail (buildings, field furrows, foam crests)
+//   close  Rpx >= 44   street-ish view: room for extra detail (buildings, field furrows,
+//                      foam crests)
 //
-// The tiers are a convenience for artists: existing art still uses its own Rpx thresholds (e.g. "fine" detail from
-// Rpx >= 13), so the output did not change when the tiers were introduced. New art should prefer the tiers.
+// The tiers are a convenience for artists: existing art still uses its own Rpx thresholds (e.g.
+// "fine" detail from Rpx >= 13), so the output did not change when the tiers were introduced. New
+// art should prefer the tiers.
 
 export const LOD = Object.freeze({ FAR: "far", MID: "mid", NEAR: "near", CLOSE: "close" });
 export const LOD_ORDER = [LOD.FAR, LOD.MID, LOD.NEAR, LOD.CLOSE];
@@ -21,7 +23,10 @@ export function lodFor(Rpx) {
 /** True when tier `lod` is at least `min` (e.g. atLeast(lod, "near")). */
 export const atLeast = (lod, min) => LOD_ORDER.indexOf(lod) >= LOD_ORDER.indexOf(min);
 
-/** Pointy-top hex path centred at (x, y) with radius R·f (same corners as hex.js makeGrid). Adds to the current path. */
+/**
+ * Pointy-top hex path centred at (x, y) with radius R·f (same corners as hex.js makeGrid). Adds to
+ * the current path.
+ */
 export function hexAt(ctx, x, y, R, f = 1) {
   for (let k = 0; k < 6; k++) {
     const a = ((60 * k - 30) * Math.PI) / 180;

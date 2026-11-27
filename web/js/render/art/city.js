@@ -5,12 +5,13 @@
 //
 // Interface (used by render/map.js, render/art/terrain.js and web/dev/gallery.js):
 //
-//   cityTileVisible(city, Rpx) → bool is the city drawn at all at this zoom (small towns vanish
-//   zoomed out) cityIsDot(city, Rpx) → bool drawn as a dot (true) or as a full tile (false)
+//   cityTileVisible(city, Rpx) → bool
+//     is the city drawn at all at this zoom (small towns vanish zoomed out)
+//   cityIsDot(city, Rpx) → bool       drawn as a dot (true) or as a full tile (false)
 //   cityClass(population) → {id, ...} size class: village, town, city, metropolis, megalopolis
-//   metroSpill(w) → Map(cell → pseudo-city) urban neighbours of 1.5M+ metros drawn as smaller city
-//   tiles (map.js);
-//                                         terrain.js leaves them bare like real city cells
+//   metroSpill(w) → Map(cell → pseudo-city)
+//     urban neighbours of 1.5M+ metros drawn as smaller city tiles (map.js); terrain.js leaves
+//     them bare like real city cells
 //   drawCityTile(ctx, city, x, y, R, {Rpx, s, lod, selected, stateColor, seed})
 //     ctx        2D context in WORLD transform (km; s css px per km applied)
 //     city       a cities.json record (uses population, capital/id via world.js isCapital)
@@ -18,14 +19,14 @@
 //     Rpx        hex radius in css px; s css px per km; lod "far"|"mid"|"near"|"close" (optional)
 //     selected   true for the selected city; the selection ring itself is drawn by render/map.js
 //                drawOverlay
-//     stateColor [r, g, b] of the owning state (rim, accent roofs, crowns, steeples, water towers,
-//     dot) seed per-city integer for deterministic variation (map.js passes city.cell)
+//     stateColor [r, g, b] of the owning state (rim, accent roofs, crowns, steeples, water
+//                towers, dot)
+//     seed       per-city integer for deterministic variation (map.js passes city.cell)
 //   Draws a dot or a tile according to cityIsDot(); the caller checks cityTileVisible() first.
-//   SUBURB_ART = {ground, build}: sprite definitions {box, paint(g, upx, v, kind)} in R units (1
-//   unit = the hex
-//     radius, kind "" or "small"), the same shape as terrain.js SPRITES entries: ground = lawn,
-//     cul-de-sac roads, a parking lot or a school field; build = rows of houses, tree clumps, a
-//     strip mall or a school.
+//   SUBURB_ART = {ground, build}: sprite definitions {box, paint(g, upx, v, kind)} in R units
+//     (1 unit = the hex radius, kind "" or "small"), the same shape as terrain.js SPRITES entries:
+//     ground = lawn, cul-de-sac roads, a parking lot or a school field; build = rows of houses,
+//     tree clumps, a strip mall or a school.
 //
 // How a city tile is made:
 //   village      6-10 houses along one or two country roads, a church with a steeple or a water
