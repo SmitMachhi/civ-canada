@@ -1,12 +1,17 @@
 // Shareable URL state:  #lens=density&city=535&province=24&at=x,y,zoom
-//   at = map-km centre (rounded) and zoom as log2(scale / home-fit scale), so a link frames the same area on any screen.
-// Lens or selection changes push a history entry (so Back undoes them); camera moves replace the current one.
+//   at = map-km centre (rounded) and zoom as log2(scale / home-fit scale), so a link frames the
+//   same area on any screen.
+// Lens or selection changes push a history entry (so Back undoes them); camera moves replace the
+// current one.
 
 const DEBOUNCE_MS = 350;
 
 export function parseHash(hash) {
   const p = new URLSearchParams(String(hash || "").replace(/^#/, ""));
-  const out = { lens: p.get("lens") || null, city: p.get("city") || null, province: p.get("province") || null, at: null };
+  const out = {
+    lens: p.get("lens") || null, city: p.get("city") || null,
+    province: p.get("province") || null, at: null,
+  };
   const at = (p.get("at") || "").split(",").map(Number);
   if (at.length === 3 && at.every(Number.isFinite)) out.at = at;
   return out;
@@ -17,64 +22,71 @@ export function formatHash(o) {
   if (o.lens) parts.push(`lens=${encodeURIComponent(o.lens)}`);
   if (o.city) parts.push(`city=${encodeURIComponent(o.city)}`);
   if (o.province) parts.push(`province=${encodeURIComponent(o.province)}`);
-  if (o.at) parts.push(`at=${Math.round(o.at[0])},${Math.round(o.at[1])},${(+o.at[2]).toFixed(2).replace(/\.?0+$/, "") || "0"}`);
+  if (o.at) {
+    const zoom = (+o.at[2]).toFixed(2).replace(/\.?0+$/, "") || "0";
+    parts.push(`at=${Math.round(o.at[0])},${Math.round(o.at[1])},${zoom}`);
+  }
   return parts.length ? "#" + parts.join("&") : "";
 }
 
 const sig = (o) => `${o.lens || ""}|${o.city || ""}|${o.province || ""}`;
 
+// Some sandboxes forbid history writes: the app still works, the link just doesn't update.
+function setUrl(url, push) {
+  try {
+    if (push) history.pushState(null, "", url);
+    else history.replaceState(null, "", url);
+  } catch {
+    /* see above */
+  }
+}
+
+// Write the current view into the URL now, or, while the camera moves, schedule another try.
+// st = {timer, lastWritten, entrySig, applying}, shared with initUrlState.
+function writeUrl(st, opts, schedule, force) {
+  st.timer = 0;
+  if (st.applying) return;
+  if (!force && opts.busy?.()) return schedule(); // wait for the camera to settle
+  const o = opts.read();
+  const hash = formatHash(o);
+  if (hash !== location.hash && (hash || location.hash)) {
+    const s = sig(o);
+    setUrl(location.pathname + location.search + (hash || ""), s !== st.entrySig);
+    st.entrySig = s;
+  }
+  st.lastWritten = location.hash;
+}
+
 /**
- * opts: {read() → {lens, city, province, at}, apply(parsed, {initial}), busy() → true while the camera is animating}
- * Returns {schedule(), applyCurrent(initial), flush()}.
+ * opts: {read() → {lens, city, province, at}, apply(parsed, {initial}), busy() → true while the
+ * camera is animating} Returns {schedule(), applyCurrent(initial), flush()}.
  */
 export function initUrlState(opts) {
-  let timer = 0;
-  let lastWritten = location.hash;
-  let entrySig = sig(parseHash(location.hash));
-  let applying = false;
-
-  function write(force = false) {
-    timer = 0;
-    if (applying) return;
-    if (!force && opts.busy?.()) return schedule(); // wait for the camera to settle
-    const o = opts.read();
-    const hash = formatHash(o);
-    if (hash === location.hash || (!hash && !location.hash)) {
-      lastWritten = location.hash;
-      return;
-    }
-    const url = location.pathname + location.search + (hash || "");
-    const s = sig(o);
-    try {
-      if (s !== entrySig) history.pushState(null, "", url);
-      else history.replaceState(null, "", url);
-    } catch {
-      /* some sandboxes forbid history writes: the app still works, the link just doesn't update */
-    }
-    entrySig = s;
-    lastWritten = location.hash;
-  }
+  const st = {
+    timer: 0, lastWritten: location.hash, entrySig: sig(parseHash(location.hash)), applying: false,
+  };
+  const write = (force = false) => writeUrl(st, opts, schedule, force);
 
   function schedule() {
-    clearTimeout(timer);
-    timer = setTimeout(() => write(), DEBOUNCE_MS);
+    clearTimeout(st.timer);
+    st.timer = setTimeout(() => write(), DEBOUNCE_MS);
   }
 
   function applyCurrent(initial = false) {
     const parsed = parseHash(location.hash);
-    applying = true;
+    st.applying = true;
     try {
       opts.apply(parsed, { initial });
     } finally {
-      applying = false;
+      st.applying = false;
     }
-    entrySig = sig(parsed);
-    lastWritten = location.hash;
+    st.entrySig = sig(parsed);
+    st.lastWritten = location.hash;
   }
 
   const onNav = () => {
-    if (location.hash === lastWritten) return;
-    clearTimeout(timer);
+    if (location.hash === st.lastWritten) return;
+    clearTimeout(st.timer);
     applyCurrent(false);
   };
   window.addEventListener("popstate", onNav);
@@ -84,7 +96,7 @@ export function initUrlState(opts) {
     schedule,
     applyCurrent,
     flush() {
-      clearTimeout(timer);
+      clearTimeout(st.timer);
       write(true);
     },
   };
