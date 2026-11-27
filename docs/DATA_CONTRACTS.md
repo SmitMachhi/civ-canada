@@ -1,9 +1,217 @@
-# Data contracts (v2)
+# Data contracts (v3, Canada)
 
 The pipeline (Python) and the browser (web/js) agree on these files in `web/data/`. Change a contract here first, then on
-both sides. All coordinates are **map km**: Albers equal-area, origin top-left, y **down** (see `pipeline/core/geo.py`).
-Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + col` (pointy-top, odd-r layout, see
-`pipeline/core/hexgrid.py` ⇄ `web/js/hex.js`). `null` always means "no data". Never write `0` as a stand-in for "unknown".
+both sides. All coordinates are **map km** (see "Canadian world model"), origin top-left, x east, y **down**. Per-cell
+arrays have length `grid.cols * grid.rows` (17,820), with index `row * cols + col` (pointy-top, odd-r layout,
+`pipeline/core/hexgrid.py` ⇄ `web/js/hex.js`; the port does not change the grid math). `null` always means "no data".
+Never write `0` as a stand-in for "unknown".
+
+A section headed **"US contract, pending <backlog id>"** is upstream's and is not decided for Canada. Do not build on
+it; the named item rewrites it in the vocabulary below.
+
+## Canadian world model (C1)
+
+Every choice below names its public source. Source ids are the `sources.json` ids C2 creates.
+
+### Sources of the core slice
+
+| id | product (publisher) | fetch | used for |
+|---|---|---|---|
+| `statcan_boundaries` | 2021 Census Cartographic Boundary Files (Statistics Canada) | ArcGIS REST `https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/MapServer/{layer}/query?where=1%3D1&outFields=<fields>&outSR=4326&maxAllowableOffset=0.01&geometryPrecision=5&f=geojson`; layer 0 PR (`PRUID, PRENAME, PREABBR, LANDAREA`), 4 CD (`CDUID, CDNAME, CDTYPE, LANDAREA, PRUID`), 6 CMA/CA (`CMAUID, CMAPUID, CMANAME, PRUID`). FAIL on `exceededTransferLimit` | provinces, divisions, CMA/CA polygons, map frame |
+| `sac_2021` | SGC 2021, Statistical Area Classification variant (Statistics Canada) | the two IMDB structure pages in `docs/sources/world.md` (`CPV=A` CMAs, `CPV=B` CAs), HTML, `html.unescape` | which areas are cities, CMA vs CA, titles, member CSDs |
+| `sgc_2021` | SGC 2021 structure CSV (Statistics Canada) | `https://www.statcan.gc.ca/en/statistical-programs/document/sgc-cgt-2021-structure-eng.csv` | `territory` flag |
+| `census_population` | Table 98-10-0002-01, Population and dwelling counts, 2021 Census (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/98100002-eng.zip`; C1 fetch: 200, application/zip, 551,875 B, Last-Modified 2022-02-09. Wide CSV, 5,470 rows: Canada, PR (`2021A0002`), CD (`2021A0003`), CSD (`2021A0005`); column "Population, 2021"; 63 CSDs are `..` (null) | principal CSD, density lens |
+| `cgndb` | Canadian Geographical Names Database (Natural Resources Canada) | `cgn_canada_csv_eng.zip` (URL in `world.md`) | city points |
+| `etopo` | ETOPO1 Ice Surface (NOAA NGDC), ERDDAP `etopo180` | three latitude bands covering the frame, lon -179..-8: 32.5..60 at stride 5/5, 60..75 at 5/10, 75..89 at 5/20 | elevation, relief, sea depth |
+| `natural_earth` | Natural Earth v5.1.2 (pinned URLs as upstream) | 50m admin-0 countries, 50m lakes, 50m rivers; the source keeps features with a vertex in lon -180..0, lat 25..90; `world.py` keeps those that reach the projected frame | foreign land, lakes, rivers |
+| `landcover_2020` | 2020 Land Cover of Canada (NRCan, Canada Centre for Remote Sensing) | `landcover-2020-classification.tif` bytes 0-4787668 through `core.fetch.download(headers={"Range": ...})` (holds the IFD headers and the 960 m and coarser overviews); read IFD6 (1,920 m) | cover, pct |
+
+City economic fields (population, jobs, income, GDP, growth) use the sources chosen from
+`docs/sources/people-economy.md`; this section fixes only the geography.
+
+### 1. Projection
+- **Spherical Albers equal-area conic, R = 6371.0088 km (upstream's sphere), lat1 50, lat2 70, lat0 40, lon0 -96**: the
+  parameters of ESRI:102001 "Canada Albers Equal Area Conic", kept on the sphere like upstream. Reason: equal area like
+  upstream, true scale along 50°N and 70°N, and the frame stays east of the antimeridian.
+- Rejected: lat1 49, lat2 77, lat0 49, lon0 -95 (EPSG:3979 parallels). Less Arctic distortion (1.14 vs 1.34 along 83°N),
+  but its frame's top-left corner is at lon -180.8: lon/lat windows (ETOPO, Natural Earth) would wrap.
+- **Frame**: the bounding box of every vertex of the 13 PR polygons (`statcan_boundaries` layer 0) in Albers km, plus
+  `MARGIN_KM = 200` on each side. `MapProjection`: `x = X - min_x + margin`, `y = max_y - Y + margin`. C1 measured on the
+  2021 layer at 0.01°: `min_x` -2309.0, `max_y` 4802.2, width 5793.3 km, height 4908.3 km. Corners (lon, lat): top-left
+  (-178.5, 69.0), top-right (-8.4, 62.4), bottom-left (-123.4, 36.0), bottom-right (-61.4, 32.8); top-middle reaches
+  86.6°N; the North Pole is outside the frame.
+- Scale along parallels: 1.023 at 42°N, 1.000 at 50°N, 0.985 at 60°N, 1.000 at 70°N, 1.344 at 83°N (shape only).
+- Code C2 changes:
+  - `core/geo.py`: `Albers(lat1, lat2, lat0, lon0)` has no defaults; one constant `CANADA_ALBERS = {"lat1": 50,
+    "lat2": 70, "lat0": 40, "lon0": -96}`. `MapProjection` gains those four fields and `to_dict()` returns all seven, so
+    `_world.projection` carries them to every `MapProjection(**world["projection"])`.
+  - `AlbersEllipsoid` (EPSG:5070, for NLCD) is replaced by an ellipsoidal Lambert conformal conic for EPSG:3979 (GRS80,
+    lat1 49, lat2 77, lat0 49, lon0 -95, metres) to look up `landcover_2020`. `read_kml_placemarks` goes with the US
+    census source.
+  - Deleted: `CONUS_EXCLUDE` (`world.py`, `check.py`), `NON_CONUS`, `CAPITAL_CBSA`, `DISPLAY_NAME`, `HYPHENATED`,
+    `PLACE_SUFFIX` (`cities.py`), `natural_earth.BBOX`.
+  - Unchanged: `hexgrid.py`, `hex.js`. The browser never projects lon/lat.
+
+### 2. Cell size and grid
+- **25 km hex radius** (1,623.8 km² per hex), parity with upstream. `HexGrid.covering(5793.3, 4908.3, 25)` =
+  **135 cols × 132 rows = 17,820 cells** (upstream 117 × 90 = 10,530). `check` FAILs on any other grid.
+- Expected Canadian land hexes 5,400..6,100: 8,788,703 km² of PR `LANDAREA` ÷ 1,623.8 = 5,412; the Natural Earth
+  outline with inland lakes gives 6,079 (`world.md`). Upstream has 4,807.
+- Payload, estimated from upstream's bytes per cell by class (land, foreign, water): `world.json` ≈ 0.7 MB (upstream
+  0.56 MB); each lens ≈ 90 kB (upstream 51-55 kB), so C2's four lenses ≈ 0.36 MB and upstream's full 19-lens set would
+  be ≈ 1.7 MB (L6 decides). The cached static map draws 1.7× the cells (1.25× the land); per-frame work is unchanged.
+
+### 3. Province or territory
+- Unit: StatCan PR, 13. Key **`pruid`** (2-digit string, SGC 2021). `name` = `PRENAME`. `abbr` = `PREABBR` as
+  published (N.L., P.E.I., N.S., N.B., Que., Ont., Man., Sask., Alta., B.C., Y.T., N.W.T., Nvt.): no fetched file
+  carries a two-letter code, so none is used. `territory` = the PR sits under level-1 region 6 "Territories" in
+  `sgc_2021`.
+- **Every cross-file reference to a province is `pruid`** (city `provinces`, later layers, URL, panel filters). `abbr`
+  is display only. Order everywhere: ascending `pruid` (SGC order, east to west, territories last).
+- `check.py` holds `PRUIDS = ("10", "11", "12", "13", "24", "35", "46", "47", "48", "59", "60", "61", "62")`, a
+  validation constant never written to `web/data`. It **FAILs** when world.json `provinces` is not exactly `PRUIDS` in
+  that order, when a province owns no land cell, when provinces.json rows do not match world.json `provinces` one to
+  one in order, or when a city's `provinces` holds anything else. A unit test removes one province from a fixture and
+  expects the FAIL.
+
+### 4. County equivalent
+- **Census division (CD), 293.** Key **`cduid`** (4-digit string; first two digits are the `pruid`). `name` = `CDNAME`
+  as published (e.g. `Division No.  1`, two spaces; the name repeats across provinces, so the UI shows it with the
+  province). Used for the per-cell `division`, `_world.division_samples`, the density lens and later the L6 lenses and
+  `divisions.json`. Reason: covers all 13 PR, and census tables publish at CD with fewer suppressed cells
+  (`people-economy.md` §2).
+- **Census subdivision (CSD), 5,161.** Key **`csduid`** (7 digits). Used only for CMA/CA membership (`cities.csds`) and
+  the principal-CSD rule. No per-cell CSD; CSDs are not drawn.
+- Huge northern CDs (Qikiqtaaluk 970,555 km² ≈ 600 hexes, Nord-du-Québec, Yukon, Kivalliq, Kitikmeot, Kenora, Region 1)
+  are not split: every hex of a CD shows the CD's value; density spreads the CD's people over its hexes by sample share,
+  as upstream. A CD that no sample point hits puts its whole population in the Canadian land cell nearest the
+  area-weighted centroid of its largest ring (a derived point; the builder lists these CDs).
+
+### 5. Metro equivalent
+- Unit: the 152 CMAs and CAs of `sac_2021` (41 CMAs + 111 CAs). **All 152 are cities.** Key `id` = **`CMAUID`**
+  (3-digit string, e.g. `"535"`). `metro` = true for a CMA (`CPV=A` page), false for a CA (`CPV=B`); the REST `CMATYPE`
+  letters are not used (their meaning is inferred). Nunavut has none; PEI has CAs only.
+- `full` = the SAC title as published (`Kitchener - Cambridge - Waterloo`); `name` = `full` cut at the first `" - "`
+  (`Kitchener`). REST `CMANAME` is not used (4 areas carry "(Ontario part / …)").
+- `csds` = the SAC member CSDUIDs, sorted (1,007 in all). `provinces` = the distinct `csduid[:2]` of the members, the
+  principal CSD's first, then ascending.
+- **Principal CSD** (replaces OMB's principal city): normalise a CSD name by dropping a trailing `" (Part)"` and cutting
+  at the first `" / "`; the area's first name is `full` cut at the first `" - "` or `" / "`. Candidates are the member
+  CSDs whose normalised name equals that first name, else all members. Pick the candidate with the largest 2021 Census
+  population (`census_population`; a null population is never picked). C1 measured: 152/152 resolve; the name match
+  picks the city over a same-named parish or RM (Moncton, Bathurst, North Battleford); only Norfolk falls back (→
+  Norfolk County); Lloydminster → the Alberta part (4810039).
+- **Point**: the `cgndb` row whose `Geographical Name` equals the principal CSD's normalised name, whose
+  `Province - Territory` equals its province's `PRENAME`, and whose `Concise Code` is the first present in CITY, TOWN,
+  VILG, MUN1, MUN2, HAM, UNP. FAIL if there is no such row or two at that rank. C1 measured: 152/152, no ties; 4 points
+  sit just off the generalised CMA polygon (Saint John, Bathurst, Ladysmith, Prince Rupert; coastal).
+- `cell`: upstream's banner rule with "US land" read as Canadian land (`owner >= 0`): the point's cell, else the nearest
+  land cell within 8 rings preferring the principal CSD's province; then a free cell within 2 rings, bigger cities first.
+- `footprint`: Canadian land cells where at least 4 of the 7 sample points (world.py offsets) fall inside the area's
+  polygon (all REST parts with that `CMAUID`), plus the city's own `cell`.
+- `capital`: `CAPITAL_CMA = "505"` (Ottawa - Gatineau), the only hard-coded id, like upstream's Washington.
+- These rules are stored as text in `nation.json` `rules` and shown in the app.
+
+### 6. The North
+- One map, all 13 PR, no insets: the frame reaches Ellesmere Island (83.1°N). No territory is dropped or clipped.
+- A land cell with no value for a lens draws as the no-data colour (`#55534d`, `world.js` `NO_DATA`), never as a low
+  value. Ice is land cover (LCC 19 → cover 11), so Arctic ice caps draw as ice; ETOPO1 Ice Surface gives their height.
+  Very sparse areas are drawn like any land; the density lens is log-scale with its domain from the percentiles of the
+  positive values (Nunavut's CDs are about 0.02 people/km²).
+- Minimap: the whole frame at 230 px wide (230 × 195), code unchanged. Home camera: fits the box of the Canadian land
+  cells (`main.js` `landBox`, `owner >= 0`), code unchanged, so the home view is all of Canada.
+
+### 7. Neighbours and water
+- Foreign land (`owner` -2, fogged): Natural Earth 50m admin-0 countries with `ADM0_A3 != "CAN"` that reach the frame:
+  United States (with Alaska), Greenland, Saint Pierre and Miquelon, Iceland. Foreign cells have cover 0, so Greenland's
+  ice sheet draws as fogged elevation tint, not ice.
+- Water uses upstream's rules unchanged (7 samples, lake first, tidal bays, sliver fix, coast = next to land or shallower
+  than 200 m). Lakes come from Natural Earth 50m: the Great Lakes are cut out of the StatCan polygons, and Lake Winnipeg,
+  Great Slave Lake and Lake Nipigon are inside them, but the lake test runs first. Hudson Bay, the Gulf of St. Lawrence
+  and the Arctic channels are outside every PR polygon and below sea level: ocean or coast.
+- **Sea ice: none.** No verified public source; the sea is drawn by depth only.
+- Rivers: Natural Earth 50m, rank ≤ 8, upstream's clipping and lake-centerline rules.
+
+### 8. Land cover
+LCC = 2020 Land Cover of Canada class. Cover ids are append-only: id 6 is retired, never reused.
+
+| LCC | class | cover id (key) | `pct` key |
+|---|---|---|---|
+| 1 | temperate/sub-polar needleleaf forest | 2 `forest_evergreen` | forest |
+| 2 | sub-polar taiga needleleaf forest | 2 `forest_evergreen` | forest |
+| 5 | temperate/sub-polar broadleaf deciduous forest | 1 `forest_deciduous` | forest |
+| 6 | mixed forest | 3 `forest_mixed` | forest |
+| 8 | temperate/sub-polar shrubland | 4 `scrub` (name "Shrubland") | shrub |
+| 10 | temperate/sub-polar grassland | 5 `grassland` | grass |
+| 11 | sub-polar/polar shrubland-lichen-moss | 12 `tundra` (new, "Tundra", `#a3a58c`) | tundra |
+| 12 | sub-polar/polar grassland-lichen-moss | 12 `tundra` | tundra |
+| 13 | sub-polar/polar barren-lichen-moss | 10 `barren` | none |
+| 14 | wetland | 8 `wetland` | wetland |
+| 15 | cropland | 7 `cropland` | crop |
+| 16 | barren land | 10 `barren` | none |
+| 17 | urban and built-up | 9 `urban` (threshold) | developed |
+| 18 | water | ignored | none |
+| 19 | snow and ice | 11 `ice` | none |
+| 0 | no data | ignored | none |
+
+- Sampling: a 2 km lattice inside each Canadian land hex, looked up in IFD6 (1,920 m) through LCC EPSG:3979; land
+  samples are those not 0 and not 18. Cover 0 and pct 0 on water and foreign cells.
+- Dominant cover: **urban** when round(100 × LCC 17 ÷ land) ≥ 30; otherwise the largest group, ties in this order:
+  forest (1, 2, 5, 6), scrub (8), grassland (10), tundra (11, 12), cropland (15), wetland (14), barren (13, 16), ice
+  (19). Forest takes the id of its largest kind: 1 and 2 → 2, 5 → 1, 6 → 3.
+- Fields with no Canadian source, removed (never null arrays, never invented): `pct.pasture` and cover 6 (LCC has no
+  pasture class; AAFC's crop inventory is partial and its pixel code unverified); NLCD developed intensities 22/23/24
+  (one class 17 replaces them); NLCD 21 "developed open space" (grassland no longer includes lawns). Wetland stays one
+  group, as upstream's `pct.wetland` already was. Table key `nlcd` → `lcc`.
+- The renderer must stop assuming: `PCT_COVER.pasture` in `world.js` (replace with `tundra: 12`); farmland = crop +
+  pasture (lenses, City View, Land advisor); scrub = desert or sand; grassland includes lawns; ice only on peaks;
+  `terrain.js` default names and colours for ids 4, 6 and 12.
+
+### 9. Naming
+One vocabulary across code, keys, files and text. No US term survives, no alias.
+
+| upstream | Canada |
+|---|---|
+| state, states (incl. "state or territory") | province, provinces (UI text: "province or territory") |
+| `states.json` | `provinces.json` |
+| `fips` (state) / `state_fips` | `pruid` |
+| `abbr` (postal) | `abbr` (`PREABBR`, display only) |
+| county, counties; `counties.json` | division, divisions (census division); `divisions.json` (L6) |
+| `geoid` (county) | `cduid` |
+| world.json `county`, `counties`; `_world.county_samples` | `division`, `divisions`; `_world.division_samples` |
+| CBSA, `cbsa` field, CBSA code | `cma` field (a `CMAUID`, CMA or CA, StatCan's own field name) |
+| city `states` (abbrs), city `counties` (geoids) | city `provinces` (pruids), city `csds` (csduids) |
+| principal city / place | principal CSD (`principal`) |
+| `nlcd` (cover table) | `lcc` |
+| US land cell | Canadian land cell |
+| sources `census_boundaries`, `census_gazetteer`, `cbsa_delineation`, `nlcd` | `statcan_boundaries`, `cgndb`, `sac_2021`, `landcover_2020`; new `sgc_2021`, `census_population` |
+| money: format and unit `usd`, suffixes `_usd`, `_musd` | `cad`, `_cad`, `_mcad` (Canadian dollars) |
+| JS `stateColor`, `stateLines`, `stateLabels`, `stateIndex()`, `selectedState`, `STATE_PALETTE`, highlight `states`, panel kind `"state"` | `provinceColor`, `provinceLines`, `provinceLabels`, `provinceIndex()`, `selectedProvince`, `PROVINCE_PALETTE`, highlight `provinces`, `"province"` |
+| `ui/statePanel.js`, `openStatePanel` | `ui/provincePanel.js`, `openProvincePanel` |
+| URL `#state=` | `#province=` (a `pruid`, an `abbr` in any case, or a name) |
+| `isCapital` fallback `"47900"` | none: `capital` is always present |
+
+`web/data` core files: `world.json`, `provinces.json`, `cities.json`, `nation.json`, `lenses.json`, `sources.json`.
+`nation` keeps its name.
+
+### 10. Language
+- Names keep the publisher's official form with accents (Montréal, Québec, Trois-Rivières, Nord-du-Québec).
+- Where a source has English and French fields, use the English one: `PRENAME` and `PREABBR` (not `PRFNAME`,
+  `PRFABBR`), the English SAC pages, `cgn_canada_csv_eng`, and `-eng.zip` tables. CD, CSD and CMA names have one
+  official form and are kept as published. A bilingual "English / French" name keeps the whole string in `full` and
+  the part before `" / "` in `name`.
+
+### 11. Licences and attribution
+Every `sources.json` entry has `license`, `license_url` and an `attribution` string the Almanac prints as is. `check`
+FAILs on an empty `attribution`.
+- Statistics Canada (`statcan_boundaries`, `sac_2021`, `sgc_2021`, `census_population`, every later StatCan table):
+  Statistics Canada Open Licence. Attribution: "Adapted from Statistics Canada, <product>, <reference date>. This does
+  not constitute an endorsement by Statistics Canada of this product."
+- Natural Resources Canada (`cgndb`, `landcover_2020`): Open Government Licence – Canada. Attribution: "Contains
+  information licensed under the Open Government Licence – Canada." plus the product name.
+- NOAA (`etopo`): public domain. Cite Amante, C. and B. W. Eakins, ETOPO1 1 Arc-Minute Global Relief Model, NOAA
+  Technical Memorandum NESDIS NGDC-24, 2009.
+- Natural Earth: public domain; credit "Made with Natural Earth."
 
 ## Pipeline conventions
 
@@ -12,10 +220,10 @@ Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + co
   `data/raw/<id>/` that this processing actually used; the Almanac cites only those).
 * **Builders** (`pipeline/build/*.py`) are discovered automatically: a module with `REQUIRES`, `PRODUCES` and `build()`.
   They run in dependency order. Interims made by builders start with `_`. Helpers without `build()` (e.g. `yields.py`) are fine.
-* The **`_world` interim** (made by `world`) holds: `grid`, `projection` (`MapProjection` kwargs), `owner`, `county`,
-  `county_samples` (7 county indices per US cell, `[]` for other cells; sample 0 = centre), `states` (fips list, same order as
-  world.json states), `counties` (geoid list), `water`, `cover`, `pct` (same as world.json). Builders that need to know whether a
-  cell is land must use `owner[cell] >= 0`.
+* The **`_world` interim** (made by `world`) holds: `grid`, `projection` (the seven `MapProjection` kwargs), `owner`,
+  `division`, `division_samples` (7 division indices per Canadian land cell, `-1` for a point in no CD, `[]` for other
+  cells; sample 0 = centre), `provinces` (pruid list, world.json order), `divisions` (cduid list), `water`, `cover`,
+  `pct` (as world.json). Builders that need to know whether a cell is land must use `owner[cell] >= 0`.
 * Python is **standard library only**. Downloads go through `Source.download()` (or `Source.download_prefix()` for the
   leading block of a big sorted file), which cache them and record provenance in `data/raw/<id>/manifest.json`;
   `Source.discard(rel_path)` forgets a cached file that turned out to be bad. All three wrap `core.fetch`.
@@ -28,158 +236,101 @@ Per-cell arrays have length `grid.cols * grid.rows`, with index `row * cols + co
   tests run every discovered check against a dataset without your files); a check that raises is reported as a FAIL.
   Validate your file's shape against this document (keys, types, null rules, cell ranges against world.json) and add a
   short data-quality summary (counts, coverage) as PASS/NOTE lines.
-* **ACS interims.** `acs_1yr` keeps every estimate line (`<TABLE>_<line>`, e.g. `C24010_007`) of its tables for the nation
-  (`geos["0100000US"]`), the states (`geos["0400000USss"]`) and every CBSA (`cbsa["<5-digit code>"]`): `b01003 c24030 b19025
-  b19013 b25064 b25077 b23025` plus, for citizens, `c24010` (occupation; male lines 002-037, female = male + 36), `b01001`
-  (age; male 003-025, female = male + 24), `b01002` (median age), `c08301` (commute), `c15003` (education 25+) and `b05002`
-  (place of birth). Sexes are **not** summed in the interim: builders add male + female lines. Census leaves some small
-  CBSAs out of a table entirely (C24010 has 520 of 536 CBSAs, C08301 525, B05002 535): the CBSA's record then simply lacks
-  those keys (treat as null). `acs_5yr` (`geos["0500000USsscc"]`, counties) adds `b21001` (veterans: `B21001_001` civilian
-  population 18+, `_002` veterans) and `b23025` (`B23025_001` population 16+, `_006` in the armed forces, by residence).
+* **Census interims.** US contract (ACS line keys), pending C2: C2 writes the Canadian interims for the city,
+  province and nation figures from `docs/sources/people-economy.md` and documents their keys here.
 
 ## world.json
 
 ```jsonc
 {
-  "version": 2,
-  "grid": {"radius": 25, "cols": 117, "rows": 90},
-  "width": 5002.0, "height": 3301.7, "margin": 200,
-  "owner":  [int],   // -1 water, -2 foreign land (Canada, Mexico, the Caribbean), >=0 index into states
-  "county": [int],   // index into counties, -1 if none
+  "version": 3,
+  "grid": {"radius": 25, "cols": 135, "rows": 132},
+  "width": 5793.3, "height": 4908.3, "margin": 200,
+  "owner":  [int],   // -1 water, -2 foreign land (US with Alaska, Greenland, Saint Pierre and Miquelon, Iceland),
+                     // >=0 index into provinces
+  "division": [int], // index into divisions, -1 if none (only on non-Canadian cells)
   "elev":   [int],   // metres. Land: mean of land samples only. Water: mean of the hex's ETOPO samples below sea
                      // level (its depth, <= 0); lakes: min(mean, 0); -4000 where ETOPO has no samples
-  "elev_max": [int], // optional: metres, the highest land sample in the hex (0 for water); the art uses it for snow
+  "elev_max": [int], // metres, the highest land sample in the hex (0 for water); the art uses it for snow
   "water":  [int],   // 0 land, 1 ocean, 2 coast (next to land or shallower than 200 m), 3 lake
-  "relief": [int],   // 0 flat, 1 hills, 2 mountains, 3 peaks (alpine). 0 for water. A hex whose lower 60% of land
-                     // samples is flat lowland (spread < 60 m, under 400 m) is eased one class (valley floors)
-  "cover":  [int],   // land-cover id (see tables.cover). 0 = unknown/none (water, foreign land outside NLCD)
-  "pct": {           // share of the cell's land samples, 0..100 ints (US cells; 0 elsewhere)
-    "forest": [int], "crop": [int], "pasture": [int], "grass": [int], "shrub": [int],
-    "wetland": [int], "developed": [int]
+  "relief": [int],   // 0 flat, 1 hills, 2 mountains, 3 peaks (alpine). 0 for water. Valley-floor easing as upstream
+  "cover":  [int],   // cover id (tables.cover). 0 = none (water, foreign land, no LCC land sample)
+  "pct": {           // share of the cell's land samples, 0..100 ints (Canadian land cells; 0 elsewhere)
+    "forest": [int], "crop": [int], "grass": [int], "shrub": [int], "wetland": [int], "developed": [int],
+    "tundra": [int]
   },
   "tables": {
-    "water":  [{"id": 0, "name": "Land"}, {"id": 1, "name": "Ocean", "color": "#1b4266", "rule": "..."}, ...],
-    "relief": [{"id": 0, "name": "Flat", "rule": "..."}, ...],
-    "cover":  [{"id": 1, "key": "forest_deciduous", "name": "Deciduous forest", "color": "#4f7a35", "nlcd": [41], "rule": "..."}, ...]
+    "water":  [{"id": 0, "name": "Land", "rule": "..."}, {"id": 1, "name": "Ocean", "color": "#1b4266", "rule": "..."}],
+    "relief": [{"id": 0, "name": "Flat", "rule": "..."}],
+    "cover":  [{"id": 12, "key": "tundra", "name": "Tundra", "color": "#a3a58c", "lcc": [11, 12], "rule": "..."}],
+    "notes":  {"water": "...", "relief": "...", "cover": "..."}
   },
-  "states":   [{"fips": "01", "abbr": "AL", "name": "Alabama"}],
-  "counties": [{"geoid": "01001", "name": "Autauga County"}],
-  "rivers":   [{"name": "Mississippi", "rank": 1, "pts": [x0, y0, x1, y1, ...]}]   // clipped to the map; no lake centerlines
+  "provinces": [{"pruid": "10", "abbr": "N.L.", "name": "Newfoundland and Labrador", "territory": false}],  // 13
+  "divisions": [{"cduid": "1001", "name": "Division No.  1"}],   // 293, sorted by cduid
+  "rivers":   [{"name": "Mackenzie", "rank": 1, "pts": [x0, y0, x1, y1, ...]}]   // clipped to the map
 }
 ```
 
-Cover ids (fixed): 0 none · 1 forest_deciduous · 2 forest_evergreen · 3 forest_mixed · 4 scrub (scrub & desert) ·
-5 grassland · 6 pasture · 7 cropland · 8 wetland · 9 urban · 10 barren · 11 ice.
-Dominant cover per cell = the largest group among its land samples. A cell is **urban** if NLCD 22+23+24 (developed
-low/med/high) ≥ 30% of land samples. NLCD 21 (developed open space) counts toward grassland.
+Cover ids (append-only): 0 none · 1 forest_deciduous · 2 forest_evergreen · 3 forest_mixed · 4 scrub (Shrubland) ·
+5 grassland · 6 retired · 7 cropland · 8 wetland · 9 urban · 10 barren · 11 ice · 12 tundra. Mapping and the dominant
+rule: "8. Land cover" above. A cell's division must lie in its owner province (centre sample if it does, else the most
+common in-province sample), as upstream.
 
 ## cities.json
 
-A list sorted by population, descending:
+A list of the 152 CMAs and CAs, sorted by population, descending:
 
 ```jsonc
 {
-  "id": "35620",                  // 5-digit CBSA code
-  "name": "New York", "full": "New York-Newark-Jersey City, NY-NJ Metro Area",
-  "states": ["NY", "NJ"], "metro": true, "capital": false,   // capital: the national capital (Washington)
-  "x": 3912.1, "y": 1100.4,       // principal city's true position (map km)
-  "cell": 4567,                   // land cell (owner >= 0), unique per city where possible; banners anchor here
-  "population": 20112448, "employed": 9876543,
-  "yields": {"food": 15523, "production": 1059252, "gold": 2.1e12, "science": 1470849, "culture": 252479},  // any may be null
-  "jobs": {"agriculture": 123, "...": null},
-  "median_income": 98000, "median_rent": 1700, "home_value": 650000, "unemployment": 0.0578, "rent_burden": 0.227,
-  "gdp": 2.1e12, "gdp_year": 2024,                       // BEA, current dollars; null if unavailable
-  "gdp_by_industry": {"manufacturing": 1.2e11, "...": null},  // optional. BEA-withheld (D) county values are
-                       // recovered from parent/sibling lines, else the parent's remainder is split in national proportions
-  "gdp_undisclosed": null,          // optional: total minus the industries above when some stay null (usd), else null
-  "gdp_estimated": ["utilities"],   // optional: industries whose value includes an apportioned county figure, or null
-  "growth": 0.0174, "growth_years": [2021, 2025],         // population change, see below
-  "counties": ["34003", "36005", "..."],                  // member county GEOIDs (OMB delineation, list 1), sorted
-  "footprint": [3721, 3722, 3845, "..."],                 // US land cells of the metro, sorted (see below)
-  "pop_series": {"2020": 20081935, "2021": 19708911, "...": null, "2025": 20112448},  // PEP, or null
-  "ranks": {"population": 1, "gdp": 1, "gdp_per_capita": 12, "growth": 301,
-            "food": 1, "production": 1, "gold": 1, "science": 1, "culture": 1},     // 1 = top; null if value null
-  "peers": ["31080", "16980", "..."]                      // ids of the 5 cities closest in population
+  "id": "505",                          // CMAUID
+  "name": "Ottawa", "full": "Ottawa - Gatineau",
+  "provinces": ["35", "24"], "metro": true, "capital": true,
+  "principal": {"csduid": "3506008", "name": "Ottawa", "cgndb": "<CGNDB ID>"},
+  "x": 4123.4, "y": 3456.7,            // the principal CSD's CGNDB point (map km)
+  "cell": 9876,                         // Canadian land cell, unique per city where possible; banners anchor here
+  "csds": ["2481017", "3506008", "..."],   // member CSDUIDs (sac_2021), sorted
+  "footprint": [9875, 9876, "..."],     // Canadian land cells of the area, sorted
+  "population": 1488307,                // never null
+  "...": "economic fields"
 }
 ```
 
-* **`footprint`**: the hexes that make up the metro on the map (City view). A US land cell (`owner >= 0`) belongs to
-  a city when at least 4 of its 7 county samples (`_world.county_samples`) fall in the CBSA's member counties. The
-  city's own `cell` is always included, even when it fails that test (a small metro, or a banner cell nudged away), so
-  `footprint` is never empty. A cell is in at most one footprint by the majority rule, but a city's own `cell` may also
-  sit in a bigger neighbour's footprint.
-* **`counties`**: the CBSA's member counties from the OMB delineation (`cbsa_delineation`, list 1), the same list GDP is
-  summed over. Some may be outside the map's county list (none are, today).
-* **`pop_series`**: `{year (string): population}` for every year of the population-estimates vintage (2020 … latest,
-  `pep_population`), on today's metro borders. A year without an estimate is `null`; the whole field is `null` when the
-  CBSA is not in the estimates or its county list there differs from the delineation (the same guard as `growth`).
-  These are PEP numbers, so the latest year will not equal the ACS `population`.
-* **`ranks`**: rank among all cities in cities.json (metro and micro), 1 = highest, for `population`, `gdp`,
-  `gdp_per_capita` (`gdp / population`), `growth` (1 = fastest growing) and each yield key. `null` where the value is
-  null; non-null ranks are a permutation of 1..N, ties broken by population.
-* **`peers`**: the 5 other cities whose population is closest to this one's, by ratio (|log(p / q)|), nearest first.
+* Economic fields keep upstream's keys and meaning (`employed`, `yields`, `jobs`, `median_income`, `median_rent`,
+  `home_value`, `unemployment`, `rent_burden`, `gdp`, `gdp_year`, `growth`, `growth_years`, `pop_series`), money in CAD.
+  Their Canadian sources are chosen with `docs/sources/people-economy.md` (C2); a field with no Canadian source for an
+  area is `null`, never `0`, and `check` accepts that null.
+* **`ranks`**, **`peers`**: as upstream (rank among all 152, 1 = highest, `null` where the value is null; the 5 cities
+  closest in population by |log(p / q)|).
+* Rules for `principal`, `x`/`y`, `cell`, `footprint`, `capital`: "5. Metro equivalent" above.
 
-**Growth** (cities, states and `nation.nation`): `growth = population(end) / population(2021) - 1`, a fraction
-(0.0174 = +1.74%), over `growth_years = [2021, end]`, where `end` equals nation.json `year` (the ACS year the panels
-show). Both populations come from one vintage of the Census population estimates (PEP, source `pep_population`), which
-estimates every year on the current (July 2023) metro delineations and with the same methods. So a city's growth is
-like for like: no county added or dropped between the two years (e.g. Chicago without Kenosha County in both years,
-Connecticut's planning regions back to 2020, renamed areas such as Kiryas Joel-Poughkeepsie-Newburgh), and no mix of
-estimate vintages. `population` itself stays the ACS 1-year total; the two are different estimates and will not
-divide exactly. The same `growth_years` is used in every file; it is null only when no estimates were fetched.
-`growth` is **null** (never a guess) when:
+## provinces.json
 
-* |growth| > 25% (a sanity cap; no area comes near it);
-* for cities: the CBSA is not in the PEP metro file, or its member counties there differ from the OMB delineation
-  the rest of the map uses (`cbsa_delineation`). See `pipeline/build/growth.py`.
-
-Currently every city, every state and the nation have a rate. `check` fails if a state or the nation has none while
-`growth_years` is set, if rows disagree on `growth_years`, or if it does not end at nation.json `year`.
-
-## states.json
-
-A list in the same order as world.json `states`, each with the same economic fields as a city (`population`, `employed`,
-`yields`, `jobs`, medians, `unemployment`, `rent_burden`, `gdp`, …) plus `fips`, `abbr`, `name`,
-`growth`/`growth_years` (as above), `ranks: {yieldKey: 1..49}` (1 = largest), and `label: {x, y, angle, size}` (null
-for a state without hexes, i.e. DC). `label` is an optional suggested anchor for the big state name: `angle` in degrees
-clockwise, `size` a suggested font height in map km, clamped to 14..110 km. The 14 km minimum can exceed very small
-states (RI, DE), so the frontend should still clamp or hide those labels. The frontend may compute its own.
-
-Also, per state:
+A list in world.json `provinces` order (13 rows), each with `pruid`, `abbr`, `name`, `territory`, the same economic
+fields as a city, `growth`/`growth_years`, `ranks: {yieldKey: 1..13 | null}` (1 = largest), and `label: {x, y, angle,
+size}` (never null: every province owns land cells; the 14 km minimum may exceed PEI, so the frontend clamps). Also:
 
 ```jsonc
-"land": {"forest": 0.312, "crop": 0.204, "pasture": 0.051, "grass": 0.12, "shrub": 0.08, "wetland": 0.06,
-         "developed": 0.044},   // or null (no hexes, i.e. DC)
-"energy": {"unit": "MW", "total": 30530,
-           "by_type": {"nuclear": 3937, "hydro": 0, "coal_plant": 0, "gas_plant": 5100, "geothermal": 0,
-                       "pumped_storage": 0, "wind": 0, "solar": 7250, "battery": 4200},
-           "sites": {"nuclear": 1, "hydro": 0, "...": 0},
-           "note": "Only the mapped sites in resources.json ... not the state's total capacity."}
+"land": {"forest": 0.31, "crop": 0.05, "grass": 0.02, "shrub": 0.04, "wetland": 0.12, "developed": 0.004, "tundra": 0.0},
+"energy": null   // US contract, pending L1: the shape of upstream's states.json `energy`, keyed by pruid
 ```
 
-* **`land`**: land-cover shares as **0..1 fractions**: the mean of world.json `pct` over the state's cells
-  (`owner == index`) that have land-cover samples (`cover > 0`). Keys are world.json `pct` keys. `null` for a state
-  without such cells (DC).
-* **`energy`**: MW summed from resources.json items whose `cell` is in the state, for every resource type with unit
-  `MW` (all such types appear; `0` means no mapped site, a real zero for the map, not for the state). **It only counts
-  the mapped sites above each type's threshold** (e.g. gas plants ≥ 1,500 MW, wind ≥ 500 MW per hex; see the types'
-  `description`), so it is **not** the state's total generating capacity; `note` says so in plain words for the UI.
-  Items count in their resources.json `state`; a site EIA files once per state (Hoover Dam, AZ + NV) is one item
-  and counts in the state of its larger part. `sites` = number of mapped sites per type.
-  `energy` is `null` if resources.json was not built.
+* **`land`**: the mean of world.json `pct` over the province's cells (`owner == index`) with `cover > 0`, as 0..1
+  fractions, keys as world.json `pct`.
 
 ## nation.json
 
 ```jsonc
 {
-  "vintage": "ACS 2025 1-year", "year": 2025,
-  "gdp_vintage": "BEA CAGDP2, 2024",
-  "nation": { /* same economic shape as a city */ },
+  "vintage": "...", "year": 2021,       // the census or survey the panels show (people-economy, C2)
+  "nation": { /* same economic shape as a city: Canada */ },
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
-              "unit": "workers|usd", "description": "..."}],
-  "industries": {"agriculture": "Agriculture, forestry, fishing & hunting"}
+              "unit": "workers|cad", "description": "..."}],
+  "industries": {"...": "..."},         // NAICS 2017 labels (C2)
+  "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "..."}
 }
 ```
+
+`rules` states, as quotable text, every selection rule of "5. Metro equivalent"; the city panel and the Almanac show it.
 
 ## lenses.json
 
@@ -187,25 +338,32 @@ Produced by `pipeline/build/lenses.py`.
 
 ```jsonc
 {
-  "vintage": "ACS 2024 5-year",
-  "groups": [{"id": "people", "name": "People"}, {"id": "prosperity", "name": "Prosperity"}, {"id": "knowledge", "name": "Knowledge"},
-             {"id": "life", "name": "Daily life"}, {"id": "land", "name": "Land"}],
+  "vintage": "2021 Census",
+  "groups": [{"id": "people", "name": "People"}, {"id": "land", "name": "Land"}],
   "lenses": [{
     "id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "👥",
-    "unit": "people / km²", "format": "int|usd|pct|float|minutes|years",   // pct values are 0..1 fractions
-    "scale": "log|linear", "domain": [1, 2000],   // 2nd-98th percentile of the hex values, computed at build time "ramp": ["#..", "..."], "higher_is": "good|bad|neutral",
-    "source": "acs_5yr", "description": "...",
-    "values": [number|null],       // per cell; null on non-US cells
-    "note": "..."                  // optional: a short caveat the legend always shows (e.g. what a count does not measure)
+    "unit": "people / km²", "format": "int|cad|pct|float|minutes|years",   // pct values are 0..1 fractions
+    "scale": "log|linear", "domain": [0.01, 2000],   // 2nd-98th percentile of the hex values, computed at build time
+    "ramp": ["#..", "..."], "higher_is": "good|bad|neutral",
+    "source": "census_population", "description": "...",
+    "values": [number|null],       // per cell; null on non-Canadian cells
+    "note": "..."                  // optional: a short caveat the legend always shows
   }]
 }
 ```
+
+C2 ships exactly four lenses; `check` requires them: `density` (people; CD 2021 Census population from
+`census_population` spread to hexes by sample share, ÷ the hex's land area, as upstream), `forest` (land; `pct.forest`),
+`farmland` (land; `pct.crop`, LCC 15 only, the description says so), `developed` (land; `pct.developed`, LCC 17). Every
+other upstream lens returns with L6 on census divisions.
 
 **Categorical lenses** (`"format": "category"`): each value is an integer index into `categories` (or null);
 `"categories": [{"id": "catholic", "name": "Catholic", "color": "#…", "description"?: "…"}]` (≥ 2), `ramp` = the
 categories' colours in the same order, `"scale": "linear"`, `"domain": [0, n - 1]` (so the ramp stops land exactly on the
 colours). The legend shows swatches (click one to show only it) and tooltips show the category name. `check` enforces all
 of this.
+
+### County lenses (US contract, pending L6)
 
 **County lenses from the Religion Census, CDC PLACES, FEMA and ACS veterans** (ids are a contract with the frontend, which may link to them):
 
@@ -244,7 +402,7 @@ the other county lenses, and the county formulas are shared with counties.json):
   `l-disasters` 🌪️, `l-veterans` 🎖️. Groups `faith` and `hazards` sit between `life` and `land`.
 * `lenses.py` defines `check(web_dir)` (presence, required notes, faith domain, a short coverage summary).
 
-## resources.json
+## resources.json (US contract, pending L1)
 
 ```jsonc
 {
@@ -276,7 +434,7 @@ one icon per cell at low zoom (the highest-ranked type wins) and may show more w
 present there. `value` is the sum of the items' `value` (nulls skipped), or `null` for a type whose values are not
 additive: oil and gas items each carry their whole play's area, so summing them is meaningless.
 
-## counties.json
+## counties.json (US contract, pending L6; becomes `divisions.json`)
 
 One row per county on the map (the lower 48 + DC, world.json `counties` order), **column-oriented**:
 
@@ -318,10 +476,10 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
 
 * Top level always has `"version": 1`, `"vintage"` (a human string, or `{part: string}`), and `"sources": [source ids]`
   (sources.json ids, so the Almanac can cite them).
-* `cell` = a world.json cell index (pointy-top odd-r, `row * cols + col`); a site's `cell` is a US land cell (`owner >= 0`)
-  unless stated. `x`, `y` = map km. `county` = 5-digit GEOID from world.json `counties` (or null), `cbsa` = a cities.json
-  `id` (or null), `state` = postal abbr.
-* Money is **US dollars** (not thousands or millions) unless the key says otherwise (`_musd`); shares are 0..1 fractions;
+* `cell` = a world.json cell index (pointy-top odd-r, `row * cols + col`); a site's `cell` is a Canadian land cell
+  (`owner >= 0`) unless stated. `x`, `y` = map km. `division` = a `cduid` from world.json `divisions` (or null), `cma` =
+  a cities.json `id` (or null), `province` = a `pruid`.
+* Money is **Canadian dollars** (not thousands or millions) unless the key says otherwise (`_mcad`); shares are 0..1 fractions;
   `null` = unknown, never `0`. A value that is a **lower bound** (suppressed parts left out) says so (`lower_bound: true`
   or a `suppressed` count).
 * Rules that pick things (districts, wonders, routes) are published inside the file as text (`rule` / `rules`) so the UI
@@ -329,7 +487,7 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
 * **Loading** (browser): `infrastructure`, `military`, `wonders`, `trade` load eagerly right after the first frame (keep
   each **under ~300 kB**); `citizens`, `districts`, `disasters` load on demand with `app.loadData(name)`.
 
-### citizens.json (lazy)
+### citizens.json (lazy) (US contract, pending L9)
 
 Per metro, the citizen mix for the City View's person icons, from ACS 1-year (`acs_1yr`), built by
 `pipeline/build/citizens.py`. Figures are computed in the pipeline with **largest-remainder rounding** (each row's
@@ -382,7 +540,7 @@ high_school 010-011, some_college 012-014, bachelors 015, graduate 016-018. Nati
 other_state 004, native_abroad 002 − 003 − 004, foreign_born 013. All five sums were verified to equal each table's
 total line on the national row. Labels are plain words (original names; no game's unit names).
 
-### districts.json (lazy)
+### districts.json (lazy) (US contract, pending L8)
 
 Real industry specialisation from BLS QCEW annual averages (`bls_qcew`, ~40 industry slices), as strategy-game
 districts, built by `pipeline/build/districts.py`. 2025 QCEW publishes metros as totals only, so **metro values are
@@ -466,7 +624,7 @@ Districts (fixed ids, in this order; NAICS 2022):
 * QCEW leaves out the self-employed, most farm workers, railroads and uniformed military; jobs are counted where the
   employer's establishment is, not where workers live.
 
-### infrastructure.json (eager)
+### infrastructure.json (eager) (US contract, pending L2)
 
 Tile improvements: roads and rail rasterised onto hex links (no polylines), plus ports and airports as sites. Built by
 `pipeline/build/infrastructure.py` from `natural_earth_roads` (NE 1:10m roads + railroads, pinned v5.1.2), `usace_ports`
@@ -509,7 +667,7 @@ and `faa_airports` (both in `pipeline/sources/transport_hubs.py`). About 200 kB.
   port's may be on water). `county`/`cbsa` come from that cell's centre county (OMB delineation, cities.json ids only).
   Tons and pounds are as published (short tons, landed lbs).
 
-### trade.json (eager)
+### trade.json (eager) (US contract, pending L5)
 
 Freight "trade routes" between FAF5 zones (`faf5`), domestic flows only (`trade_type` 1), newest FAF year. Built by
 `pipeline/build/trade.py` (after infrastructure, whose road links the drawn paths follow). About 70 kB.
@@ -550,7 +708,7 @@ Freight "trade routes" between FAF5 zones (`faf5`), domestic flows only (`trade_
 * Values are FAF model estimates in **million current dollars** (`value_musd`) and **thousand short tons** (`tons_k`), as
   FAF publishes them; say so in the UI. Pipeline-dominated routes (crude, gas) are real and should get their own style.
 
-### military.json (eager)
+### military.json (eager) (US contract, pending L3)
 
 Built by `pipeline/build/military.py` from `mirta` (`sources/mirta.py`), `dmdc_personnel` (`sources/dmdc.py`),
 `oldcc_spending` (`sources/oldcc.py`) and `acs_5yr`. About 280 kB (mostly installations).
@@ -629,7 +787,7 @@ Built by `pipeline/build/military.py` from `mirta` (`sources/mirta.py`), `dmdc_p
 * Not on the map: sites outside the lower 48 and a few island sites with no US land hex within two rings (Key West,
   San Clemente and San Nicolas Islands).
 
-### wonders.json (eager)
+### wonders.json (eager) (US contract, pending L4)
 
 Built by `pipeline/build/wonders.py` from `nps_boundaries` (`sources/nps.py`), `nps_visits`, `ipeds`, `herd`
 (`sources/nsf_herd.py`) and `nhl_landmarks` (`sources/nrhp_nhl.py`). About 20 kB, 52 wonders.
@@ -678,7 +836,7 @@ Built by `pipeline/build/wonders.py` from `nps_boundaries` (`sources/nps.py`), `
   (Hoover Dam was dropped for Golden Spike because Lake Mead NRA is a park-unit wonder). Statue of Liberty: NPS files it under NJ,
   but Liberty Island is part of New York County, so `state` "NY", `county` "36061" with a `state_note`.
 
-### disasters.json (lazy)
+### disasters.json (lazy) (US contract, pending L7)
 
 Built by `pipeline/build/disasters.py` from the sources `fema_declarations` (`pipeline/sources/openfema.py`) and
 `noaa_billions` (`pipeline/sources/noaa_billion.py`). About 160 kB.
@@ -721,21 +879,24 @@ the counties.json column and this file, so the three always agree.
 
 ## sources.json
 
-A list of `{id, title, publisher, homepage, license, description, used_for, vintage, files: [{file, url, retrieved, sha256, bytes}]}`.
+A list of `{id, title, publisher, homepage, license, license_url, attribution, description, used_for, vintage, files:
+[{file, url, retrieved, sha256, bytes}]}`. `attribution` is the exact credit text the licence asks for (see "11.
+Licences and attribution"); `check` FAILs when it is empty. `landcover_2020`'s file is a byte range: its manifest entry
+has a `partial` note and `sha256`/`bytes` of the saved block.
 `files` lists only files the latest `process()` used (`_files`), or every manifest entry if the source didn't say. A file
 saved by `download_prefix()` has a `partial` note in the manifest, and its `sha256`/`bytes` describe the saved part.
 
 ## Browser module boundaries (web/js)
 
-* `world.js`: `prepareWorld(world, cities, extras) → w` with `w.grid`, `w.raw`, `w.stateColor[]`, `w.cityByCell: Map<cell, city>`;
+* `world.js`: `prepareWorld(world, cities, extras) → w` with `w.grid`, `w.raw`, `w.provinceColor[]`, `w.cityByCell: Map<cell, city>`;
   `applyLens(w, lens, band = null)` sets `w.colors`/`w.rgb`; exports `WATER = -1`, `FOREIGN = -2`.
 * `camera.js`: `Camera` with `fit()`, `toScreen()`, `toWorld()`, `zoomAt()`, `panBy()`, `centerOn()`, `flyTo(x, y, scale, ms)`,
   `step(dt) → bool stillMoving`, `view()`.
 * `render/*`: map drawing and banners. `main.js` owns input, state and wiring. `ui/*` owns DOM panels.
 * The `state` object (owned by `main.js`, read by `render/*`): `cities`, `lens` (a lenses.json lens or null = terrain),
   `band` (`[t0, t1]` in normalised lens units 0..1, or null: cells outside are dimmed, see `applyLens`), `hoverCell`,
-  `selectedCity` (a city object or null), `selectedState` (a state index, abbr, fips or `{index|abbr|fips}`, or null;
-  resolved with `world.js` `stateIndex(w, ref)`), `showResources`.
+  `selectedCity` (a city object or null), `selectedProvince` (a province index, abbr, pruid or `{index|abbr|pruid}`, or
+  null; resolved with `world.js` `provinceIndex(w, ref)`), `showResources`.
 * `render/snapshot.js`: `renderToCanvas(target, cam, w, state, nation, opts) → {cam, hits}` draws a full frame off-screen
   (share images, OG cards) without touching the on-screen cache. `target` is a canvas, OffscreenCanvas or 2D context;
   `opts`: `banners = true`, `overlay = true`, `dpr = 1`, `fit = "contain"|"cover"|"same"`, or an explicit `scale`, `x`, `y`.
@@ -746,12 +907,13 @@ Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/
 `layers` (roads, rail, forts, ports, airports, wonders and trade routes). The API:
 
 **Data.**
-* `app.data.<name>`: the core files (`world`, `cities`, `states`, `nation`, `lenses`, `resources`, `sources`) are loaded
-  before anything runs. Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
+* `app.data.<name>`: the core files (`world`, `cities`, `provinces`, `nation`, `lenses`, `sources`) are loaded before
+  anything runs; `resources` is optional until L1. Optional files: `undefined` until loaded, `null` when missing (404) or invalid.
 * `app.loadData(name) → Promise<data | null>`: loads `data/<name>.json` once (cached promise; later calls return the same
   promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military`,
   `wonders`, `trade` are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and
-  `counties`) only when something calls `loadData`. `app.loadCounties()` = `app.loadData("counties")`.
+  `divisions`) only when something calls `loadData`. `app.loadDivisions()` = `app.loadData("divisions")`.
+* Until their items return, `ext/index.js` installs none of `advisors` (A1), `cityView` (L9) and `layers` (L2-L5).
 
 **Static map layers** (art that belongs in the cached map, drawn once per cache render):
 
@@ -777,10 +939,10 @@ off();   // or app.unregisterStaticLayer("roads" | layer)
   screen css px of the cache canvas (use `o.toScreen`), `o.world()` back. Use sprites (`render/art/sprites.js`
   getSprite/drawSprite) for anything richer than a few paths.
 * Built-in z steps: `WATER 10`, `LAND 20` (land tiles), `GRID 30`, `GLYPHS 40` (terrain), `RIVERS_BORDERS 50`, `CITIES 60`
-  (city tiles), `FOG 70` (edge mist), `RESOURCES 80` (screen-space icons), `LABELS 90` (state names). A layer with z
+  (city tiles), `FOG 70` (edge mist), `RESOURCES 80` (screen-space icons), `LABELS 90` (province names). A layer with z
   between two steps draws after the lower one; equal to a step = right after it. Suggested slots: 45 terrain
   improvements, **55 roads and rail**, 58 restricted ground / protected land hatching, **65 sites** (ports, airports,
-  forts, wonders, plaques), **85 trade routes** (above resources, under state names).
+  forts, wonders, plaques), **85 trade routes** (above resources, under province names).
 * The cache key includes every layer's id, `visible()` and `sig()`, so toggling or restyling re-renders the cache and
   nothing else does. Errors in `draw`/`hit`/`sig`/... are logged once per layer and the layer is skipped.
 * **Performance**: nothing may animate continuously (an idle map draws no frames); keep each layer under ~3 ms per cache
@@ -791,8 +953,8 @@ off();   // or app.unregisterStaticLayer("roads" | layer)
 **Hover and click.** The hover tooltip asks the layers (highest z first, only those drawn at the current zoom) after the
 city banners: the first non-null `hit()` wins and its `tooltip(item)` is shown (the cell tooltip otherwise). The
 `"hover"` event payload is `{cell, city, resource, x, y, layer, item}` (`layer` = id or null). A click builds
-`ev = {cell, city, resource, state, x, y, pointerType, layer, item}`; outside a mode the layer's `click(item, ev)` goes
-first (true consumes it), then the `"mapclick"` handlers, then the default (select city/state). While a mode is active
+`ev = {cell, city, resource, province, x, y, pointerType, layer, item}`; outside a mode the layer's `click(item, ev)` goes
+first (true consumes it), then the `"mapclick"` handlers, then the default (select city/province). While a mode is active
 (City View, advisors) the `"mapclick"` handlers go first and the layer's `click` only after them.
 
 **Map toggles.** `app.ui.addMapToggle({id, label, icon, get() → bool, set(on), title?, default?}) → remove()`: a switch
@@ -803,9 +965,9 @@ added after load are set from it, and ids whose extension has not loaded yet sta
 `[{id, label, on}]`. `app.ui.setMapToggle(id, on) → bool` switches one from code exactly as the menu would (redraw,
 hash), e.g. an advisor's "show roads, rail and forts" button; false if no toggle has that id (yet).
 
-**URL.** Core keys: `lens`, `city` (CBSA id), `state`, `at`, plus extension keys (`advisor`, `layers`, ...).
-* `#state=` accepts a FIPS code (`48`, `6`), a postal code (`TX`, `tx`) or a state name; a link keeps the form it
-  was opened with.
+**URL.** Core keys: `lens`, `city` (CMAUID), `province`, `at`, plus extension keys (`advisor`, `layers`, ...).
+* `#province=` accepts a `pruid` (`24`), an `abbr` in any case (`Que.`, `que.`) or a province name; a link keeps the
+  form it was opened with.
 * `at=x,y,z`: `x`, `y` = the map-km point at the centre of the screen (rounded), and `z` = **log2(camera scale ÷
   home-fit scale)**, the zoom relative to the "whole country fits" view: `0` = home framing, `1` = twice as close,
   negative = zoomed out past it. It is relative so a link frames the same area on any screen size; it is *not* the

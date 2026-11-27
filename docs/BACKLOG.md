@@ -24,12 +24,12 @@ Owns: `pipeline/__main__.py` (`is_stale`, `cmd_build`), `docs/BACKLOG.md`. Done:
 
 ## C1 Canadian world model
 Goal: decide projection, cell size, province/territory, county equivalent (census division?), metro equivalent (CMA/CA?), how the North is drawn.
-Owns: `docs/DATA_CONTRACTS.md`. Done: each choice written with its public source and licence; orchestrator approved before C2. Status: todo
+Owns: `docs/DATA_CONTRACTS.md`, `docs/BACKLOG.md`. Done: each choice written with its public source and licence; orchestrator approved before C2. Status: done
 
 ## C2 Core slice
-Goal: Canadian `world.json`, `provinces.json` (replaces `states.json`), `cities.json`, `nation.json`, `lenses.json`, `sources.json`; all US-only layers removed.
-Owns: `pipeline/build/{world,states,cities,yields,growth,lenses,catalog}.py`, the sources they read, `pipeline/check.py`, `pipeline/core/geo.py` + `hexgrid.py` + `web/js/hex.js`, those six data files, the US data files, builders, sources and tests it deletes, `web/js/ui/statePanel.js`.
-Done: `pipeline check` passes with all 10 provinces and 3 territories and FAILS on a fixture missing one (test); `ls web/data` shows only the six core files; the map renders at serve with no console errors. Status: todo
+Goal: the core slice exactly as `docs/DATA_CONTRACTS.md` "Canadian world model (C1)" and the six core sections say; all US-only layers removed.
+Owns: `pipeline/build/{world,provinces (from states),cities,yields,growth,lenses,catalog}.py`; sources `statcan_boundaries`, `sac_2021`, `sgc_2021`, `census_population`, `cgndb`, `etopo`, `natural_earth`, `landcover_2020` and the economic sources it picks from `docs/sources/people-economy.md`; `pipeline/check.py`; `pipeline/core/geo.py`; the six data files; the US data files, builders, sources and tests it deletes; in the browser, identifiers and data keys only (C1 naming table; text stays U1's) in `web/js/{world,main,terrain}.js`, `web/js/render/{map,overlays}.js`, `web/js/ui/{tooltip,cityPanel,pedia}.js`, `web/js/ui/statePanel.js` (becomes `provincePanel.js`), `web/js/app/search.js`, and `web/js/ext/index.js` (stops installing advisors, cityView and layers until A1, L9, L2-L5). Not `web/js/render/art/`.
+Done: `pipeline check` passes with a 135 x 132 grid, all 13 PRUIDs in order each owning land cells, 293 divisions, 152 cities whose principal CSD and CGNDB point resolve by the rules stored in `nation.json`, the four C2 lenses, and an `attribution` on every source; it FAILS on a fixture missing one province (test); `ls web/data` shows only the six core files; at serve the home view shows all of Canada with no console errors. Status: todo
 
 ## L1 Resources
 Goal: power plants, mines, oil and gas. Owns: `pipeline/build/resources.py`, its sources, `resources.json`, energy fields of `provinces.json`. Done: L* rule. Status: todo
