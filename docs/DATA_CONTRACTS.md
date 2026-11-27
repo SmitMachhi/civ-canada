@@ -437,8 +437,11 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   shows beside its parts nor a commodity beside its own parts (platinum group metals, potash K2O under potash MOP,
   salt, lime, sand and gravel, stone). A suppressed cell (`x`) is null with its status, never 0; `withheld` counts the
   shown-level commodities with status `x`. No figure is computed from others. `crude_oil` (`crude_oil_production`,
-  CER): the year's mean barrels per day by the published type, without Alberta's mined and in situ bitumen (a
-  second breakdown of upgraded and non-upgraded bitumen); `total_bpd` is the sum of `by_type`; null where the file
+  CER): the year's mean barrels per day by the published type, Alberta's "Upgraded" and "Non-upgraded" shown as
+  "Upgraded bitumen (synthetic crude and distillates)" and "Non-upgraded bitumen" (CER workbook footnotes, after AER
+  ST3), without Alberta's mined and in situ bitumen (CER's "Raw Mined Bitumen" and "Raw In Situ Bitumen": bitumen as
+  produced before upgrading, the same oil counted again, and left out of CER's Canada total; the two pairs are not
+  equal, so neither is a breakdown of the other); `total_bpd` is the sum of `by_type`; null where the file
   has no row (P.E.I., Quebec, Yukon, Nunavut). The build asserts the provinces add up to CER's Canada total.
   `research` (`research_revenue`, Table 37-10-0026): revenue of the sponsored research fund of all universities, in
   dollars; null where the table has no row (N.W.T., Nunavut). The province panel, the Energy and Resources advisor

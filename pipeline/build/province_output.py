@@ -12,7 +12,13 @@ from pathlib import Path
 
 SOURCES = ["mineral_production", "crude_oil_production", "research_revenue"]
 TOP = 6
-RAW_BITUMEN = {"Mined bitumen", "In situ bitumen"}  # a second breakdown of the bitumen types
+# raw bitumen as produced, before upgrading (CER's "Raw Mined Bitumen" and
+# "Raw In Situ Bitumen"); it counts the same oil again.
+RAW_BITUMEN = {"Mined bitumen", "In situ bitumen"}
+OIL_NAMES = {
+    "Upgraded": "Upgraded bitumen (synthetic crude and distillates)",
+    "Non-upgraded": "Non-upgraded bitumen",
+}
 MINERAL_NOTE = (
     "Value of shipments (not of production), Statistics Canada Table 16-10-0022, current "
     "dollars. The table nests its commodities; only one level is shown: its three groups and "
@@ -20,8 +26,10 @@ MINERAL_NOTE = (
     "is withheld, not zero.")
 OIL_NOTE = (
     "Canada Energy Regulator estimates, the mean of the year's 12 monthly barrels-per-day "
-    "figures. The types shown do not overlap: Alberta's mined and in situ bitumen are a second "
-    "breakdown of its upgraded and non-upgraded bitumen and are left out.")
+    "figures. Alberta's bitumen is shown as CER reports it in its totals: upgraded bitumen "
+    "(synthetic crude and distillates) and non-upgraded bitumen. CER also publishes Alberta's "
+    "raw mined and raw in situ bitumen, the bitumen as produced before upgrading; that counts "
+    "the same oil a second time, so it is left out here as it is from CER's Canada total.")
 RESEARCH_NOTE = (
     "Revenue of the sponsored research fund of all universities, current dollars, Statistics "
     "Canada Table 37-10-0026 (financial information of universities).")
@@ -62,7 +70,8 @@ def crude(data: dict, pruid: str) -> dict | None:
     types = data["provinces"].get(pruid)
     if not types:
         return None
-    by_type = {t: c["bpd"] for t, c in sorted(types.items(), key=lambda kv: -kv[1]["bpd"])
+    by_type = {OIL_NAMES.get(t, t): c["bpd"]
+               for t, c in sorted(types.items(), key=lambda kv: -kv[1]["bpd"])
                if t not in RAW_BITUMEN}
     return {"year": data["year"], "unit": "barrels per day",
             "total_bpd": round(sum(by_type.values()), 1), "by_type": by_type, "note": OIL_NOTE}

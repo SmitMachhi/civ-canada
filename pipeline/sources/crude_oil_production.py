@@ -10,9 +10,13 @@ Saskatchewan heavy oil "heavy" in barrels and "Heavy" in cubic metres). Publishe
 Provinces and territories with no rows (PE, QC, YT, NU) are absent, not 0.
 
 The types overlap and must not be summed blindly: Alberta "Mined bitumen" and "In situ
-bitumen" are raw bitumen, a second breakdown of what "Upgraded" and "Non-upgraded" bitumen
-report. The Canada "Total" equals the sum of every provincial row except those two (checked on
-the 2024 file to within 1 b/d).
+bitumen" are raw bitumen as produced (CER's workbook calls them "Raw Mined Bitumen" and
+"Raw In Situ Bitumen"). "Upgraded" includes in situ bitumen upgraded to synthetic crude (SCO)
+and "Non-upgraded" excludes it (the workbook's footnotes, after AER ST3). The raw series
+counts the same oil again, so the Canada "Total" leaves it out (checked on the 2024 file to
+within 1 b/d). Workbook URL: https://www.cer-rec.gc.ca/en/data-analysis/energy-commodities/\
+crude-oil-petroleum-products/statistics/\
+estimated-production-canadian-crude-oil-equivalent.html
 
 Interim:
     {"year": 2024, "unit": "Barrels per day", "rule": str,
@@ -31,8 +35,9 @@ FILE = "estimated-monthly-production-of-crude-oil-by-province.csv"
 UNIT = "Barrels per day"
 PRUID = {"NL": "10", "PE": "11", "NS": "12", "NB": "13", "QC": "24", "ON": "35", "MB": "46",
          "SK": "47", "AB": "48", "BC": "59", "YT": "60", "NWT": "61", "NU": "62"}
-RULE = ("Mean of the 12 monthly barrels-per-day estimates of the calendar year, rounded to "
-        "0.1 b/d. Alberta mined and in situ bitumen overlap upgraded and non-upgraded bitumen.")
+RULE = ("Mean of the 12 monthly estimates rounded to 0.1 b/d; Alberta mined and in situ "
+        "bitumen are raw bitumen before upgrading, counted again in upgraded and non-upgraded "
+        "bitumen, and left out of CER's Canada total.")
 
 
 def label(kind: str) -> str:
