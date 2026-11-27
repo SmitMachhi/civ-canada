@@ -1,0 +1,176 @@
+"""infrastructure builder: hex rasterisation of lines, road and rail classes, airport matching per
+province and its check(), on tiny synthetic inputs."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from pipeline.build import hexlinks, infra_airports, infra_check, infra_network
+from pipeline.core.hexgrid import HexGrid
+
+GRID = HexGrid(10.0, 12, 10)
+
+
+def ident(lon, lat):
+    """lon/lat are already map km in these tests."""
+    return lon, lat
+
+
+def centre(cell):
+    return GRID.center(*GRID.col_row(cell))
+
+
+def row_y(row):
+    return centre(GRID.index(0, row))[1]
+
+
+class HexLineTest(unittest.TestCase):
+    def test_walk_steps_are_neighbours_and_ends_are_kept(self):
+        for a, b in [(0, GRID.size - 1), (13, 58), (5, 5), (40, 41)]:
+            path = hexlinks.hex_walk(GRID, a, b)
+            self.assertEqual((path[0], path[-1]), (a, b))
+            self.assertEqual(len(path), hexlinks.hex_distance(GRID, a, b) + 1)
+            for u, v in zip(path, path[1:]):
+                self.assertIn(v, GRID.neighbours(u))
+
+    def test_straighten_drops_corner_clips(self):
+        a, b, c = GRID.index(2, 2), GRID.index(2, 3), GRID.index(3, 2)
+        self.assertEqual(hexlinks.straighten(GRID, [a, b, c]), [a, c])
+
+    def test_line_along_a_row_boundary_does_not_zigzag(self):
+        y = (row_y(2) + row_y(3)) / 2
+        links = set(hexlinks.line_links(GRID, ident, [(1.0, y), (180.0, y)]))
+        cells = {c for link in links for c in link}
+        self.assertGreater(len(links), 5)
+        self.assertLessEqual(len(links), len(cells) - 1)
+
+
+def road(nhs, cls, routes, name=None, row=5):
+    return {"nhs": nhs, "cls": cls, "rank": None, "routes": routes, "name": name,
+            "province": "Ontario", "lines": [[(1.0, row_y(row)), (190.0, row_y(row))]]}
+
+
+class NetworkTest(unittest.TestCase):
+    def test_nhs_wins_and_minor_roads_are_left_out(self):
+        owner = [0] * GRID.size
+        foreign = GRID.index(9, 5)
+        owner[foreign] = -2
+        segments = [road(True, "Freeway", ["401"]), road(False, "Expressway-Highway", ["2"]),
+                    road(False, "Expressway-Highway", ["7"], row=7),
+                    road(False, None, ["9"], row=1), road(False, "Winter", [], row=3)]
+        roads = infra_network.build_roads(GRID, ident, owner, segments)
+        self.assertEqual(len({(a, b) for a, b, *_ in roads}), len(roads))
+        rows = {GRID.col_row(a)[1]: (cls, name) for a, b, cls, name in roads
+                if GRID.col_row(a)[1] == GRID.col_row(b)[1]}
+        self.assertEqual(rows[5], (0, "Route 401"))
+        self.assertEqual(rows[7], (1, "Route 7"))
+        self.assertNotIn(1, rows)
+        self.assertNotIn(3, rows)
+        self.assertFalse(any(foreign in (a, b) for a, b, *_ in roads))
+
+    def test_route_names(self):
+        self.assertEqual(infra_network.route_name(road(True, None, ["403", "QEW"], "Queen "
+                                                       "Elizabeth Way")), "Queen Elizabeth Way")
+        self.assertEqual(min(["Route 17", "Route 2", "Trans-Canada"],
+                             key=infra_network.route_key), "Route 2")
+
+    def test_rail_tiers(self):
+        tracks = [{"cls": "Main", "lines": [[(1.0, row_y(4)), (100.0, row_y(4))]]},
+                  {"cls": "Connecting", "lines": [[(1.0, row_y(4)), (180.0, row_y(4))]]}]
+        rail = infra_network.build_rail(GRID, ident, [0] * GRID.size, tracks)
+        tiers = {GRID.col_row(b)[0]: t for a, b, t in rail}
+        self.assertEqual((tiers[1], tiers[max(tiers)]), (0, 1))
+
+
+def aero(name, community, cls="Other Airport", icao=None):
+    return {"name": name, "community": community, "cls": cls, "icao": icao, "lat": 1, "lon": 1}
+
+
+def traffic(*rows):
+    return {"year": 2025, "cargo_year": 2025, "airports": [
+        {"name": n, "province": p, "enplaned": e, "enplaned_prev": None, "passengers": None,
+         "cargo_t": None} for n, p, e in rows]}
+
+
+class AirportTest(unittest.TestCase):
+    def setUp(self):
+        self.pruid = {"Newfoundland and Labrador": "10", "Ontario": "35"}.__getitem__
+
+    def test_same_name_in_two_provinces_stays_apart(self):
+        aeros = [aero("Deer Lake Airport", "Deer Lake", icao="CYDF"),
+                 aero("Deer Lake Airport", "Deer Lake", icao="CYVZ")]
+        hits = infra_airports.match(traffic(("Deer Lake", "Newfoundland and Labrador", 5),
+                                            ("Deer Lake", "Ontario", 3)),
+                                    aeros, ["10", "35"], self.pruid)
+        self.assertEqual(hits[("Deer Lake", "10")]["icao"], "CYDF")
+        self.assertEqual(hits[("Deer Lake", "35")]["icao"], "CYVZ")
+
+    def test_name_part_then_class_breaks_a_tie(self):
+        aeros = [aero("Halifax International Airport", "Halifax", "National Airports System", "A"),
+                 aero("Halifax / Shearwater Airport", "Halifax", icao="B"),
+                 aero("Halifax Heliport", "Halifax", "Heliport", "C")]
+        hits = infra_airports.match(
+            traffic(("Halifax/Robert L Stanfield International", "Ontario", 2)),
+            aeros, ["35"] * 3, self.pruid)
+        hit = hits[("Halifax/Robert L Stanfield International", "35")]
+        self.assertEqual((hit["icao"], hit["placed_by"]), ("A", "name part"))
+
+    def test_unmatched_airport_is_listed_not_drawn(self):
+        placed, unplaced = infra_airports.build_airports(
+            traffic(("Nowhere Field", "Ontario", None)), [aero("Elsewhere", "X")], ["35"],
+            self.pruid, lambda lon, lat: (1.0, 1.0, 5))
+        self.assertEqual(placed, [])
+        self.assertEqual((unplaced[0]["name"], unplaced[0]["enplaned"]), ("Nowhere Field", None))
+
+
+def dataset(doc):
+    a = GRID.index(3, 3)
+    b = GRID.neighbours(a)[0]
+    x, y = centre(a)
+    base = {
+        "version": 1, "vintage": {}, "sources": [], "rules": {"ports": "Not available."},
+        "road_classes": infra_network.ROAD_CLASSES, "rail_tiers": infra_network.RAIL_TIERS,
+        "airport_classes": infra_airports.CLASSES,
+        "roads": [[min(a, b), max(a, b), 0, "Route 1"]], "rail": [[min(a, b), max(a, b), 1]],
+        "ports": [], "unplaced": [{"name": "Firebag", "province": "48", "reason": "none"}],
+        "airports": [{"id": "CYYZ", "name": "P", "aerodrome": "P", "city": None, "class": "nas",
+                      "enplaned": None, "enplaned_prev": 0, "passengers": None, "cargo_t": None,
+                      "year": 2025, "cargo_year": 2025, "x": x, "y": y, "cell": a,
+                      "province": "35", "division": "3520", "cma": None}]}
+    base.update(doc)
+    world = {"grid": GRID.to_dict(), "owner": [0] * GRID.size,
+             "provinces": [{"pruid": "35"}], "divisions": [{"cduid": "3520"}]}
+    return {"infrastructure.json": base, "world.json": world, "cities.json": []}
+
+
+def levels(files):
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, doc in files.items():
+            (Path(tmp) / name).write_text(json.dumps(doc), encoding="utf-8")
+        return [lv for lv, _ in infra_check.check_infrastructure(tmp)]
+
+
+class CheckTest(unittest.TestCase):
+    def test_good_file_passes_and_missing_is_a_note(self):
+        self.assertNotIn("FAIL", levels(dataset({})))
+        self.assertEqual(levels({}), ["NOTE"])
+
+    def test_bad_files_fail(self):
+        good = dataset({})["infrastructure.json"]
+        apt = good["airports"][0]
+        cases = {
+            "ports shipped": {"ports": [{"id": "x"}]},
+            "not neighbours": {"roads": [[0, 50, 0, None]]},
+            "duplicate": {"rail": good["rail"] * 2},
+            "withheld as zero is fine but negative is not": {"airports": [dict(apt, cargo_t=-1)]},
+            "unknown province": {"airports": [dict(apt, province="99")]},
+            "unplaced without reason": {"unplaced": [{"name": "X"}]},
+        }
+        for name, change in cases.items():
+            with self.subTest(name):
+                self.assertIn("FAIL", levels(dataset(change)))
+
+
+if __name__ == "__main__":
+    unittest.main()

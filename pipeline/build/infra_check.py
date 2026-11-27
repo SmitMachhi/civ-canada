@@ -1,0 +1,106 @@
+"""infrastructure.json against docs/DATA_CONTRACTS.md, with a short data-quality summary.
+
+Helper module (no build()): infrastructure.py exposes check_infrastructure as its check().
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from collections import Counter
+from pathlib import Path
+
+from ..checks.report import is_int, is_num
+from ..core.hexgrid import HexGrid
+
+KEYS = ["version", "vintage", "sources", "rules", "road_classes", "rail_tiers", "airport_classes",
+        "roads", "rail", "ports", "airports", "unplaced"]
+AIRPORT_KEYS = {"id", "name", "aerodrome", "city", "class", "enplaned", "enplaned_prev",
+                "passengers", "cargo_t", "year", "cargo_year", "x", "y", "cell", "province",
+                "division", "cma"}
+COUNTS = ("enplaned", "enplaned_prev", "passengers", "cargo_t")
+
+
+def load(web_dir, name):
+    p = Path(web_dir) / name
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def link_error(link, grid: HexGrid, owner: list, ncls: int, named: bool) -> str | None:
+    if not isinstance(link, list) or len(link) != (4 if named else 3):
+        return "shape"
+    a, b, c = link[:3]
+    if not all(is_int(v) for v in (a, b, c)) or not 0 <= a < b < grid.size:
+        return "order or range"
+    if b not in grid.neighbours(a):
+        return "not neighbours"
+    if (owner[a] < 0 and owner[b] < 0) or -2 in (owner[a], owner[b]):
+        return "no Canadian land end, or a foreign end"
+    if not 0 <= c < ncls or (named and not (link[3] is None or isinstance(link[3], str))):
+        return "class or name"
+    return None
+
+
+def airport_error(a, grid, world, city_ids, classes) -> str | None:
+    if not isinstance(a, dict) or set(a) != AIRPORT_KEYS:
+        return "keys"
+    c = a["cell"]
+    if not (is_int(c) and 0 <= c < grid.size and world["owner"][c] >= 0):
+        return "cell is not Canadian land"
+    if math.dist(grid.center(*grid.col_row(c)), (a["x"], a["y"])) > 3 * 2 * grid.radius:
+        return "x/y far from its cell"
+    if any(a[k] is not None and not (is_int(a[k]) and a[k] >= 0) for k in COUNTS):
+        return "counts must be null (withheld) or whole numbers, never negative"
+    pruids = [p["pruid"] for p in world["provinces"]]
+    if a["province"] not in pruids or a["class"] not in classes:
+        return "province or class"
+    if (a["cma"] is not None and a["cma"] not in city_ids) or \
+            (a["division"] is not None and a["division"] not in world["cduids"]):
+        return "cma or division"
+    return None
+
+
+def check_infrastructure(web_dir) -> list[tuple[str, str]]:
+    doc = load(web_dir, "infrastructure.json")
+    if doc is None:
+        return [("NOTE", "infrastructure.json not built")]
+    if not isinstance(doc, dict) or not set(KEYS) <= set(doc):
+        return [("FAIL", f"infrastructure.json: needs keys {KEYS}")]
+    world = load(web_dir, "world.json")
+    if not world:
+        return [("NOTE", "infrastructure.json: world.json missing, cell checks skipped")]
+    world["cduids"] = {d["cduid"] for d in world["divisions"]}
+    grid = HexGrid(**world["grid"])
+    city_ids = {c["id"] for c in load(web_dir, "cities.json") or []}
+    out = []
+    for key, ncls, named in (("roads", len(doc["road_classes"]), True),
+                             ("rail", len(doc["rail_tiers"]), False)):
+        bad = Counter(e for e in (link_error(x, grid, world["owner"], ncls, named)
+                                  for x in doc[key]) if e)
+        dup = len(doc[key]) - len({tuple(x[:2]) for x in doc[key] if isinstance(x, list)})
+        if bad or dup:
+            out.append(("FAIL", f"infrastructure.json {key}: {dict(bad)}, {dup} duplicate pairs"))
+    bad = Counter(e for e in (airport_error(a, grid, world, city_ids, doc["airport_classes"])
+                              for a in doc["airports"]) if e)
+    out += [("FAIL", f"infrastructure.json airports: {n} {e}") for e, n in bad.items()]
+    if doc["ports"] or not doc["rules"].get("ports"):
+        out.append(("FAIL", "infrastructure.json: ports must be [] with a rule saying why"))
+    if any(not (isinstance(u, dict) and u.get("name") and u.get("reason"))
+           for u in doc["unplaced"]):
+        out.append(("FAIL", "infrastructure.json unplaced: each needs a name and a reason"))
+    return out or summary(doc, world["owner"])
+
+
+def summary(doc: dict, owner: list) -> list[tuple[str, str]]:
+    roads, airports = doc["roads"], doc["airports"]
+    cells = {c for x in roads for c in x[:2] if owner[c] >= 0}
+    n0 = sum(1 for x in roads if x[2] == 0)
+    withheld = sum(1 for a in airports if a["enplaned"] is None)
+    provs = Counter(a["province"] for a in airports)
+    return [("PASS", f"infrastructure.json: {n0} National Highway System and {len(roads) - n0} "
+                     f"highway links on {len(cells)} land hexes, {len(doc['rail'])} rail links"),
+            ("PASS", f"infrastructure.json: {len(airports)} airports placed "
+                     f"({dict(Counter(a['class'] for a in airports))}), "
+                     f"{len(doc['unplaced'])} unplaced and listed; no ports (no licensed source)"),
+            ("NOTE", f"infrastructure.json: {withheld} placed airports have their enplaned count "
+                     f"withheld; airports by province {dict(sorted(provs.items()))}")]

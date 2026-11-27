@@ -686,48 +686,60 @@ Districts (fixed ids, in this order; NAICS 2022):
 * QCEW leaves out the self-employed, most farm workers, railroads and uniformed military; jobs are counted where the
   employer's establishment is, not where workers live.
 
-### infrastructure.json (eager) (US contract, pending L2)
+### infrastructure.json (eager)
 
-Tile improvements: roads and rail rasterised onto hex links (no polylines), plus ports and airports as sites. Built by
-`pipeline/build/infrastructure.py` from `natural_earth_roads` (NE 1:10m roads + railroads, pinned v5.1.2), `usace_ports`
-and `faa_airports` (both in `pipeline/sources/transport_hubs.py`). About 200 kB.
+Tile improvements: roads and rail rasterised onto hex links (no polylines), plus airports as sites. **No ports.**
+Built by `pipeline/build/infrastructure.py` (helpers `hexlinks.py`, `infra_network.py`, `infra_airports.py`,
+`infra_check.py`) from `canvec_transport` (CanVec 1:1M Transport) and `airport_traffic` (StatCan tables 23-10-0253-01
+and 23-10-0254-01). About 200 kB.
 
 ```jsonc
 {
   "version": 1,
-  "vintage": {"roads": "Natural Earth v5.1.2 (1:10m)", "rail": "…", "ports": "USACE principal ports, CY2023 tonnage",
-              "airports": "FAA CY2025 enplanements, CY2025 all-cargo"},
-  "sources": ["natural_earth_roads", "usace_ports", "faa_airports"],
-  "rules": {"roads": "…", "rail": "…", "ports": "…", "airports": "…"},   // selection rules, quotable in the UI
-  "road_classes": [{"id": "interstate", "name": "Interstate"}, {"id": "major", "name": "Major highway"}],
-  "rail_tiers": [{"id": "main", "name": "Main line"}, {"id": "secondary", "name": "Secondary line"}],
-  "hubs": {"L": "Large hub", "M": "Medium hub", "S": "Small hub", "N": "Nonhub primary"},
-  "roads": [[3721, 3722, 0, "I-95"]],   // [cell a, cell b, class index, route name or null]; a < b, neighbours, unique pair
-  "rail": [[3721, 3845, 0]],            // [a, b, tier index]; a < b, neighbours, unique pair
-  "ports": [{"id": "2031", "name": "Houston Port Authority", "type": "coastal|great_lakes|inland", "rank": 1,
-             "tons": 309531236, "domestic": …, "foreign": …, "imports": …, "exports": …, "year": 2023,   // short tons
-             "x": …, "y": …, "cell": 9123, "county": "48201", "cbsa": "26420", "state": "TX"}],     // sorted by rank
-  "airports": [{"id": "ATL", "name": "Hartsfield/Jackson Atlanta International", "city": "Atlanta", "hub": "L|M|S|N|null",
-                "enplanements": 51459786, "enplanements_prev": 52511402, "cargo_lbs": 2864017498 | null, "year": 2025,
-                "x": …, "y": …, "cell": …, "county": …, "cbsa": …, "state": "GA"}]   // sorted by enplanements, desc
+  "vintage": {"roads": "CanVec 1:1M Transport, files of 2019-07-24", "rail": "…", "ports": null,
+              "airports": "Statistics Canada air traffic 2025, cargo 2025; CanVec 1:1M aerodromes"},
+  "sources": ["canvec_transport", "airport_traffic"],
+  "rules": {"roads": "…", "rail": "…", "ports": "Not available: …", "airports": "…"},   // quoted in the UI
+  "road_classes": [{"id": "nhs", "name": "National Highway System"}, {"id": "highway", "name": "Freeway or expressway-highway"}],
+  "rail_tiers": [{"id": "main", "name": "Main line"}, {"id": "other", "name": "Other line"}],
+  "airport_classes": {"nas": "National Airports System", "regional": "…", "arctic": "…", "other": "Other airport"},
+  "roads": [[3721, 3722, 0, "Queen Elizabeth Way"]],   // [cell a, cell b, class index, route name or null]; a < b, neighbours, unique pair
+  "rail": [[3721, 3845, 0]],                            // [a, b, tier index]; a < b, neighbours, unique pair
+  "ports": [],                                          // always empty: see rules.ports
+  "airports": [{"id": "CYYZ", "name": "Toronto/Lester B Pearson International", "aerodrome": "…", "city": "Toronto",
+                "class": "nas|regional|arctic|other", "enplaned": 22934955 | null, "enplaned_prev": … | null,
+                "passengers": … | null, "cargo_t": … | null, "year": 2025, "cargo_year": 2025,
+                "x": …, "y": …, "cell": …, "province": "35", "division": "3521" | null, "cma": "535" | null}],  // by enplaned, desc
+  "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null}]
 }
 ```
 
-* **Links** join **neighbouring** cells, at least one end on US land (`owner >= 0`) and neither end foreign land
-  (`owner == -2`). Each line is sampled every 4 km, gaps are filled by a hex line walk, and a cell the line only clips
-  at a corner is dropped (so a road along a row boundary does not zigzag). A pair appears once, with its best class
-  (an Interstate link is never also a major link). Rail samples inside Canada or Mexico are dropped.
-* **Road classes**: 0 = every NE road with `level == "Interstate"`; 1 = other roads at NE scale rank ≤ 6 plus
-  expressways typed "Major Highway"/"Beltway". Route names: `I-95`, `US 101`, or the NE name for state roads; where
-  several routes share a link the lowest number wins. **Rail tiers**: 0 = NE scale rank ≤ 5, 1 = 6–7.
-  Natural Earth road and rail work is map art, not statistics (older alignment, about half the real rail network).
-* **Ports**: USACE principal ports in the lower 48 (port-area centroid; long river ports are approximate). **Airports**:
-  every primary airport (`hub` L/M/S/N) plus every airport in FAA's all-cargo table (`hub` null if not primary),
-  placed by FAA id with the NASR airport master. `enplanements` null when the airport is only in the cargo table;
-  `cargo_lbs` (all-cargo landed weight) null when it is not in the cargo table (not zero cargo).
-* A site's `cell` is the US land cell at its point, else the nearest within 2 hexes; `x`/`y` stay the true position (a
-  port's may be on water). `county`/`cbsa` come from that cell's centre county (OMB delineation, cities.json ids only).
-  Tons and pounds are as published (short tons, landed lbs).
+* **Links** join **neighbouring** cells, at least one end on Canadian land (`owner >= 0`) and neither end foreign
+  (`owner == -2`). Each CanVec segment in Canada (`ctry_en == "Canada"`) is sampled every 4 km; gaps are filled by a
+  hex line walk, and a cell the line only clips at a corner is dropped. A pair appears once, with its best class.
+* **Road classes**: 0 = every segment flagged as part of the **National Highway System** (`isnathi_en`); 1 = every
+  other segment CanVec classes as Freeway or Expressway-Highway (`rdcls_en`). Winter roads, major and local roads are
+  left out. Route name: CanVec's route name (`rtenam1_en`, e.g. "Queen Elizabeth Way"), else "Route " + its first
+  route number; on a shared link a named route wins, then the lowest number. **Rail tiers**: 0 = CanVec main lines
+  (`classif_en == "Main"`), 1 = every other track (connecting, short line, commuter, tourist). The network is CanVec's
+  2019 file at 1:1M: map art, not traffic.
+* **Ports**: none. No public source with an open licence gives Canadian port locations or tonnage (Transport Canada's
+  port authority table states no licence and its host does not resolve from here). `ports` is `[]`, `rules.ports`
+  says why, the app has no port switch and says the data is not available.
+* **Airports**: every airport of the two StatCan tables placed on a CanVec aerodrome by name. Each aerodrome takes the
+  province or territory whose 2021 boundary (`statcan_boundaries`) holds its point, else the owner of the nearest land
+  cell within 2 rings; the source's name rule (`airport_traffic`) then runs per province, so an airport only matches
+  aerodromes of its own province (Deer Lake N.L. and Deer Lake Ont. stay apart). An airport it leaves unmatched gets a
+  second step: each part of its name split at "/" is matched the same way; among several aerodromes the one whose
+  name has exactly those words wins, else the one of the highest CanVec class if it is alone. No hand-typed table.
+  Anything still unmatched is in `unplaced` with its reason and is never drawn. `enplaned` (passengers enplaned, the
+  FAA-enplanement equivalent), `passengers` (enplaned + deplaned) and `cargo_t` (tonnes loaded + unloaded) are
+  StatCan's newest year; a suppressed count is `null` and the app says "withheld"; `0` is a published zero. `class` is
+  CanVec's airport class (no FAA hub equivalent exists).
+* A site's `cell` is the Canadian land cell at its point, else the nearest within 2 rings; `x`/`y` stay the true
+  position. `division` = the cduid of that cell, `cma` = the most populous cities.json city whose footprint holds it.
+* `infrastructure.py` defines `check(web_dir)`: link shape and ends, duplicates, airport keys, land cells, counts
+  null or whole, references, empty `ports` with a rule, and a summary of links, airports by class and by province.
 
 ### trade.json (eager) (US contract, pending L5)
 
