@@ -119,28 +119,28 @@ def helper_files(module_file: Path, seen: set[Path] | None = None) -> set[Path]:
     return seen
 
 
-def is_stale(mod: ModuleType) -> bool:
-    """True unless every PRODUCES output exists and is newer than all REQUIRES interims and the code."""
+def is_stale(mod: ModuleType, rebuilt=frozenset()) -> bool:
+    """True if an output is missing, an input is in rebuilt, or an input or code file is newer."""
     outs = [output_path(p) for p in mod.PRODUCES]
-    if not outs or not all(p.exists() for p in outs):
-        return True
     inputs = [output_path(r) for r in getattr(mod, "REQUIRES", [])]
-    if not all(p.exists() for p in inputs):
-        return True  # let build() fail with its own clear message
+    if not outs or rebuilt.intersection(inputs) or not all(p.exists() for p in outs + inputs):
+        return True  # a missing input lets build() fail with its own clear message
     inputs += helper_files(Path(mod.__file__))
-    return max((p.stat().st_mtime for p in inputs), default=0) >= min(p.stat().st_mtime for p in outs)
+    return max((p.stat().st_mtime for p in inputs), default=0) > min(p.stat().st_mtime for p in outs)
 
 
 def cmd_build(names, force=False, with_deps=False, builders=None):
     builders = BUILDERS if builders is None else builders
+    rebuilt = set()  # files written in one clock tick share an mtime; a tie reads as fresh
     for name in select_builders(names, builders, with_deps):
         mod = builders[name]
-        if not (force or getattr(mod, "RUN_LAST", False) or is_stale(mod)):
+        if not (force or getattr(mod, "RUN_LAST", False) or is_stale(mod, rebuilt)):
             print(f"[build] {name}: up to date (--force to rebuild)")
             continue
         t = time.time()
         print(f"[build] {name}")
         mod.build()
+        rebuilt.update(output_path(p) for p in mod.PRODUCES)
         print(f"    done in {time.time() - t:.1f}s")
 
 

@@ -18,6 +18,10 @@ Owns: whole repo. Done: tag exists, gates green. Status: done
 Goal: clean `uv.lock`, size ratchet, this backlog.
 Owns: `uv.lock`, `tests/test_limits.py`, `tests/limits_baseline.json`, `docs/BACKLOG.md`. Done: `uv run` leaves the tree clean; ratchet green. Status: done
 
+## T3 Build staleness ties
+Goal: `test_staleness` flaked on Windows: same-tick writes share an mtime and `>=` read a tie as stale.
+Owns: `pipeline/__main__.py` (`is_stale`, `cmd_build`), `docs/BACKLOG.md`. Done: a tie is fresh; inputs rebuilt in the same call are stale; test passes 60 runs in a row. Status: done
+
 ## C1 Canadian world model
 Goal: decide projection, cell size, province/territory, county equivalent (census division?), metro equivalent (CMA/CA?), how the North is drawn.
 Owns: `docs/DATA_CONTRACTS.md`. Done: each choice written with its public source and licence; orchestrator approved before C2. Status: todo

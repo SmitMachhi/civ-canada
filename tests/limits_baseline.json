@@ -1,5 +1,5 @@
 {
-  "pipeline/__main__.py": {"file_lines_over": 5, "long_lines": 10, "open_no_encoding": 1},
+  "pipeline/__main__.py": {"file_lines_over": 5, "long_lines": 9, "open_no_encoding": 1},
   "pipeline/build/__init__.py": {"long_lines": 2},
   "pipeline/build/catalog.py": {"long_lines": 2},
   "pipeline/build/cities.py": {"file_lines_over": 139, "long_functions": 1, "long_lines": 17},
