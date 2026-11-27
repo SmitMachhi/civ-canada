@@ -26,11 +26,17 @@ function paintMarker(g, upx, kind, ring) {
   g.strokeStyle = "#f3e6c4";
   g.lineWidth = Math.max(1 / upx, 0.09);
   g.beginPath();
-  if (kind === "boat") markBoat(g);
-  else if (kind === "rail") markTrain(g);
-  else if (kind === "plane") markPlane(g);
-  else if (kind === "barrel") markBarrel(g, upx);
-  else markCart(g, upx);
+  if (kind === "boat") {
+    markBoat(g);
+  } else if (kind === "rail") {
+    markTrain(g);
+  } else if (kind === "plane") {
+    markPlane(g);
+  } else if (kind === "barrel") {
+    markBarrel(g, upx);
+  } else {
+    markCart(g, upx);
+  }
 }
 
 function markBoat(g) {

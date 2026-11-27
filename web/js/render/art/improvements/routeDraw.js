@@ -11,14 +11,18 @@ import { MARKER_EVERY_PX, along, routeWidth } from "./routes.js";
  * emphasise (others fade).
  */
 export function drawTradeRoutes(ctx, routes, vp, o, opts = {}) {
-  if (!routes?.length) return;
+  if (!routes?.length) {
+    return;
+  }
   const s = vp.s, Rpx = o.Rpx;
   const pad = 40 / s;
   const shown = [];
   for (let k = routes.length - 1; k >= 0; k--) {
     const rt = routes[k];
     const [x0, y0, x1, y1] = rt.bbox;
-    if (x1 < vp.x0 - pad || x0 > vp.x1 + pad || y1 < vp.y0 - pad || y0 > vp.y1 + pad) continue;
+    if (x1 < vp.x0 - pad || x0 > vp.x1 + pad || y1 < vp.y0 - pad || y0 > vp.y1 + pad) {
+      continue;
+    }
     shown.push(rt);
   }
   ctx.lineCap = "round";
@@ -35,7 +39,9 @@ export function drawTradeRoutes(ctx, routes, vp, o, opts = {}) {
   o.screen();
   for (const rt of shown) {
     rt._markers = [];
-    if (Rpx < 8 && !rt.top) continue;
+    if (Rpx < 8 && !rt.top) {
+      continue;
+    }
     const n = clamp(Math.round((rt.len * s) / MARKER_EVERY_PX), 1, 4);
     const size = clamp(10 + Rpx * 0.22, 11, 19) * (rt.top ? 0.95 + 0.25 * rt.weight : 0.78);
     ctx.globalAlpha = alphaOf(rt);
@@ -90,7 +96,9 @@ function routeStuds(ctx, shown, s, Rpx) {
   for (const rt of shown) {
     for (const k of [0, 2]) {
       const key = `${rt.ends[k]},${rt.ends[k + 1]}`;
-      if (studs.has(key)) continue;
+      if (studs.has(key)) {
+        continue;
+      }
       studs.add(key);
       ctx.beginPath();
       ctx.arc(rt.ends[k], rt.ends[k + 1], r, 0, Math.PI * 2);
@@ -109,14 +117,21 @@ export function hitRoute(routes, x, y, Rpx, s) {
     const tol = (routeWidth(rt, Rpx) * 0.75 + 4) / s;
     const [x0, y0, x1, y1] = rt.bbox;
     if (x < x0 - tol - 30 / s || x > x1 + tol + 30 / s || y < y0 - tol - 30 / s || y > y1 + tol
-        + 30 / s) continue;
+        + 30 / s) {
+      continue;
+    }
     for (const [mx, my, r] of rt._markers || []) {
-      if (Math.hypot(x - mx, y - my) <= (r + 2) / s) return rt;
+      if (Math.hypot(x - mx, y - my) <= (r + 2) / s) {
+        return rt;
+      }
     }
     const p = rt.pts;
     for (let k = 2; k < p.length; k += 2) {
       const d = segDist(x, y, p[k - 2], p[k - 1], p[k], p[k + 1]);
-      if (d < tol && d < bestD) { bestD = d; best = rt; }
+      if (d < tol && d < bestD) {
+        bestD = d;
+        best = rt;
+      }
     }
   }
   return best;

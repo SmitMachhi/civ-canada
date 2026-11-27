@@ -45,8 +45,11 @@ function paintAirport(g, upx, tier) {
   g.ellipse(0, 0.25, 1.08, 0.62, -0.42, 0, Math.PI * 2);
   g.fill();
   runways(g, upx, tier);
-  if (tier <= 2) terminal(g, upx, tier);
-  else hangar(g, upx, tier);
+  if (tier <= 2) {
+    terminal(g, upx, tier);
+  } else {
+    hangar(g, upx, tier);
+  }
   if (tier <= 1 || tier === 4) {
     plane(g, upx, 0.55, -0.35, tier === 0 ? 0.48 : 0.4, 0.55, tier === 4 ? "#d9dee6" : "#f4f1ea");
   }
@@ -72,9 +75,11 @@ function runways(g, upx, tier) {
   g.setLineDash([]);
   g.lineWidth = 0.8 / upx;
   g.beginPath();
-  for (const e of [-1, 1]) for (let k = -2; k <= 2; k++) {
-    const yy = (k / 2.6) * (wid / 2);
-    g.moveTo(e * (len - 0.04), yy); g.lineTo(e * (len - 0.15), yy);
+  for (const e of [-1, 1]) {
+    for (let k = -2; k <= 2; k++) {
+      const yy = (k / 2.6) * (wid / 2);
+      g.moveTo(e * (len - 0.04), yy); g.lineTo(e * (len - 0.15), yy);
+    }
   }
   g.stroke();
   // second runway for the top tiers

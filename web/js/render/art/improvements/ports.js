@@ -39,22 +39,35 @@ function paintPort(g, upx, tier, river) {
   g.strokeStyle = "rgba(40,24,10,.6)";
   g.lineWidth = 0.8 / upx;
   g.beginPath();
-  for (let k = -0.8; k <= 0.85; k += 0.27) { g.moveTo(k, 0.48); g.lineTo(k, 0.6); }
+  for (let k = -0.8; k <= 0.85; k += 0.27) {
+    g.moveTo(k, 0.48);
+    g.lineTo(k, 0.6);
+  }
   g.stroke();
-  if (river) coalBarge(g, upx);
-  else containers(g, upx, tier);
-  // crane
-  const col = "#d86a2a";
-  g.strokeStyle = col;
-  g.lineCap = "butt";
-  if (tier <= 1) gantryCrane(g, upx, tier, col);
-  else derrick(g, upx);
+  if (river) {
+    coalBarge(g, upx);
+  } else {
+    containers(g, upx, tier);
+  }
+  crane(g, upx, tier);
   // bollards
   g.fillStyle = "#2a2520";
   for (const bx of [-0.2, 0.55]) {
     g.beginPath();
     g.arc(bx, 0.3, 0.05, 0, Math.PI * 2);
     g.fill();
+  }
+}
+
+/** Pick the port crane for the tier: a gantry for big ports, a derrick otherwise. */
+function crane(g, upx, tier) {
+  const col = "#d86a2a";
+  g.strokeStyle = col;
+  g.lineCap = "butt";
+  if (tier <= 1) {
+    gantryCrane(g, upx, tier, col);
+  } else {
+    derrick(g, upx);
   }
 }
 
@@ -86,8 +99,13 @@ function containers(g, upx, tier) {
     inkStroke(g, upx, 0.9);
   };
   box(-0.95, 0.08, "#c2553a"); box(-0.57, 0.08, "#3a78a8");
-  if (tier <= 1) { box(-0.76, -0.12, "#d8a23a"); box(-0.19, 0.08, "#4a8a4a"); }
-  if (tier === 0) box(-0.38, -0.12, "#c2553a");
+  if (tier <= 1) {
+    box(-0.76, -0.12, "#d8a23a");
+    box(-0.19, 0.08, "#4a8a4a");
+  }
+  if (tier === 0) {
+    box(-0.38, -0.12, "#c2553a");
+  }
 }
 
 /** A gantry crane: two legs, a girder, a boom out over the water. */
