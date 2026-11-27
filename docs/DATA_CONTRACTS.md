@@ -1190,8 +1190,10 @@ map switch is first turned on.
               "provinces": ["48"], "international": false,
               "x": … | null, "y": … | null, "cell": … | null}],   // the published point, in the map frame
   "provinces": {"48": {"events": 123, "disasters": 99, "by_group": {"Natural": 90, "Technology": 30, "Conflict": 3},
-                       "dead": 400, "since_2000": 40}},             // all 13; events listing the province
-  "national": {"events": 1489, "mapped": 1330, "by_group": {…}, "international": 19, "no_province": 16}
+                       "dead": 400, "dead_unknown": 9, "since_2000": 40}},  // all 13; events listing the province
+  "labels": {"dead": "dead in events naming it alone, a lower bound"},       // quoted in the app next to `dead`
+  "national": {"events": 1489, "mapped": 1330, "by_group": {…}, "international": 19, "no_province": 16,
+               "dead_unknown": 122}
 }
 ```
 
@@ -1207,8 +1209,11 @@ map switch is first turned on.
 * **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
   counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
   `dead` = the published deaths of the events that name **only** that province (an epidemic naming all 13 publishes
-  one national toll, which is never given to each; nulls skipped, a lower bound), `since_2000` = events
-  starting in 2000 or later.
+  one national toll, which is never given to each; nulls skipped, a lower bound), `dead_unknown` = those
+  single-province events that publish no death count, `since_2000` = events starting in 2000 or later.
+  `national.dead_unknown` is their sum and `notes.provinces` states it; `labels.dead` is the qualifier every view
+  shows beside `dead`. `check` FAILs when `dead_unknown` differs from a recount of the events, when the note leaves
+  the national count out, or when `labels.dead` is empty.
 * Not ported: FEMA county declarations and the county `disasters` lens (no Canadian declaration file), NOAA's
   CPI-adjusted billion-dollar list (CDD costs are not adjusted and not limited by size).
 * `disasters.py` defines `check(web_dir)`: keys, all 13 provinces, cells in range, counts against the events, and

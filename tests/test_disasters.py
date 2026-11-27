@@ -42,14 +42,26 @@ class BuildTest(unittest.TestCase):
         self.assertEqual((rows["24"]["dead"], rows["24"]["since_2000"]), (0, 1))
         self.assertEqual(rows["24"]["by_group"], {"Natural": 1, "Technology": 0, "Conflict": 1})
 
+    def test_dead_unknown_counts_single_province_null_deaths(self):
+        events = [disasters.event_row(r, PROJ, GRID) for r in
+                  (raw(1, provinces=("24", "35")), raw(2, provinces=("24",)),
+                   raw(3, provinces=("24",), dead=2))]
+        rows = disasters.by_province(events, ["24", "35"])
+        self.assertEqual(rows["24"]["dead_unknown"], 1)
+        self.assertEqual(rows["35"]["dead_unknown"], 0)
+        self.assertEqual(rows["24"]["dead"], 2)
+
 
 def dataset(edit=None, rows=None):
     ev = disasters.event_row(raw(1), PROJ, GRID)
     provs = rows or disasters.by_province([ev], ["24", "35"])
     ev.update(edit or {})
+    unknown = sum(row.get("dead_unknown", 0) for row in provs.values())
+    notes = {**disasters.NOTES, "end": "ends 2013-06-19",
+             "provinces": disasters.NOTES["provinces"].format(unknown=unknown)}
     doc = {"version": 1, "vintage": "v", "sources": ["cdd"], "last_event": "2013-06-19",
-           "notes": {**disasters.NOTES, "end": "ends 2013-06-19"}, "groups": [{"id": "Natural"}],
-           "events": [ev], "provinces": provs, "national": {}}
+           "labels": disasters.LABELS, "notes": notes, "groups": [{"id": "Natural"}],
+           "events": [ev], "provinces": provs, "national": {"dead_unknown": unknown}}
     w = {"owner": [0] * 36, "provinces": [{"pruid": "24"}, {"pruid": "35"}]}
     return {"disasters.json": doc, "world.json": w}
 
@@ -81,3 +93,12 @@ class CheckTest(unittest.TestCase):
                                "published: 1 (1941-06-01 to 1914-11-15)"), lines)
         normal = " ".join(m for _, m in run_check_lines(dataset()))
         self.assertNotIn("end before they start", normal)
+
+    def test_dead_unknown_and_labels_are_checked(self):
+        files = dataset()
+        self.assertEqual(files["disasters.json"]["provinces"]["24"]["dead_unknown"], 1)
+        files["disasters.json"]["provinces"]["24"]["dead_unknown"] = 0
+        self.assertIn("FAIL", run_check(files))
+        files = dataset()
+        files["disasters.json"]["labels"] = {}
+        self.assertIn("FAIL", run_check(files))

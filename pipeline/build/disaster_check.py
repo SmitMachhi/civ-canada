@@ -11,7 +11,7 @@ from ..checks.report import is_int, is_num
 from .resource_check import load
 
 KEYS = {"version", "vintage", "sources", "last_event", "notes", "groups", "events", "provinces",
-        "national"}
+        "national", "labels"}
 EVENT_KEYS = {"id", "category", "group", "subgroup", "type", "type_name", "start", "end",
               "place", "dead", "injured", "evacuated", "costs", "provinces", "international",
               "x", "y", "cell"}
@@ -46,8 +46,17 @@ def province_errors(doc: dict, pruids: list) -> list[str]:
     if list(doc["provinces"]) != pruids:
         return ["provinces must hold all 13 pruids in world order"]
     count = Counter(p for e in doc["events"] for p in e["provinces"])
-    return [f"province {p}: {row['events']} events, the events list {count[p]}"
-            for p, row in doc["provinces"].items() if row["events"] != count[p]]
+    unknown = Counter(e["provinces"][0] for e in doc["events"]
+                      if len(e["provinces"]) == 1 and e["dead"] is None)
+    out = [f"province {p}: {row['events']} events, the events list {count[p]}"
+           for p, row in doc["provinces"].items() if row["events"] != count[p]]
+    for p, row in doc["provinces"].items():
+        du = row.get("dead_unknown")
+        if not (is_int(du) and du >= 0):
+            out.append(f"province {p}: dead_unknown must be a non-negative whole number")
+        elif du != unknown[p]:
+            out.append(f"province {p}: dead_unknown {du}, the events list {unknown[p]}")
+    return out
 
 
 def check_disasters(web_dir) -> list[tuple[str, str]]:
@@ -63,9 +72,15 @@ def check_disasters(web_dir) -> list[tuple[str, str]]:
     bad = Counter(e for e in (event_error(ev, groups, set(pruids), len(world["owner"]))
                               for ev in events) if e)
     out = [("FAIL", f"disasters.json: {n} events: {e}") for e, n in bad.items()]
+    labels = doc["labels"]
+    if not isinstance(labels, dict) or not isinstance(labels.get("dead"), str) \
+            or not labels["dead"].strip():
+        out.append(("FAIL", "disasters.json: labels.dead must be a non-empty string"))
     out += [("FAIL", f"disasters.json: {e}") for e in province_errors(doc, pruids)]
     if not all(doc["notes"].values()) or doc["last_event"] not in doc["notes"]["end"]:
         out.append(("FAIL", "disasters.json: notes must state the end date and the cost caveat"))
+    if str(doc["national"].get("dead_unknown")) not in doc["notes"]["provinces"]:
+        out.append(("FAIL", "disasters.json: provinces note must state the national dead_unknown"))
     if out:
         return out
     mapped = sum(e["cell"] is not None for e in events)
