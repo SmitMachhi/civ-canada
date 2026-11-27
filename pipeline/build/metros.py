@@ -20,6 +20,9 @@ RULES = {
     "point": "A city sits at the Canadian Geographical Names Database point named like its "
     "principal CSD, in the same province or territory, of the first kind present among city, "
     "town, village, municipality (MUN1, MUN2), hamlet and unincorporated area.",
+    "centre": "If that point lies in no 2021 population centre, the city sits instead at the "
+    "centroid of the most populous population centre (2021 Census) whose centroid lies inside its "
+    "CMA or CA boundary; if there is none, the point stays.",
     "footprint": "A city covers the Canadian land hexes where at least 4 of 7 sample points fall "
     "inside its CMA or CA boundary, plus the hex of its banner.",
     "capital": "Ottawa - Gatineau is the capital region.",

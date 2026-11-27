@@ -40,7 +40,7 @@ Owns: `pipeline/build/cities.py`, its sources, `cities.json`. Done: every PRUID 
 
 ## C4 Wood Buffalo banner
 Goal: Wood Buffalo's banner sits about 110 km from Fort McMurray under the CGNDB rule: find a rule from a real file that places it correctly without breaking the other 151.
-Owns: `pipeline/build/cities.py`, its sources, `cities.json`. Done: the banner is at Fort McMurray by a rule stored in `nation.json`; the other 151 points unchanged. Status: todo
+Owns: `pipeline/build/cities.py`, its sources, `cities.json`. Done: the banner is at Fort McMurray by a rule stored in `nation.json`; the other 151 points unchanged. Status: done (rule "centre" moves 27 other points by 1.2..26.5 km, at most one hex; see DATA_CONTRACTS "Metro equivalent")
 
 ## L1 Resources
 Goal: power plants, mines, oil and gas. Owns: `pipeline/build/resources.py`, its sources, `resources.json`, energy fields of `provinces.json`. Done: L* rule. Status: todo

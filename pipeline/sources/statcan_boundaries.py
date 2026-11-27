@@ -1,4 +1,5 @@
-"""2021 Census Cartographic Boundary Files: provinces and territories, census divisions, CMAs/CAs.
+"""2021 Census Cartographic Boundary Files: provinces and territories, census divisions, CMAs/CAs
+and population centres.
 
 StatCan's www12 boundary zips sit behind a bot check, so the polygons come from the ArcGIS REST
 service on geo.statcan.gc.ca as GeoJSON in lon/lat, generalised by the server to 0.01 degree.
@@ -16,6 +17,7 @@ LAYERS = {  # name -> (layer id, fields)
     "provinces": (0, "PRUID,PRENAME,PREABBR,LANDAREA"),
     "divisions": (4, "CDUID,CDNAME,CDTYPE,LANDAREA,PRUID"),
     "cmas": (6, "CMAUID,CMAPUID,CMANAME,PRUID"),
+    "centres": (7, "PCUID,PCNAME,PCCLASS,LANDAREA,PRUID"),
 }
 
 
@@ -48,12 +50,13 @@ class StatcanBoundaries(Source):
         attribution="Adapted from Statistics Canada, 2021 Census Cartographic Boundary Files, "
         "2022-09-21. This does not constitute an endorsement by Statistics Canada of this "
         "product.",
-        description="Outlines of the 13 provinces and territories, the 293 census divisions and "
-        "the 152 census metropolitan areas and census agglomerations, clipped to the shoreline and "
-        "generalised to about 1 km by StatCan's map service. They decide which province and "
-        "division each hex belongs to, and which hexes a city covers.",
+        description="Outlines of the 13 provinces and territories, the 293 census divisions, "
+        "the 152 census metropolitan areas and census agglomerations and the population centres, "
+        "clipped to the shoreline and generalised to about 1 km by StatCan's map service. They "
+        "decide which province and division each hex belongs to, which hexes a city covers, "
+        "and where a city sits when its named point lies in no population centre.",
         used_for=["Map: land vs. water", "Province borders", "Census division lookup",
-                  "City footprints"],
+                  "City footprints", "City points"],
     )
 
     def fetch(self, force=False):
@@ -76,10 +79,12 @@ class StatcanBoundaries(Source):
                                                     "type": "CDTYPE", "landarea": "LANDAREA",
                                                     "pruid": "PRUID"})
         cmas = rows(self._read("cmas"), {"cmauid": "CMAUID", "part": "CMAPUID", "pruid": "PRUID"})
+        centres = rows(self._read("centres"), {"pcuid": "PCUID", "name": "PCNAME"})
         return {
             "vintage": "2021 Census boundaries",
             "_files": [f"{name}.geojson" for name in LAYERS],
             "provinces": sorted(provinces, key=lambda p: p["pruid"]),
             "divisions": sorted(divisions, key=lambda d: d["cduid"]),
             "cmas": sorted(cmas, key=lambda c: c["part"]),
+            "centres": sorted(centres, key=lambda c: c["pcuid"]),
         }

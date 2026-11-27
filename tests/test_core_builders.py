@@ -4,7 +4,7 @@ city rules, placement, ranks, economy, growth and the density spread."""
 import unittest
 from collections import Counter
 
-from pipeline.build import cities, growth, landcover, lenses, metros, ownership, placement
+from pipeline.build import centres, cities, growth, landcover, lenses, metros, ownership, placement
 from pipeline.build import provinces, relief, yields
 from pipeline.core.geo import Shape
 from pipeline.core.hexgrid import HexGrid
@@ -108,6 +108,23 @@ class MetroRulesTest(unittest.TestCase):
                                 "dguid": "2021A00056204003",
                                 "csds": [{"csduid": "6204003", "name": "Iqaluit"}]}])
         self.assertEqual(metros.fill_areas(["13"], [self.AREA], pop, names), [])
+
+    def test_centre_moves_only_a_point_outside_every_centre(self):
+        sq = lambda x, y, r: [(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)]
+        ident = lambda lon, lat: (lon, lat)
+        rows = [{"pcuid": "0001", "name": "Big", "rings": [sq(50, 50, 2)]},
+                {"pcuid": "0002", "name": "Small", "rings": [sq(20, 20, 1)]},
+                {"pcuid": "0003", "name": "Outside", "rings": [sq(500, 500, 9)]}]
+        prof = {"2021S05100001": {"1": 900}, "2021S05100002": {"1": 50},
+                "2021S05100003": {"1": 1e6}}
+        pcs = centres.centres(ident, rows, prof)
+        shapes = {"001": Shape([sq(50, 50, 45)]), "002": Shape([sq(50, 50, 45)])}
+        far, home = {"id": "001", "name": "Far", "x": 90.0, "y": 90.0}, {
+            "id": "002", "name": "Home", "x": 20.5, "y": 20.0}
+        log = centres.recentre([far, home], pcs, shapes)
+        self.assertEqual((far["x"], far["y"]), (50.0, 50.0))  # the most populous centre inside
+        self.assertEqual((home["x"], home["y"]), (20.5, 20.0))  # already in a centre: stays
+        self.assertEqual(len(log), 1)
 
     def test_names(self):
         self.assertEqual(metros.display_names("Kitchener - Cambridge - Waterloo"),

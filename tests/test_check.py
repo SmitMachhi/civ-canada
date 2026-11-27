@@ -21,7 +21,8 @@ ECON = {"population": 1000, "employed": 500, "yields": YIELDS,
         "jobs": {"agriculture": 10, "mining": None}, "median_income": 60000, "median_rent": 1200,
         "home_value": 300000, "unemployment": 0.05, "rent_burden": 0.24, "gdp": 3.5e9,
         "gdp_year": 2022, "growth": 0.031, "growth_years": [2016, 2021]}
-RULES = {k: "rule text" for k in ("cities", "principal", "point", "footprint", "capital", "fill")}
+RULES = {k: "rule text"
+         for k in ("cities", "principal", "point", "footprint", "capital", "fill", "centre")}
 
 
 def owner_of(i):

@@ -17,7 +17,7 @@ Every choice below names its public source. Source ids are the `sources.json` id
 
 | id | product (publisher) | fetch | used for |
 |---|---|---|---|
-| `statcan_boundaries` | 2021 Census Cartographic Boundary Files (Statistics Canada) | ArcGIS REST `https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/MapServer/{layer}/query?where=1%3D1&outFields=<fields>&outSR=4326&maxAllowableOffset=0.01&geometryPrecision=5&f=geojson`; layer 0 PR (`PRUID, PRENAME, PREABBR, LANDAREA`), 4 CD (`CDUID, CDNAME, CDTYPE, LANDAREA, PRUID`), 6 CMA/CA (`CMAUID, CMAPUID, CMANAME, PRUID`). FAIL on `exceededTransferLimit` | provinces, divisions, CMA/CA polygons, map frame |
+| `statcan_boundaries` | 2021 Census Cartographic Boundary Files (Statistics Canada) | ArcGIS REST `https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/MapServer/{layer}/query?where=1%3D1&outFields=<fields>&outSR=4326&maxAllowableOffset=0.01&geometryPrecision=5&f=geojson`; layer 0 PR (`PRUID, PRENAME, PREABBR, LANDAREA`), 4 CD (`CDUID, CDNAME, CDTYPE, LANDAREA, PRUID`), 6 CMA/CA (`CMAUID, CMAPUID, CMANAME, PRUID`), 7 population centre (`PCUID, PCNAME, PCCLASS, LANDAREA, PRUID`; 1,030 parts of 1,026 centres). FAIL on `exceededTransferLimit` | provinces, divisions, CMA/CA and population-centre polygons, map frame |
 | `sac_2021` | SGC 2021, Statistical Area Classification variant (Statistics Canada) | the two IMDB structure pages in `docs/sources/world.md` (`CPV=A` CMAs, `CPV=B` CAs), HTML, `html.unescape` | which areas are cities, CMA vs CA, titles, member CSDs |
 | `sgc_2021` | SGC 2021 structure CSV (Statistics Canada) | `https://www.statcan.gc.ca/en/statistical-programs/document/sgc-cgt-2021-structure-eng.csv`; cp1252, not UTF-8 (byte 0xE9 = é); columns `Level, Hierarchical structure, Code, Class title`, no parent column | `territory` flag |
 | `census_population` | Table 98-10-0002-01, Population and dwelling counts, 2021 Census (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/98100002-eng.zip`; C1 fetch: 200, application/zip, 551,875 B, Last-Modified 2022-02-09. Wide CSV, 5,470 rows: Canada, PR (`2021A0002`), CD (`2021A0003`), CSD (`2021A0005`); column "Population, 2021"; 63 CSDs are `..` (null) | principal CSD, density lens |
@@ -30,7 +30,7 @@ City economic fields come from three sources chosen from `docs/sources/people-ec
 
 | id | product (publisher) | fetch | used for |
 |---|---|---|---|
-| `census_profile` | Census Profile, 2021 Census of Population (Statistics Canada) | keyless SDMX API `https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{DF_PR, DF_CMACA or DF_CSD}/A5..1.{characteristics}.1?format=csvfile`; one request per dataflow (DF_CSD: 18.6 MB) | population 2021 and 2016, income, rent, dwelling value, labour force, labour force by industry, growth |
+| `census_profile` | Census Profile, 2021 Census of Population (Statistics Canada) | keyless SDMX API `https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{DF_PR, DF_CMACA, DF_CSD or DF_POPCNTR}/A5..1.{characteristics}.1?format=csvfile`; one request per dataflow (DF_CSD: 18.6 MB) | population 2021 and 2016, income, rent, dwelling value, labour force, labour force by industry, growth |
 | `metro_gdp` | Table 36-10-0468-01, GDP at basic prices by CMA (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/36100468-eng.zip`; latest year (2022) | Gold: Canada, provinces, the 41 CMAs; CAs have none (null) |
 | `cma_estimates` | Table 17-10-0148-01, Population estimates, July 1, by CMA and CA, 2021 boundaries (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/17100148-eng.zip` (22.7 MB, CSV about 280 MB, streamed); 2001 to latest | city `pop_series` |
 
@@ -110,8 +110,12 @@ City economic fields come from three sources chosen from `docs/sources/people-ec
 - **Point**: the `cgndb` row whose `Geographical Name` equals the principal CSD's normalised name, whose
   `Province - Territory` equals its province's `PRENAME`, and whose `Concise Code` is the first present in CITY, TOWN,
   VILG, MUN1, MUN2, HAM, UNP. FAIL if there is no such row or two at that rank. C1 measured: 152/152, no ties; 4 points
-  sit just off the generalised CMA polygon (Saint John, Bathurst, Ladysmith, Prince Rupert; coastal). Known miss:
-  Wood Buffalo's only hit is a MUN1 point (57.66°N, 112.01°W) about 110 km from Fort McMurray.
+  sit just off the generalised CMA polygon (Saint John, Bathurst, Ladysmith, Prince Rupert; coastal).
+- **Centre** (C4): when that point lies in no population centre polygon (`statcan_boundaries` layer 7), the city sits
+  at the area-weighted centroid of the largest ring of the most populous population centre (`census_profile`
+  DF_POPCNTR, 2021 population) whose centroid lies inside its CMA/CA polygon; none: the point stays. C4 measured: 28
+  of 152 move; Wood Buffalo 110.2 km to Fort McMurray, every other move 1.2..26.5 km (Kawartha Lakes → Lindsay),
+  and the 4 banner cells that change (Belleville, Cape Breton, Kawartha Lakes, Port Hope) move to a neighbour.
 - `cell`: upstream's banner rule with "US land" read as Canadian land (`owner >= 0`): the point's cell, else the nearest
   land cell within 8 rings preferring the principal CSD's province; then a free cell within 2 rings, bigger cities first.
 - `footprint`: Canadian land cells where at least 4 of the 7 sample points (world.py offsets) fall inside the area's
@@ -253,7 +257,7 @@ FAILs on an empty `attribution`.
   short data-quality summary (counts, coverage) as PASS/NOTE lines.
 * **Census interims.** `census_profile`: `{year, characteristics, geos: {DGUID: {code: number|null}}}` for
   Canada (`2021A000011124`), each PR (`2021A0002` + pruid), each CMA (`2021S0503` + CMAUID) or CA (`2021S0504` +
-  CMAUID) and each CSD (`2021A0005` + CSDUID); codes 1 population 2021, 2 population 2016 (2021 boundaries), 229 median household income, 1474 median
+  CMAUID), each CSD (`2021A0005` + CSDUID) and each population centre (`2021S0510` + PCUID); codes 1 population 2021, 2 population 2016 (2021 boundaries), 229 median household income, 1474 median
   dwelling value, 1480 median renter shelter cost, 2224/2225/2226 labour force / employed / unemployed, 2261 labour
   force by industry (all), 2262..2281 its 20 NAICS 2017 sectors (`build/yields.py` `INDUSTRIES`). `metro_gdp`:
   `{year, nation, provinces: {pruid: CAD}, cmas: {CMAUID: CAD}}` (Ottawa - Gatineau's two parts added).
@@ -306,7 +310,7 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   "name": "Ottawa", "full": "Ottawa - Gatineau",
   "provinces": ["35", "24"], "metro": true, "capital": true,
   "principal": {"csduid": "3506008", "name": "Ottawa", "cgndb": "<CGNDB ID>"},
-  "x": 4123.4, "y": 3456.7,            // the principal CSD's CGNDB point (map km)
+  "x": 4123.4, "y": 3456.7,            // the CGNDB point, or the population centre (rule "centre"), map km
   "cell": 9876,                         // Canadian land cell, unique per city where possible; banners anchor here
   "csds": ["2481017", "3506008", "..."],   // member CSDUIDs (sac_2021), sorted
   "footprint": [9875, 9876, "..."],     // Canadian land cells of the area, sorted
@@ -359,7 +363,7 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
               "unit": "workers|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
   "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "...",
-            "fill": "..."}
+            "fill": "...", "centre": "..."}
 }
 ```
 

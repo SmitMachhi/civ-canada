@@ -14,7 +14,7 @@ import math
 from ..core.geo import MapProjection, Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
-from . import metros, placement
+from . import centres, metros, placement
 from .growth import growth
 from .yields import INDUSTRIES, YIELDS, economy
 
@@ -86,12 +86,12 @@ def city_shapes(proj, parts: list[dict]) -> dict[str, Shape]:
     return {code: Shape(rs) for code, rs in rings.items()}
 
 
-def place(cities, world, proj, bounds) -> None:
+def place(cities, world, shapes) -> None:
     grid, owner = HexGrid(**world["grid"]), world["owner"]
     index = {p: i for i, p in enumerate(world["provinces"])}
     log = placement.banner_cells(grid, owner, cities, lambda c: (
         index[c["provinces"][0]], {index[p] for p in c["provinces"]}))
-    feet = placement.footprints(grid, owner, city_shapes(proj, bounds["cmas"]))
+    feet = placement.footprints(grid, owner, shapes)
     log["one-hex footprint"] = []
     for c in cities:
         cells = feet.get(c["id"], set())
@@ -122,7 +122,10 @@ def build() -> None:
     estimates = load_interim("cma_estimates")["areas"]
     for c in cities:
         c["pop_series"] = pop_series(estimates.get(c["id"]), profile_payload["data"]["year"])
-    place(cities, world, proj, bounds)
+    shapes = city_shapes(proj, bounds["cmas"])
+    for line in centres.recentre(cities, centres.centres(proj, bounds["centres"], profile), shapes):
+        print(f"    moved to a population centre: {line}")
+    place(cities, world, shapes)
     add_ranks(cities)
     print(f"    {len(cities)} cities; {sum(c['gdp'] is None for c in cities)} without GDP")
     nation = {**economy(profile["2021A000011124"], gdp["nation"], gdp["year"]),
