@@ -42,6 +42,8 @@ class ProfileDivisionsTest(unittest.TestCase):
         u = pd.url("DF_CD", pd.CHARACTERISTICS)
         self.assertIn("STC_CP,DF_CD/A5..1.1+2+3+", u)
         self.assertTrue(u.endswith(".1?format=csvfile"))
+        for code in ("+379+383+", "+705+707+708+", "+1388+1389+"):
+            self.assertIn(code, u)
 
 
 if __name__ == "__main__":

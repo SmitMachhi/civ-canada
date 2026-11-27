@@ -31,6 +31,13 @@ CHARACTERISTICS = {  # Census Profile characteristic code -> label (CL_CHARACTER
     "321": "Total - LIM low-income status in 2020 for the population in private households",
     "326": "In low income based on the Low-income measure, after tax (LIM-AT)",
     "331": "Prevalence of low income based on the Low-income measure, after tax (LIM-AT) (%)",
+    "379": "Total - Mother tongue for the total population excluding institutional residents "
+        "- 100% data",
+    "383": "French", "705": "English and French", "707": "French and non-official language(s)",
+    "708": "English, French and non-official language(s)",
+    "1388": "Total - Indigenous identity for the population in private households - 25% sample "
+        "data",
+    "1389": "Indigenous identity",
     "1400": "Total - Private households by tenure", "1401": "Owner", "1402": "Renter",
     "1403": "Dwelling provided by the local government, First Nation or Indian band",
     "1474": "Median value of dwellings ($)",
@@ -122,9 +129,11 @@ class ProfileDivisions(Source):
         "boundaries) and its change, land area, median and average age, median household "
         "income (income year 2020), low income (LIM-AT, a relative measure, not a poverty "
         "line), tenure, median dwelling value, median renter shelter cost, immigrant status, "
-        "religion (self-reported affiliation), highest certificate of people aged 25 to 64, "
+        "religion (self-reported affiliation), mother tongue (French alone or with other "
+        "languages), Indigenous identity, highest certificate of people aged 25 to 64, "
         "labour force status, work at home, main commuting mode and commuting duration bins. "
-        "All but the 100% counts (population, age, income, low income) come from the 25% "
+        "All but the 100% counts (population, age, mother tongue, income, low income) come "
+        "from the 25% "
         "long-form sample.",
         used_for=["Division lenses", "Divisions table"],
     )
