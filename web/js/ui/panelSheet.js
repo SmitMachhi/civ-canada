@@ -7,7 +7,7 @@ const panelEl = () => document.getElementById("city-panel");
 
 /**
  * Fill and show the panel. spec: {kind: "city"|"province", territory?, stripe, title, sub,
- * headExtra, sections: [{title, html}], foot, onClose, onPedia, wire(panel)}
+ * headExtra, sections: [{title, html, id?}], foot, onClose, onPedia, wire(panel)}
  */
 export function showPanel(spec) {
   const panel = panelEl();
@@ -16,7 +16,8 @@ export function showPanel(spec) {
   panel.setAttribute("aria-label", `${kind}: ${spec.title}`);
   const closeIcon = icon("close", "✕", { size: 13 });
   const sections = spec.sections.filter(Boolean)
-    .map((s) => `<section class="cp-section"><h3>${s.title}</h3>${s.html}</section>`);
+    .map((s) => `<section class="cp-section"${s.id ? ` data-sec="${esc(s.id)}"` : ""}>`
+      + `<h3>${s.title}</h3>${s.html}</section>`);
   panel.innerHTML = `
     <div class="sheet-grip" aria-hidden="true"></div>
     <div class="cp-head">

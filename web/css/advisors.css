@@ -162,9 +162,6 @@ body.csl-tip-on #tooltip { display: none !important; }
   .csl-tiles { padding: 10px 12px 8px; gap: 6px; }
   .csl-tile b { font-size: 16px; }
   .csl-callout { margin: 0 12px 4px; }
-  .csl-swatches { grid-template-columns: 1fr; }
-  .csl-srow { grid-template-columns: 90px minmax(0, 1fr) 56px; }
-  .csl-cols-pop { width: min(300px, calc(100vw - 40px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .csl-tabs button, .csl-card { transition: none; }

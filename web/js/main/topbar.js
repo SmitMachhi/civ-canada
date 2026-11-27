@@ -25,7 +25,7 @@ export function initTopbar(c) {
   c.search = initSearch({
     cities: c.cities,
     provinces: c.w.raw.provinces.map((s, i) => ({
-      name: c.provinces?.[i]?.name || s.name, abbr: s.abbr,
+      name: c.provinces?.[i]?.name || s.name, abbr: s.abbr, postal: s.postal,
       population: c.provinces?.[i]?.population, territory: !!c.provinces?.[i]?.territory,
     })),
     onPick(r) {

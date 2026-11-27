@@ -67,7 +67,8 @@ def scaled(v, k: float):
 def route_fields(acc: dict) -> dict:
     """The published numbers of one pair: million CAD, thousand tonnes, million tonne-km, value
     by mode and value shares by mode (null where a cell is suppressed or no row exists), the
-    largest published mode and commodity group."""
+    largest published mode and commodity group, and `withheld_modes`: the modes with a
+    suppressed value cell (a null mode not listed there has no row in the table)."""
     pub = acc["published"]
     whole = None if acc["suppressed"] else pub
     by_mode = {m["id"]: None if m["id"] in acc["withheld"] else acc["modes"].get(m["id"])
@@ -80,4 +81,5 @@ def route_fields(acc: dict) -> dict:
             "mode_mcad": {k: scaled(v, 1e6) for k, v in by_mode.items()}, "modes": shares,
             "top_mode": max(published, key=acc["modes"].get) if published else None,
             "top_commodity": max(acc["groups"], key=acc["groups"].get) if acc["groups"] else None,
-            "suppressed": acc["suppressed"], "lower_bound": acc["suppressed"] > 0}
+            "suppressed": acc["suppressed"], "lower_bound": acc["suppressed"] > 0,
+            "withheld_modes": [m["id"] for m in MODES if m["id"] in acc["withheld"]]}

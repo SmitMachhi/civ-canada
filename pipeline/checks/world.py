@@ -19,6 +19,19 @@ KEYS = ["width", "height", "margin", "owner", "division", "elev", "water", "reli
         "tables", "provinces", "divisions", "rivers"]
 
 
+def check_postal(r: Report, w: dict, provinces: list) -> None:
+    """Exactly 13 two-letter `postal` codes, unique, one per PRUID; rules.postal states them."""
+    codes = {p.get("pruid"): p.get("postal") for p in provinces if isinstance(p, dict)}
+    vals = list(codes.values())
+    if set(codes) != set(PRUIDS) or len(vals) != 13 or len(set(vals)) != 13 \
+            or not all(isinstance(c, str) and re.fullmatch(r"[A-Z]{2}", c) for c in vals):
+        r.fail("world.json provinces: each of the 13 PRUIDs needs its own two-letter `postal` "
+               f"code, got {codes}")
+    rule = (w.get("rules") or {}).get("postal") if isinstance(w.get("rules"), dict) else None
+    if not (isinstance(rule, str) and rule.strip()):
+        r.fail("world.json: rules.postal must state where the two-letter codes come from")
+
+
 def check_places(r: Report, w: dict, owner, n: int) -> None:
     """provinces = exactly PRUIDS in order, each owning land; divisions = sorted 4-digit cduids."""
     provinces, divisions = w.get("provinces") or [], w.get("divisions") or []
@@ -26,6 +39,7 @@ def check_places(r: Report, w: dict, owner, n: int) -> None:
                and isinstance(p["territory"], bool) for p in provinces):
         r.fail("world.json provinces: every entry needs pruid, abbr, name and a true/false "
                "territory")
+    check_postal(r, w, provinces)
     got = tuple(p.get("pruid") for p in provinces if isinstance(p, dict))
     if got != PRUIDS:
         missing = sorted(set(PRUIDS) - set(got))

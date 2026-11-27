@@ -7,7 +7,8 @@ const NAME = {
   gas_plant: "Natural gas", oil_plant: "Oil", biomass_plant: "Biomass", solar: "Solar",
   tidal: "Tidal", other_source: "Other source", wind: "Wind",
 };
-const mw = (v) => `${Number(v).toLocaleString("en-CA", { maximumFractionDigits: 1 })} MW`;
+const mw = (v) => (v == null ? "–"
+  : `${Number(v).toLocaleString("en-CA", { maximumFractionDigits: 1 })} MW`);
 
 export function energySection(e) {
   if (!e) {

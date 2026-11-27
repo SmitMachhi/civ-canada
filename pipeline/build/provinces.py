@@ -4,6 +4,7 @@ growth, ranks, land-cover shares and a label anchor (see labels.py).
 Ranks are among the 13 (1 = largest; equal values share a rank, nation.json rules.ranks).
 `energy` sums the MW of every plant of the downloaded NACEI files and every wind project
 (energy.energy_by_province); null where no file lists one.
+`faith` is the published share of residents reporting a religion (2021 Census, by province).
 """
 
 from __future__ import annotations
@@ -16,11 +17,12 @@ from .landcover import PCT
 from .energy import SOURCES as ENERGY_SOURCES, energy_by_province
 from . import province_output
 from .gdp_industries import fields as industry_fields
+from .division_faith import faith_share
 from .ranking import competition
 from .yields import YIELDS, economy
 
 REQUIRES = ["_world", "statcan_boundaries", "sgc_2021", "census_profile", "metro_gdp",
-            "gdp_industry", *ENERGY_SOURCES, *province_output.SOURCES]
+            "gdp_industry", "census_religion", *ENERGY_SOURCES, *province_output.SOURCES]
 PRODUCES = ["provinces.json"]
 
 
@@ -47,6 +49,7 @@ def build() -> None:
     profile = load_interim("census_profile")["geos"]
     gdp = load_interim("metro_gdp")
     by_industry = load_interim("gdp_industry")
+    religion = load_interim("census_religion")["provinces"]
     grid = HexGrid(**world["grid"])
     meta = {p["pruid"]: p for p in load_interim("statcan_boundaries")["provinces"]}
     territory = {p["pruid"]: p["territory"] for p in load_interim("sgc_2021")["provinces"]}
@@ -64,6 +67,7 @@ def build() -> None:
             **industry_fields(by_industry, by_industry["provinces"][pruid]), **growth(rec),
             "label": label_anchor(grid, world["owner"], i, m["name"]),
             "land": land_shares(world, i), "energy": energy[pruid],
+            "faith": faith_share(religion[pruid]),
             **province_output.fields(output, pruid),
         })
     add_ranks(rows)

@@ -26,6 +26,10 @@ PAX = HEAD + "".join([
     line(2025, "Deer Lake, Newfoundland and Labrador", "Passengers enplaned", 5),
     line(2025, "Deer Lake, Ontario", "Passengers enplaned", "", ".."),
     line(2023, "Old Field, Alberta", "Passengers enplaned", 1),
+    line(2023, "Chatham-Kent, Ontario", "Passengers enplaned", 0),
+    line(2024, "Chatham-Kent, Ontario", "Passengers enplaned", 0),
+    line(2024, "Hidden Field, Ontario", "Passengers enplaned", "", "x"),
+    line(2025, "Zero Strip, Ontario", "Passengers enplaned", 0),
 ])
 
 
@@ -72,6 +76,25 @@ class AirportTrafficTest(unittest.TestCase):
     def test_same_name_in_two_provinces_is_not_placed(self):
         self.assertIsNone(self.by[("Deer Lake", "Newfoundland and Labrador")]["icao"])
         self.assertIsNone(self.by[("Deer Lake", "Ontario")]["icao"])
+
+    def test_missing_says_why(self):
+        def why(name, province, key="enplaned"):
+            return self.by[(name, province)]["missing"].get(key)
+        self.assertEqual(why("Whitehorse/Erik Nielsen International", "Yukon"),
+                         {"status": "x", "last_year": None})
+        self.assertEqual(why("Deer Lake", "Ontario"), {"status": "..", "last_year": None})
+        self.assertEqual(why("Chatham-Kent", "Ontario"), {"status": "no row", "last_year": 2024})
+        self.assertEqual(why("Hidden Field", "Ontario"), {"status": "no row", "last_year": None})
+        self.assertEqual(why("Hidden Field", "Ontario", "enplaned_prev"),
+                         {"status": "x", "last_year": None})
+        self.assertEqual(why("Calgary International", "Alberta", "cargo_t"),
+                         {"status": "no row", "last_year": None})  # not in the cargo table
+
+    def test_published_zero_is_not_missing(self):
+        zero = self.by[("Zero Strip", "Ontario")]
+        self.assertEqual(zero["enplaned"], 0.0)
+        self.assertNotIn("enplaned", zero["missing"])
+        self.assertEqual(self.by[("Chatham-Kent", "Ontario")]["enplaned_prev"], 0.0)
 
     def test_province_totals(self):
         self.assertEqual(self.out["provinces"]["Yukon"], {"enplaned": 9.0, "cargo_t": None})

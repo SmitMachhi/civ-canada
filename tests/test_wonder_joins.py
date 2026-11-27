@@ -1,0 +1,113 @@
+"""wonder_names bracket joins and the unmatched-above-the-line check on tiny synthetic inputs."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from pipeline.build import wonder_check, wonder_univ
+from pipeline.build.resource_place import Placer
+from pipeline.build.wonder_names import bracket_key, name_joins
+from pipeline.build.wonder_rules import rules
+
+PROJ = {"min_x": 0, "max_y": 0, "margin": 50, "lat1": 50, "lat2": 70, "lat0": 40, "lon0": -96}
+GRID = {"radius": 25, "cols": 6, "rows": 6}
+NAMES = {"24": "Quebec", "35": "Ontario"}
+YEARS = {"parks": "2025-26", "nserc": "FY2025", "sshrc": "FY2024", "cihr": "2025-26"}
+
+
+def placer():
+    owner = [0 if c % 6 < 3 else 1 for c in range(36)]
+    return Placer({"projection": PROJ, "grid": GRID, "owner": owner,
+                   "provinces": ["24", "35"]}, NAMES)
+
+
+def lonlat(place, cell):
+    """A lon/lat inside `cell` (inverse by search over a small lattice)."""
+    for lon in [-96 + k * 0.05 for k in range(-60, 61)]:
+        for lat in [40 + k * 0.05 for k in range(-40, 41)]:
+            if place.grid.cell_at(*place.proj(lon, lat)) == cell:
+                return lon, lat
+    raise AssertionError(cell)
+
+
+class BracketKeyTest(unittest.TestCase):
+    def test_bracket_key(self):
+        self.assertEqual(bracket_key("A U (The B U)"), "b u")
+        self.assertEqual(bracket_key("A U (Ontario)"), "ontario")
+        self.assertIsNone(bracket_key("A U"))
+
+
+class JoinTest(unittest.TestCase):
+    def docs(self, place):
+        lon, lat = lonlat(place, 7)
+        inst = lambda name, amt, **k: {"name": name, "pruid": "24", "amount_cad": amt, **k}
+        return {
+            "nserc_awards": {"institutions": [inst("The B U", 100)]},
+            "sshrc_awards": {"institutions": [inst("A U (The B U)", 0, by_program={
+                "Insight Grants": 20})]},
+            "cihr_awards": {"institutions": [inst("A U (Ontario)", 30)]},
+            "psis_enrolment": {"year": "2024/2025", "institutions": [
+                {"name": "A U", "total": 5000}]},
+            "odef_postsecondary": {"facilities": [
+                {"name": "A U", "lat": lat, "lon": lon, "pruid": "24"}]},
+            "bc_postsecondary": {"locations": []}}
+
+    def test_split_joins_into_one_wonder(self):
+        place = placer()
+        out, unplaced, unmatched, joins = wonder_univ.universities(self.docs(place), place,
+                                                                   YEARS)
+        self.assertEqual([w["name"] for w in out], ["A U"])
+        self.assertEqual(out[0]["id"], "univ-a-u")
+        big = out[0]["metrics"]
+        self.assertEqual((big["awards_cad"], big["nserc_cad"], big["sshrc_cad"],
+                          big["cihr_cad"], big["enrolment"]), (150, 100, 20, 30, 5000))
+        self.assertEqual(unplaced, [])
+        self.assertEqual(unmatched, [])
+        self.assertEqual(joins, [{"council": "sshrc", "name": "A U (The B U)",
+                                  "joins": [{"council": "nserc", "name": "The B U"}]}])
+
+    def test_same_council_bracket_never_joins(self):
+        groups, joins = name_joins([("sshrc", "A U (The B U)", "24"),
+                                    ("sshrc", "The B U", "24")])
+        self.assertEqual(groups["a u"], ("a u",))
+        self.assertEqual(groups["b u"], ("b u",))
+        self.assertEqual(joins, [])
+
+    def test_different_pruids_never_join(self):
+        groups, joins = name_joins([("sshrc", "A U (The B U)", "24"),
+                                    ("nserc", "The B U", "35")])
+        self.assertEqual(groups["a u"], ("a u",))
+        self.assertEqual(groups["b u"], ("b u",))
+        self.assertEqual(joins, [])
+
+
+def univ_doc(total):
+    item = {"id": "univ-a-u", "name": "A U", "short": "A U", "kind": "university",
+            "rule": "research_university", "rank": 1,
+            "metrics": {"awards_cad": 1000, "nserc_cad": 1000, "sshrc_cad": 0, "cihr_cad": 0},
+            "x": 1.0, "y": 1.0, "cell": 0, "cells": None, "province": "24",
+            "division": "2401", "cma": None, "placed_by": "ODEF", "point_name": "A U"}
+    unplaced = [{"rule": "research_university", "name": f"U {i}", "rank": i + 2,
+                 "awards_cad": 900, "reason": "no point"} for i in range(19)]
+    return {"version": 1, "vintage": {}, "sources": [], "rules": rules(YEARS),
+            "wonders": [item], "unplaced": unplaced, "not_reported": [], "unmatched": [
+                {"name": "Split U", "nserc_cad": total, "sshrc_cad": 0, "cihr_cad": 0}],
+            "unmatched_places": [], "name_joins": []}
+
+
+def run_check(doc, world):
+    files = {"wonders.json": doc, "world.json": world, "cities.json": []}
+    with tempfile.TemporaryDirectory() as d:
+        for name, payload in files.items():
+            Path(d, name).write_text(json.dumps(payload), encoding="utf-8")
+        return wonder_check.check_wonders(d)
+
+
+class CheckTest(unittest.TestCase):
+    def test_unmatched_above_the_line_fails(self):
+        world = {"owner": [0, -1], "provinces": [{"pruid": "24"}]}
+        fails = [m for lvl, m in run_check(univ_doc(900), world) if lvl == "FAIL"]
+        self.assertTrue(any("name split" in m for m in fails))
+        low = [m for lvl, m in run_check(univ_doc(899), world) if lvl == "FAIL"]
+        self.assertFalse(any("name split" in m for m in low))

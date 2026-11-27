@@ -57,7 +57,7 @@ export function openCityPanel(city, ctx) {
         + `${yieldGrid(nation, city.yields, null, 0, city.estimates?.gdp)}</div>` },
       { title: "Amenities &amp; Housing", html: amenities(city, n) + gdpRow(city)
         + totalIncomeRow(city) },
-      { title: "Districts · labour force by industry", html: industries(city, nation) },
+      { title: "Labour force by industry", html: industries(city, nation), id: "industries" },
     ],
     foot: `Source: Census Profile, ${esc(nation.vintage)}${gdp}.
       Green ×N = this industry's share of the labour force is N× Canada's.`,

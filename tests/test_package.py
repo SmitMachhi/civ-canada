@@ -24,5 +24,13 @@ class DirtyPathsTest(unittest.TestCase):
             self.assertEqual(package.dirty_paths(), [])
 
 
+class SourceItemsTest(unittest.TestCase):
+    def test_source_zip_can_reproduce_the_deploy(self):
+        # The Worker config ships in the source zip, and every listed item exists.
+        self.assertIn("wrangler.jsonc", package.SOURCE_ITEMS)
+        for item in package.SOURCE_ITEMS:
+            self.assertTrue((package.ROOT / item).exists(), item)
+
+
 if __name__ == "__main__":
     unittest.main()

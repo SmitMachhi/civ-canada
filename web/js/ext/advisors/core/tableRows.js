@@ -84,15 +84,17 @@ function cellHtml(c, r) {
     ${tip ? ` title="${esc(tip)}"` : ""}>${inner}</span>`;
 }
 
-/** The # cell: the rank, or a dash; an estimate's dash says why (s.unranked). */
+/** The # cell: blank under a rankless sort, else the rank, or a dash; an estimate's dash says
+ * why (s.unranked). */
 function rankCell(s, rank) {
+  if (!s.numbered) return `<span class="td r rk" role="cell"></span>`;
   if (rank != null && rank !== "est") return `<span class="td r rk" role="cell">${rank}</span>`;
   const why = rank === "est" ? s.unranked : "";
   return `<span class="td r rk" role="cell"${why ? ` title="${esc(why)}" aria-label="${esc(why)}"`
     : ""}>–</span>`;
 }
 
-/** One absolutely placed row. s = {cols, rank, rowH, hot, sel, keyOf, unranked} */
+/** One absolutely placed row. s = {cols, rank, numbered, rowH, hot, sel, keyOf, unranked} */
 export function rowHtml(r, i, s, rank) {
   const k = String(s.keyOf(r));
   const cls = `csl-tr${k === String(s.hot) ? " hot" : ""}${s.sel?.has(s.keyOf(r)) ? " sel" : ""}`;

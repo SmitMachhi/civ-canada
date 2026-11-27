@@ -2,10 +2,10 @@
 //
 // createTable(host, opts) → {setRows, setColumns, setHot(key, scroll), setSelected, rows, destroy}
 // opts: columns: [{key, label, value(row), text(row), html?(row), align: "l"|"r", width, bar?:
-//   {max, color}, title?, tip?(row), short?, hideBelow?: px}], rows, rowKey(row) = row.key,
-//   sort: {key, dir}, maxHeight = 340, rowH = 28, search (placeholder), searchText(row), rank,
-//   unranked (the # cell's tip for a row whose sort value is an estimate: nation.json
-//   gdp_ranks.unranked), onHover(row|null), onClick(row), caption, empty
+//   {max, color}, title?, tip?(row), short?, hideBelow?: px, rankless?: true}], rows,
+//   rowKey(row) = row.key, sort: {key, dir}, maxHeight = 340, rowH = 28, search (placeholder),
+//   searchText(row), rank, unranked (the # cell's tip for a row whose sort value is an
+//   estimate: nation.json gdp_ranks.unranked), onHover(row|null), onClick(row), caption, empty
 import { esc } from "./util.js";
 import { onWidth, rafThrottle } from "./dom.js";
 import { headHtml, ordered, rankNumbers, rowHtml, template } from "./tableRows.js";
@@ -44,8 +44,9 @@ function renderRows(t, force = false) {
   const b = Math.min(t.view.length, Math.ceil((top + h) / rowH) + 6);
   if (!force && a === t.drawn.a && b === t.drawn.b) return;
   t.drawn = { a, b };
-  const s = { cols: t.cols, rank: t.opts.rank, rowH, hot: t.hot, sel: t.sel, keyOf: t.keyOf,
-    unranked: t.opts.unranked || "" };
+  const s = { cols: t.cols, rank: t.opts.rank,
+    numbered: !t.cols.find((c) => c.key === t.sort?.key)?.rankless,
+    rowH, hot: t.hot, sel: t.sel, keyOf: t.keyOf, unranked: t.opts.unranked || "" };
   let html = "";
   for (let i = a; i < b; i++) html += rowHtml(t.view[i], i, s, t.ranks[i]);
   d.space.innerHTML = html || `<div class="csl-empty pad">${esc(t.opts.empty || "No rows.")}</div>`;
@@ -133,6 +134,12 @@ function bind(t) {
     if (r) t.opts.onClick?.(r);
   });
   d.body.addEventListener("keydown", (e) => onKey(t, e));
+  d.body.addEventListener("blur", () => {
+    if (!t.hovered) {
+      setHotKey(t, null, false);
+      t.opts.onHover?.(null);
+    }
+  });
 }
 
 function onResize(t, w) {

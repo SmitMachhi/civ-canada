@@ -18,7 +18,7 @@ import { createWarm } from "./main/warm.js";
 import { requestDraw } from "./main/frame.js";
 import { landBox, resize } from "./main/home.js";
 import { NO_DOCKS } from "./main/framing.js";
-import { ensureLensValues, initLens, setLens } from "./main/lens.js";
+import { ensureLensValues, initLens, lensFailed, setLens } from "./main/lens.js";
 import { clearSelection } from "./main/selection.js";
 import { createUrl } from "./main/url.js";
 import { initTopbar, initReports } from "./main/topbar.js";
@@ -124,7 +124,7 @@ async function main() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const first = [c.lensById.get(hash.get("lens")),
     hash.get("view") === "city" && c.lensById.get("density")].filter(Boolean);
-  await Promise.all(first.map((l) => ensureLensValues(c, l).catch((err) => console.error(err))));
+  await Promise.all(first.map((l) => ensureLensValues(c, l).catch((err) => lensFailed(c, l, err))));
   c.url.applyCurrent(true); // after the home fit, so "at" zoom is relative to it
   document.getElementById("loading").remove();
   kickEagerData(c.loadData);
@@ -137,6 +137,8 @@ main().catch((err) => {
   const el = document.getElementById("loading");
   if (!el) return;
   el.classList.add("error");
+  // The pipeline hint is for whoever runs the site locally, not for public visitors.
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   el.textContent = `Could not load the map data (${err.message}). `
-    + `Run "uv run python -m pipeline all" and serve web/ over HTTP.`;
+    + (local ? `Run "uv run python -m pipeline all" and serve web/ over HTTP.` : "Try reloading.");
 });

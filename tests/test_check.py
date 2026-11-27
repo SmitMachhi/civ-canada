@@ -11,6 +11,7 @@ from pathlib import Path
 from pipeline import check
 from pipeline.core import lensfiles
 from pipeline.checks.econ import YIELD_KEYS
+from pipeline.build.postal import POSTAL
 from pipeline.checks.world import COVER_KEYS, GRID, PCT_KEYS, PRUIDS
 
 N = GRID["cols"] * GRID["rows"]
@@ -49,8 +50,9 @@ def world():
                        for i, n in enumerate(["Flat", "Hills", "Mtns", "Peaks"])],
             "cover": [{"id": i, "key": k, "name": k, **({"color": "#123456"} if i else {})}
                       for i, k in COVER_KEYS.items()]},
-        "provinces": [{"pruid": p, "abbr": f"P{p}", "name": f"Province {p}", "territory": p >= "60"}
-                      for p in PRUIDS],
+        "provinces": [{"pruid": p, "abbr": f"P{p}", "postal": POSTAL[p], "name": f"Province {p}",
+                       "territory": p >= "60"} for p in PRUIDS],
+        "rules": {"postal": "Two-letter codes: an identifier standard."},
         "divisions": [{"cduid": f"{p}01", "name": f"Division {p}"} for p in PRUIDS],
         "rivers": [{"name": "Big", "rank": 1, "pts": [1.0, 1.0, 50.0, 30.0]}],
     }
@@ -92,6 +94,7 @@ def provinces():
                      **ECON, **gdp_ind(), "yields": y, "ranks": ranks,
                      "label": {"x": 10, "y": 10, "angle": 0, "size": 14},
                      "land": {key: (0.5 if key == "forest" else 0.0) for key in PCT_KEYS},
+                     "faith": 0.6,
                      "energy": {"unit": "MW", "total": 4 * k, "by_type": {"hydro": 4 * k},
                                 "plants": {"hydro": min(k, 1)}, "note": "All plants."}
                      if k else None})
@@ -298,6 +301,7 @@ CASES = {
     "province growth null within a window": setp([P, 0], "growth", None),
     "label null": setp([P, 0], "label", None),
     "land as percent": setp([P, 0, "land"], "forest", 50),
+    "faith as percent": setp([P, 0], "faith", 60),
     "land missing key": lambda w: w[P][0]["land"].pop("tundra"),
     "energy missing fields": setp([P, 0], "energy", {"unit": "MW"}),
     "energy total not the sum": setp([P, 0], "energy", {
@@ -329,6 +333,7 @@ CASES = {
     "sources without sha": lambda w: w[S][0]["files"][0].pop("sha256"),
     "empty attribution": setp([S, 0], "attribution", " "),
     "no licence link": lambda w: w[S][1].pop("license_url"),
+    "second licence unlinked": setp([S, 1], "more_licenses", [{"license": "OGL"}]),
 }
 
 

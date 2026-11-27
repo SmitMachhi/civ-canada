@@ -6,7 +6,8 @@ import { fitScale, homeView } from "./home.js";
 import { setLens } from "./lens.js";
 import { selectCity, selectProvince, clearSelection } from "./selection.js";
 
-// #province= takes a PRUID ("24"), an abbreviation in any case ("Que.") or a name ("Quebec").
+// #province= takes a PRUID ("24"), an abbreviation in any case, with or without dots ("Que.",
+// "PEI"), a postal code ("QC") or a name ("Quebec").
 // Links keep the form they were opened with; the app itself writes the PRUID.
 function provinceFromHash(c, ref) {
   const t = String(ref ?? "").trim();

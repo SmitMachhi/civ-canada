@@ -63,7 +63,8 @@ export function selLine(parent, onClear) {
 }
 
 function sourceItem(s) {
-  const lic = s.license ? ` <span class="v">${esc(s.license)}</span>` : "";
+  const names = [s.license, ...(s.more_licenses || []).map((m) => m.license)].filter(Boolean);
+  const lic = names.length ? ` <span class="v">${esc(names.join("; "))}</span>` : "";
   return `<li><b>${esc(s.title)}</b>, ${esc(s.publisher || "")}
     ${s.vintage ? ` <span class="v">${esc(s.vintage)}</span>` : ""}${lic}</li>`;
 }

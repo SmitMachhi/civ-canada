@@ -40,7 +40,7 @@ function table(M, body) {
       { key: "area", label: "Land", width: "minmax(0,.8fr)", value: (r) => r.area_km2,
         text: (r) => (fin(r.area_km2) ? `${count3(r.area_km2)} km²` : "–") },
       { key: "div", label: "Defence employed in division", short: "Division defence",
-        width: "minmax(0,.9fr)", hideBelow: 330, value: (r) => divEmployed(M, r),
+        width: "minmax(0,.9fr)", hideBelow: 330, rankless: true, value: (r) => divEmployed(M, r),
         text: (r) => (fin(divEmployed(M, r)) ? count3(divEmployed(M, r)) : "withheld"),
         title: M.mil.rules?.defence_employed }],
     onHover: (r) => {
