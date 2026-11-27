@@ -65,7 +65,6 @@
   "web/js/ext/layers/tips.js": {"long_lines": 3},
   "web/js/format.js": {"long_lines": 1},
   "web/js/main.js": {"file_lines_over": 1076, "long_functions": 3, "long_lines": 131},
-  "web/js/render/map.js": {"file_lines_over": 522, "long_functions": 3, "long_lines": 67},
   "web/js/render/overlays.js": {"long_functions": 1, "long_lines": 11},
   "web/js/render/snapshot.js": {"long_lines": 11},
   "web/js/terrain.js": {"long_lines": 8},
