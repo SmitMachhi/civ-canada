@@ -1,7 +1,7 @@
 [project]
-name = "usaciv"
+name = "civ-canada"
 version = "0.1.0"
-description = "A Civilization-style visualizer of the real United States"
+description = "A strategy-game map of Canada built only from real public data"
 requires-python = ">=3.11"
 dependencies = []  # standard library only, on purpose
 

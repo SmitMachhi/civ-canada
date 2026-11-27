@@ -1,8 +1,10 @@
-"""Build the deploy package: one file, usaciv.zip in the project root. It unzips to a usaciv/ folder holding the static
-site, ready to upload as /usaciv/. (dist/usaciv/ is the same folder unzipped, kept for local testing.)
+"""Build the deploy package: one file, civ-canada.zip in the project root. It unzips to a
+civ-canada/ folder holding the static site, ready to upload as /civ-canada/. (dist/civ-canada/ is
+the same folder unzipped, kept for local testing.)
 
-The site gets a copy of the source code as usaciv-source.zip, linked from the in-app help, so anyone can download,
-run and remix it. Both zips are deterministic (sorted entries, fixed timestamps), so rebuilding from unchanged files
+The site folder also holds a copy of the source code as civ-canada-source.zip. The app does not
+link to it: there is no host yet, and a link to a file that is not served would be dead. Both
+zips are deterministic (sorted entries, fixed timestamps), so rebuilding from unchanged files
 gives byte-identical archives.
 """
 
@@ -14,14 +16,15 @@ from pathlib import Path
 
 from .core.paths import ROOT, WEB
 
-NAME = "usaciv"
+NAME = "civ-canada"
 DIST = ROOT / "dist"
 SITE = DIST / NAME
 SOURCE_ZIP = f"{NAME}-source.zip"
 
-# What goes into the source zip (relative to ROOT). Downloads, caches and build output are left out: anyone can
-# recreate them with `uv run python -m pipeline all`.
-SOURCE_ITEMS = ["README.md", "LICENSE", "pyproject.toml", "uv.lock", ".gitignore", "docs", "pipeline", "tests", "web"]
+# What goes into the source zip (relative to ROOT). Downloads, caches and build output are left
+# out: anyone can recreate them with `uv run python -m pipeline all`.
+SOURCE_ITEMS = ["README.md", "LICENSE", "pyproject.toml", "uv.lock", ".gitignore", "docs",
+                "pipeline", "tests", "web"]
 SKIP_NAMES = {"__pycache__", ".DS_Store"}
 SKIP_SUFFIXES = {".pyc", ".part"}
 # Dev-only pages (art gallery, trailer maker) ship in the source zip but not on the public site.
@@ -37,7 +40,8 @@ def _files(base: Path, rel_items):
             yield p
         elif p.is_dir():
             for f in sorted(p.rglob("*")):
-                if f.is_file() and not (SKIP_NAMES & set(f.relative_to(base).parts)) and f.suffix not in SKIP_SUFFIXES:
+                parts = set(f.relative_to(base).parts)
+                if f.is_file() and not SKIP_NAMES & parts and f.suffix not in SKIP_SUFFIXES:
                     yield f
 
 
@@ -55,9 +59,11 @@ def _zip(path: Path, files, base: Path, prefix: str) -> int:
 
 
 def cmd_package() -> None:
-    missing = [p for p in ("data/cities.json", "data/world.json", "index.html") if not (WEB / p).exists()]
+    need = ("data/cities.json", "data/world.json", "index.html")
+    missing = [p for p in need if not (WEB / p).exists()]
     if missing:
-        raise SystemExit(f"web/ is incomplete ({', '.join(missing)} missing): run `uv run python -m pipeline all` first")
+        raise SystemExit(f"web/ is incomplete ({', '.join(missing)} missing): run "
+                         "`uv run python -m pipeline all` first")
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir(parents=True)
@@ -73,15 +79,17 @@ def cmd_package() -> None:
         shutil.copy2(f, dst)
         n_site += 1
 
-    # 2. The source code, served next to the site.
+    # 2. The source code, beside the site (not linked from the app until there is a host).
     src_files = list(_files(ROOT, SOURCE_ITEMS))
     src_size = _zip(SITE / SOURCE_ZIP, src_files, ROOT, NAME)
 
     # 3. The whole site as one zip, for uploading.
     bundle = ROOT / f"{NAME}.zip"
     site_size = _zip(bundle, _files(SITE, ["."]), SITE, NAME)
-    (DIST / f"{NAME}-site.zip").unlink(missing_ok=True)  # older layout
 
-    mb = lambda b: f"{b / 1e6:.1f} MB"
-    print(f"{bundle.name}  ({mb(site_size)})  ← upload this: it unzips to {NAME}/ ({n_site} site files + {SOURCE_ZIP})")
+    def mb(b):
+        return f"{b / 1e6:.1f} MB"
+
+    print(f"{bundle.name}  ({mb(site_size)})  ← upload this: it unzips to {NAME}/ ({n_site} "
+          f"site files + {SOURCE_ZIP})")
     print(f"  {SOURCE_ZIP}: {len(src_files)} files, {mb(src_size)}")

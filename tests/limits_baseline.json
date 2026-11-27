@@ -6,7 +6,6 @@
   "pipeline/core/hexgrid.py": {"long_lines": 2},
   "pipeline/core/source.py": {"long_lines": 4},
   "pipeline/core/store.py": {"long_lines": 2},
-  "pipeline/package.py": {"long_lines": 10},
   "tests/make_hex_fixture.py": {"long_lines": 7, "open_no_encoding": 1},
   "tests/test_builder_checks.py": {"long_lines": 5},
   "tests/test_builders.py": {"long_lines": 9, "open_no_encoding": 6},
