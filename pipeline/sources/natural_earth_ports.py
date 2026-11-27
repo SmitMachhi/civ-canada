@@ -3,8 +3,8 @@
 Kept: every port whose point falls in BOX, a generous lon/lat box around Canada, with its
 name, point, `scalerank`, `natlscale` and `website` as published (no website is null). This
 source does not decide which ports are Canadian: the box also holds ports in the United
-States (Alaska, the Great Lakes, New England, the Pacific Northwest), Greenland and Saint
-Pierre and Miquelon, among them a second "Vancouver" (Vancouver, Washington, on the Columbia
+States (Alaska, the Great Lakes, New England, the Pacific Northwest) and Greenland, among
+them a second "Vancouver" (Vancouver, Washington, on the Columbia
 River at 45.63 N) beside Vancouver, British Columbia, and two "Sault Ste Marie". Names repeat,
 so each port keeps its Natural Earth `ne_id`. The integrator applies the land rule.
 
