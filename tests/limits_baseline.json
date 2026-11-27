@@ -135,7 +135,6 @@
   "web/js/render/art/people.js": {"file_lines_over": 272, "long_lines": 67},
   "web/js/render/art/sites.js": {"file_lines_over": 1117, "long_functions": 3, "long_lines": 123},
   "web/js/render/art/sprites.js": {"long_lines": 16},
-  "web/js/render/art/terrain.js": {"file_lines_over": 2185, "long_functions": 10, "long_lines": 212},
   "web/js/render/art/water.js": {"file_lines_over": 691, "long_functions": 4, "long_lines": 75},
   "web/js/render/banners.js": {"file_lines_over": 476, "long_functions": 2, "long_lines": 75},
   "web/js/render/map.js": {"file_lines_over": 522, "long_functions": 3, "long_lines": 67},
