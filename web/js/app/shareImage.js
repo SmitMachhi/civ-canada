@@ -112,7 +112,7 @@ function paintEstimate(ctx, lens, x, tw, cy) {
   if (!drawEstIcon(ctx, lens?.estimate, x + tw + 14, cy - 16, 18)) return;
   ctx.font = `13px ${SANS}`;
   ctx.fillStyle = "#b9a6e8";
-  ctx.fillText(fit(ctx, `Estimate: ${estLabel(lens.estimate)}`, 420), x, cy - 36);
+  ctx.fillText(fit(ctx, estLabel(lens.estimate), 420), x, cy - 36);
 }
 
 /** The lens name with its icon, and its ramp with the end values (or the terrain blurb). */

@@ -99,6 +99,7 @@ function build(host) {
   const tip = document.createElement("div");
   tip.className = "csl-ptip";
   tip.hidden = true;
+  tip.inert = true; // its estimate marks are a copy; focus stays on the canvas
   const hint = document.createElement("div");
   hint.className = "csl-shint";
   root.append(cv, tip, hint);
