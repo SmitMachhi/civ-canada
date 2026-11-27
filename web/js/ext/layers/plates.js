@@ -3,24 +3,40 @@
 // the City View, of the hexes that hold a district plaque.
 import { drawPlaque } from "../../render/art/sites.js";
 import { siteSize } from "./model.js";
+import { rankLimit } from "../../render/banners.js";
+import { measure } from "../../render/banner/measure.js";
+import { LAYOUTS, POINTER, TAB_H } from "../../render/banner/style.js";
 
 export const inVp = (it, vp, padKm) => it.x > vp.x0 - padKm && it.x < vp.x1 + padKm
   && it.y > vp.y0 - padKm && it.y < vp.y1 + padKm;
 
-// Screen rects (css px) where banner plates stand: a box above each sizeable city tile. Banners are
-// drawn over the static map every frame and depend on hover, so this is a conservative stand-in
-// rather than their exact boxes.
-function bannerRects(m, o, vp) {
+// Screen rects (css px) where banner plates stand, from the banners' own rule and measures
+// (render/banners.js): the most populous cities in view up to its rank limit, each plate at its
+// measured width with its yield row and type tab, centred over the city. Banners are drawn over
+// the static map every frame (a blocked one may slide half its width), so this is a stand-in for
+// their exact boxes.
+function bannerRects(ctx, m, o, vp, app) {
   const out = [];
-  const floor = o.Rpx < 40 ? 1e5 : o.Rpx < 70 ? 4e4 : 0;
-  const pad = 2 * m.w.grid.R;
-  for (const [cell, city] of m.w.cityByCell) {
-    if (!(city.population >= floor)) continue;
-    const x = m.w.grid.cx(cell), y = m.w.grid.cy(cell);
-    if (x < vp.x0 - pad || x > vp.x1 + pad || y < vp.y0 - pad || y > vp.y1 + pad) continue;
+  const g = m.w.grid, pad = 2 * g.R, nation = app?.data?.nation ?? null;
+  const cities = app?.data?.cities
+    ?? [...m.w.cityByCell.values()].sort((a, b) => b.population - a.population);
+  const tiered = o.Rpx > 24, L = LAYOUTS.full; // plates show from Rpx 30: full banners
+  const h = L.h + (tiered ? L.yieldH - 2 + TAB_H : 0) + POINTER;
+  let rank = 0;
+  for (const city of cities) {
+    const x = g.cx(city.cell), y = g.cy(city.cell);
+    if (city.cell == null || x < vp.x0 - pad || x > vp.x1 + pad || y < vp.y0 - pad
+        || y > vp.y1 + pad) {
+      continue;
+    }
+    if (rank++ >= rankLimit(o.Rpx)) {
+      break;
+    }
+    const mm = measure(ctx, city, nation?.yields, nation, L);
+    const half = (tiered ? Math.max(mm.plateW, mm.tierW + 12) : mm.plateW) / 2 + 6;
     const [sx, sy] = o.toScreen(x, y);
-    const half = Math.min(110, 40 + String(city.name || "").length * 4);
-    out.push([sx - half, sy - o.Rpx * 0.75 - (o.Rpx > 24 ? 52 : 30), sx + half, sy - o.Rpx * 0.35]);
+    const foot = sy - Math.max(10, o.Rpx * 0.55) + POINTER;
+    out.push([sx - half, foot - h - 4, sx + half, foot + 2]);
   }
   return out;
 }
@@ -53,7 +69,7 @@ function cityViewRects(app, o) {
 function plaques(ctx, vp, o, list, m, app) {
   o.screen();
   const busy = districtCells(app);
-  const placed = bannerRects(m, o, vp);
+  const placed = bannerRects(ctx, m, o, vp, app);
   placed.push(...cityViewRects(app, o));
   const scale = Math.min(1.2, 0.85 + o.Rpx / 200);
   const g = m.w.grid;
@@ -85,7 +101,7 @@ export function platesLayer(m, on, app, wonders, forts) {
     return `${city.id}:${(mm?.placed || []).length}:${(mm?.inCity || []).length}`;
   };
   return {
-    id: "plates", z: 68, minRpx: 30,
+    id: "plates", z: 82, minRpx: 30,
     visible: () => (!!on.wonders && m.wonders.length > 0)
       || (!!on.military && m.installations.length > 0),
     sig: () => `v${m.version}|${on.wonders ? 1 : 0}${on.military ? 1 : 0}|${cvKey()}`,

@@ -66,7 +66,7 @@ function badgeFor(badges, city) {
 const BANNER_RANKS = [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]];
 
 /** How many of the most populous cities in view may get a banner at hex radius Rpx. */
-function rankLimit(Rpx) {
+export function rankLimit(Rpx) {
   const step = BANNER_RANKS.find(([below]) => Rpx < below);
   return step ? step[1] : Infinity;
 }
