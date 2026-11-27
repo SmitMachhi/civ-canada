@@ -129,7 +129,6 @@
   "web/js/format.js": {"long_lines": 1},
   "web/js/icons.js": {"file_lines_over": 1152, "long_functions": 2, "long_lines": 72},
   "web/js/main.js": {"file_lines_over": 1079, "long_functions": 3, "long_lines": 131},
-  "web/js/render/art/city.js": {"file_lines_over": 1446, "long_functions": 9, "long_lines": 128},
   "web/js/render/art/improvements.js": {"file_lines_over": 546, "long_functions": 4, "long_lines": 69},
   "web/js/render/art/lod.js": {"long_lines": 4},
   "web/js/render/art/people.js": {"file_lines_over": 272, "long_lines": 67},
