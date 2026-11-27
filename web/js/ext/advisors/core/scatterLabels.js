@@ -1,7 +1,31 @@
-// Point labels of the scatter plot, and the plot's margins.
+// Axis titles and point labels of the scatter plot, and the plot's margins.
+import { drawEstIcon } from "../../../ui/estimate.js";
 
 export const M = { l: 52, r: 12, t: 10, b: 38 };
 export const SANS = "-apple-system, 'Segoe UI', system-ui, sans-serif";
+
+/**
+ * The axis titles; an estimated axis (x.est / y.est: estimates.json ids) gets the estimate icon
+ * after its title. The icon cannot be hovered: the caller shows the same mark in the DOM nearby.
+ */
+export function axisTitles(c, S) {
+  const { W, H, sx, sy, o } = S;
+  c.fillStyle = "rgba(236,208,142,.9)";
+  c.font = "11px 'Palatino Linotype', Palatino, Georgia, serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  const tx = `${o.x?.label || ""}${sx.log ? " (log)" : ""}`;
+  const ty = `${o.y?.label || ""}${sy.log ? " (log)" : ""}`;
+  const mx = (M.l + W - M.r) / 2, my = (M.t + H - M.b) / 2;
+  c.fillText(tx, mx, H - 9);
+  drawEstIcon(c, o.x?.est, mx + c.measureText(tx).width / 2 + 9, H - 9, 12);
+  c.save();
+  c.translate(11, my);
+  c.rotate(-Math.PI / 2);
+  c.fillText(ty, 0, 0);
+  c.restore();
+  drawEstIcon(c, o.y?.est, 11, my - c.measureText(ty).width / 2 - 9, 12);
+}
 
 function spotFor(S, q, tw, placed) {
   const g = q.r + 3, h2 = 6.5;

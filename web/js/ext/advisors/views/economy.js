@@ -49,7 +49,18 @@ function industryRows(E, geo) {
   return (E.nation.gdp_industries || []).filter((i) => fin(by[i.code]))
     .sort((a, b) => by[b.code] - by[a.code]).map((i) => ({ key: i.code, label: i.name,
       value: by[i.code], text: money(by[i.code]), sub: pct(by[i.code] / tot),
-      icon: advIcon(IND_ICON[i.code]), sector: i.sector }));
+      icon: advIcon(IND_ICON[i.code]), sector: i.sector, plain: i.sector ? null : i.no_sector }));
+}
+
+/** Why the plain rows have no city ranking: nation.json's reasons, each with its rows. */
+function plainNote(rows) {
+  const by = new Map();
+  for (const r of rows.filter((x) => x.plain)) by.set(r.plain, [...(by.get(r.plain) || []), r]);
+  if (!by.size) return "";
+  const n = [...by.values()].flat().length;
+  return `<details class="csl-why"><summary class="csl-note">Why ${n} industries have no city `
+    + `ranking</summary>${[...by].map(([why, list]) => `<p class="csl-note"><b>${esc(list
+      .map((r) => r.label).join("; "))}</b>: ${esc(why)}</p>`).join("")}</details>`;
 }
 
 function drawIndustries(E, host, geo) {
@@ -71,6 +82,8 @@ function drawIndustries(E, host, geo) {
       E.specBody.scrollIntoView({ behavior: "smooth", block: "start" });
     },
   });
+  E.indBars.setSelected(rows.find((r) => r.sector && r.sector === E.industry)?.key ?? null);
+  host.insertAdjacentHTML("beforeend", plainNote(rows));
   if (missing.length) {
     host.insertAdjacentHTML("beforeend", `<p class="csl-note">No row published here: ${esc(
       missing.map((i) => i.name).join(", "))}.</p>`);
@@ -89,7 +102,8 @@ function industries(E) {
   selectBox(body, { label: "For", value: "CA", onChange: (v) => {
     const p = provinces.find((x) => x.pruid === v);
     drawIndustries(E, host, p || E.nat);
-    E.link.base(p ? { provinces: new Set([provinces.indexOf(p)]), dimOthers: true } : null);
+    E.forProvince = p ? provinces.indexOf(p) : null;
+    E.refreshBase();
   }, options: [{ value: "CA", label: "Canada" },
     ...provinces.map((p) => ({ value: p.pruid, label: p.name }))] });
   body.appendChild(host);

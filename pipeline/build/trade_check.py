@@ -11,8 +11,8 @@ from pathlib import Path
 from ..checks.report import is_int, is_num
 from .trade_withheld import withheld_errors
 
-KEYS = ["version", "vintage", "year", "sources", "rule", "path_note", "scope", "units", "modes",
-        "commodities", "zones", "routes", "listed"]
+KEYS = ["version", "vintage", "year", "sources", "rule", "path_note", "scope", "units",
+        "national_mcad", "modes", "commodities", "zones", "routes", "listed"]
 FLOW_KEYS = {"a", "b", "value_mcad", "published_mcad", "tonnes_k", "tkm_m", "mode_mcad", "modes",
              "top_mode", "top_commodity", "suppressed", "lower_bound", "withheld_modes"}
 KINDS = {"cma", "province", "rest_of_province"}
@@ -57,6 +57,21 @@ def zone_error(z, cities: set) -> str | None:
     return None
 
 
+def national_error(doc: dict) -> str | None:
+    national = doc["national_mcad"]
+    dom = national.get("domestic") if isinstance(national, dict) else None
+    if not isinstance(dom, dict) or not {"value_mcad", "published_mcad", "suppressed"} <= set(dom):
+        return "keys"
+    if not (is_num(dom["published_mcad"]) and dom["published_mcad"] > 0):
+        return "published_mcad must be a positive number"
+    if not is_int(dom["suppressed"]) or dom["suppressed"] < 0:
+        return "suppressed must be a non-negative int"
+    whole = dom["suppressed"] == 0
+    if whole != is_num(dom["value_mcad"]) or (whole and dom["value_mcad"] != dom["published_mcad"]):
+        return "value_mcad must equal published_mcad when no cell is suppressed, else be null"
+    return None
+
+
 def load(web_dir, name):
     p = Path(web_dir) / name
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
@@ -71,8 +86,9 @@ def check_trade(web_dir) -> list[tuple[str, str]]:
     cities = {c["id"] for c in load(web_dir, "cities.json") or []}
     zones = {z["id"]: z for z in doc["zones"]}
     modes = {m["id"] for m in doc["modes"]}
-    out = [("FAIL", f"trade.json zone {z.get('id')}: {e}") for z in doc["zones"]
-           if (e := zone_error(z, cities))]
+    out = [("FAIL", "trade.json national: " + e)] if (e := national_error(doc)) is not None else []
+    out += [("FAIL", f"trade.json zone {z.get('id')}: {e}") for z in doc["zones"]
+            if (e := zone_error(z, cities))]
     out += [("FAIL", f"trade.json zone {z['id']}: partners must be domestic zones")
             for z in doc["zones"] if any(p[0] not in zones for p in z.get("partners", []))]
     for key in ("routes", "listed"):

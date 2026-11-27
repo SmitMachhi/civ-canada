@@ -520,7 +520,7 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   "gdp_vintage": "GDP at basic prices, 2022",
   "gdp_industry_vintage": "GDP at basic prices by industry, 2023",
   "gdp_industries": [{"code": "BS210", "name": "Mining, quarrying, and oil and gas extraction",
-                      "sector": "mining" | null}],   // 32 rows, the table's order
+                      "sector": "mining" | null, "no_sector": null | "why"}],   // 32 rows, the table's order
   "nation": { /* same economic shape as a city: Canada, plus the GDP-by-industry fields and
               "low_income": 0.111, Census Profile characteristic 331 (LIM-AT prevalence) for Canada */ },
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
@@ -568,9 +568,12 @@ industries" (metadata parent member, not terminated), with its codes and names, 
 industries, owner-occupied dwellings, non-profit institutions serving households and five government services.
 They add up to the total (rounding to $0.1 million per row); shares are taken of `gdp_industry_total`, never of `gdp`
 (that is 36-10-0468, 2022). `sector` is the nation.json `industries` key whose census jobs the row counts exactly (a
-business-sector row that is one whole NAICS 2017 sector), else null. Cities keep `gdp_by_industry: null` (no GDP by
+business-sector row that is one whole NAICS 2017 sector), else null, and then `no_sector` is the reason (part of one
+sector, several sectors, no workers, or non-profits across sectors; `build/gdp_industries.py` `NO_SECTOR`), which
+the Economy advisor shows on the row. Cities keep `gdp_by_industry: null` (no GDP by
 industry for any CMA or CA). `check` FAILs on a missing code, a non-number, parts that do not add up, an unknown
-`sector` or a city with industry GDP.
+`sector`, a `no_sector` reason missing when `sector` is null (or present when it is not), or a city with
+industry GDP.
 
 ## lenses.json
 
@@ -1079,6 +1082,7 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   "scope": "… air, rail and for-hire truck only (no marine, pipeline or own-account trucking) …",  // quote in the UI
   "units": {"value_mcad": "million current Canadian dollars", "tonnes_k": "thousand tonnes",
             "tkm_m": "million tonne-kilometres"},
+  "national_mcad": {"domestic": {"value_mcad": null, "published_mcad": 1916288.8, "suppressed": 220}},
   "modes": [{"id": "air", "name": "Air"}, {"id": "rail", "name": "Rail"}, {"id": "truck", "name": "For-hire truck"}],
   "commodities": {"1": "Fuel oils and crude petroleum"},          // CFAF commodity group index (a string key) → its name
   "zones": [{"id": "7", "name": "Montréal, Quebec", "short": "Montréal", "kind": "cma|province|rest_of_province",
@@ -1119,6 +1123,10 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   interim), and the app says "withheld" only for those. `modes` sum to 1 when nothing
   is suppressed. A pair with no published value cell is neither a route nor listed. In 2017, 22 of the 30 routes
   have their total withheld (two suppressed air cells each).
+* **National total**: `national_mcad.domestic` is every value cell of the year whose origin and destination are both
+  domestic zones (within-zone flows included), each cell once. `published_mcad` sums the published cells, `suppressed`
+  counts the null ones and `value_mcad` is null when any is suppressed (in 2017: 220 cells, so the app reads "$X +
+  withheld").
 * Values are CFAF's published survey and administrative figures in **million current Canadian dollars**
   (`value_mcad`), **thousand tonnes** (`tonnes_k`, from kilograms) and **million tonne-kilometres** (`tkm_m`).
   `top_mode` and `top_commodity` are the mode and commodity group with the largest published value for the pair.
@@ -1128,7 +1136,8 @@ Freight "trade routes" between the zones of the Canadian Freight Analysis Framew
   `published_mcad`, `value_mcad` equal to it exactly when nothing is suppressed (else null), mode shares summing to 1
   exactly when nothing is suppressed (else null), `lower_bound` matching `suppressed`, ranks in published value order,
   no route on an unanchored zone. It also re-reads the cfaf interim (`trade_withheld.py`) and FAILs when any route,
-  listed flow, mode value or zone total that includes a suppressed source cell is not null.
+  listed flow, mode value or zone total that includes a suppressed source cell is not null, when `withheld_modes`
+  differs from the modes with a suppressed cell, and when `national_mcad.domestic` differs from a recount of the cells.
 
 ### military.json (eager)
 

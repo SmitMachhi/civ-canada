@@ -46,17 +46,22 @@ function barRow(r, i, opts, max) {
   const style = `${pos}width:${wv.toFixed(2)}%;${r.color ? `background:${esc(r.color)}` : ""}`;
   const title = [r.full || r.label, r.sub, r.text].filter(Boolean).join(" · ");
   const tone = r.tone ? ` ${r.tone}` : "";
-  return `<button type="button" role="listitem" class="csl-bar${r.key === opts.selected
-    ? " sel" : ""}" data-key="${esc(r.key)}" title="${esc(title)}">
+  // A row with nothing to click (r.plain: the reason) is a plain list item, not a button.
+  const tag = r.plain ? "div" : "button";
+  const open = r.plain ? `<div role="listitem" class="csl-bar plain"`
+    : `<button type="button" role="listitem" class="csl-bar${r.key === opts.selected
+      ? " sel" : ""}"`;
+  return `${open} data-key="${esc(r.key)}" title="${esc(r.plain ? `${title}. ${r.plain}`
+    : title)}">
     ${opts.rank ? `<span class="rk">${i + 1}</span>` : ""}
     ${r.icon ? `<span class="ic" aria-hidden="true">${r.icon}</span>` : ""}
     <span class="lb">${esc(r.label)}${r.sub ? ` <span class="sub">${esc(r.sub)}</span>` : ""}</span>
     <span class="vl${tone}">${esc(r.text ?? "")}</span>
-    <span class="tr"><i class="${neg ? "neg" : ""}${tone}" style="${style}"></i></span></button>`;
+    <span class="tr"><i class="${neg ? "neg" : ""}${tone}" style="${style}"></i></span></${tag}>`;
 }
 
 /**
- * rows: [{key, label, sub, value, text, color, icon (html), tone: "good"|"bad"}]
+ * rows: [{key, label, sub, value, text, color, icon (html), tone: "good"|"bad", plain: reason}]
  * opts: {diverging, max, onHover(row), onClick(row), selected, rank, compact, ariaLabel}
  */
 export function barList(host, opts) {

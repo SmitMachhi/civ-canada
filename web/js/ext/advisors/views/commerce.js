@@ -1,10 +1,15 @@
 // Commerce advisor ("Master of Trade"): freight trade routes and zones (CFAF 2017), the busiest
 // airports (Statistics Canada air traffic), the ports (Natural Earth, by map rank) and the road
 // and rail network (CanVec).
-import { esc } from "../core/util.js";
+import { esc, fin } from "../core/util.js";
 import { count3, int } from "../core/fmt.js";
 import { missing, section, sourcesHtml, tiles } from "../core/view.js";
-import { routes, zones } from "./commerceTrade.js";
+import { routes } from "./commerceTrade.js";
+import { zoneAt, zones } from "./commerceZones.js";
+import { apply, clearOne, createState, routeLabel, selectRoute, setZone }
+  from "./commerceState.js";
+import { cad, routeKey, value } from "./commerceFmt.js";
+import { routeOverlay } from "./commerceMap.js";
 import { createTable } from "../core/table.js";
 import { focusPoint, siteScale } from "../core/frame.js";
 import { airports } from "./commerceAir.js";
@@ -37,7 +42,28 @@ function ports(T) {
     onClick: (r) => focusPoint(T.app, r.x, r.y, siteScale(T.app, 3)) });
 }
 
-const LAYERS = ["trade", "hubs", "roads", "rail"];
+/** The headline tiles; a total with a withheld cell reads "$X + withheld" (commerceFmt). */
+function headline(T) {
+  const { trade, infra } = T, top = trade.routes?.[0], dom = trade.national_mcad?.domestic;
+  const air = infra.airports.filter((a) => fin(a.enplaned));
+  const busiest = air.reduce((b, a) => (!b || a.enplaned > b.enplaned ? a : b), null);
+  return tiles([
+    // "$X" over "+ withheld": the whole phrase does not fit a phone-width tile on one line
+    { label: "Domestic freight", value: dom ? cad(dom.published_mcad) : "–",
+      sub: `${dom && !fin(dom.value_mcad) ? "+ withheld · " : ""}${trade.year} · by value` },
+    { label: "Largest drawn flow", value: top ? routeLabel(T, top) : "–",
+      sub: top ? `${value(top)} in ${trade.year}` : "" },
+    { label: "Busiest airport", value: busiest ? count3(busiest.enplaned) : "–",
+      sub: busiest ? `${busiest.city || busiest.name} · passengers enplaned ${busiest.year}`
+        : "" },
+    { label: "Airports", value: int(infra.airports.length),
+      sub: `placed on the map · ${int(air.length)} with a ${busiest?.year ?? ""} passenger `
+        + "count" },
+    { label: "Ports", value: int(infra.ports.length), sub: "Natural Earth, no tonnage" },
+  ]);
+}
+
+const LAYERS =["trade", "hubs", "roads", "rail"];
 
 /** Switch the trade, airport, road and rail layers on while the view is open. */
 function showLayers(T) {
@@ -59,19 +85,13 @@ export async function mount(ctx) {
   const zoneById = new Map(trade.zones.map((z) => [z.id, z]));
   const T = { ...ctx, trade, infra, zone: (id) => zoneById.get(id),
     provIdx: new Map(ctx.app.data.provinces.map((p, i) => [p.pruid, i])) };
-  const top = trade.routes?.[0];
-  // a withheld total (a suppressed cell) shows what its published cells add up to
-  const topValue = (r) => (r.value_mcad == null ? `at least $${count3(r.published_mcad * 1e6)}`
-    : `$${count3(r.value_mcad * 1e6)}`);
-  T.el.insertAdjacentHTML("beforeend", tiles([
-    { label: "Largest flow", value: top ? `${T.zone(top.a)?.short} – ${T.zone(top.b)?.short}`
-      : "–", sub: top ? `${topValue(top)} in 2017` : "" },
-    { label: "Airports", value: int(infra.airports.length), sub: "placed on the map" },
-    { label: "Ports", value: int(infra.ports.length), sub: "Natural Earth, no tonnage" },
-  ]));
+  T.el.insertAdjacentHTML("beforeend", headline(T));
   showLayers(T);
+  createState(T);
+  routeOverlay(T);
   routes(T);
   zones(T);
+  apply(T);
   airports(T);
   ports(T);
   network(T);
@@ -79,12 +99,38 @@ export async function mount(ctx) {
     ...infra.sources], [esc(trade.path_note || ""), "Freight values are 2017 (the framework "
     + "is archived); airport counts are 2025."], ["Port tonnage: no openly licensed source "
     + "gives it, so every port is drawn at one size."]));
+  return handlers(T);
+}
+
+const fly = (T, p) => focusPoint(T.app, p.x, p.y, siteScale(T.app, 3));
+
+function handlers(T) {
   return {
     onMapHover(h) {
       if (h.item?.kind === "airport") T.airTable.setHot(h.item.data?.id);
       T.portTable.setHot(h.item?.kind === "port" ? h.item.data?.id : null);
       const r = h.item?.kind === "route" ? h.item.data?.route : null;
-      T.routeBars.setHot(r ? `${r.a}-${r.b}` : null);
+      T.routeBars.setHot(r ? routeKey(r) : null);
+      T.setHotRoute?.(r ? routeKey(r) : null);
+      const z = h.cell >= 0 ? zoneAt(T, h.cell, h.city) : null;
+      T.zoneTable.setHot(z, false);
     },
+    onMapClick(ev) {
+      const kind = ev.item?.kind, data = ev.item?.data;
+      if ((kind === "airport" || kind === "port") && data) {
+        fly(T, data);
+        return true;
+      }
+      if (kind === "route" && T.routeByKey.has(routeKey(data.route))) {
+        selectRoute(T, routeKey(data.route));
+        return true;
+      }
+      if (ev.item) return false; // another layer's site (a fort, a wonder) keeps its own click
+      const z = ev.cell >= 0 ? zoneAt(T, ev.cell, ev.city) : null;
+      if (z == null) return false;
+      setZone(T, z);
+      return true;
+    },
+    onEscape: () => clearOne(T),
   };
 }

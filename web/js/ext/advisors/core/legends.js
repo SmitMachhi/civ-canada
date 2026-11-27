@@ -1,20 +1,24 @@
-// Chart and map legends as HTML strings: a colour ramp, swatches and circle sizes.
+// Chart and map legends as HTML strings: a colour ramp, swatches and circle sizes. `mark` is
+// ready-made HTML after the label (an estimate mark).
 import { esc } from "./util.js";
 
-export function rampLegend({ ramp, domain, fmt = String, label = "", log = false, mid = null }) {
+export function rampLegend({ ramp, domain, fmt = String, label = "", log = false, mid = null,
+  mark = "" }) {
   const stops = ramp.map((c, i) => `${c} ${((i / (ramp.length - 1)) * 100).toFixed(1)}%`).join(",");
   const m = mid != null ? mid : log ? Math.sqrt(domain[0] * domain[1]) : null;
   const midTxt = m != null ? `<span class="mid">${esc(fmt(m))}</span>` : "";
-  return `<div class="csl-legend ramp">${label ? `<span class="t">${esc(label)}</span>` : ""}
+  return `<div class="csl-legend ramp">${label ? `<span class="t">${esc(label)}${mark}</span>`
+    : ""}
     <span class="g" style="background:linear-gradient(90deg,${stops})"></span>
     <span class="ends"><span>${esc(fmt(domain[0]))}</span>${midTxt}
     <span>${esc(fmt(domain[1]))}</span></span></div>`;
 }
 
-export function swatchLegend(items, label = "") {
+export function swatchLegend(items, label = "", mark = "") {
   const it = (x) => `<span class="it"><i style="background:${esc(x.color)}"></i>
     ${esc(x.label)}</span>`;
-  return `<div class="csl-legend sw">${label ? `<span class="t">${esc(label)}</span>` : ""}
+  return `<div class="csl-legend sw">${label ? `<span class="t">${esc(label)}${mark}</span>`
+    : ""}
     ${items.map(it).join("")}</div>`;
 }
 

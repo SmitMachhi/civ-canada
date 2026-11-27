@@ -95,6 +95,7 @@ export function divisionLens(data, key, opts = {}) {
       ? lv.rows[d].v[key] : null));
     return lens({ id: `csl-division-${key}`, name: f?.label || key, format: f?.format || "float",
       unit: f?.unit || "", source: f?.source || "", description: f?.description || "",
+      estimate: f?.estimate || null, // the tooltip's and legend's estimate mark
       domain: robust(lv.rows.map((r) => r.v[key])), ramp: SCIENCE_RAMP, ...opts, values });
   });
 }
