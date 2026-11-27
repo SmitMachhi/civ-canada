@@ -98,9 +98,11 @@ def check_infrastructure(web_dir) -> list[tuple[str, str]]:
     world["grid_obj"] = grid
     taken = city_hexes(grid, cities) | {w["cell"] for w in wonders}
     out += [("FAIL", f"infrastructure.json ports: {e}") for e in port_errors(doc, world, taken)]
-    if any(not (isinstance(u, dict) and u.get("name") and u.get("reason"))
+    if any(not (isinstance(u, dict) and u.get("name") and u.get("reason")
+                and (u.get("enplaned") is None or (is_int(u["enplaned"]) and u["enplaned"] >= 0)))
            for u in doc["unplaced"]):
-        out.append(("FAIL", "infrastructure.json unplaced: each needs a name and a reason"))
+        out.append(("FAIL", "infrastructure.json unplaced: each needs a name, a reason and an "
+                            "enplaned count that is null or a whole number"))
     return out or summary(doc, world["owner"])
 
 

@@ -117,8 +117,10 @@ class AirportTraffic(Source):
         "23-10-0254-01) at Canadian airports, annual",
         publisher="Statistics Canada; airport positions from Natural Resources Canada (CanVec)",
         homepage="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2310025301",
-        license="Statistics Canada Open Licence; Open Government Licence – Canada (CanVec)",
+        license="Statistics Canada Open Licence",
         license_url="https://www.statcan.gc.ca/en/terms-conditions/open-licence",
+        more_licenses=[{"license": "Open Government Licence – Canada (CanVec)",
+                        "license_url": "https://open.canada.ca/en/open-government-licence-canada"}],
         attribution="Adapted from Statistics Canada, Table 23-10-0253-01 Air passenger traffic "
         "at Canadian airports, annual, 2024 and 2025, and Table 23-10-0254-01 Air cargo "
         "traffic at Canadian airports, annual, 2025. This does not constitute an endorsement "

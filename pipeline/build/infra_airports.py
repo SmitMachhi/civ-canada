@@ -127,7 +127,7 @@ def build_airports(traffic, aeros, aero_prov, pruid_of, locate) -> tuple[list, l
         if at is None:
             reason = hit if isinstance(hit, str) else "its aerodrome is off Canadian land"
             unplaced.append({"name": a["name"], "province": pruid, "reason": reason,
-                             "enplaned": a["enplaned"] and round(a["enplaned"])})
+                             "enplaned": None if a["enplaned"] is None else round(a["enplaned"])})
         else:
             placed.append(site(a, hit, at, pruid, years))
     placed.sort(key=lambda s: (s["enplaned"] is None, -(s["enplaned"] or 0), s["name"]))

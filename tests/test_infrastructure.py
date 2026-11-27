@@ -174,6 +174,12 @@ class AirportTest(unittest.TestCase):
         self.assertEqual(placed, [])
         self.assertEqual((unplaced[0]["name"], unplaced[0]["enplaned"]), ("Nowhere Field", None))
 
+    def test_unplaced_published_zero_is_a_whole_zero(self):
+        _, unplaced = infra_airports.build_airports(
+            traffic(("Nowhere Field", "Ontario", 0.0)), [aero("Elsewhere", "X")], ["35"],
+            self.pruid, lambda lon, lat: (1.0, 1.0, 5))
+        self.assertIs(type(unplaced[0]["enplaned"]), int)
+
 
 def dataset(doc):
     a = GRID.index(3, 3)
@@ -227,6 +233,8 @@ class CheckTest(unittest.TestCase):
             "withheld as zero is fine but negative is not": {"airports": [dict(apt, cargo_t=-1)]},
             "unknown province": {"airports": [dict(apt, province="99")]},
             "unplaced without reason": {"unplaced": [{"name": "X"}]},
+            "unplaced count as a float": {
+                "unplaced": [{"name": "X", "province": "48", "reason": "r", "enplaned": 0.0}]},
             "duplicate ids": {"airports": [apt, apt]},
         }
         for name, change in cases.items():
