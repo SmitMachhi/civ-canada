@@ -97,6 +97,10 @@ export const cityFields = () => [
   F("kind", "Type", "text", { group: "Name", description: "Census metropolitan area (CMA), "
     + "census agglomeration (CA), or a province's or territory's largest census subdivision "
     + "where it has neither." }),
+  F("total_income", "Total income", "money", { unit: "$ per year", source: "income_metros",
+    group: "Economy", description: "Total income in 2020 of people aged 15+ in private "
+      + "households: income recipients × their average total income (2021 Census Profile, 25% "
+      + "sample)." }),
   F("power_mw", "Mapped power", "mw", { unit: "MW of mapped sites", source: "nacei_plants",
     group: "Energy", description: "MW of the power sites on the map (resources.json) whose hex "
       + "lies in the city: plants of 100 MW or more, wind and solar of 100 MW or more per hex." }),

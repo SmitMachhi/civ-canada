@@ -54,7 +54,8 @@ export function leaders(E) {
   const { app, cities, link } = E;
   const body = section(E.el, { title: "Leading cities", note: `GDP is published for the 41 CMAs. `
     + `Growth ranks cities of ${count3(CITY_MIN)}+ people (2021 Census against 2016, same `
-    + "boundaries)." });
+    + "boundaries). Total income (2020, every city) is income recipients aged 15+ × their "
+    + "average total income." });
   const withGdp = cities.rows.filter((r) => fin(r.v.gdp));
   const big = cities.rows.filter((r) => (r.v.population || 0) >= CITY_MIN);
   const gMax = Math.max(...withGdp.map((r) => r.v.gdp));
@@ -65,12 +66,16 @@ export function leaders(E) {
       text: (r) => money(r.v.gdp_pc) },
     { key: "growth", label: "Growth", value: (r) => r.v.growth,
       text: (r) => signedPct(r.v.growth) },
+    { key: "total_income", label: "Total income", value: (r) => r.v.total_income,
+      text: (r) => money(r.v.total_income) },
   ];
+  const withIncome = cities.rows.filter((r) => fin(r.v.total_income));
   segmented(body, { label: "Rank by", value: "gdp", options: [
     { value: "gdp", label: "Largest GDP" }, { value: "gdp_pc", label: "GDP per person" },
-    { value: "growth", label: "Fastest growing" }],
+    { value: "growth", label: "Fastest growing" },
+    { value: "total_income", label: "Total income" }],
   onChange: (v) => {
-    E.table.setRows(v === "growth" ? big : withGdp);
+    E.table.setRows(v === "growth" ? big : v === "total_income" ? withIncome : withGdp);
     E.table.setColumns(cols, { key: v, dir: "desc" });
   } });
   E.table = createTable(body, { caption: "Cities by GDP", columns: cols, rows: withGdp,

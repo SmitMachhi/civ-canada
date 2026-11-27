@@ -2,7 +2,8 @@ import { css } from "../color.js";
 import { esc } from "../format.js";
 import { isCapital } from "../world.js";
 import { icon } from "./icon.js";
-import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan } from "./infoPanel.js";
+import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, totalIncomeRow }
+  from "./infoPanel.js";
 import { showPanel, hidePanel } from "./panelSheet.js";
 
 // The city's provinces (pruids) as links to their province panels, labelled by abbreviation.
@@ -53,7 +54,8 @@ export function openCityPanel(city, ctx) {
     headExtra: popLine(city, growth),
     sections: [
       { title: "Yields", html: `<div class="yield-grid">${yieldGrid(nation, city.yields)}</div>` },
-      { title: "Amenities &amp; Housing", html: amenities(city, n) + gdpRow(city) },
+      { title: "Amenities &amp; Housing", html: amenities(city, n) + gdpRow(city)
+        + totalIncomeRow(city) },
       { title: "Districts · labour force by industry", html: industries(city, nation) },
     ],
     foot: `Source: Census Profile, ${esc(nation.vintage)}${gdp}.

@@ -65,7 +65,7 @@ export function citiesLevel(app, idx) {
     const sub = (c.provinces || []).map(abbr).join("–");
     return { key: c.id, name: c.name, full: c.full, sub, level: "cities", ref: c, v: {
       name: c.name, provinces: sub, kind: cityKind(c), ...econValues(c, nation),
-      power_mw: idx.mwByCity.get(c.id) ?? 0,
+      power_mw: idx.mwByCity.get(c.id) ?? 0, total_income: c.total_income ?? null,
     } };
   });
   const byCity = new Map(rows.map((r) => [r.ref, r]));

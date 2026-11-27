@@ -379,6 +379,12 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   null; the field is null for an area the table does not publish. They are estimates, so the 2021 value is not the
   census `population`. `gdp_by_industry` is null (no GDP by industry for CMAs). A field with no Canadian
   source for an area is `null`, never `0`, and `check` accepts that null.
+* **`total_income`** (`yields.total_income`), **`total_income_year`** (2020): every city's total income of people
+  aged 15+ in private households = Census Profile 127 (number of total income recipients) × 128 (their average total
+  income), from `income_metros` (CMA or CA, or Iqaluit's CSD), 25% sample. Plain arithmetic on two published cells,
+  so no estimate flag; null (never 0) when either cell is null or suppressed. `check` FAILs on a value that is not a
+  positive int. Shown as "Total income" in the city panel, the City View economy section, the Economy advisor's
+  leading cities table and the Explorer's cities level.
 * **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest, `null` where the value is null; the 5 cities
   closest in population by |log(p / q)|).
 * Rules for `principal`, `x`/`y`, `cell`, `footprint`, `capital`: "5. Metro equivalent" above.

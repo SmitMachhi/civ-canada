@@ -67,6 +67,15 @@ def ratio(num, den) -> float | None:
     return round(num / den, 4) if num is not None and den else None
 
 
+def total_income(income: dict, cid: str) -> dict:
+    """Total income of a city's people aged 15+: recipients × their average total income (two
+    published Census Profile cells, 127 and 128, of `income_metros`); null when either is null."""
+    area = income["cities"].get(cid) or income["csds"][cid]
+    n, avg = area["recipients"]["value"], area["average_income"]["value"]
+    return {"total_income": None if n is None or avg is None else n * avg,
+            "total_income_year": income["year"]}
+
+
 def economy(rec: dict, gdp: float | None, gdp_year: int) -> dict:
     """Yields + economic profile of one Census Profile geography, plus its GDP (CAD or None)."""
     jobs = {k: rec.get(code) for k, (code, _) in INDUSTRIES.items()}

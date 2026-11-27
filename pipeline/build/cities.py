@@ -16,10 +16,11 @@ from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
 from . import centres, gdp_industries, metros, placement, seats
 from .growth import growth
-from .yields import INDUSTRIES, YIELDS, economy
+from .yields import INDUSTRIES, YIELDS, economy, total_income
 
 REQUIRES = ["_world", "statcan_boundaries", "sac_2021", "census_population", "cgndb",
-            "census_profile", "metro_gdp", "gdp_industry", "cma_estimates", "natural_earth_places"]
+            "census_profile", "metro_gdp", "gdp_industry", "cma_estimates", "natural_earth_places",
+            "income_metros"]
 PRODUCES = ["cities.json", "nation.json"]
 
 PEERS = 5
@@ -142,8 +143,10 @@ def build() -> None:
     cities = [city(a, proj, census["csds"], points, prname, profile, gdp) for a in areas]
     cities.sort(key=lambda c: -c["population"])
     estimates = load_interim("cma_estimates")["areas"]
+    income = load_interim("income_metros")
     for c in cities:
         c["pop_series"] = pop_series(estimates.get(c["id"]), profile_payload["data"]["year"])
+        c.update(total_income(income, c["id"]))
     shapes = city_shapes(proj, bounds["cmas"])
     for line in centres.recentre(cities, centres.centres(proj, bounds["centres"], profile), shapes):
         print(f"    moved to a population centre: {line}")

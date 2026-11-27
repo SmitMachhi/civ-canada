@@ -42,6 +42,9 @@ export function economySection(m) {
   <section class="cv-sec" id="cv-economy" data-sec="economy" aria-labelledby="cv-h-economy">
     <h3 id="cv-h-economy">${icon("y-gold", "•", { size: 15 })}Economy</h3>
     ${gdpBlock(c, nat.nation, m.cityList)}
+    ${c.total_income == null ? "" : `<p class="cv-note">Total income (${c.total_income_year}):
+      <b>${money(c.total_income)}</b>, people aged 15+ in private households with income ×
+      their average total income (Census Profile, 25% sample).</p>`}
     <h4 class="cv-h4">Yields <span class="muted">rank among cities</span></h4>
     <div class="cv-yields">${yields}</div>
     <h4 class="cv-h4">GDP by industry</h4>

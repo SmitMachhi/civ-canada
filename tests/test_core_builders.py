@@ -220,5 +220,18 @@ class DensityTest(unittest.TestCase):
         self.assertEqual(people, [700000, 400000])  # residents: people, not density × hex area
 
 
+class TotalIncomeTest(unittest.TestCase):
+    def test_recipients_times_average_and_null_never_zero(self):
+        fig = lambda v: {"value": v, "flag": "", "ci_low": None, "ci_high": None}  # noqa: E731
+        income = {"year": 2020, "cities": {"001": {"recipients": fig(10), "average_income": fig(5)},
+                                           "002": {"recipients": fig(None),
+                                                   "average_income": fig(5)}},
+                  "csds": {"6204003": {"recipients": fig(2), "average_income": fig(3)}}}
+        self.assertEqual(yields.total_income(income, "001")["total_income"], 50)
+        self.assertIsNone(yields.total_income(income, "002")["total_income"])
+        self.assertEqual(yields.total_income(income, "6204003"),
+                         {"total_income": 6, "total_income_year": 2020})
+
+
 if __name__ == "__main__":
     unittest.main()

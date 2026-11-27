@@ -117,6 +117,16 @@ export function gdpRow(o) {
     `</span><span><b>${money(o.gdp)}</b>${per}</span></div>`;
 }
 
+/** A city's total income (cities.json total_income): recipients × their average total income. */
+export function totalIncomeRow(o) {
+  if (o.total_income == null) return "";
+  const tip = `People aged 15+ in private households with income in ${o.total_income_year} × `
+    + "their average total income (Census Profile, 25% sample)";
+  return `<div class="stat-row" title="${esc(tip)}"><span class="sl">${icon("l-income", "💵",
+    { size: 14 })}Total income (${o.total_income_year})</span><span><b>${money(o.total_income)}`
+    + "</b></span></div>";
+}
+
 // " · ▲ 3.4% since 2021" from growth / growth_years (cities and provinces), compared with Canada in
 // the tooltip. Empty when growth is missing (null means "not measured", never zero).
 export function growthSpan(o, n = null) {

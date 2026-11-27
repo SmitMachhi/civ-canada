@@ -105,7 +105,7 @@ export function mount(ctx) {
   leaders(E);
   specialisation(E);
   E.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, ["gdp_industry", "metro_gdp",
-    "census_profile"], [
+    "income_metros", "census_profile"], [
     "GDP by industry is the 2023 table (36-10-0487); GDP totals for cities and the tiles are the "
       + "2022 table (36-10-0468). Both are at basic prices, but they are different years: "
       + "shares are always taken of the same table's total.",
