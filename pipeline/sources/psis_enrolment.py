@@ -99,7 +99,8 @@ class PsisEnrolment(Source):
         description="Students enrolled at each public college and university (Postsecondary "
         "Student Information System), all students and doctoral students, latest academic "
         "year. A headcount on a snapshot date.",
-        used_for=["Wonders: universities ranked by enrolment"],
+        used_for=["Wonders: research universities' names and enrolment (the ranking is by "
+                  "research council awards)"],
     )
 
     def fetch(self, force=False):
