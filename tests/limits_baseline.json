@@ -8,6 +8,5 @@
   "web/js/ui/cityPanel.js": {"long_lines": 5},
   "web/js/ui/infoPanel.js": {"long_lines": 24},
   "web/js/ui/pedia.js": {"long_functions": 1, "long_lines": 27},
-  "web/js/ui/provincePanel.js": {"long_functions": 1, "long_lines": 8},
-  "web/js/ui/tooltip.js": {"long_lines": 8}
+  "web/js/ui/provincePanel.js": {"long_functions": 1, "long_lines": 8}
 }
