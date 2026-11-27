@@ -93,16 +93,15 @@ function wonders({ at, site }) {
 }
 
 function trade({ at }) {
-  // value_musd: the key render/art/improvements/routes.js still reads (its trade layer is not
-  // ported yet).
-  const route = (a, b, rank, value, mode, from, to) =>
-    ({ a, b, rank, value_musd: value, top_mode: mode, path: [at(...from), at(...to)] });
+  // Zones and their anchor cells, then routes between zones (render/art/improvements/routes.js).
+  const anchors = { 1: [11, 8], 2: [12, 19], 3: [4, 9], 4: [8, 14], 5: [3, 12], 6: [14, 22] };
+  const zones = Object.entries(anchors)
+    .map(([id, rc]) => ({ id, name: `Zone ${id}`, anchor: { cell: at(...rc) } }));
+  const route = (a, b, rank, value, mode) => ({ a, b, rank, value_mcad: value, top_mode: mode });
   return {
-    zones: [], routes: [
-      route("1", "2", 1, 60000, "truck", [11, 8], [12, 19]),
-      route("3", "2", 2, 30000, "pipeline", [4, 9], [12, 19]),
-      route("4", "1", 3, 18000, "water", [8, 14], [13, 6]),
-      route("5", "6", 4, 20000, "rail", [3, 12], [14, 22]),
+    zones, routes: [
+      route("1", "2", 1, 60000, "truck"), route("3", "2", 2, 30000, "pipeline"),
+      route("4", "1", 3, 18000, "water"), route("5", "6", 4, 20000, "rail"),
     ],
   };
 }
