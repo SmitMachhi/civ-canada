@@ -51,7 +51,8 @@ function picker(C) {
     { value: "terrain", label: "Terrain", lens: () => null },
     { value: "faith", label: "Faith", lens: () => "faith" },
     { value: "tradition", label: "Tradition", lens: () => "faith_tradition" },
-    { value: "wellbeing", label: "Wellbeing", lens: () => "wellbeing" }] });
+    { value: "wellbeing", label: "Wellbeing", lens: () => "wellbeing" },
+    { value: "provider", label: "Health care provider", lens: () => "provider" }] });
 }
 
 export async function mount(ctx) {
@@ -79,7 +80,7 @@ export async function mount(ctx) {
     events(C, dis);
   }
   C.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, [...won.sources, "census_religion",
-    "cchs_health", "health_regions_2023", ...(dis?.sources || [])], [
+    "cchs_health", "health_provider", "health_regions_2023", ...(dis?.sources || [])], [
     "Health figures are survey estimates by health region, converted to census divisions by "
       + "population; the wellbeing index is not a happiness measure.",
     "Faith is what residents of private households report, not congregation counts or "

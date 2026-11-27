@@ -11,7 +11,8 @@ LENS_SCALES = {"log", "linear"}
 HIGHER_IS = {"good", "bad", "neutral"}
 CORE_LENSES = ["density", "forest", "farmland", "developed",  # required since C2
                "income", "home", "low_income", "age", "immigrants", "french", "indigenous",
-               "bachelors", "broadband", "commute", "homeownership", "wellbeing", "faith",
+               "bachelors", "broadband", "commute", "homeownership", "wellbeing", "provider",
+               "faith",
                "faith_tradition"]  # required since L6
 KEYS = ["id", "group", "name", "icon", "emoji", "unit", "format", "scale", "domain", "ramp",
         "higher_is", "source", "description", "values"]

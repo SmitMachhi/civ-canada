@@ -304,6 +304,7 @@ value and no text label; its tooltip text comes from `estimates.json`.
 |---|---|
 | `even_spread` | `density` lens (`values`, and `residents` in `lenses/density.json`); City View residents per hex |
 | `health_regions` | `wellbeing` lens; divisions.json `wellbeing`, `health_fair_poor`, `mental_fair_poor`, `mood_disorder` |
+| `provider_regions` | `provider` lens; divisions.json `provider` |
 | `gdp_share` | cities.json row flag `estimates.gdp` on every city that is not one of 36-10-0468's 41 CMAs |
 
 **`gdp_share`** (`build/gdp_shares.py`): 36-10-0468 publishes, per province with a CMA, one row "Non-census
@@ -586,6 +587,7 @@ keep the `even_spread` estimate.
 | `commute` | life | `minutes`, higher bad | average commuting duration, all modes (98-10-0458) | `commute_divisions` | commuters only, May 2021 during COVID-19 |
 | `homeownership` | life | `pct` | owner households ÷ private households (1401 ÷ 1400) | `profile_divisions` | band housing counts as not owned |
 | `wellbeing` | life | `float`, `index (100 = average division)`, higher good | `100 − 10 × mean(z)` over three CCHS shares: perceived health fair or poor, perceived mental health fair or poor, mood disorder (z against the unweighted mean and SD of the divisions that have all three; printed in `description`) | `cchs_health`, `health_regions_2023` | survey estimates, not a happiness measure (the conversion from health regions, the rule below, is the `health_regions` estimate); no physical-activity indicator exists in the table |
+| `provider` | life | `pct` | people 12+ with a regular health care provider (CCHS 2021/2022, 13-10-0113), health regions on 2015/2018 codes converted to divisions (rule below) | `health_provider`, `health_regions_2023` | survey estimates by health region; a hole is a region not matched (flag `provider_regions`) |
 | `faith` | faith | `pct` | residents reporting a religion: 1 − no religion and secular perspectives ÷ total | `census_religion` | what residents of private households report, not congregation counts or attendance |
 | `faith_tradition` | faith | `category` | the published religion group (98-10-0354, the 23 groups under the total and below "Christian") with the most people; "no religion" is not a category | `census_religion` | same caveat; categories are the groups that are largest in at least one division |
 
@@ -595,12 +597,23 @@ keep the `even_spread` estimate.
   no value (CCHS "F", "x" or no row: Nunavik and Terres-Cries-de-la-Baie-James) are left out, and a division whose
   regions with a value hold less than half of its people is null (2021: Nord-du-Québec 2499, 32% covered; Division
   No. 18, Sask. 4718, 9%). Each indicator is converted first, then the index is computed per division.
+* **Regular health care provider** (`division_provider.py`): 13-10-0113 publishes 109 health regions on 2015 codes
+  (2018 for Oxford Elgin St. Thomas, 3575). A table region is used only when (1) its code is a 2023 health region,
+  (2) its name agrees with the 2023 name (accents folded, any dash splits words, generic words such as health,
+  regional, authority, unit and district dropped, one name's words inside the other's) and (3) its survey population
+  aged 12+ (published number of persons ÷ the share) over the 2023 region's 2021 Census population is within 25% of
+  that ratio for Canada. 2021/2022: 89 used; 19 codes are not 2023 regions (all of N.L. and Sask.; Elgin-St. Thomas,
+  Huron, Oxford and Perth in Ont.); Northern Regional Health Authority (Man.) fails the population test. Those
+  regions' divisions are null (a hole; tooltips say "not available"), never filled from neighbours. Then the
+  wellbeing rule (`division_health.by_division`). The method text (built from the same verification) says what was
+  and was not verified: exact outlines are not (a small transfer of area passes both tests). 2021: 35 divisions
+  and 23.9% of land hexes are null.
 * **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
   no census division level; veterans are in military.json by province and by CMA or CA). `disasters`: disasters.json counts events by province or territory only; colouring every
   hex of a province with its count would read as local exposure, so there is no disasters lens.
 * Groups in order: people, prosperity, knowledge, life, faith, land. Icons (`l-income`,
   `l-home`, `l-low-income`, `l-age`, `l-immigrants`, `l-degrees`, `l-broadband`, `l-commute`,
-  `l-homeownership`, `l-wellbeing`, `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
+  `l-homeownership`, `l-wellbeing`, `l-provider` (usaciv's `l-uninsured` art), `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
   their emoji. Every lens has a `note`; the legend shows the source's vintage beside it.
 * lenses.json gains `"omitted": [{"id", "name", "reason"}]`. `check` requires every lens above.
 
@@ -668,7 +681,7 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
               "higher_is": "neutral", "source": "census_population", "description": "..."}],   // column order
   "columns": ["cduid", "name", "province", "population", "land_km2", "density", "income", "home_value",
               "low_income", "median_age", "immigrants", "french", "indigenous", "bachelors", "broadband", "commute",
-              "homeownership", "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder", "faith",
+              "homeownership", "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder", "provider", "faith",
               "faith_tradition", "forest", "crop", "developed", "cma", "cell"],
   "rows": [["1001", "Division No.  1", "10", 270348, 9198.6, 29.4, 87000, 290000, 0.112, ...]]
 }
@@ -680,6 +693,7 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
   `home_value` (lens `home`), `low_income`, `median_age` (lens `age`), `immigrants`, `french`, `indigenous`,
   `bachelors`, `broadband`, `commute`, `homeownership`, `wellbeing` (with its three converted CCHS shares as 0..1), `faith`,
   `faith_tradition` (the category id).
+* `provider` carries `"estimate": ["provider_regions"]`, the lens of that name's value.
 * The four health columns' `fields[j]` carry `"estimate": ["health_regions"]` ("Estimates"): they are converted
   from health regions.
 * `population`: 2021 Census (`census_population`); `land_km2`: Census Profile land area; `density` = population ÷

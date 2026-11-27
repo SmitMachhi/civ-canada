@@ -46,6 +46,13 @@ class HealthProviderTest(unittest.TestCase):
         mka = self.out["regions"]["2015A00074714"]
         self.assertEqual((mka["pct"], mka["low"], mka["status"]), (59.3, 46.8, "E"))
 
+    def test_number_of_persons_is_kept(self):
+        row = rows("Yukon", "2015A00076001", ["77.6"])[:1]
+        row[0]["Characteristics"] = "Number of persons"
+        row[0]["VALUE"] = "27100"
+        out = hp.provider(REAL + row)
+        self.assertEqual(out["regions"]["2015A00076001"]["persons"], 27100.0)
+
     def test_terminated_region_is_null(self):
         elgin = self.out["regions"]["2015A00073531"]
         self.assertTrue(elgin["terminated"])

@@ -124,7 +124,8 @@ def lenses():
 
 
 DIVISION_LENSES = ("income", "home", "low_income", "age", "immigrants", "french", "indigenous",
-                   "bachelors", "broadband", "commute", "homeownership", "wellbeing", "faith")
+                   "bachelors", "broadband", "commute", "homeownership", "wellbeing", "provider",
+                   "faith")
 
 
 def sources():

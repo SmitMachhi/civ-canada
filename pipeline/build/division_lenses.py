@@ -16,10 +16,11 @@ from .division_faith import categories, faith_figures
 from .division_fields import division_figures
 from .division_health import INDICATORS, convert, wellbeing
 from .division_meta import FAITH_TRADITION, LENSES, OMITTED, wellbeing_description
+from .division_provider import figures as provider_figures
 from .resource_check import load
 
 SOURCES = ["profile_divisions", "education_divisions", "commute_divisions", "census_religion",
-           "cchs_health", "health_regions_2023", "broadband"]
+           "cchs_health", "health_regions_2023", "broadband", "health_provider"]
 
 
 def division_metrics(cduids: list[str]) -> tuple[dict, dict, list]:
@@ -30,8 +31,9 @@ def division_metrics(cduids: list[str]) -> tuple[dict, dict, list]:
     health = convert(src["cchs_health"], src["health_regions_2023"], cduids)
     index, stats = wellbeing(health)
     faith = faith_figures(src["census_religion"], cduids)
+    provider = provider_figures(src["health_provider"], src["health_regions_2023"], cduids)
     for c in cduids:
-        figs[c].update({**health[c], **faith[c], "wellbeing": index[c]})
+        figs[c].update({**health[c], **faith[c], "wellbeing": index[c], "provider": provider[c]})
     return figs, stats, categories(src["census_religion"], cduids)
 
 
@@ -58,6 +60,8 @@ def division_lenses(world: dict) -> tuple[list, list]:
             period = load_interim("cchs_health")["period"]
             lens["description"] = wellbeing_description(stats, period)
             lens["estimate"] = ["health_regions"]
+        if lens["id"] == "provider":
+            lens["estimate"] = ["provider_regions"]
         if lens["id"] == "broadband":
             lens["note"] += f" Reference date: {load_interim('broadband')['reference']}."
         out.append(lens)

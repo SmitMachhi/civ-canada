@@ -86,6 +86,14 @@ LENSES = [
          "index (100 = average division)", "float", "good", "cchs_health",
          ["#3b0a1e", "#7a1f3d", "#b9534f", "#e3a35c", "#c9d97a", "#7ecf8e"], "",
          "Canadian Community Health Survey estimates. Not a happiness measure."),
+    lens("provider", "provider", "life", "Health care provider", "l-provider", "🩺",
+         "share of people 12+", "pct", "good", "health_provider",
+         ["#2a0d12", "#5c1f2a", "#94404a", "#c97a6c", "#e9b99a", "#f8ecd8"],
+         "People aged 12 and over who have a regular health care provider (Canadian Community "
+         "Health Survey 2021/2022, Table 13-10-0113), converted from health regions to census "
+         "divisions. Where a region's code does not match the 2023 health regions, its "
+         "divisions have no value.",
+         "Survey estimates by health region, 2021/2022; a hole is a region not matched."),
     lens("faith", "faith", "faith", "Religion", "l-faith", "🕍", "share of residents", "pct",
          "neutral", "census_religion",
          ["#1a1033", "#3d2466", "#6b3d8f", "#a5649c", "#d99a8f", "#f7dca0"],

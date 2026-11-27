@@ -14,10 +14,10 @@ from pathlib import Path
 
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, load_interim_payload, write_web
-from . import gdp_shares
+from . import division_provider, gdp_shares
 
 REQUIRES = ["census_population", "statcan_boundaries", "cchs_health", "health_regions_2023",
-            "census_profile", "metro_gdp", "cities.json"]
+            "census_profile", "metro_gdp", "cities.json", "health_provider", "world.json"]
 PRODUCES = ["estimates.json"]
 SPREAD_INPUTS = ["census_population", "statcan_boundaries"]
 
@@ -25,7 +25,8 @@ SPREAD_INPUTS = ["census_population", "statcan_boundaries"]
 # A published census division figure shown on its own division's hexes is real, not modelled.
 MODELLED = [("lenses.json", "lens", "density"), ("lenses.json", "lens", "wellbeing")]
 MODELLED += [("divisions.json", "field", k) for k in (
-    "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder")]
+    "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder", "provider")]
+MODELLED += [("lenses.json", "lens", "provider")]
 
 
 def gdp_method(test: dict, totals: dict, gdp_year: int) -> dict:
@@ -73,7 +74,12 @@ def build() -> None:
     _, totals = gdp_shares.shares(cities, geos, gdp)
     test = gdp_shares.back_test(cities, geos, gdp)
     assert test["median_abs_error"] <= 0.2, f"back-test too far off: {test}"
-    all_methods = {**methods(period), gdp_shares.METHOD: gdp_method(test, totals, gdp["year"])}
+    world = json.loads((WEB_DATA / "world.json").read_text(encoding="utf-8"))
+    abbr = {p["pruid"]: p["abbr"] for p in world["provinces"]}
+    provider = division_provider.method(load_interim("health_provider"),
+                                        load_interim("health_regions_2023"), abbr)
+    all_methods = {**methods(period), gdp_shares.METHOD: gdp_method(test, totals, gdp["year"]),
+                   "provider_regions": provider}
     write_web("estimates.json", {"version": 1, "methods": all_methods})
 
 

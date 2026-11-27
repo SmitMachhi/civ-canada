@@ -1,7 +1,9 @@
 """Table 13-10-0113-01 (inactive): health characteristics, two-year period estimates (Canadian
 Community Health Survey, CCHS). Kept: "Has a regular healthcare provider", both sexes, total
-12 years and over, the percent with its 95% confidence interval, for the latest period, for
-Canada, each province and territory and each health region.
+12 years and over, the percent with its 95% confidence interval and the published number of
+persons, for the latest period, for Canada, each province and territory and each health region.
+The number ÷ the percent is the survey's population aged 12+ in the area; the builder compares it
+with census populations to check that a region code still denotes the same area.
 
 Health regions are on the boundaries the table publishes: the DGUID is 2015A0007<hruid>, or
 2018A0007<hruid> for one Ontario unit (3575, Oxford Elgin St. Thomas, which replaced 3531
@@ -16,7 +18,8 @@ available (value null). The status of the percent is kept. Percents are crude.
 Interim:
     {"period": "2021/2022", "indicator": str, "nation": cell, "provinces": {pruid: cell},
      "regions": {dguid: {"hruid", "name", "pruid", "terminated": bool, **cell}}}
-where cell = {"pct": float|null, "low": float|null, "high": float|null, "status": str}.
+where cell = {"pct": float|null, "low": float|null, "high": float|null, "status": str,
+                 "persons": float|null}.
 """
 
 import csv
@@ -31,7 +34,7 @@ MEMBER = "13100113.csv"
 INDICATOR = "Has a regular healthcare provider"
 NULL = {"x", "..", "...", "F"}
 PARTS = {"Percent": "pct", "Low 95% confidence interval, percent": "low",
-         "High 95% confidence interval, percent": "high"}
+         "High 95% confidence interval, percent": "high", "Number of persons": "persons"}
 KEEP = {"Indicators": INDICATOR, "Sex": "Both sexes", "Age group": "Total, 12 years and over"}
 
 
