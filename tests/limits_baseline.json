@@ -26,7 +26,6 @@
   "web/dev/trailer/stage.js": {"long_functions": 2, "long_lines": 14},
   "web/dev/trailer/storyboard.js": {"file_lines_over": 210, "long_functions": 1, "long_lines": 68},
   "web/index.html": {"long_lines": 21},
-  "web/js/app/api.js": {"file_lines_over": 344, "long_functions": 4, "long_lines": 60},
   "web/js/app/help.js": {"long_lines": 4},
   "web/js/app/search.js": {"long_functions": 1, "long_lines": 10},
   "web/js/app/share.js": {"file_lines_over": 94, "long_functions": 2, "long_lines": 8},
