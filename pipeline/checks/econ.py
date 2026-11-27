@@ -12,7 +12,8 @@ ECON_KEYS = ["population", "employed", "yields", "jobs", "median_income", "media
              "home_value", "unemployment", "rent_burden", "gdp", "gdp_year", "growth",
              "growth_years"]
 GROWTH_MAX = 0.25  # the pipeline nulls |growth| above this (see pipeline/build/growth.py)
-RULES = ["cities", "principal", "point", "footprint", "capital", "fill", "centre"]
+RULES = ["cities", "principal", "point", "footprint", "capital", "fill", "centre",
+         "specialty"]
 
 
 def check_econ(r: Report, what: str, obj: dict, yield_keys) -> None:
@@ -76,7 +77,8 @@ def check_growth(r: Report, docs: dict) -> None:
 
 def check_nation(r: Report, nat) -> list[str]:
     """Validate nation.json; returns the yield keys it defines (for the city/province checks)."""
-    keys = ["vintage", "year", "gdp_vintage", "nation", "yields", "industries", "rules"]
+    keys = ["vintage", "year", "gdp_vintage", "nation", "yields", "industries", "rules",
+            "specialty"]
     if not need_keys(r, "nation.json", nat, keys):
         if not isinstance(nat, dict):
             return YIELD_KEYS
@@ -103,6 +105,11 @@ def check_nation(r: Report, nat) -> list[str]:
     if not (isinstance(rules, dict) and set(rules) == set(RULES)
             and all(isinstance(v, str) and v for v in rules.values())):
         r.fail(f"nation.json rules: must be {{{', '.join(RULES)}}} with the rule text of each")
+    spec = nat["specialty"]
+    if not (isinstance(spec, dict) and set(spec) == {"min_share", "min_lq"}
+            and is_num(spec["min_share"]) and 0 < spec["min_share"] < 1
+            and is_num(spec["min_lq"]) and spec["min_lq"] >= 1):
+        r.fail("nation.json specialty: must be {min_share in (0, 1), min_lq >= 1}")
     if need_keys(r, "nation.json nation", nat["nation"], ECON_KEYS):
         check_econ(r, "nation.json nation", nat["nation"], out)
     if r.count("FAIL") == fails_before:

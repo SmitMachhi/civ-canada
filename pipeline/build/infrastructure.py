@@ -14,7 +14,8 @@ from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, load_interim_payload, write_web
-from .infra_airports import CLASSES, RULE, SITE_RINGS, aerodrome_provinces, build_airports
+from .infra_airports import CLASSES, RULE, SITE_RINGS, ZOOM, ZOOM_RULE, aerodrome_provinces
+from .infra_airports import build_airports
 from .infra_airports import pruid_lookup
 from .infra_check import check_infrastructure
 from .infra_network import RAIL_TIERS, ROAD_CLASSES, RULES, build_rail, build_roads
@@ -68,7 +69,7 @@ def build() -> None:
         "vintage": {"roads": canvec["vintage"], "rail": canvec["vintage"], "ports": None,
                     "airports": traffic["vintage"]},
         "sources": ["canvec_transport", "airport_traffic"],
-        "rules": {**RULES, "ports": PORTS, "airports": RULE},
+        "rules": {**RULES, "ports": PORTS, "airports": RULE, "zoom": ZOOM_RULE}, "zoom": ZOOM,
         "road_classes": ROAD_CLASSES, "rail_tiers": RAIL_TIERS, "airport_classes": CLASSES,
         "roads": roads, "rail": rail, "water_ends": {"roads": road_ends, "rail": rail_ends},
         "ports": [], "airports": airports, "unplaced": unplaced})

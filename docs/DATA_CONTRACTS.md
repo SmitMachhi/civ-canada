@@ -377,11 +377,15 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
               "unit": "workers|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
   "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "...",
-            "fill": "...", "centre": "..."}
+            "fill": "...", "centre": "...", "specialty": "..."},
+  "specialty": {"min_share": 0.02, "min_lq": 1.15}   // the banner badge rule the browser applies
 }
 ```
 
-`rules` states, as quotable text, every selection rule of "5. Metro equivalent"; the city panel and the Almanac show it.
+`rules` states, as quotable text, every selection rule of "5. Metro equivalent" and the banner badge rule; the city
+panel and the Almanac show it. `specialty`: a city's badge is the industry with the highest location quotient (its
+share of the city's labour force over its share of Canada's) among industries of at least `min_share`, shown only
+when the quotient is at least `min_lq`; `check` FAILs unless `0 < min_share < 1` and `min_lq >= 1`.
 
 **GDP by industry** (`gdp_industry`, Table 36-10-0487-01, `build/gdp_industries.py`), for the nation and each
 province or territory only: `gdp_by_industry` `{code: CAD | null}` (every `gdp_industries` code; null = no row
@@ -759,7 +763,8 @@ and 23-10-0254-01). About 200 kB.
   "vintage": {"roads": "CanVec 1:1M Transport, files of 2019-07-24", "rail": "…", "ports": null,
               "airports": "Statistics Canada air traffic 2025, cargo 2025; CanVec 1:1M aerodromes"},
   "sources": ["canvec_transport", "airport_traffic"],
-  "rules": {"roads": "…", "rail": "…", "ports": "Not available: …", "airports": "…"},   // quoted in the UI
+  "rules": {"roads": "…", "rail": "…", "ports": "Not available: …", "airports": "…", "zoom": "…"},   // quoted in the UI
+  "zoom": {"nas": 10, "regional": 15, "arctic": 22, "other": 36},   // airports drawn from this hex radius (css px), by class
   "road_classes": [{"id": "nhs", "name": "National Highway System or freeway"}, {"id": "highway", "name": "Other multi-lane highway"}],
   "rail_tiers": [{"id": "main", "name": "Main line"}, {"id": "other", "name": "Other Class 1, passenger or commuter line"}],
   "airport_classes": {"nas": "National Airports System", "regional": "…", "arctic": "…", "other": "Other airport"},

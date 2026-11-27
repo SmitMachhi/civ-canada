@@ -14,9 +14,6 @@ const INDUSTRY_ICON = {
   health: ["l-uninsured", "#7a2f2f"], arts: ["y-culture", "#5b3a7e"],
   accommodation: ["y-culture", "#5b3a7e"],
 };
-// an industry must hold at least 2% of a city's jobs to count as its specialty
-const MIN_SHARE = 0.02;
-
 const nationShares = new WeakMap(); // nation object -> {industry: share}
 function sharesOf(jobs) {
   if (!jobs) return null;
@@ -29,12 +26,13 @@ function sharesOf(jobs) {
 }
 
 /**
- * The city's most over-represented industry by location quotient vs the nation:
- * {key, lq, icon, bg} or null.
+ * The city's most over-represented industry by location quotient vs the nation, by the rule in
+ * nation.json `specialty` (min_share, min_lq): {key, lq, icon, bg} or null.
  */
 export function specialty(city, nation) {
   const nj = nation?.nation?.jobs ?? nation?.jobs;
-  if (!nj || !city.jobs) return null;
+  const rule = nation?.specialty;
+  if (!nj || !rule || !city.jobs) return null;
   let ns = nationShares.get(nj);
   if (ns === undefined) {
     ns = sharesOf(nj);
@@ -44,12 +42,12 @@ export function specialty(city, nation) {
   if (!ns || !cs) return null;
   let best = null;
   for (const [k, share] of Object.entries(cs)) {
-    if (share < MIN_SHARE || !(ns[k] > 0)) continue;
+    if (share < rule.min_share || !(ns[k] > 0)) continue;
     const icon = hasIcon(`i-${k}`)
       ? [`i-${k}`, INDUSTRY_ICON[k]?.[1] || "#3a4a5e"] : INDUSTRY_ICON[k];
     if (!icon || !hasIcon(icon[0])) continue;
     const lq = share / ns[k];
     if (!best || lq > best.lq) best = { key: k, lq, icon: icon[0], bg: icon[1] };
   }
-  return best && best.lq >= 1.15 ? best : null;
+  return best && best.lq >= rule.min_lq ? best : null;
 }

@@ -24,6 +24,10 @@ CLASS_CODE = {"National Airports System": "nas", "Regional-Local": "regional",
 RANK = {"National Airports System": 0, "Regional-Local": 1, "Arctic Airport": 2}  # policy classes
 CLASSES = {"nas": "National Airports System", "regional": "Regional or local airport",
            "arctic": "Arctic airport", "other": "Other airport"}
+ZOOM = {"nas": 10, "regional": 15, "arctic": 22, "other": 36}  # drawn from this hex radius (px)
+ZOOM_RULE = ("Airports are drawn from a hex radius of " + ", ".join(
+    f"{px} px ({CLASSES[k].lower()})" for k, px in ZOOM.items())
+    + ", so small fields appear only close in.")
 RULE = ("Every airport of Statistics Canada's passenger and cargo tables, placed on a CanVec 1:1M "
         "aerodrome by name: each aerodrome takes the province or territory whose 2021 boundary "
         "holds it, and an airport matches only aerodromes of its own province (same words once "

@@ -23,7 +23,8 @@ ECON = {"population": 1000, "employed": 500, "yields": YIELDS,
         "home_value": 300000, "unemployment": 0.05, "rent_burden": 0.24, "gdp": 3.5e9,
         "gdp_year": 2022, "growth": 0.031, "growth_years": [2016, 2021]}
 RULES = {k: "rule text"
-         for k in ("cities", "principal", "point", "footprint", "capital", "fill", "centre")}
+         for k in ("cities", "principal", "point", "footprint", "capital", "fill", "centre",
+                   "specialty")}
 
 
 def owner_of(i):
@@ -140,6 +141,7 @@ def dataset():
               "gdp_industries": [{"code": "BS210", "name": "Mining", "sector": "agriculture"},
                                  {"code": "GS620", "name": "Government health", "sector": None}],
               "industries": {"agriculture": "Agriculture"}, "rules": RULES,
+              "specialty": {"min_share": 0.02, "min_lq": 1.15},
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f",
                           "unit": "cad" if k == "gold" else "workers", "description": "d"}
                          for k in YIELD_KEYS]}
@@ -302,6 +304,7 @@ CASES = {
     "yield in usd": setp([NAT, "yields", 2], "unit", "usd"),
     "rules missing": lambda w: w[NAT].pop("rules"),
     "rule without text": setp([NAT, "rules"], "point", ""),
+    "specialty share of 2": setp([NAT, "specialty"], "min_share", 2),
     "industry parts not the total": setp([P, 0, "gdp_by_industry"], "GS620", 80.0),
     "industry code missing": lambda w: w[NAT]["nation"]["gdp_by_industry"].pop("BS210"),
     "industry sector unknown": setp([NAT, "gdp_industries", 0], "sector", "mines"),

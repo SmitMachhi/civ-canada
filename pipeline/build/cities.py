@@ -25,6 +25,12 @@ PRODUCES = ["cities.json", "nation.json"]
 PEERS = 5
 RANK_KEYS = ["population", "gdp", "gdp_per_capita", "growth"] + [y["key"] for y in YIELDS]
 DGUID = {True: "2021S0503", False: "2021S0504"}  # Census Profile prefix of a CMA / CA
+SPECIALTY = {"min_share": 0.02, "min_lq": 1.15}  # the banner badge rule, read by the browser
+SPECIALTY_RULE = (
+    "A city's banner badge is its most over-represented industry: the highest location quotient "
+    "(the industry's share of the city's labour force over its share of Canada's), among "
+    f"industries holding at least {SPECIALTY['min_share']:.0%} of the city's labour force, shown "
+    f"only when that quotient is at least {SPECIALTY['min_lq']:g}.")
 
 
 def add_ranks(cities: list[dict]) -> None:
@@ -138,5 +144,6 @@ def build() -> None:
         "gdp_vintage": gdp_payload["vintage"], "gdp_industry_vintage": by_industry["vintage"],
         "gdp_industries": gdp_industries.industries(by_industry["data"]),
         "nation": nation, "yields": YIELDS,
-        "industries": {k: label for k, (_, label) in INDUSTRIES.items()}, "rules": metros.RULES,
+        "industries": {k: label for k, (_, label) in INDUSTRIES.items()},
+        "rules": {**metros.RULES, "specialty": SPECIALTY_RULE}, "specialty": SPECIALTY,
     })

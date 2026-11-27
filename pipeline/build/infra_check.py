@@ -12,9 +12,10 @@ from pathlib import Path
 
 from ..checks.report import is_int, is_num
 from ..core.hexgrid import HexGrid
+from .infra_airports import ZOOM, ZOOM_RULE
 
-KEYS = ["version", "vintage", "sources", "rules", "road_classes", "rail_tiers", "airport_classes",
-        "roads", "rail", "water_ends", "ports", "airports", "unplaced"]
+KEYS = ["version", "vintage", "sources", "rules", "zoom", "road_classes", "rail_tiers",
+        "airport_classes", "roads", "rail", "water_ends", "ports", "airports", "unplaced"]
 AIRPORT_KEYS = {"id", "name", "aerodrome", "city", "class", "enplaned", "enplaned_prev",
                 "passengers", "cargo_t", "year", "cargo_year", "x", "y", "cell", "province",
                 "division", "cma", "placed_by"}
@@ -88,6 +89,8 @@ def check_infrastructure(web_dir) -> list[tuple[str, str]]:
     ids = [a.get("id") for a in doc["airports"] if isinstance(a, dict)]
     if len(ids) != len(set(ids)):
         out.append(("FAIL", "infrastructure.json airports: duplicate ids"))
+    if doc["zoom"] != ZOOM or doc["rules"].get("zoom") != ZOOM_RULE:
+        out.append(("FAIL", f"infrastructure.json: zoom must be {ZOOM} with its rule text"))
     if doc["ports"] or not doc["rules"].get("ports"):
         out.append(("FAIL", "infrastructure.json: ports must be [] with a rule saying why"))
     if any(not (isinstance(u, dict) and u.get("name") and u.get("reason"))

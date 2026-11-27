@@ -180,7 +180,9 @@ def dataset(doc):
     b = GRID.neighbours(a)[0]
     x, y = centre(a)
     base = {
-        "version": 1, "vintage": {}, "sources": [], "rules": {"ports": "Not available."},
+        "version": 1, "vintage": {}, "sources": [],
+        "rules": {"ports": "Not available.", "zoom": infra_airports.ZOOM_RULE},
+        "zoom": infra_airports.ZOOM,
         "road_classes": infra_network.ROAD_CLASSES, "rail_tiers": infra_network.RAIL_TIERS,
         "airport_classes": infra_airports.CLASSES,
         "roads": [[min(a, b), max(a, b), 0, "Route 1"]], "rail": [[min(a, b), max(a, b), 1]],
@@ -208,6 +210,9 @@ class CheckTest(unittest.TestCase):
     def test_good_file_passes_and_missing_is_a_note(self):
         self.assertNotIn("FAIL", levels(dataset({})))
         self.assertEqual(levels({}), ["NOTE"])
+
+    def test_airport_zoom_rule_must_be_stored(self):
+        self.assertIn("FAIL", levels(dataset({"zoom": {**infra_airports.ZOOM, "nas": 1}})))
 
     def test_bad_files_fail(self):
         good = dataset({})["infrastructure.json"]

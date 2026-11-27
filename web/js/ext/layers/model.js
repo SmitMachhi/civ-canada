@@ -34,14 +34,13 @@ export function wonderMotif(w, x) {
 }
 
 // Zoom rules (hex radius in css px) and sizes (css px), per site kind. Exported for the gallery and
-// the docs.
+// the docs. Airports are drawn from the hex radius infrastructure.json `zoom` gives their class.
 export const SITE_RULES = {
   port: {
     minRpx: (p) => (p.rank <= 12 ? 10 : p.rank <= 50 ? 22 : 40),
     size: (tier, Rpx) => clamp(Rpx * [1.0, 0.86, 0.72][tier], 13, [66, 58, 50][tier]),
   },
   airport: {
-    minRpx: (tier) => [10, 15, 22, 36, 36][tier],
     size: (tier, Rpx) => clamp(Rpx * [1.0, 0.86, 0.72, 0.62, 0.62][tier], 12,
       [62, 54, 46, 40, 40][tier]),
   },
@@ -66,7 +65,7 @@ function setInfrastructure(m, w, data) {
     const tier = airportTier(a);
     return {
       kind: "airport", data: a, cell: a.cell, tier, prio: 400 + tier * 1000 + k,
-      minRpx: SITE_RULES.airport.minRpx(tier), pref: towards(w, a, 30),
+      minRpx: data.zoom[a.class], pref: towards(w, a, 30),
     };
   });
 }
