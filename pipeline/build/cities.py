@@ -40,6 +40,9 @@ BANNER_RULE = (
     + ", and every city closer in, within a count budget that grows with the screen. A banner "
     f"with no room beside its city may rise up to {BANNERS['lifts']} rows on a leader line "
     "while the yield rows are hidden; otherwise it is left out.")
+POP_STATUS = (
+    "A year marked preliminary is Statistics Canada's preliminary postcensal estimate: published, "
+    "to be revised, not an estimate made here. Table 17-10-0148, note: \"{note}\"")
 ECONOMY_SCATTER = {"min_population": 250000}
 ECONOMY_SCATTER_RULE = (
     "The Economy advisor's city scatter shows cities of at least "
@@ -52,6 +55,12 @@ def pop_series(series: dict | None, since: int) -> dict | None:
     if series is None:
         return None
     return {y: v for y, v in sorted(series.items()) if int(y) >= since}
+
+
+def pop_status(series: dict | None, status: dict) -> dict | None:
+    """{year: "preliminary"} of the years of `series` the table marks so (cma_estimates
+    `status`, read from its metadata), or None without a series."""
+    return None if series is None else {y: s for y, s in status.items() if y in series}
 
 
 def city(area, proj, csd_pop, points, prname, profile, gdp) -> dict:
@@ -70,7 +79,7 @@ def city(area, proj, csd_pop, points, prname, profile, gdp) -> dict:
         "principal": {**principal, "cgndb": pt["id"]},
         "x": round(x, 1), "y": round(y, 1), "csds": csds,
         **economy(rec, gdp["cmas"].get(area["cmauid"]), gdp["year"]), **growth(rec),
-        "pop_series": None,  # set in build() from cma_estimates
+        "pop_series": None, "pop_status": None,  # set in build() from cma_estimates
     }
 
 
@@ -115,10 +124,12 @@ def build() -> None:
     areas += metros.fill_areas(world["provinces"], areas, census["csds"], census["names"])
     cities = [city(a, proj, census["csds"], points, prname, profile, gdp) for a in areas]
     cities.sort(key=lambda c: -c["population"])
-    estimates = load_interim("cma_estimates")["areas"]
+    estimates = load_interim("cma_estimates")
     income = load_interim("income_metros")
     for c in cities:
-        c["pop_series"] = pop_series(estimates.get(c["id"]), profile_payload["data"]["year"])
+        c["pop_series"] = pop_series(estimates["areas"].get(c["id"]),
+                                     profile_payload["data"]["year"])
+        c["pop_status"] = pop_status(c["pop_series"], estimates["status"])
         c.update(total_income(income, c["id"]))
     shapes = city_shapes(proj, bounds["cmas"])
     for line in centres.recentre(cities, centres.centres(proj, bounds["centres"], profile), shapes):
@@ -134,15 +145,14 @@ def build() -> None:
     city_ranks.add_ranks(cities, RANK_KEYS)
     print(f"    {len(cities)} cities; {estimated} with estimated GDP")
     write_web("cities.json", cities)
-    write_web("nation.json", nation_doc(profile_payload, gdp_payload,
-                                        load_interim("cma_estimates")["canada"]))
+    write_web("nation.json", nation_doc(profile_payload, gdp_payload, estimates))
 
 
-def nation_doc(profile_payload: dict, gdp_payload: dict, canada: dict) -> dict:
+def nation_doc(profile_payload: dict, gdp_payload: dict, estimates: dict) -> dict:
     profile, gdp = profile_payload["data"]["geos"], gdp_payload["data"]
     by_industry = load_interim_payload("gdp_industry")
     nation = {**economy(profile["2021A000011124"], gdp["nation"], gdp["year"]),
-              "gdp_per_capita": per_capita(gdp["nation"], canada, gdp["year"]),
+              "gdp_per_capita": per_capita(gdp["nation"], estimates["canada"], gdp["year"]),
               **gdp_industries.fields(by_industry["data"], by_industry["data"]["nation"]),
               **growth(profile["2021A000011124"]),
               "low_income": round(profile["2021A000011124"]["331"] / 100, 3)}
@@ -151,7 +161,8 @@ def nation_doc(profile_payload: dict, gdp_payload: dict, canada: dict) -> dict:
         "gdp_vintage": gdp_payload["vintage"], "gdp_industry_vintage": by_industry["vintage"],
         "gdp_industries": gdp_industries.industries(by_industry["data"]),
         "nation": nation, "yields": YIELDS,
-        "descriptions": {"gdp_per_capita": PER_CAPITA.format(year=gdp["year"])},
+        "descriptions": {"gdp_per_capita": PER_CAPITA.format(year=gdp["year"]),
+                         "pop_status": POP_STATUS.format(note=estimates["status_note"])},
         "industries": {k: label for k, (_, label) in INDUSTRIES.items()},
         "rules": {**metros.RULES, "specialty": SPECIALTY_RULE, "banners": BANNER_RULE,
                   "economy_scatter": ECONOMY_SCATTER_RULE, "seat": seats.RULE,

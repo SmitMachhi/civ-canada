@@ -149,6 +149,8 @@
 .cv-spark .cv-lab { font: 600 11px var(--sans); fill: var(--ink); paint-order: stroke;
   stroke: #101822; stroke-width: 3px; }
 .cv-spark .cv-lab-hi { fill: var(--gold-bright); font-size: 12px; }
+.cv-spark .cv-ax-st, .cv-card-h .cv-st { font: 400 10px var(--sans); fill: var(--ink-dim);
+  color: var(--ink-dim); letter-spacing: 0; text-transform: none; }
 .cv-spark .cv-grid { stroke: rgba(201,164,92,.12); stroke-dasharray: 2 4; }
 
 .cv-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 12px; }

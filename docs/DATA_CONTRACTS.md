@@ -262,8 +262,8 @@ FAILs on an empty `attribution`.
   force by industry (all), 2262..2281 its 20 NAICS 2017 sectors (`build/yields.py` `INDUSTRIES`). `metro_gdp`:
   `{year, nation, provinces: {pruid: CAD}, cmas: {CMAUID: CAD}}` (Ottawa - Gatineau's two parts added).
   `census_population`: `{nation, provinces, divisions, csds: {code: int|null}, names: {csduid: name}}`.
-  `cma_estimates`: `{areas: {CMAUID: {year: int|null}}, canada: {year: int|null}}`, whole CMAs (`2021S0503`) and
-  CAs (`2021S0504`), and Canada (`2021A00001124`) apart.
+  `cma_estimates`: `{areas: {CMAUID: {year: int|null}}, canada: {year: int|null}, status: {year: "preliminary"},
+  status_note}`, whole CMAs (`2021S0503`) and CAs (`2021S0504`), and Canada (`2021A00001124`) apart.
 
 ## Estimates
 
@@ -399,7 +399,13 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   `cma_estimates` (Table 17-10-0148-01, July 1 estimates on 2021 boundaries, the whole CMA or CA row, all genders
   and ages) for every year from nation.json `year` (the census year) to the latest; a year with a null symbol is
   null; the field is null for an area the table does not publish. They are estimates, so the 2021 value is not the
-  census `population`. `gdp_by_industry` is null (no GDP by industry for CMAs).
+  census `population`. `pop_status` (null exactly when `pop_series` is): `{year: "preliminary"}` for the years
+  of the series the publisher marks preliminary, read from the table (a "p" STATUS symbol, empty in this release)
+  and from its metadata note ("… and preliminary postcensal for 2025"; `cma_estimates` `status`, the note quoted in
+  `status_note` and nation.json `descriptions.pop_status`); the build raises if no single note names those years
+  or the latest is not the table's latest year. A preliminary figure is published, not an estimate: no estimate
+  mark. The City View prints the word after the sparkline's last value and its tooltip, and beside the
+  population heading and growth figure that use it. `gdp_by_industry` is null (no GDP by industry for CMAs).
 * **`gdp_per_capita`** (cities and nation.json `nation`, `build/yields.py` `per_capita`): `gdp` ÷ the July 1
   population estimate of `gdp_year` (`pop_series`, or `cma_estimates` `canada` for the nation), rounded to whole
   dollars, as note 2 of Table 36-10-0468 advises (it names 17-10-0135, which 17-10-0148 replaces); null where that
@@ -524,7 +530,7 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   "banners": {"ranks": [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]], "lifts": 3},
   "economy_scatter": {"min_population": 250000},
   "gdp_ranks": {"keys": ["gdp", "gdp_per_capita", "gold"], "unranked": "not ranked: estimate"},
-  "descriptions": {"gdp_per_capita": "..."},   // text of a field the browser shows, from the builder
+  "descriptions": {"gdp_per_capita": "...", "pop_status": "..."},   // text of a field the browser shows, from the builder
   "sources": ["statcan_boundaries", "sac_2021", "census_population", "cgndb", "…"]   // cities.json's too
 }
 ```

@@ -89,14 +89,17 @@ export function citizensSection(m) {
   const series = popSeries(c);
   const ch = series.length >= 2 ? series.at(-1).value / series[0].value - 1 : null;
   const span = series.length ? `${series[0].year}–${series.at(-1).year}` : "";
+  // the latest year may be the publisher's preliminary figure: say so beside what uses it
+  const st = series.at(-1)?.status ? ` <small class="cv-st" title="${esc(m.nation.descriptions
+    ?.pop_status || "")}">${esc(series.at(-1).status)}</small>` : "";
   return `
   <section class="cv-sec" id="cv-citizens" data-sec="citizens" aria-labelledby="cv-h-citizens">
     <h3 id="cv-h-citizens">${icon("pop", "•", { size: 15 })}Citizens</h3>
     <div class="cv-citizens" data-citizens>${citizensHtml(m, undefined)}</div>
     <h4 class="cv-h4">Population</h4>
     <div class="cv-card">
-      <div class="cv-card-h"><span>Population ${span}</span>${ch != null
-        ? `<span class="${ch >= 0 ? "good" : "bad"}">${signed(ch)}</span>` : ""}</div>
+      <div class="cv-card-h"><span>Population ${span}${st}</span>${ch != null
+        ? `<span class="${ch >= 0 ? "good" : "bad"}">${signed(ch)}${st}</span>` : ""}</div>
       ${sparkline(series, { fmt: (v) => popShort(v), title: `Population of ${c.name} by year` })}
       <p class="cv-note">Statistics Canada population estimates (July 1, 2021 boundaries). They
         differ from the 2021 Census count above.</p>
