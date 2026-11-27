@@ -32,7 +32,7 @@ def build() -> None:
     csd_city = {}
     for c in sorted(cities, key=lambda c: c["population"]):
         csd_city.update({csd: c["id"] for csd in c["csds"]})   # the most populous city wins
-    figs, _, _ = division_metrics(world["divisions"])
+    figs = division_metrics(world["divisions"], rings_of)[0]
     land = cover_shares([rings_of[c] for c in world["divisions"]], load_interim("landcover_2020"))
     hexes = cells(world, rings_of)
     csd_pop, div_pop = pop["data"]["csds"], pop["data"]["divisions"]

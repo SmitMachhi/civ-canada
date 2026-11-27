@@ -118,7 +118,9 @@ class RuleTextTest(unittest.TestCase):
             desc = (wellbeing_description(stats, "2023/2024") if meta["id"] == "wellbeing"
                     else meta["description"])
             flagged = bool(meta.get("estimate")) or meta["id"] == "wellbeing"
-            self.assertEqual("published figure" in desc, not flagged, meta["id"])
+            self.assertEqual("figure shown is published" in desc,
+                             not flagged and meta["id"] != "disasters", meta["id"])
+            self.assertEqual("no estimate mark" in desc, not flagged, meta["id"])
             self.assertEqual("carries the estimate mark" in desc, flagged, meta["id"])
 
 

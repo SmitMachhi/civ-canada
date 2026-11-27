@@ -52,7 +52,8 @@ function picker(C) {
     { value: "faith", label: "Faith", lens: () => "faith" },
     { value: "tradition", label: "Tradition", lens: () => "faith_tradition" },
     { value: "wellbeing", label: "Wellbeing", lens: () => "wellbeing" },
-    { value: "provider", label: "Health care provider", lens: () => "provider" }] });
+    { value: "provider", label: "Health care provider", lens: () => "provider" },
+    { value: "disasters", label: "Disasters", lens: () => "disasters" }] });
 }
 
 export async function mount(ctx) {
@@ -85,8 +86,8 @@ export async function mount(ctx) {
       + "population; the wellbeing index is not a happiness measure.",
     "Faith is what residents of private households report, not congregation counts or "
       + "attendance.",
-  ], ["A disasters lens by division and declarations by area: the Canadian Disaster Database "
-    + "has no division or declaration file, so disasters are counted by province only.",
+  ], ["Disaster declarations by area: the Canadian Disaster Database has no declaration file; "
+    + "the Disasters lens counts its events by census division where their place is named.",
   "Loneliness and local amenities by census division."]));
   return {
     onMapHover(h) {

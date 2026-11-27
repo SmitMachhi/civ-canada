@@ -627,9 +627,18 @@ keep the `even_spread` estimate.
   reads 13-10-0113's metadata the same way; its notes state no coverage (`coverage: null`), so the `provider` note
   says so and quotes 13-10-0972's note, attributed to that table (which covers adults 18+, 2023/2024).
 * **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
-  no census division level; veterans are in military.json by province and by CMA or CA). `disasters`: disasters.json counts events by province or territory only; colouring every
-  hex of a province with its count would read as local exposure, so there is no disasters lens.
-* Groups in order: people, prosperity, knowledge, life, faith, land. Icons (`l-income`,
+  no census division level; veterans are in military.json by province and by CMA or CA).
+* **Disasters** (`division_disasters.py`, group `hazards`, `int`, unit `events`, higher bad, source `cdd`; also
+  divisions.json `disasters`): Canadian Disaster Database events of every category and group, each counted once in
+  the 2021 division holding the POINT the database publishes for it (`GEOG_OBJ`), when (1) it is a point, not an
+  area; (2) it falls inside a division outline (point in polygon on the division rings, not the hex's division);
+  (3) the event's `PLACE` text names a `cgndb` populated place (accents and case folded, whole words) within 25 km
+  (one hex radius) of that point. Test (3) is what makes the point the place: the database also publishes regional
+  points ("Prairie Provinces" at 105°W 50°N, "Canada" in Toronto, "Southern Ontario" in Halton), which name no place
+  near them and are left out; nothing is moved or snapped. An event naming several places counts once, at its one
+  point. A 0 is no located event. The description states the year window and how many events each test leaves out,
+  from the data; a count of published events is not an estimate, so no flag.
+* Groups in order: people, prosperity, knowledge, life, faith, hazards, land. Icons (`l-income`,
   `l-home`, `l-low-income`, `l-age`, `l-immigrants`, `l-degrees`, `l-broadband`, `l-commute`,
   `l-homeownership`, `l-wellbeing`, `l-provider` (usaciv's `l-uninsured` art), `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
   their emoji. Every lens has a `note`; the legend shows the source's vintage beside it.
@@ -1256,13 +1265,15 @@ map switch is first turned on.
   next to every cost.
 * **Map**: an event with a published point (`GEOG_OBJ` POINT) inside the map frame has `x`, `y` and `cell` (the hex at
   the point, land or water). Events published as a polygon or with no geometry have no point and are not drawn;
-  nothing is placed by guess, and no event is assigned to census divisions.
+  nothing is placed by guess. disasters.json assigns no event to a census division: the Disasters lens does that
+  by its own rule ("Division lenses (L6)").
 * **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
   counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
   `dead` = the published deaths of the events that name **only** that province (an epidemic naming all 13 publishes
   one national toll, which is never given to each; nulls skipped, a lower bound), `since_2000` = events
   starting in 2000 or later.
-* Not ported: FEMA county declarations and the county `disasters` lens (no Canadian declaration file), NOAA's
+* Not ported: FEMA county declarations (no Canadian declaration file; the `disasters` lens counts CDD events by
+  division instead), NOAA's
   CPI-adjusted billion-dollar list (CDD costs are not adjusted and not limited by size).
 * `disasters.py` defines `check(web_dir)`: keys, all 13 provinces, cells in range, counts against the events, and
   counts by group and by province.

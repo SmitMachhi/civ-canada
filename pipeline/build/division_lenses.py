@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..core import lensfiles
 from ..core.store import load_interim
+from .division_disasters import counts as disaster_counts, describe as describe_disasters
 from .division_faith import categories, faith_figures
 from .division_fields import division_figures
 from .division_health import INDICATORS, convert, coverage, provider_coverage, wellbeing
@@ -20,11 +21,12 @@ from .division_provider import figures as provider_figures
 from .resource_check import load
 
 SOURCES = ["profile_divisions", "education_divisions", "commute_divisions", "census_religion",
-           "cchs_health", "health_regions_2023", "broadband", "health_provider"]
+           "cchs_health", "health_regions_2023", "broadband", "health_provider", "cdd", "cgndb"]
 
 
-def division_metrics(cduids: list[str]) -> tuple[dict, dict, list]:
-    """cduid -> every L6 figure; the wellbeing stats; the faith categories."""
+def division_metrics(cduids: list[str], rings_of: dict) -> tuple[dict, dict, list]:
+    """cduid -> every L6 figure; what the lens texts state (wellbeing stats, disasters
+    summary); the faith categories. rings_of = cduid -> the division's 2021 rings."""
     src = {s: load_interim(s) for s in SOURCES}
     figs = division_figures(cduids, src["profile_divisions"], src["education_divisions"],
                             src["commute_divisions"], src["broadband"])
@@ -32,9 +34,13 @@ def division_metrics(cduids: list[str]) -> tuple[dict, dict, list]:
     index, stats = wellbeing(health)
     faith = faith_figures(src["census_religion"], cduids)
     provider = provider_figures(src["health_provider"], src["health_regions_2023"], cduids)
+    hazards, summary = disaster_counts(src["cdd"]["events"], src["cgndb"]["places"], rings_of,
+                                       cduids)
     for c in cduids:
-        figs[c].update({**health[c], **faith[c], "wellbeing": index[c], "provider": provider[c]})
-    return figs, stats, categories(src["census_religion"], cduids)
+        figs[c].update({**health[c], **faith[c], "wellbeing": index[c], "provider": provider[c],
+                        "disasters": hazards[c]})
+    return figs, {"wellbeing": stats, "disasters": summary}, categories(src["census_religion"],
+                                                                       cduids)
 
 
 def by_hex(division: list[int], vals: list) -> list:
@@ -42,10 +48,10 @@ def by_hex(division: list[int], vals: list) -> list:
     return [vals[k] if k >= 0 else None for k in division]
 
 
-def division_lenses(world: dict) -> tuple[list, list]:
+def division_lenses(world: dict, rings_of: dict) -> tuple[list, list]:
     """The L6 lenses in LENSES order, and the omitted upstream lenses."""
     cduids = world["divisions"]
-    figs, stats, cats = division_metrics(cduids)
+    figs, stats, cats = division_metrics(cduids, rings_of)
     out = []
     for meta in LENSES:
         lens = {**meta}
@@ -62,15 +68,19 @@ def division_lenses(world: dict) -> tuple[list, list]:
 
 
 def annotate(lens: dict, stats: dict) -> dict:
-    """The lens with the text that comes from its sources' files (period, coverage, reference)."""
+    """The lens with the text that comes from its sources' files (period, coverage, reference,
+    the disasters counted and left out)."""
     cchs = load_interim("cchs_health")
     if lens["id"] == "wellbeing":
-        lens["description"] = wellbeing_description(stats, cchs["period"])
+        lens["description"] = wellbeing_description(stats["wellbeing"], cchs["period"])
         lens["note"] += " " + coverage(cchs)
     if lens["id"] == "provider":
         lens["note"] += " " + provider_coverage(load_interim("health_provider"), cchs)
     if lens["id"] == "broadband":
         lens["note"] += f" Reference date: {load_interim('broadband')['reference']}."
+    if lens["id"] == "disasters":
+        desc, lens["note"] = describe_disasters(stats["disasters"])
+        lens["description"] = desc + lens["description"]  # + the meta's hex rule
     return lens
 
 

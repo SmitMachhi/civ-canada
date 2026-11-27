@@ -13,6 +13,8 @@ CLOSING = {  # the last sentence of the rule, by what the shown figure is
     "is published, so it carries no estimate mark.",
     "converted figure": " The figure shown is itself an estimate (survey figures by health region "
     "converted to the division by its population in each), so it carries the estimate mark.",
+    "event count": " Which division a hex shows rests on that estimate, but the figure shown is a "
+    "count of published events, not an estimate, so it carries no estimate mark.",
 }
 
 
@@ -28,9 +30,10 @@ def hex_rule(what: str) -> str:
 
 
 def lens(lid, column, group, name, icon, emoji, unit, fmt, higher, source, ramp, desc, note,
-         estimate=None):
-    """A division lens; `estimate` (estimates.json ids) marks a converted, not published, figure."""
-    what = "converted figure" if estimate else "published figure"
+         estimate=None, what=None):
+    """A division lens; `estimate` (estimates.json ids) marks a converted, not published, figure;
+    `what` (a CLOSING key) names a figure that is neither."""
+    what = what or ("converted figure" if estimate else "published figure")
     return {"id": lid, "column": column, "group": group, "name": name, "icon": icon,
             "emoji": emoji, "unit": unit, "format": fmt, "scale": "linear", "higher_is": higher,
             "source": source, "ramp": ramp, "note": note, **({"estimate": estimate} if estimate
@@ -121,6 +124,10 @@ LENSES = [
          "⛪", "religion", "category", "neutral", "census_religion", [],
          "The published religion group with the most people (Table 98-10-0354); 'no religion' is "
          "not a group here.", "What residents report, not congregation counts or attendance."),
+    # description and note come from the data (division_disasters.describe)
+    lens("disasters", "disasters", "hazards", "Disasters", "l-disasters", "🌪️", "events", "int",
+         "bad", "cdd", ["#14161f", "#2e2a4a", "#5b3466", "#93405f", "#cf6a4a", "#f4b860"], "", "",
+         what="event count"),
 ]
 
 
@@ -143,7 +150,4 @@ OMITTED = [
     {"id": "veterans", "name": "Veterans", "reason": "Military service status (Table 98-10-0142) "
      "is published for provinces, CMAs and CAs only, not census divisions: the Military "
      "advisor shows them by province and city."},
-    {"id": "disasters", "name": "Disasters", "reason": "The disasters layer counts events by "
-     "province or territory only; colouring every hex of a province with its count would read "
-     "as local exposure. See the Disasters layer instead."},
 ]

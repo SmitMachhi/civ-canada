@@ -3,7 +3,8 @@ published type, dates, place, counts and costs, on the map at its published poin
 by province or territory. The database ends in December 2022.
 
 Costs are dollars as published: the file does not say they are inflation-adjusted, so they are
-not comparable across years. No event is placed by guess or assigned to census divisions.
+not comparable across years. No event is placed by guess. The count per census division (the
+Disasters lens and divisions.json `disasters`) is division_disasters.py's, not this file's.
 """
 
 from __future__ import annotations

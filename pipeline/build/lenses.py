@@ -22,7 +22,8 @@ PRODUCES = ["lenses.json"]
 
 GROUPS = [{"id": "people", "name": "People"}, {"id": "prosperity", "name": "Prosperity"},
           {"id": "knowledge", "name": "Knowledge"}, {"id": "life", "name": "Daily life"},
-          {"id": "faith", "name": "Faith"}, {"id": "land", "name": "Land"}]
+          {"id": "faith", "name": "Faith"}, {"id": "hazards", "name": "Hazards"},
+          {"id": "land", "name": "Land"}]
 DOMAIN_NOTE = (" Colours span the 2nd–98th percentile of hexes; values beyond are drawn at the end "
                "colours.")
 LAND_LENSES = {  # id -> (world pct keys, metadata)
@@ -97,7 +98,7 @@ def build() -> None:
     proj, grid = MapProjection(**world["projection"]), HexGrid(**world["grid"])
     rings_of = {d["cduid"]: d["rings"] for d in load_interim("statcan_boundaries")["divisions"]}
     pops = [pop_payload["data"]["divisions"].get(c) for c in world["divisions"]]
-    divs, omitted = division_lenses(world)
+    divs, omitted = division_lenses(world, rings_of)
     values, residents = density(world, grid, spread(world, proj, grid, rings_of, pops))
     lenses = [{
         "id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "👥",
