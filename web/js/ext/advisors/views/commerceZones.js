@@ -43,8 +43,9 @@ export function zoneAt(T, cell, city) {
       if (z.kind === "cma") for (const c of zoneCells(T, z)) T.cmaOfCell.set(c, z.id);
     }
   }
+  // a city banner spans hexes outside its footprint: the city decides first
+  if (city) return T.trade.zones.find((z) => z.city === city.id)?.id ?? null;
   if (cell >= 0 && T.cmaOfCell.has(cell)) return T.cmaOfCell.get(cell);
-  if (city && !T.trade.zones.some((z) => z.city === city.id)) return null;
   const pruid = province != null ? T.app.data.provinces[province]?.pruid : null;
   const z = pruid && T.trade.zones.find((o) => o.province === pruid && o.kind !== "cma");
   return z ? z.id : null;
@@ -60,6 +61,9 @@ function partnerRows(T, z) {
 /** The selected zone: its partners (file order: by published value) and its drawn flows. */
 export function drawZone(T) {
   const z = T.st.zone ? T.zone(T.st.zone) : null;
+  if ((z?.id ?? null) === T.zoneDrawn) return;
+  T.zoneDrawn = z?.id ?? null;
+  T.link.hover(null); // the old partner rows never get their pointer leave
   T.zoneTable.setSelected(z ? new Set([z.id]) : null);
   T.zDetail.innerHTML = "";
   if (!z) return;

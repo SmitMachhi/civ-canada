@@ -124,6 +124,7 @@ function handlers(T) {
         selectRoute(T, routeKey(data.route));
         return true;
       }
+      if (ev.item) return false; // another layer's site (a fort, a wonder) keeps its own click
       const z = ev.cell >= 0 ? zoneAt(T, ev.cell, ev.city) : null;
       if (z == null) return false;
       setZone(T, z);

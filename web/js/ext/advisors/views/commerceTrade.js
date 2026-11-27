@@ -67,7 +67,16 @@ function bars(T, vis) {
 
 /** Re-render everything in this section from T.st (called by apply()). */
 function drawRoutes(T, vis) {
-  bars(T, vis);
+  // rebuild the rows only when the filter changed what is shown (a rebuilt list never gets the
+  // old rows' pointer leave, so drop their hover first); a selection only moves the mark
+  const sig = vis.map(routeKey).join();
+  if (sig !== T.routeSig) {
+    T.routeSig = sig;
+    T.link.hover(null);
+    T.setHotRoute?.(null);
+    bars(T, vis);
+  }
+  T.routeBars.setSelected(T.st.route);
   T.chipRow.innerHTML = chips(T, vis);
   const r = T.st.route && T.routeByKey.get(T.st.route);
   T.detail.innerHTML = r ? routeDetail(T, r) : "";
