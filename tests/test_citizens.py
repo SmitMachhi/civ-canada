@@ -110,3 +110,12 @@ class CheckTest(unittest.TestCase):
         files = dataset()
         files["citizens.json"]["cities"]["535"] = None
         self.assertIn("FAIL", {lvl for lvl, _ in run_check(files)})
+
+    def test_fill_city_has_only_its_profile_rows(self):
+        files = dataset()
+        full = files["citizens.json"]["cities"]["535"]
+        files["citizens.json"]["cities"]["6204003"] = full
+        self.assertIn("FAIL", {lvl for lvl, _ in run_check(files)})
+        only = {**{name: None for name in GROUPS}, "origin": full["origin"], "specialists": []}
+        files["citizens.json"]["cities"]["6204003"] = only
+        self.assertNotIn("FAIL", {lvl for lvl, _ in run_check(files)})

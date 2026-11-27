@@ -622,7 +622,7 @@ only draws icons. About 290 kB: load on demand.
   "rule": {"specialist_high": 1.5, "specialist_low": 0.67, "min_share": 0.01, "max_high": 4, "max_low": 2,
            "text": "…"},
   "national": { /* a row for Canada; "specialists": [] */ },
-  "cities": {"535": { /* a row */ } | null}   // every cities.json id; null: a fill city (Iqaluit, a CSD)
+  "cities": {"535": { /* a row */ } | null}   // every cities.json id; null only for a fill city with no row
 }
 // a row:
 {
@@ -664,9 +664,14 @@ Categories (NOC and table member names as published; codes are the source interi
 * `specialists`: as upstream (≥ 1.5× up to 4, ≤ 0.67× up to 2, categories under 1% both in the city and nationally
   skipped), over all six rows, from unrounded shares.
 * Not ported: `reliable` (upstream greyed micropolitan 1-year ACS estimates; the census is one 25% sample for every
-  city), "some college", "native born abroad". A fill city (Iqaluit) is null: every table here is CMA and CA only.
+  city), "some college", "native born abroad". A fill city (Iqaluit, a CSD) is in none of the CMA and CA tables: its `origin`
+  row comes from its own Census Profile (`profile_citizens` DF_CSD, the same codes 1513/1514/1515/1523), and every
+  other row is null because the Profile's categories do not match the tables' one to one (age in 5-year groups, not
+  0-17/18-34; occupation by broad category without the management split; commute drivers not split by passengers;
+  education for 15+ and 25-64, not 25+).
 * `citizens.py` defines `check(web_dir)`: keys, a row (or null for a fill city) for every city, categories in the
-  groups' order, figures summing to `figures`, shares in 0..1, birthplace only for CMAs.
+  groups' order, figures summing to `figures`, shares in 0..1, birthplace only for CMAs, and a fill city with no
+  row but `origin`.
 
 ### districts.json (lazy)
 

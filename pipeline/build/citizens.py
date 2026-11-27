@@ -2,8 +2,11 @@
 occupation, age, commute, education, immigrant status and (for the 41 CMAs) place of birth.
 
 Icon counts are computed here with largest-remainder rounding, so each row's figures add up to
-its icon count and the browser only draws them. A row with a null member is null, never zeros;
-a fill city (a census subdivision) is in none of these CMA and CA tables and is null.
+its icon count and the browser only draws them. A row with a null member is null, never zeros.
+A fill city (a census subdivision, Iqaluit) is in none of the CMA and CA tables: it gets only
+the rows whose categories its own Census Profile publishes one to one (immigrant status); its
+other rows are null (the Profile's age groups, occupation, commute and education categories do
+not match the tables' categories).
 """
 
 from __future__ import annotations
@@ -47,6 +50,8 @@ def records(src: dict, key: str, cid: str | None) -> tuple[dict, float | None]:
 
 def city_row(src, city, names, nat) -> dict | None:
     recs, median = records(src, "cities", city["id"])
+    if len(city["id"]) == 7:  # a fill city: a census subdivision
+        recs["origin"] = src["profile_citizens"]["csds"].get(city["id"])
     if all(r is None for r in recs.values()):
         return None
     if recs["birthplace"]:

@@ -13,6 +13,7 @@ from .resource_check import load
 
 KEYS = {"version", "vintage", "year", "sources", "figures", "rows", "notes", "groups", "rule",
         "national", "cities"}
+CSD_ROWS = {"origin"}  # a fill city's own Census Profile matches these rows only
 EXTRA = {"age": {"median"}, "education": {"bachelors_plus"}, "origin": {"immigrant"},
          "birthplace": {"born_in_province"}}
 
@@ -58,6 +59,10 @@ def check_citizens(web_dir) -> list[tuple[str, str]]:
     nulls = [cid for cid, r in doc["cities"].items() if r is None and len(cid) != 7]
     if nulls:
         out.append(f"only a fill city may be null: {nulls}")
+    fill = [cid for cid, r in doc["cities"].items() if r and len(cid) == 7
+            and any(r[name] is not None for name in set(GROUPS) - CSD_ROWS)]
+    if fill:
+        out.append(f"a fill city may only have the rows {sorted(CSD_ROWS)}: {fill}")
     bad = Counter(e for cid, r in doc["cities"].items() if r
                   for e in row_errors(r, cities.get(cid, {}).get("metro", False)))
     bad.update(row_errors(doc["national"], True))
