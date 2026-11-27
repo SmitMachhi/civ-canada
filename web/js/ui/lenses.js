@@ -15,7 +15,7 @@ const DEFAULT_RECENT = ["density", "income", "bachelors"];
 
 /**
  * opts: {lenses (lenses.json), sources (sources.json list), w (prepared world), onPick(lens|null),
- * onBand(band|null)}
+ * onBand(band|null), onPedia() (opens the Almanac's Lenses page)}
  */
 export function initLensDock(opts) {
   const { lenses: lensFile, w } = opts;
@@ -30,7 +30,7 @@ export function initLensDock(opts) {
     picker: document.getElementById("lens-picker"),
     legend: document.getElementById("legend"),
     active: null, band: null, recent: recent.slice(0, 3), restoreFocus: null,
-    histCache: new Map(), legendExpanded: false,
+    histCache: new Map(), legendExpanded: false, loading: null,
   };
   wirePicker(D);
   window.addEventListener("resize", () => drawHist(D));
@@ -50,6 +50,12 @@ export function initLensDock(opts) {
       D.recent = [id, ...D.recent].slice(0, 3);
       saveRecent(D.recent);
       renderQuick(D);
+    },
+    // The lens whose values are loading (or null): its buttons show a busy cue.
+    setLoading(lens) {
+      D.loading = lens?.id ?? null;
+      renderQuick(D);
+      if (!D.picker.hidden) renderPicker(D);
     },
     openPicker: () => openPicker(D),
     closePicker: (restore) => closePicker(D, restore),

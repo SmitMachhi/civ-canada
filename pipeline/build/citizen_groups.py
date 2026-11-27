@@ -29,6 +29,18 @@ TOTALS = {"workforce": "all", "age": "Total - Age", "commute": "total",
           "birthplace": "Total - Place of birth"}
 TABLES = {"workforce": "98-10-0449 NOC", "age": "98-10-0020", "commute": "98-10-0457",
           "education": "98-10-0384", "origin": "Census Profile", "birthplace": "98-10-0302"}
+# Why a row is empty for a place: the City View shows this in place of the row.
+MISSING = {row: NOTES["birthplace"] if row == "birthplace"
+           else "No figure for this place in the Census Profile." if row == "origin"
+           else f"No figure for this place in Statistics Canada table {TABLES[row]}."
+           for row in ROWS}
+# A fill city (a census subdivision) is in none of the CMA and CA tables; its own Census Profile
+# matches these rows only, so its other rows are empty for this reason (place of birth keeps its
+# own reason: published for the 41 CMAs only).
+CSD_ROWS = {"origin"}
+MISSING_CSD = {row: "This place is a census subdivision, in none of the metropolitan-area "
+                    "tables, and its Census Profile categories do not match this row's."
+               for row in ROWS if row not in CSD_ROWS | {"birthplace"}}
 
 
 def ages(lo: int, hi: int) -> list[str]:

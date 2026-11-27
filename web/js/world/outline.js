@@ -1,8 +1,8 @@
 // A province by reference, and its outline (for the selection highlight).
 
 /**
- * Index in world.provinces of a reference (index, pruid, abbr or name in any case,
- * {index|abbr|pruid}), or -1.
+ * Index in world.provinces of a reference (index, pruid, abbr with or without dots, postal code
+ * or name, in any case, {index|abbr|pruid}), or -1.
  */
 export function provinceIndex(w, ref) {
   if (ref == null) return -1;
@@ -14,7 +14,11 @@ export function provinceIndex(w, ref) {
     if (ref == null) return -1;
   }
   const s = String(ref), low = s.toLowerCase(), same = (t) => String(t).toLowerCase() === low;
-  return provinces.findIndex((p) => p.pruid === s || same(p.abbr) || same(p.name));
+  // "BC", "PEI", "QC": the abbreviation without dots or spaces, or the postal code.
+  const code = (t) => String(t ?? "").toLowerCase().replace(/[.\s]/g, "");
+  const bare = code(s);
+  return provinces.findIndex((p) => p.pruid === s || same(p.abbr) || same(p.name)
+    || (bare && (code(p.abbr) === bare || code(p.postal) === bare)));
 }
 
 const key = (x, y) => `${Math.round(x * 20)},${Math.round(y * 20)}`;

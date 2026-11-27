@@ -19,7 +19,7 @@ export const LAND_COLOR = {
   forest: "#3f7a3a", crop: "#d2c457", grass: "#b9b06a", shrub: "#c9a874", wetland: "#4f9a86",
   tundra: "#a3a58c", developed: "#9a8f9e",
 };
-const LAND_LENS = { forest: "forest", crop: "farmland", developed: "developed" };
+export const LAND_LENS = { forest: "forest", crop: "farmland", developed: "developed" };
 
 const CP = "census_profile";
 
@@ -84,6 +84,9 @@ export function provinceFields(nation) {
       source: "gdp_industry", group: "Economy",
       description: `${nation.gdp_industry_vintage}: "Total industries" of Table 36-10-0487.` }),
     ...landFields(),
+    F("faith", "Reports a religion", "pct", { source: "census_religion", group: "People",
+      description: "Residents of private households who report a religion, 2021 Census, as "
+        + "published for the province or territory." }),
     F("energy_mw", "Power capacity", "mw", { unit: "MW", source: "nacei_plants",
       group: "Energy", description: "MW of every plant in the two NACEI files (plants of 100 MW "
         + "or more; renewable plants of 1 MW or more, 2017) plus every wind project to 2025. "

@@ -34,9 +34,14 @@ function mix(G) {
     color: t.color, text: mw(nat[t.id]?.value), icon: glyphOf(t, 14) }))
     .sort((a, b) => b.value - a.value);
   const hover = (p) => {
-    if (!p) return G.link.hover(null);
-    const set = new Set(visible(G).filter((it) => it.type === p.key).map((it) => it.idx));
-    G.link.hover({ resources: set, dimOthers: true, label: p.label });
+    if (!p) {
+      G.link.hover(null);
+      return G.circles?.setSelected(null);
+    }
+    const its = visible(G).filter((it) => it.type === p.key);
+    G.link.hover({ resources: new Set(its.map((it) => it.idx)), dimOthers: true,
+      label: p.label });
+    G.circles?.setSelected(new Set(its.map((it) => it.key)));
   };
   const solo = (p) => {
     const only = G.st.on.size === 1 && G.st.on.has(p.key);
@@ -60,6 +65,8 @@ function provinces(G) {
     .filter((r) => fin(r.total)).sort((a, b) => b.total - a.total);
   G.stacks = stackedBars(body, { rows, keys, fmt: (v) => mw(v), ariaLabel: "Power by province",
     onHover: (x) => G.link.hover(x ? { provinces: new Set([x.row.idx]), dimOthers: true,
+      resources: x.part ? new Set(G.items.filter((it) => it.province === x.row.key
+        && it.type === x.part).map((it) => it.idx)) : undefined,
       label: x.part ? `${x.row.label}: ${keys.find((k) => k.key === x.part)?.label}`
         : x.row.label } : null),
     onClick: (x) => G.setProvince(G.st.prov === x.row.key ? null : x.row.key, true) });
@@ -132,7 +139,10 @@ export function mount(ctx) {
   G.circles = G.bubbles("sites", { rMax: 24, tip: (b) => `<b>${esc(b.it.name)}</b><br>`
     + `${esc(G.typeById.get(b.it.type).name)} · <b>${mw(b.it.value)}</b>${b.it.detail
       ? `<br><span class="sub">${esc(b.it.detail)}</span>` : ""}`,
-  onHover: (b) => G.table.setHot(b ? b.key : null), onClick: (b) => flyTo(G, b.it) });
+  onHover: (b) => G.table.setHot(b ? b.key : null), onClick: (b) => {
+    G.table.setHot(b.key);
+    flyTo(G, b.it);
+  } });
   G.apply();
   G.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, [...res.sources,
     "mineral_production", "crude_oil_production"], Object.values(

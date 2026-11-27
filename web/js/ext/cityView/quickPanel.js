@@ -24,8 +24,7 @@ export function addOpenButton(V, city) {
 // (employed residents by detailed industry, concentrated against Canada). A line under it says so
 // and opens the Districts tab.
 function addDistrictsLink(V, panel, city) {
-  const sec = [...panel.querySelectorAll(".cp-section")]
-    .find((s) => /where (people|residents) work/i.test(s.querySelector("h3")?.textContent || ""));
+  const sec = panel.querySelector('.cp-section[data-sec="industries"]');
   if (!sec || sec.querySelector(".cv-plink")) return;
   const p = document.createElement("p");
   p.className = "cv-plink";

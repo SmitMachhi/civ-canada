@@ -26,8 +26,8 @@ const ROWS = [
   ]],
 ];
 
-// `pipeline package` puts the source zip beside the site; the link shows only when it is there
-// (not under `pipeline serve`).
+// `pipeline package` puts the source zip beside the site, so the link shows on the public site
+// (as upstream links its source); under `pipeline serve` there is no zip and no link.
 const SOURCE_ZIP = "civ-canada-source.zip";
 const FOOT = `<p class="help-foot">Every number traces back to public data: open the ` +
   `<b>Almanac</b> for sources.

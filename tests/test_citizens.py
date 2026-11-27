@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from pipeline.build import citizen_check, citizen_rows, citizens
-from pipeline.build.citizen_groups import GROUPS, TOTALS
+from pipeline.build.citizen_groups import GROUPS, MISSING, MISSING_CSD, TOTALS
 
 
 def flat(name, total, **counts):
@@ -78,7 +78,8 @@ def dataset(**edit):
     row["specialists"] = []
     row.update(edit)
     doc = {"version": 1, "vintage": "2021 Census", "year": 2021, "sources": [], "figures": {},
-           "rows": {}, "notes": {}, "groups": {}, "rule": {}, "national": row,
+           "rows": {}, "notes": {}, "missing": MISSING, "missing_csd": MISSING_CSD,
+           "groups": {}, "rule": {}, "national": row,
            "cities": {"535": row, "6204003": None}}
     return {"citizens.json": doc,
             "cities.json": [{"id": "535", "metro": True}, {"id": "6204003", "metro": False}]}

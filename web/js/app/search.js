@@ -1,10 +1,8 @@
-// Top-bar search over cities and provinces: prefix matches first, then word-prefix, then substring;
-// ties by population.
+// Top-bar search over cities, provinces and territories: prefix, word-prefix, substring; then pop.
 import { esc, popShort } from "../format.js";
 import { icon } from "../ui/icon.js";
 
-const norm = (s) =>
-  String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, " ").trim();
 const MAX = 8;
 
@@ -16,15 +14,16 @@ function searchEntries(opts) {
   }
   (opts.provinces || []).forEach((s, index) => {
     if (!s) return;
+    // "BC", "b.c.", "PEI", "QC": the abbreviation without dots or spaces, or the postal code.
+    const codes = [s.abbr, s.postal].map((a) => norm(a).replace(/ /g, "")).filter(Boolean);
     entries.push({ kind: "province", index, name: s.name, n: norm(s.name), full: norm(s.abbr),
-      abbr: (s.abbr || "").toLowerCase(), pop: s.population || 0,
-      sub: s.territory ? "Territory" : "Province", label: s.name });
+      codes, pop: s.population || 0, sub: s.territory ? "Territory" : "Province", label: s.name });
   });
   return entries;
 }
 
 function score(e, q) {
-  if (e.abbr && e.abbr === q) return 0;
+  if (e.codes?.includes(q.replace(/ /g, ""))) return 0;
   if (e.n.startsWith(q)) return e.n === q ? 0 : 1;
   if ((" " + e.n).includes(" " + q)) return 2;
   if ((" " + e.full).includes(" " + q)) return 3;
@@ -54,8 +53,7 @@ function placeBelow(input, box) {
 }
 
 function itemHtml(e, i, sel) {
-  const ic = e.kind === "province"
-    ? icon("terrain", "🗺️", { size: 16 })
+  const ic = e.kind === "province" ? icon("terrain", "🗺️", { size: 16 })
     : icon("pop", "🏙️", { size: 16 });
   return `<div class="sr-item ${i === sel ? "sel" : ""}" role="option" id="sr-${i}" ` +
     `aria-selected="${i === sel}" data-i="${i}">
@@ -68,7 +66,8 @@ function itemHtml(e, i, sel) {
 function render(input, box, st) {
   const typed = input.value.trim();
   if (!st.results.length) {
-    const none = `<div class="sr-empty">No city or province matches “${esc(typed)}”</div>`;
+    const none = `<div class="sr-empty">No city, province or territory matches `
+      + `“${esc(typed)}”</div>`;
     box.innerHTML = typed ? none : "";
     box.hidden = !typed;
     input.setAttribute("aria-expanded", String(!box.hidden));
@@ -117,7 +116,7 @@ function controller(input, box, query, onPick) {
 }
 
 /**
- * opts: {cities, provinces (list of {name, abbr, territory?, population?}),
+ * opts: {cities, provinces (list of {name, abbr, postal?, territory?, population?}),
  *   onPick({kind: 'city'|'province', city?, index?})}
  */
 export function initSearch(opts) {
@@ -127,7 +126,7 @@ export function initSearch(opts) {
   // The full placeholder only fits the wide search box; narrower ones say just "Search".
   const narrow = matchMedia("(max-width: 1120px)");
   const setPlaceholder = () =>
-    (input.placeholder = narrow.matches ? "Search" : "Search cities & provinces");
+    (input.placeholder = narrow.matches ? "Search" : "Search cities, provinces & territories");
   setPlaceholder();
   narrow.addEventListener?.("change", setPlaceholder);
 

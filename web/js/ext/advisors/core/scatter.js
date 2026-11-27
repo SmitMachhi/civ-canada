@@ -45,6 +45,15 @@ function onUp(S, e) {
 }
 
 function onKey(S, e) {
+  if (e.key === "Escape") {
+    if (S.hot != null || S.sel) {
+      setHot(S, null);
+      if (S.sel) clearSel(S);
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    return;
+  }
   if (!["ArrowLeft", "ArrowRight", "Enter"].includes(e.key) || !S.pts.length) return;
   const byX = [...S.pts].sort((a, b) => a.px - b.px);
   let i = byX.findIndex((q) => q.p.key === S.hot);

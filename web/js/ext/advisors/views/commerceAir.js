@@ -1,12 +1,13 @@
 // Commerce: the airports (Statistics Canada air traffic, placed on CanVec), ranked by passengers or
 // by cargo as upstream does, and what the map shows: airport circles, trade routes, or both.
 import { esc, fin } from "../core/util.js";
-import { count3, int } from "../core/fmt.js";
+import { count3, int, signedPct } from "../core/fmt.js";
 import { createTable } from "../core/table.js";
 import { segmented } from "../core/controls.js";
 import { section } from "../core/view.js";
 import { sizeLegend } from "../core/legends.js";
 import { focusPoint, siteScale } from "../core/frame.js";
+import { missingText } from "../../layers/airportMissing.js";
 
 const AIR_COLOR = "rgba(47,164,184,.35)";
 // Rank-by modes: the airports.json field each ranks and sizes by, and how it reads.
@@ -21,15 +22,28 @@ function columns(T, mode) {
   const max = Math.max(1, ...T.air.map((a) => a[k] || 0));
   const col = (m) => ({ key: METRIC[m].key, label: m === "pax" ? "Boarding" : "Cargo",
     value: (a) => a[METRIC[m].key], title: METRIC[m].unit,
-    text: (a) => (fin(a[METRIC[m].key]) ? METRIC[m].fmt(a[METRIC[m].key]) : "withheld"),
+    text: (a) => (fin(a[METRIC[m].key]) ? METRIC[m].fmt(a[METRIC[m].key])
+      : missingText(a, METRIC[m].key, false)),
     bar: m === mode ? { max, color: AIR_COLOR } : null });
   return [{ key: "name", label: "Airport", align: "l", width: "minmax(0,1.8fr)",
     value: (a) => a.name,
     html: (a) => `${esc(a.name)} <span class="sub">${esc(cls[a.class] || "")}</span>` },
-  col("pax"), col("cargo")];
+  col("pax"), col("cargo"), changeColumn(T)];
 }
 
-/** Airport circles sized by the rank-by metric; a withheld count draws no circle. */
+/** Passengers enplaned against the year before (upstream's change on the year). With no
+ * count this year the Boarding cell says why; with no count last year this cell does. */
+function changeColumn(T) {
+  const prev = (T.air.find((a) => fin(a.year))?.year ?? 0) - 1;
+  const ch = (a) => (fin(a.enplaned) && fin(a.enplaned_prev) && a.enplaned_prev > 0
+    ? a.enplaned / a.enplaned_prev - 1 : null);
+  return { key: "chg", label: `vs ${prev}`, value: ch,
+    text: (a) => (fin(ch(a)) ? signedPct(ch(a)) : fin(a.enplaned) && !fin(a.enplaned_prev)
+      ? missingText(a, "enplaned_prev", false) : ""),
+    title: `Passengers enplaned, change on ${prev}` };
+}
+
+/** Airport circles sized by the rank-by metric; a count with no published figure draws none. */
 function drawCircles(T) {
   const { key, fmt } = METRIC[T.airMode];
   const list = T.airShow === "routes" ? [] : T.air.filter((a) => fin(a[key]));
@@ -54,7 +68,8 @@ function showOnMap(T, body) {
 export function airports(T) {
   const infra = T.infra;
   const body = section(T.el, { title: "Airports", kicker: infra.vintage?.airports,
-    note: `${esc(infra.rules?.airports || "")} A withheld count says so and draws no circle.` });
+    note: `${esc(infra.rules?.airports || "")} A count with no published figure says why `
+      + "and draws no circle." });
   T.air = (infra.airports || []).map((a) => ({ ...a, key: a.id }));
   T.airMode = "pax";
   T.airShow = "both";
@@ -79,9 +94,18 @@ export function airports(T) {
   T.airLegend = document.createElement("div");
   body.appendChild(T.airLegend);
   drawCircles(T);
-  if ((infra.unplaced || []).length) {
-    body.insertAdjacentHTML("beforeend", `<p class="csl-note">${int(infra.unplaced.length)} `
-      + "airports of the tables match no CanVec aerodrome and are not drawn (listed in the "
-      + "Almanac).</p>");
-  }
+  body.insertAdjacentHTML("beforeend", unplacedHtml(T));
+}
+
+/** The airports of the tables that are not drawn, each under its own `reason`. */
+function unplacedHtml(T) {
+  const list = T.infra.unplaced || [];
+  if (!list.length) return "";
+  const abbr = new Map(T.app.data.provinces.map((p) => [p.pruid, p.abbr]));
+  const by = new Map();
+  for (const u of list) by.set(u.reason, [...(by.get(u.reason) || []), u]);
+  const group = ([why, us]) => `<p class="csl-note"><b>${esc(why)}</b>: ${us.map((u) =>
+    `${esc(u.name)} (${esc(abbr.get(u.province) || "")})`).join(" · ")}</p>`;
+  return `<details class="csl-more"><summary class="csl-note">${int(list.length)} airports of `
+    + `the tables are not drawn: show them</summary>${[...by].map(group).join("")}</details>`;
 }

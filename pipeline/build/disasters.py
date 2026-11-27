@@ -3,8 +3,11 @@ published type, dates, place, counts and costs, on the map at its published poin
 by province or territory. The database ends in December 2022.
 
 Costs are dollars as published: the file does not say they are inflation-adjusted, so they are
-not comparable across years. No event is placed by guess. The count per census division (the
-Disasters lens and divisions.json `disasters`) is division_disasters.py's, not this file's.
+not comparable across years. TOTAL_COST is the sum of the payment columns wherever it is above 0;
+it is 0 only where no payment column is above 0, including events whose comment describes damage,
+so a total of 0 means not reported and is left out (null). No event is placed by guess. The count
+per census division (the Disasters lens and divisions.json `disasters`) is division_disasters.py's,
+not this file's.
 """
 
 from __future__ import annotations
@@ -24,13 +27,23 @@ NOTES = {
     "end": "The Canadian Disaster Database ends in December 2022 (last event {last}): nothing "
            "later is in it.",
     "costs": "Costs are in dollars as published. The file does not say they are adjusted for "
-             "inflation, so costs of different years are not comparable.",
+             "inflation, so costs of different years are not comparable. A total cost the file "
+             "gives as 0 reads not reported: it is 0 only where no payment is recorded.",
     "map": "Events are drawn at the point the database publishes; events published as an area "
            "or with no location are counted but not drawn.",
     "provinces": "A province or territory counts every event whose province list names it, so "
                  "an event in several is counted in each. Deaths are summed only over events "
-                 "that name that province alone, as published (a lower bound).",
+                 "that name that province alone, as published (a lower bound). {unknown} "
+                 "events that name one province publish no death count.",
 }
+
+LABELS = {"dead": "dead in events naming it alone, a lower bound"}
+
+
+def published_costs(costs: dict) -> dict:
+    """The cost columns the file fills; a total of 0 is not reported (see the module doc)."""
+    return {k: v for k, v in costs.items()
+            if v is not None and not (k == "total_cost" and v == 0)}
 
 
 def event_row(e: dict, proj, grid) -> dict:
@@ -43,14 +56,14 @@ def event_row(e: dict, proj, grid) -> dict:
             "subgroup": e["subgroup"], "type": e["type"], "type_name": e["type_name"],
             "start": e["start"], "end": e["end"], "place": e["place"], "dead": e["dead"],
             "injured": e["injured"], "evacuated": e["evacuated"],
-            "costs": {k: v for k, v in e["costs"].items() if v is not None},
+            "costs": published_costs(e["costs"]),
             "provinces": e["provinces"], "international": e["international"],
             "x": x, "y": y, "cell": cell}
 
 
 def by_province(events: list[dict], pruids: list[str]) -> dict:
     out = {p: {"events": 0, "disasters": 0, "by_group": dict.fromkeys(GROUPS, 0), "dead": 0,
-               "since_2000": 0} for p in pruids}
+               "since_2000": 0, "dead_unknown": 0} for p in pruids}
     for e in events:
         for p in e["provinces"]:
             row = out[p]
@@ -58,7 +71,9 @@ def by_province(events: list[dict], pruids: list[str]) -> dict:
             row["disasters"] += e["category"] == "Disaster"
             row["by_group"][e["group"]] += 1
             # an event naming several provinces (an epidemic) publishes one national toll
-            row["dead"] += (e["dead"] or 0) if len(e["provinces"]) == 1 else 0
+            if len(e["provinces"]) == 1:
+                row["dead"] += e["dead"] or 0
+                row["dead_unknown"] += e["dead"] is None
             row["since_2000"] += e["start"] >= "2000"
     return out
 
@@ -72,15 +87,19 @@ def build() -> None:
     last = max(e["start"] for e in events)
     groups = [{"id": g, "subgroups": sorted({e["subgroup"] for e in events if e["group"] == g})}
               for g in GROUPS]
+    provinces = by_province(events, world["provinces"])
+    unknown = sum(row["dead_unknown"] for row in provinces.values())
     national = {"events": len(events), "mapped": sum(e["cell"] is not None for e in events),
                 "by_group": dict(Counter(e["group"] for e in events)),
                 "international": sum(e["international"] for e in events),
-                "no_province": sum(not e["provinces"] for e in events)}
+                "no_province": sum(not e["provinces"] for e in events), "dead_unknown": unknown}
     write_web("disasters.json", {
         "version": 1, "vintage": load_interim_payload("cdd")["vintage"], "sources": ["cdd"],
-        "last_event": last, "notes": {**NOTES, "end": NOTES["end"].format(last=last)},
+        "last_event": last, "labels": LABELS,
+        "notes": {**NOTES, "end": NOTES["end"].format(last=last),
+                  "provinces": NOTES["provinces"].format(unknown=unknown)},
         "groups": groups, "events": events,
-        "provinces": by_province(events, world["provinces"]), "national": national})
+        "provinces": provinces, "national": national})
     print(f"    {len(events)} events, {national['mapped']} drawn at their point; "
           f"last {last}; {national['by_group']}")
 

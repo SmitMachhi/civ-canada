@@ -9,7 +9,7 @@ from __future__ import annotations
 from ..core.geo import CANADA_ALBERS, Albers, MapProjection, Shape, ShapeIndex
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, save_interim, write_web
-from . import landcover, ownership, relief, residents, rivers
+from . import landcover, ownership, postal, relief, residents, rivers
 from .ownership import COAST, HEX_RADIUS_KM, LAKE, LAND, OCEAN, WATER
 
 REQUIRES = ["statcan_boundaries", "sgc_2021", "natural_earth", "etopo", "landcover_2020",
@@ -119,14 +119,14 @@ def build() -> None:
     notes = {"water": WATER_NOTE, "relief": relief.RELIEF_NOTE, "cover": landcover.COVER_NOTE}
     tables = {"water": WATER_TABLE, "relief": relief.RELIEF_TABLE,
               "cover": landcover.cover_table(), "notes": notes}
-    prov_out = [{"pruid": p["pruid"], "abbr": p["abbr"], "name": p["name"],
-                 "territory": territory[p["pruid"]]} for p in provinces]
+    prov_out = [{"pruid": p["pruid"], "abbr": p["abbr"], "postal": postal.POSTAL[p["pruid"]],
+                 "name": p["name"], "territory": territory[p["pruid"]]} for p in provinces]
     write_web("world.json", {
         "version": 3, "sources": REQUIRES, "grid": grid.to_dict(), "width": round(width, 1),
         "height": round(height, 1),
         "margin": MARGIN_KM, "owner": owner, "division": division, "elev": elev,
         "elev_max": elev_max, "water": water, "relief": rel, "cover": cover, "pct": pct,
-        "tables": tables, "provinces": prov_out,
+        "tables": tables, "provinces": prov_out, "rules": {"postal": postal.RULE},
         "divisions": [{"cduid": d["cduid"], "name": d["name"]} for d in divisions],
         "rivers": rivers.rivers(ne["rivers"], proj, width, height, on_land),
     })

@@ -33,13 +33,16 @@ class ProvinceOutputTest(unittest.TestCase):
         self.assertTrue(m["preliminary"])
         self.assertIsNone(po.minerals(MINERALS, "62"))
 
-    def test_oil_leaves_out_the_second_bitumen_breakdown(self):
+    def test_oil_leaves_out_raw_bitumen(self):
         data = {"year": 2024, "nation": {"Total": {"bpd": 30.0}}, "provinces": {"48": {
             "Light": {"bpd": 10.0}, "Upgraded": {"bpd": 12.0}, "Non-upgraded": {"bpd": 8.0},
             "Mined bitumen": {"bpd": 9.0}, "In situ bitumen": {"bpd": 11.0}}}}
         o = po.crude(data, "48")
         self.assertEqual(o["total_bpd"], 30.0)
+        self.assertIn("Upgraded bitumen (synthetic crude and distillates)", o["by_type"])
+        self.assertIn("Non-upgraded bitumen", o["by_type"])
         self.assertNotIn("Mined bitumen", o["by_type"])
+        self.assertNotIn("In situ bitumen", o["by_type"])
         self.assertIsNone(po.crude(data, "24"))
         self.assertTrue(po.national_oil_ok({"crude_oil_production": data}))
 

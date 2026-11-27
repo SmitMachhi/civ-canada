@@ -17,7 +17,7 @@ from ..core.paths import WEB_DATA
 from ..core.store import load_interim, load_interim_payload, write_web
 from .resource_place import fold
 from .trade_check import check_trade
-from .trade_flows import MODES, aggregate, plus, route_fields, scaled
+from .trade_flows import MODES, aggregate, national_domestic, plus, route_fields, scaled
 from .trade_zones import WHY_NOT_DRAWN, build_zones
 
 REQUIRES = ["statcan_boundaries", "cfaf", "cities.json"]
@@ -102,11 +102,13 @@ def build() -> None:
     listed = [{"a": str(a), "b": str(b), **route_fields(pairs[(a, b)]), "reason": why}
               for _, a, b, why in listed[:LISTED]]
     add_partners(zones, pairs, totals)
+    national = {"domestic": national_domestic(cfaf, year, zones)}
     write_web("trade.json", {
         "version": 1, "vintage": f"Canadian Freight Analysis Framework, {year}", "year": year,
         "sources": ["cfaf"], "rule": RULE, "path_note": PATH_NOTE, "scope": SCOPE,
         "units": {"value_mcad": "million current Canadian dollars", "tonnes_k": "thousand tonnes",
                   "tkm_m": "million tonne-kilometres"},
+        "national_mcad": national,
         "modes": MODES,
         "commodities": {str(k): c["name"] for k, c in enumerate(cfaf["commodities"])},
         "zones": sorted(zones.values(), key=lambda z: int(z["id"])),
@@ -117,6 +119,9 @@ def build() -> None:
           f"{top['published_mcad'] / 1e3:.1f} B$ published; largest listed "
           f"{listed[0]['published_mcad'] / 1e3:.1f} B$; "
           f"{sum(r['value_mcad'] is None for r in routes)} routes with a withheld total")
+    dom = national["domestic"]
+    print(f"    national domestic: {dom['published_mcad']:,.1f} M$ published, "
+          f"{dom['suppressed']} suppressed cells, value {dom['value_mcad']}")
 
 
 def check(web_dir) -> list[tuple[str, str]]:
