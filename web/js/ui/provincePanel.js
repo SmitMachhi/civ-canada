@@ -3,6 +3,7 @@ import { esc, popShort } from "../format.js";
 import { isCapital } from "../world.js";
 import { icon } from "./icon.js";
 import { energySection } from "./provinceEnergy.js";
+import { mineralSection, oilSection, researchSection } from "./provinceOutput.js";
 import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan } from "./infoPanel.js";
 import { showPanel } from "./panelSheet.js";
 
@@ -86,6 +87,8 @@ function provinceSections(st, nation, count, hasEcon, cityRows) {
     st.jobs && { title: "Top industries · labour force", html: industries(st, nation, 8) },
     { title: "Biggest cities", html: cityRows },
     hasEcon && energySection(st.energy),
+    mineralSection(st.minerals), oilSection(st.crude_oil),
+    "research" in st && researchSection(st.research, st.name),
     !hasEcon && { title: "Data", html: missing },
   ];
 }

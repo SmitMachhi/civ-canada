@@ -8,6 +8,7 @@ import { missing, section, sourcesHtml, tiles } from "../core/view.js";
 import { glyphOf } from "../core/dom.js";
 import { frameCells } from "../core/frame.js";
 import { chipHtml, explainer, filters, flyTo, legend, sites, visible } from "./energySites.js";
+import { resourceOutput } from "./provinceOutput.js";
 
 const GROUPS = [
   { id: "thermal", label: "Thermal and nuclear",
@@ -126,13 +127,15 @@ export function mount(ctx) {
   filters(G);
   sites(G);
   provinces(G);
+  resourceOutput(G);
   explainer(G);
   G.circles = G.bubbles("sites", { rMax: 24, tip: (b) => `<b>${esc(b.it.name)}</b><br>`
     + `${esc(G.typeById.get(b.it.type).name)} · <b>${mw(b.it.value)}</b>${b.it.detail
       ? `<br><span class="sub">${esc(b.it.detail)}</span>` : ""}`,
   onHover: (b) => G.table.setHot(b ? b.key : null), onClick: (b) => flyTo(G, b.it) });
   G.apply();
-  G.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, res.sources, Object.values(
+  G.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, [...res.sources,
+    "mineral_production", "crude_oil_production"], Object.values(
     res.rules || {}).map((t) => esc(t)), ["Mine and field sizes: no public Canadian file gives a "
     + "mine's output or staff, nor a field's size, so mines and fields are counted, never sized "
     + "(no size slider for them, no tonnes or employees)."]));

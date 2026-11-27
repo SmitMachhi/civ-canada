@@ -52,7 +52,20 @@ class MineralProductionTest(unittest.TestCase):
         self.assertEqual(gold["value"]["value"], 8788899)
         self.assertEqual(self.out["commodities"][0],
                          {"id": "gold_recoverable", "name": "Gold, recoverable",
-                          "unit": "Kilograms"})
+                          "unit": "Kilograms", "parent": None})
+
+    def test_parents_from_the_metadata(self):
+        meta = [["2", "Metals, recoverable (thousands of dollars)", "", "2", "1", ""],
+                ["2", "Total metals (thousands of dollars)", "", "1", "", ""],
+                ["2", "Gold, recoverable (kilograms)", "", "13", "2", ""],
+                ["2", "Gold, recoverable (thousands of dollars)", "", "14", "2", ""],
+                ["1", "Canada", "[11124]", "1", "", ""]]
+        nest = mp.parents(meta)
+        self.assertEqual(nest["Gold, recoverable"], "metals_recoverable")
+        self.assertIsNone(nest["Total metals"])
+        rows = csv.DictReader(io.StringIO(HEAD + chr(10) + chr(10).join(ROWS) + chr(10)))
+        out = mp.minerals(rows, nest)
+        self.assertEqual(out["commodities"][0]["parent"], "metals_recoverable")
 
     def test_suppressed_is_null_and_zero_stays_zero(self):
         yukon = self.out["provinces"]["60"]["gold_recoverable"]

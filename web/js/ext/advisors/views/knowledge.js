@@ -10,6 +10,7 @@ import { extendData } from "../core/extend.js";
 import { rowsHighlight } from "../core/data.js";
 import { scienceLens } from "../core/lenses.js";
 import { degreeScatter } from "./knowledgeDegrees.js";
+import { researchOutput } from "./provinceOutput.js";
 
 const CITY_MIN = 100000;
 const COUNCILS = [{ key: "nserc", label: "NSERC", color: "#4a86d6" },
@@ -84,7 +85,8 @@ export async function mount(ctx) {
   science(K);
   const scatter = degreeScatter(K);
   universities(K, won);
-  K.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, ["census_profile",
+  researchOutput(K);
+  K.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, ["census_profile", "research_revenue",
     "education_divisions", "education_metros", ...(won?.sources || []).filter((s) =>
       /award|postsecondary|psis/.test(s))], [
     "The science labour force is counted where it lives (2021 Census) and covers whole industries "

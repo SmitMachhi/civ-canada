@@ -14,8 +14,12 @@ the missing half is null.
 The latest year is preliminary: SYMBOL "p" is kept on each figure. An empty value or a status
 "x" (suppressed), ".." (not available), "..." or "F" is null, never 0; the status is kept.
 
+`parent` is the commodity's parent in the table's metadata (Parent Member ID), as a commodity id,
+or null for the grand total: groups nest commodities, and some commodities nest parts.
+
 Interim:
-    {"year": "2025", "commodities": [{"id": slug, "name": str, "unit": str|null}],
+    {"year": "2025", "commodities": [{"id": slug, "name": str, "unit": str|null,
+                                      "parent": slug|null}],
      "nation": {id: cell}, "provinces": {pruid: {id: cell}}}      # all 13 pruids
 where cell = {"produced", "shipped", "value": figure|null}
 and figure = {"value": int|null, "status": str, "symbol": str}.
@@ -31,6 +35,7 @@ from ..core.source import Source, SourceInfo
 URL = "https://www150.statcan.gc.ca/n1/tbl/csv/16100022-eng.zip"
 FILE = "16100022-eng.zip"
 MEMBER = "16100022.csv"
+META = "16100022_MetaData.csv"
 NULL = {"x", "..", "...", "F"}
 FIELDS = {"Quantity produced": "produced", "Quantity shipped": "shipped",
           "Value of shipments": "value"}
@@ -56,8 +61,18 @@ def geo_key(dguid: str) -> str | None:
     return None
 
 
-def minerals(rows) -> dict:
-    """{year, commodities, nation, provinces} from 16-10-0022 rows (dicts), latest year."""
+def parents(meta_rows) -> dict:
+    """Commodity name -> its parent commodity's slug (None at the top), from the Products
+    dimension (id 2) of the table's metadata: the publisher's own nesting (groups over
+    commodities, a commodity over its parts, potash K2O under potash MOP)."""
+    rows = [r for r in meta_rows if len(r) > 4 and r[0] == "2" and r[3].isdigit()]
+    by_id = {r[3]: commodity(r[1]) for r in rows}
+    return {commodity(r[1]): slug(by_id[r[4]]) if r[4] else None for r in rows}
+
+
+def minerals(rows, parent: dict | None = None) -> dict:
+    """{year, commodities, nation, provinces} from 16-10-0022 rows (dicts), latest year;
+    `parent` (from parents()) names each commodity's parent."""
     rows = [r for r in rows if r["Variables"] in FIELDS]
     year = max(r["REF_DATE"] for r in rows)
     names, geos = {}, {}
@@ -67,7 +82,8 @@ def minerals(rows) -> dict:
             continue
         name, field = commodity(r["Products"]), FIELDS[r["Variables"]]
         cid = slug(name)
-        entry = names.setdefault(cid, {"id": cid, "name": name, "unit": None})
+        entry = names.setdefault(cid, {"id": cid, "name": name, "unit": None,
+                                       "parent": (parent or {}).get(name)})
         if field == "value":
             assert r["UOM"] == DOLLARS, r
         else:
@@ -105,7 +121,11 @@ class MineralProduction(Source):
         self.download(URL, FILE, force=force)
 
     def process(self):
-        with zipfile.ZipFile(self.raw_dir / FILE) as z, z.open(MEMBER) as f:
-            out = minerals(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline="")))
+        with zipfile.ZipFile(self.raw_dir / FILE) as z:
+            meta = csv.reader(io.StringIO(z.read(META).decode("utf-8-sig")))
+            nest = parents(meta)
+            with z.open(MEMBER) as f:
+                out = minerals(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig",
+                                                               newline="")), nest)
         assert len(out["provinces"]) == 13, sorted(out["provinces"])
         return {"vintage": f"Mineral production {out['year']}", "_files": [FILE], **out}
