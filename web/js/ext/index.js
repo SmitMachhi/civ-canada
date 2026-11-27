@@ -2,9 +2,9 @@
 // `app` is the API object built in main.js (also window.__app). A missing folder is fine: it is reported with
 // console.info and skipped, so an extension can be left out without breaking the app. A failing install() is logged
 // as an error and does not stop the others. Modules are fetched in parallel and installed in list order.
-// None is installed until its backlog item brings it back for Canada: cityView/ (L9),
-// advisors/ (A1) and layers/ (map layers: roads, rail, ports, forts, wonders, trade routes; L2-L5).
-const MODULES = [];
+// layers/ is back for roads, rail, airports (L2) and trade routes (L5); cityView/ (L9) and
+// advisors/ (A1) are installed when their backlog items bring them back for Canada.
+const MODULES = ["./layers/index.js"];
 
 export async function installExtensions(app, list = MODULES) {
   const loads = list.map((spec) => import(spec).then((m) => ({ m }), (err) => ({ err })));

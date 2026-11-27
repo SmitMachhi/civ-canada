@@ -1,11 +1,11 @@
-// Airports: tiers by hub size, and the airfield stamp (apron, runways, terminal and tower,
-// hangar, aircraft).
+// Airports: tiers by CanVec airport class, and the airfield stamp (apron, runways, terminal and
+// tower, hangar, aircraft).
 import { BOX, inkStroke, shadow, stamp } from "./stamp.js";
 
-const HUB_ORDER = { L: 0, M: 1, S: 2, N: 3 };
+const CLASS_ORDER = { nas: 0, regional: 1, arctic: 2, other: 3 };
 
-/** 0 large hub … 3 nonhub, 4 cargo-only (no FAA hub class). */
-export const airportTier = (a) => (a?.hub && HUB_ORDER[a.hub] != null ? HUB_ORDER[a.hub] : 4);
+/** 0 National Airports System, 1 regional or local, 2 Arctic, 3 other, 4 no class. */
+export const airportTier = (a) => CLASS_ORDER[a?.class] ?? 4;
 
 /**
  * An airfield: a diagonal runway with threshold bars and centre dashes, a terminal and tower for

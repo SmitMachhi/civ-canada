@@ -46,7 +46,7 @@ Owns: `pipeline/build/cities.py`, its sources, `cities.json`. Done: the banner i
 Goal: power plants, mines, oil and gas. Owns: `pipeline/build/resources.py`, its sources, `resources.json`, energy fields of `provinces.json`. Done: L* rule. Status: done (plants NACEI 2017 >= 100 MW, wind per hex to 2025, all 183 mines and 275 fields of Map 900A unranked)
 
 ## L2 Infrastructure
-Goal: roads, rail, ports, airports. Owns: `pipeline/build/infrastructure.py`, its sources, `infrastructure.json`, `web/js/render/art/improvements.js`. Done: L* rule. Status: todo
+Goal: roads, rail, ports, airports. Owns: `pipeline/build/infrastructure.py`, its sources, `infrastructure.json`, `web/js/render/art/improvements.js`. Done: L* rule. Status: done (CanVec NHS and highways, main and other rail, 420 airports by name per province; no ports, see Needs user)
 
 ## L3 Military
 Goal: bases, ranges, personnel and spending by province. Owns: `pipeline/build/military.py`, its sources, `military.json`, `tests/test_military.py`. Done: L* rule. Status: todo
@@ -55,7 +55,7 @@ Goal: bases, ranges, personnel and spending by province. Owns: `pipeline/build/m
 Goal: parks, universities, landmarks, each picked by a rule stored in the file. Owns: `pipeline/build/wonders.py`, its sources, `wonders.json`, `tests/test_wonders.py`. Done: L* rule; the rule shows in the app. Status: todo
 
 ## L5 Trade routes
-Goal: largest freight flows as arcs. Owns: `pipeline/build/trade.py`, its sources, `trade.json`, `tests/test_trade.py`. Done: L* rule. Status: todo
+Goal: largest freight flows as arcs. Owns: `pipeline/build/trade.py`, its sources, `trade.json`, `tests/test_trade.py`. Done: L* rule. Status: done (CFAF 2017, 30 routes between CMA and whole-province zones; rest-of-province flows listed)
 
 ## L6 County-equivalent lenses
 Goal: `counties.json` equivalent and its lenses. Owns: `pipeline/build/counties.py`, its sources, that file, `tests/test_county_lenses.py`. Done: L* rule; every C1 county equivalent has a row (nulls allowed). Status: todo
@@ -105,3 +105,5 @@ Goal: every file under the size limits. Owns: whatever `tests/limits_baseline.js
 Goal: feature by feature against the README at `usaciv-baseline`, zero US leftovers in code, data or text. Done: each README feature checked at serve; a US-term `git grep` over the repo shows only the usaciv credit. Status: todo
 
 ## Needs user
+
+- Ports: no licensed public source for port tonnage or locations; map ships without ports

@@ -25,7 +25,7 @@
 //                                         (any transform)
 //   prepareRoutes(w, trade) → routes; drawTradeRoutes(ctx, routes, vp, o);
 //   hitRoute(routes, x, y, Rpx, s)
-//   MODE_STYLE                            per FAF mode: colour, dash, marker kind, label
+//   MODE_STYLE                            per freight mode: colour, dash, marker kind, label
 //   routeArc(grid, cellA, cellB, bow) → arc
 //                                         the trade-route arc geometry (for advisors drawing the
 //                                         same)

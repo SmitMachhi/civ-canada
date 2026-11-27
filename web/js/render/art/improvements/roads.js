@@ -1,5 +1,5 @@
-// Drawing roads (major highways as tracks, Interstates as paved roads) and railways (ballast,
-// sleepers and rails).
+// Drawing roads (other highways as tracks, the National Highway System as paved roads) and
+// railways (ballast, sleepers and rails).
 import { DETAIL_RPX, MAJOR_MIN_RPX, RAIL2_MIN_RPX, ROAD_MIN_RPX, visibleTiles } from "./network.js";
 
 function strokeAll(ctx, tiles, cls) {
@@ -14,8 +14,8 @@ export function roadWidths(Rpx) {
 }
 
 /**
- * Paved Interstates (stone kerbs, pale paving, cobble joints when close) and dirt-track major
- * highways.
+ * The paved National Highway System (stone kerbs, pale paving, cobble joints when close) and
+ * dirt-track other highways.
  */
 export function drawRoads(ctx, net, vp, o) {
   if (!net || o.Rpx < ROAD_MIN_RPX) return;
@@ -29,7 +29,7 @@ export function drawRoads(ctx, net, vp, o) {
   const a0 = ctx.globalAlpha;
   ctx.globalAlpha = a0 * fade;
   if (Rpx >= MAJOR_MIN_RPX) majorRoads(ctx, tiles, major, s, Rpx);
-  interstates(ctx, tiles, inter, s, Rpx);
+  nationalHighways(ctx, tiles, inter, s, Rpx);
   ctx.globalAlpha = a0;
 }
 
@@ -51,9 +51,10 @@ function majorRoads(ctx, tiles, major, s, Rpx) {
 }
 
 /**
- * Interstates: dark stone kerb, pale paving, then (close) a cobble rhythm and a faint crown line.
+ * National Highway System: dark stone kerb, pale paving, then (close) a cobble rhythm and a
+ * faint crown line.
  */
-function interstates(ctx, tiles, inter, s, Rpx) {
+function nationalHighways(ctx, tiles, inter, s, Rpx) {
   ctx.strokeStyle = "rgba(52,40,26,.8)";
   ctx.lineWidth = (inter + 2.2) / s;
   strokeAll(ctx, tiles, 0);

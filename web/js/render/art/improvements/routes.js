@@ -2,8 +2,8 @@
 import { clamp } from "./roads.js";
 
 /**
- * Per FAF mode: line colour (saturated, to read on any terrain over a parchment halo), dash pattern
- * (in line widths; null = solid), marker kind and a label.
+ * Per freight mode: line colour (saturated, to read on any terrain over a parchment halo), dash
+ * pattern (in line widths; null = solid), marker kind and a label.
  */
 export const MODE_STYLE = {
   truck: { color: "#ee8a1e", dash: [2.4, 1.1], marker: "cart", label: "Truck" },
@@ -55,23 +55,23 @@ export function routeArc(grid, ca, cb, bow = 0.16) {
 /**
  * trade.json → [{route, a, b, pts: Float64Array [x,y,…] (a sampled arc), path, ends, len, bbox,
  * weight, top, bow, style}], biggest first. Each route is drawn as a gentle arc between its two
- * anchor cities (the ends of trade.json `path`), like a caravan route on a strategy map: arcs keep
- * the 40 routes legible where a road-following drawing would bundle them along the same
- * Interstates. Routes that share an anchor fan out (alternating sides, growing bow by rank) so they
- * leave it as a spray rather than a single wedge. Neither form is data: FAF assigns no route.
+ * anchor cities (trade.json zones[].anchor.cell), like a caravan route on a strategy map: arcs
+ * keep the routes legible where a road-following drawing would bundle them along the same
+ * highways. Routes that share an anchor fan out (alternating sides, growing bow by rank) so they
+ * leave it as a spray rather than a single wedge. The arc is not data: CFAF assigns no route.
  */
 export function prepareRoutes(w, trade) {
   const { grid } = w;
   const zones = new Map((trade?.zones || []).map((z) => [z.id, z]));
-  const list = [...(trade?.routes || [])].sort((p, q) => (q.value_musd || 0) - (p.value_musd || 0));
-  const vmax = Math.max(1, ...list.map((r) => r.value_musd || 0));
+  const list = [...(trade?.routes || [])]
+    .sort((p, q) => (q.value_mcad || 0) - (p.value_mcad || 0));
+  const vmax = Math.max(1, ...list.map((r) => r.value_mcad || 0));
   const seen = new Map(); // anchor cell → routes so far
   const routes = [];
   for (const r of list) {
     const za = zones.get(r.a), zb = zones.get(r.b);
-    const hasPath = Array.isArray(r.path) && r.path.length;
-    const ca = hasPath ? r.path[0] : za?.anchor?.cell;
-    const cb = hasPath ? r.path[r.path.length - 1] : zb?.anchor?.cell;
+    const ca = za?.anchor?.cell;
+    const cb = zb?.anchor?.cell;
     if (ca == null || cb == null || ca === cb) continue;
     const ia = seen.get(ca) || 0, ib = seen.get(cb) || 0;
     seen.set(ca, ia + 1);
@@ -81,7 +81,7 @@ export function prepareRoutes(w, trade) {
     const arc = routeArc(grid, ca, cb, bow);
     routes.push({
       route: r, a: za || null, b: zb || null, ...arc, bow,
-      weight: Math.sqrt((r.value_musd || 0) / vmax), top: routes.length < TOP_ROUTES,
+      weight: Math.sqrt((r.value_mcad || 0) / vmax), top: routes.length < TOP_ROUTES,
       style: MODE_STYLE[r.top_mode] || MODE_STYLE.other,
     });
   }

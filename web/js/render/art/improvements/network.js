@@ -9,7 +9,8 @@ const DIR_COS = [0, 1, 2, 3, 4, 5].map((d) => Math.cos((d * Math.PI) / 3));
 
 const DIR_SIN = [0, 1, 2, 3, 4, 5].map((d) => Math.sin((d * Math.PI) / 3));
 
-export const ROAD_MIN_RPX = 10; // Interstates and main-line rail from the region view ("mid") in
+// the National Highway System and main-line rail from the region view in
+export const ROAD_MIN_RPX = 10;
 
 // major highways and secondary rail once hexes are big enough to read them
 export const MAJOR_MIN_RPX = 18;
@@ -83,7 +84,7 @@ function buildPieces(w, links, classes, offsetOf = null) {
 
 /**
  * infrastructure.json → {roads: tiles, rail: tiles, roadLinks: Set, ports, airports, counts}.
- * Road classes: 0 Interstate, 1 major highway. Rail tiers: 0 main, 1 secondary.
+ * Road classes: 0 National Highway System, 1 other highway. Rail tiers: 0 main, 1 other.
  */
 export function prepareNetwork(w, infra) {
   const roads = Array.isArray(infra?.roads) ? infra.roads : [];

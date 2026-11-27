@@ -1,13 +1,20 @@
 // Hover tooltips for the map-art layers (HTML strings; every data value is escaped). Each says where the number comes
-// from and the caveat that matters for it (FAF values are model estimates; bases have no published headcount; the
-// trade arc is a drawing aid; curated landmarks are an editorial pick).
+// from and the caveat that matters for it (suppressed counts are withheld; CFAF covers three modes
+// and understates air; the trade arc is a drawing aid).
 import { esc, compact, int, pct } from "../../format.js";
 import { FORT_KINDS, fortKind, WONDER_KINDS } from "../../render/art/sites.js";
-import { MODE_STYLE } from "../../render/art/improvements.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
 const num = (n, d = 1) => (n == null || !Number.isFinite(n) ? "–" : compact(n));
 const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "±");
+
+function cad(n) {
+  if (n == null || !Number.isFinite(n)) return "–";
+  const a = Math.abs(n);
+  if (a >= 1e9) return `$${(n / 1e9).toFixed(a >= 1e10 ? 1 : 2)} billion`;
+  if (a >= 1e6) return `$${(n / 1e6).toFixed(1)} million`;
+  return `$${int(n)}`;
+}
 
 function usd(n) {
   if (n == null || !Number.isFinite(n)) return "–";
@@ -18,34 +25,34 @@ function usd(n) {
   return `$${int(n)}`;
 }
 
-const HUB_NAME = { L: "Large hub", M: "Medium hub", S: "Small hub", N: "Nonhub primary airport" };
-const PORT_TYPE = { coastal: "Coastal port", great_lakes: "Great Lakes port", inland: "Inland river port" };
+const withheld = muted("withheld (suppressed by Statistics Canada)");
+
+/** A route end's largest partner that is not drawn as a route (a rest-of-province zone, or too close). */
+function undrawn(zone, t) {
+  const drawn = new Set((t.routes || []).flatMap((r) => [`${r.a}|${r.b}`, `${r.b}|${r.a}`]));
+  const p = (zone?.partners || []).find(([other]) => !drawn.has(`${zone.id}|${other}`));
+  const other = p && (t.zones || []).find((z) => z.id === p[0]);
+  return other ? `${esc(zone.short)} ⇄ ${esc(other.short)} ${cad(p[1] * 1e6)}` : null;
+}
 
 export const tips = {
-  port(p, m) {
-    const yr = p.year ?? "";
-    const lines = [
-      `<b>${esc(p.name)}</b> ${muted(`${esc(PORT_TYPE[p.type] || "Port")}, ${esc(p.state || "")}`)}`,
-      `#${esc(p.rank)} by tonnage · <b>${num(p.tons)}</b> short tons (${esc(yr)})`,
-    ];
-    if (p.foreign != null || p.domestic != null) lines.push(`Foreign ${num(p.foreign)} · domestic ${num(p.domestic)}`);
-    if (p.imports != null || p.exports != null) lines.push(`Imports ${num(p.imports)} · exports ${num(p.exports)}`);
-    lines.push(muted("USACE principal ports; placed at the port area's centre (long river ports are approximate)."));
-    return lines.join("<br>");
-  },
-  airport(a) {
-    const lines = [`<b>${esc(a.id)} · ${esc(a.name)}</b> ${muted(esc([a.city, a.state].filter(Boolean).join(", ")))}`];
-    lines.push(a.hub ? esc(HUB_NAME[a.hub] || a.hub) : "All-cargo airport (not a primary passenger airport)");
-    if (a.enplanements != null) {
-      let ch = "";
-      if (a.enplanements_prev > 0) {
-        const r = a.enplanements / a.enplanements_prev - 1;
-        ch = ` (${sign(r)}${Math.abs(r * 100).toFixed(1)}% on ${a.year - 1})`;
-      }
-      lines.push(`<b>${num(a.enplanements)}</b> boardings in ${esc(a.year)}${ch}`);
+  airport(a, m) {
+    const infra = m.data.infrastructure || {};
+    const prov = m.w.raw.provinces.find((p) => p.pruid === a.province)?.name;
+    const where = esc([a.city, prov].filter(Boolean).join(", "));
+    const lines = [`<b>${esc(a.id)} · ${esc(a.name)}</b> ${muted(where)}`];
+    lines.push(esc(infra.airport_classes?.[a.class] || "Airport"));
+    let ch = "";
+    if (a.enplaned != null && a.enplaned_prev > 0) {
+      const r = a.enplaned / a.enplaned_prev - 1;
+      ch = ` (${sign(r)}${Math.abs(r * 100).toFixed(1)}% on ${a.year - 1})`;
     }
-    if (a.cargo_lbs != null) lines.push(`All-cargo landed weight ${num(a.cargo_lbs)} lb`);
-    lines.push(muted("FAA CY enplanements and all-cargo data."));
+    const pax = a.enplaned == null ? withheld : `<b>${num(a.enplaned)}</b>${ch}`;
+    const cargo = a.cargo_t == null ? withheld : `${num(a.cargo_t)} tonnes`;
+    lines.push(`Passengers enplaned in ${esc(a.year)}: ${pax}`);
+    lines.push(`Cargo loaded and unloaded in ${esc(a.cargo_year)}: ${cargo}`);
+    lines.push(muted("Statistics Canada tables 23-10-0253-01 and 23-10-0254-01; placed on "
+      + `CanVec's ${esc(a.aerodrome)} by name.`));
     return lines.join("<br>");
   },
   fort(f, m) {
@@ -93,17 +100,24 @@ export const tips = {
   route(rt, m) {
     const r = rt.route;
     const t = m.data.trade || {};
-    const a = rt.a?.short || rt.a?.name || r.a, b = rt.b?.short || rt.b?.name || r.b;
-    const modes = Object.entries(r.modes || {}).filter(([, v]) => v >= 0.05).sort((p, q) => q[1] - p[1])
-      .map(([k, v]) => `${esc(MODE_STYLE[k]?.label || k)} ${Math.round(v * 100)}%`).join(" · ");
+    const a = rt.a?.short || r.a, b = rt.b?.short || r.b;
+    const name = Object.fromEntries((t.modes || []).map((x) => [x.id, x.name]));
+    const modes = Object.entries(r.modes || {}).filter(([, v]) => v >= 0.05)
+      .sort((p, q) => q[1] - p[1])
+      .map(([k, v]) => `${esc(name[k] || k)} ${Math.round(v * 100)}%`).join(" · ");
     const com = t.commodities?.[r.top_commodity];
+    const least = r.lower_bound ? "at least " : "";
     const lines = [
       `<b>${esc(a)} ⇄ ${esc(b)}</b> ${muted(`trade route #${esc(r.rank)}`)}`,
-      `<b>${usd(r.value_musd * 1e6)}</b> of freight a year, ${num(r.tons_k * 1e3)} short tons (FAF ${esc(t.year ?? "")} estimate)`,
+      `${least}<b>${cad(r.value_mcad * 1e6)}</b> of freight in ${esc(t.year ?? "")}, `
+        + `${num(r.tonnes_k * 1e3)} tonnes`,
     ];
     if (modes) lines.push(modes);
-    if (com) lines.push(`Top commodity: ${esc(com)}`);
-    lines.push(muted("Both directions summed. Drawn as an arc between each zone's largest city: FAF records where freight starts and ends, not its route."));
+    if (com) lines.push(`Top commodity group: ${esc(com)}`);
+    const off = [undrawn(rt.a, t), undrawn(rt.b, t)].filter(Boolean);
+    if (off.length) lines.push(`Largest flows not drawn: ${off.join(" · ")}`);
+    lines.push(muted(esc(t.scope || "")));
+    lines.push(muted(esc(t.path_note || "")));
     return lines.join("<br>");
   },
 };

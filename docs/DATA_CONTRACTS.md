@@ -993,7 +993,7 @@ saved by `download_prefix()` has a `partial` note in the manifest, and its `sha2
 ## Browser extension API (window.__app; main.js "extension API", app/api.js)
 
 Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/index.js` loads `cityView`, `advisors` and
-`layers` (roads, rail, forts, ports, airports, wonders and trade routes). The API:
+`layers` (roads, rail, airports and trade routes; forts and wonders return with L3 and L4; no ports). The API:
 
 **Data.**
 * `app.data.<name>`: the core files (`world`, `cities`, `provinces`, `nation`, `lenses`, `sources`) are loaded before
@@ -1002,7 +1002,8 @@ Extensions live in `web/js/ext/<name>/index.js` and export `install(app)`; `ext/
   promise) and sets `app.data[name]`. Emits `"data"` `{name, data}` when it arrives. `infrastructure`, `military`,
   `wonders`, `trade` are requested automatically right after the first frame; `citizens`, `districts`, `disasters` (and
   `divisions`) only when something calls `loadData`. `app.loadDivisions()` = `app.loadData("divisions")`.
-* Until their items return, `ext/index.js` installs none of `advisors` (A1), `cityView` (L9) and `layers` (L2-L5).
+* `ext/index.js` installs `layers` (back with L2 and L5); `advisors` (A1) and `cityView` (L9) wait for their items.
+  `main.js` `EAGER_DATA` is `["infrastructure", "trade"]`; military and wonders join it with L3 and L4.
 
 **Static map layers** (art that belongs in the cached map, drawn once per cache render):
 
