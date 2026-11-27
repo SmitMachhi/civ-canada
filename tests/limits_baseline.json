@@ -77,7 +77,6 @@
   "web/js/render/art/improvements.js": {"file_lines_over": 546, "long_functions": 4, "long_lines": 69},
   "web/js/render/art/lod.js": {"long_lines": 4},
   "web/js/render/art/people.js": {"file_lines_over": 272, "long_lines": 67},
-  "web/js/render/art/sites.js": {"file_lines_over": 1117, "long_functions": 3, "long_lines": 123},
   "web/js/render/art/sprites.js": {"long_lines": 16},
   "web/js/render/art/water.js": {"file_lines_over": 691, "long_functions": 4, "long_lines": 75},
   "web/js/render/banners.js": {"file_lines_over": 476, "long_functions": 2, "long_lines": 75},
