@@ -140,8 +140,10 @@ def sources():
 def dataset():
     nation = {"vintage": "2021 Census", "year": 2021, "gdp_vintage": "GDP 2022",
               "nation": {**ECON, **gdp_ind()}, "gdp_industry_vintage": "GDP by industry, 2023",
-              "gdp_industries": [{"code": "BS210", "name": "Mining", "sector": "agriculture"},
-                                 {"code": "GS620", "name": "Government health", "sector": None}],
+              "gdp_industries": [{"code": "BS210", "name": "Mining", "sector": "agriculture",
+                                  "no_sector": None},
+                                 {"code": "GS620", "name": "Government health", "sector": None,
+                                  "no_sector": "Counted by its work."}],
               "industries": {"agriculture": "Agriculture"}, "rules": RULES,
               "specialty": {"min_share": 0.02, "min_lq": 1.15},
               "banners": {"ranks": [[5, 10], [70, 140]], "lifts": 3},
@@ -315,6 +317,7 @@ CASES = {
     "industry parts not the total": setp([P, 0, "gdp_by_industry"], "GS620", 80.0),
     "industry code missing": lambda w: w[NAT]["nation"]["gdp_by_industry"].pop("BS210"),
     "industry sector unknown": setp([NAT, "gdp_industries", 0], "sector", "mines"),
+    "no sector without reason": setp([NAT, "gdp_industries", 1], "no_sector", None),
     "city with gdp by industry": setp([C, 0], "gdp_by_industry", {"BS210": 1.0}),
     # sources.json
     "sources without sha": lambda w: w[S][0]["files"][0].pop("sha256"),

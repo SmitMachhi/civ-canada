@@ -23,6 +23,9 @@ def check_list(r: Report, nat: dict) -> list[str] | None:
         if i["sector"] is not None and i["sector"] not in sectors:
             r.fail(f"nation.json gdp_industries {i['code']}: sector {i['sector']!r} is not an "
                    f"industries key")
+        if (i["sector"] is None) == (not isinstance(i.get("no_sector"), str)):
+            r.fail(f"nation.json gdp_industries {i['code']}: no_sector must be a reason exactly "
+                   f"when sector is null")
         codes.append(i["code"])
     if len(set(codes)) != len(codes):
         r.fail("nation.json gdp_industries: duplicate codes")
