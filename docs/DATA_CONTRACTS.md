@@ -744,46 +744,57 @@ and 23-10-0254-01). About 200 kB.
 * `infrastructure.py` defines `check(web_dir)`: link shape and ends, duplicates, airport keys, land cells, counts
   null or whole, references, empty `ports` with a rule, and a summary of links, airports by class and by province.
 
-### trade.json (eager) (US contract, pending L5)
+### trade.json (eager)
 
-Freight "trade routes" between FAF5 zones (`faf5`), domestic flows only (`trade_type` 1), newest FAF year. Built by
-`pipeline/build/trade.py` (after infrastructure, whose road links the drawn paths follow). About 70 kB.
+Freight "trade routes" between the zones of the Canadian Freight Analysis Framework (`cfaf`, Statistics Canada table
+23-10-0142-01), newest year (2017; the program is archived). Built by `pipeline/build/trade.py` (helpers
+`trade_zones.py`, `trade_flows.py`, `trade_check.py`). About 20 kB. It does not read infrastructure.json.
 
 ```jsonc
 {
-  "version": 1, "vintage": "FAF5.7.1, 2024", "year": 2024, "sources": ["faf5"],
-  "rule": "The 40 largest domestic freight flows by value between FAF zones in different states …",   // quote in the UI
-  "path_note": "FAF gives a shipment's start and end zones, not its route: …",                          // quote in the UI
-  "units": {"value_musd": "million current US dollars", "tons_k": "thousand short tons", "tmiles_m": "million ton-miles"},
-  "modes": [{"id": "truck", "name": "Truck"}, {"id": "rail", …}, {"id": "water"}, {"id": "air"}, {"id": "multiple"},
-            {"id": "pipeline"}, {"id": "other"}],                  // FAF dms_mode 1..7, in this order
-  "commodities": {"43": "Mixed freight"},                          // SCTG2 code → FAF's short name (codes used below)
-  "national_musd": {"domestic": 19788731.6, "import": 3134841.1, "export": 2045950.5},   // all zones incl. AK and HI
-  "zones": [{"id": "092", "faf": ["092", "341", "363", "423"], "name": "New York-Newark, NY-NJ-CT-PA", "short": "New York",
-             "kind": "metro|rest_of_state", "states": ["CT", "NJ", "NY", "PA"], "cities": ["35620", "…"],   // population order
-             "counties": 30,                                          // member counties on the map
-             "anchor": {"cell": 3845, "x": …, "y": …, "city": "35620" | null} | null,
-             "partners": [["251", 61923.5, "truck"]],                // top 5 partner zones, any state: [zone, value_musd, top mode]
-             "totals_musd": {"within": …, "other_zones": …, "import": …, "export": …}}],   // sorted by id
-  "routes": [{"a": "092", "b": "251", "rank": 1, "value_musd": 61923.5, "tons_k": 15089.1, "tmiles_m": 3471.2,
-              "modes": {"truck": 0.7268, "rail": 0.01, "...": 0}, "top_mode": "truck", "top_commodity": "43",
-              "dist_km": 306, "path": [3845, 3846, "…"]}]           // rank order (value, desc)
+  "version": 1, "vintage": "Canadian Freight Analysis Framework, 2017", "year": 2017, "sources": ["cfaf"],
+  "rule": "The 30 largest freight flows by value in 2017 among drawable pairs …",     // quote in the UI
+  "path_note": "CFAF gives a shipment's start and end zones, not its route: …",       // quote in the UI
+  "scope": "… air, rail and for-hire truck only (no marine, pipeline or own-account trucking) …",  // quote in the UI
+  "units": {"value_mcad": "million current Canadian dollars", "tonnes_k": "thousand tonnes",
+            "tkm_m": "million tonne-kilometres"},
+  "modes": [{"id": "air", "name": "Air"}, {"id": "rail", "name": "Rail"}, {"id": "truck", "name": "For-hire truck"}],
+  "commodities": {"1": "Fuel oils and crude petroleum"},          // CFAF commodity group index → its name
+  "zones": [{"id": "7", "name": "Montréal, Quebec", "short": "Montréal", "kind": "cma|province|rest_of_province",
+             "province": "24", "city": "462" | null,
+             "anchor": {"cell": 3845, "x": …, "y": …, "city": "462"} | null,      // null for rest_of_province
+             "partners": [["8", 94208.3, "truck"]],                           // top 5 zones, any kind: [zone, value_mcad, top mode]
+             "totals_mcad": {"within": …, "other_zones": …, "foreign": …}}],  // sorted by id
+  "routes": [{"a": "7", "b": "10", "rank": 1, "value_mcad": 57699.7, "tonnes_k": …, "tkm_m": …,
+              "modes": {"air": 0.01, "rail": 0.1, "truck": 0.89}, "top_mode": "truck", "top_commodity": "10",
+              "suppressed": 0, "lower_bound": false, "dist_km": 506}],              // rank order (value, desc)
+  "listed": [{"a": "18", "b": "20", "value_mcad": 117867.2, "…": "as a route without rank and dist_km",
+              "reason": "a rest-of-province zone has no single point"}]           // the 12 largest flows not drawn
 }
 ```
 
-* **Zones**: Alaska and Hawaii are dropped (115 zones remain). The parts of one CFS area split by a state line
-  (same CSA/CBSA code) are **merged** into one zone: `id` = its lowest FAF code, `faf` lists the parts. Member counties
-  come from the 2023 OMB delineation (CSA or CBSA code within the part's state; Knoxville's 2017 CSA 314 is today's 315);
-  a rest-of-state zone holds the state's other counties. Each cities.json city joins the zone holding most of its
-  member counties. `anchor` = the biggest city's banner cell, or (no city) the land cell nearest the middle of the
-  zone's cells; `null` only if neither exists.
-* **Routes**: only flows between FAF parts in **different states** count, the two zones may share no state, and their
-  anchors must be ≥ 250 km apart; both directions are summed; the 40 largest by value are kept. `modes` are value
-  shares (sum to 1). `top_commodity` is the largest SCTG2 by value among each part pair's top 5. `path` is a chain of
-  neighbouring cells from `a`'s anchor to `b`'s along the cheapest road links (Interstate < major < rail < cross-country
-  < water steps): a drawing aid, not data (FAF assigns no route).
-* Values are FAF model estimates in **million current dollars** (`value_musd`) and **thousand short tons** (`tons_k`), as
-  FAF publishes them; say so in the UI. Pipeline-dominated routes (crude, gas) are real and should get their own style.
+* **Zones**: CFAF's 25 domestic zones from the table's metadata; the two foreign zones count only in `totals_mcad.foreign`.
+  A CMA zone's `city` is its CMAUID (the member's classification code, which is a cities.json id) and it is drawn at
+  that city's banner cell. A whole-province zone (N.L., P.E.I., N.B., Y.T., N.W.T., Nvt.) is drawn at the province's
+  most populous cities.json city (St. John's, Charlottetown, Moncton, Whitehorse, Yellowknife, Iqaluit): the zone
+  holds that city, so the point is real geometry. A **rest-of-province** zone (the rest of N.S., Que., Ont., Man., Sask.,
+  Alta., B.C.) is a province with its largest metros cut out: no single point stands for it, so it has no anchor and is
+  **never drawn**; its flows are listed.
+* **Routes**: CFAF cells of the year summed over modes and commodity groups, both directions together, between two
+  drawable zones whose anchors are at least **150 km** apart (closer anchors, such as Toronto and Oshawa, 46 km, make an
+  arc hidden under the city banners); the 30 largest by value. **Listed**: the 12 largest flows that are not routes,
+  with the reason (a rest-of-province end, or anchors under the cut). Five of the eight largest 2017 flows are listed,
+  not drawn; the app names each end's largest undrawn partner in the route tooltip.
+* **Suppression**: a suppressed value cell (`x`, mostly air) is skipped; `suppressed` counts them and `lower_bound` is
+  true when any was skipped. A pair whose value cells are all suppressed has no value and is neither a route nor
+  listed. `modes` are shares of the published value (sum to 1), so air is understated; the UI says so.
+* Values are CFAF's published survey and administrative figures in **million current Canadian dollars**
+  (`value_mcad`), **thousand tonnes** (`tonnes_k`, from kilograms) and **million tonne-kilometres** (`tkm_m`).
+  `top_commodity` is the commodity group with the largest published value for the pair.
+* The app draws each route as an arc between the two anchor cells (`render/art/improvements/routes.js`); there is no
+  `path`: CFAF assigns no route.
+* `trade.py` defines `check(web_dir)`: keys, zone kinds and anchors, flows between known zones with positive values,
+  mode shares summing to 1, `lower_bound` matching `suppressed`, ranks in value order, no route on an unanchored zone.
 
 ### military.json (eager) (US contract, pending L3)
 
