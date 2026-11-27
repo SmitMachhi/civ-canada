@@ -439,6 +439,9 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   no file lists a plant in the province or territory (Nunavut), never zeros. Vintages mix: wind to 2025, NACEI 2017.
   `check` FAILs unless `total` is the sum of `by_type`, a type has MW exactly when it has plants, and at least one
   plant is counted.
+* **`faith`**: the share of residents of private households who report a religion (1 − "no religion and secular
+  perspectives" ÷ total), 2021 Census (`census_religion`), as published for the province or territory; null when
+  withheld. `check` FAILs unless it is null or 0..1.
 * **`minerals`**, **`crude_oil`**, **`research`** (`build/province_output.py`, minerals in `build/province_minerals.py`): province figures only, never shared
   out to sites or cities.
 
@@ -1250,7 +1253,10 @@ map switch is first turned on.
 
 * **Events**: every row of the extract with its published category, group, subgroup, type, dates, place, counts and
   cost columns. A count or cost the file leaves empty is null; the file also writes 0 and does not say whether 0
-  means none or not recorded, so 0 is kept as published. Costs are **dollars as published**: the file has no price
+  means none or not recorded, so 0 is kept as published, except `total_cost`: it equals the sum of the payment
+  columns wherever it is above 0, and is 0 only where no payment column is above 0 (240 events, some whose comment
+  describes damage), so a total of 0 is not reported and left out; `check` FAILs on a `total_cost` of 0 or less.
+  Costs are **dollars as published**: the file has no price
   year and does not say they are inflation-adjusted, so costs of different years are not comparable; the app says so
   next to every cost. Dates are as published even when the end precedes the start (event 1384: 1941-06-01 to
   1914-11-15); nothing computes a duration or an order from `end`, and `check` NOTEs every such event.

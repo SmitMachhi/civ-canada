@@ -1,34 +1,32 @@
-// Culture: faith and wellbeing by census division (2021 Census religion; CCHS by health region,
-// converted to divisions) and the Canadian Disaster Database by province.
-import { esc, fin, topBy } from "../core/util.js";
-import { count3, int, pct } from "../core/fmt.js";
-import { barList, stackedBars } from "../core/bars.js";
+// Culture: wellbeing by census division (CCHS by health region, converted to divisions) and the
+// Canadian Disaster Database by province.
+import { esc, extent, fin } from "../core/util.js";
+import { int, pct } from "../core/fmt.js";
+import { stackedBars } from "../core/bars.js";
+import { histogram } from "../core/histogram.js";
+import { colorScale } from "../core/color.js";
 import { createTable } from "../core/table.js";
-import { section } from "../core/view.js";
+import { h4, section } from "../core/view.js";
 import { rowsHighlight } from "../core/data.js";
+import { estMark } from "../../../ui/estimate.js";
 
 const nameHtml = (r) => `${esc(r.name)} <span class="sub">${esc(r.sub)}</span>`;
 
-export function faith(C) {
+function wellHist(C, body, lens) {
   const dv = C.data.levels.divisions;
-  const lens = C.app.lensById?.get("faith_tradition");
-  const body = section(C.el, { title: "Faith", kicker: "2021 Census", note: `${esc(lens?.note
-    || "")} The largest religion group by division: how many divisions each leads, and how `
-    + "many residents (of any faith or none) those divisions hold." });
-  const cats = lens?.categories || [];
-  const rows = cats.map((c) => {
-    const list = dv.rows.filter((r) => r.v.faith_tradition === c.name);
-    return { key: c.id, label: c.name, value: list.length, color: c.color, list,
-      text: `${int(list.length)} division${list.length === 1 ? "" : "s"}`,
-      sub: `home to ${count3(list.reduce((a, r) => a + (r.v.population || 0), 0))}` };
-  }).filter((r) => r.value).sort((a, b) => b.value - a.value);
-  barList(body, { rows, ariaLabel: "Largest religion group by division",
-    onHover: (r) => C.link.hover(r ? rowsHighlight(dv, r.list, { dim: true, label: r.label })
-      : null),
-    onClick: () => C.picker.set("tradition") });
-  const low = topBy(dv.rows, (r) => r.v.faith, { n: 5, asc: true });
-  body.insertAdjacentHTML("beforeend", `<p class="csl-note">Fewest residents reporting a `
-    + `religion: ${low.map((x) => `${esc(x.r.name)} ${pct(x.v, 0)}`).join(" · ")}.</p>`);
+  const vals = dv.rows.filter((r) => fin(r.v.wellbeing)).map((r) => ({ key: r.key,
+    v: r.v.wellbeing }));
+  const color = colorScale({ type: "seq", domain: lens?.domain || extent(vals.map((d) => d.v)),
+    ramp: lens?.ramp });
+  body.insertAdjacentHTML("beforeend", h4("Divisions by wellbeing index").replace("</h4>",
+    `${estMark(dv.field("wellbeing")?.estimate, 11)}</h4>`));
+  C.wellHist = histogram(body, { bins: 30, fmt: (v) => v.toFixed(0), unitLabel: "divisions",
+    values: vals,
+    domain: lens?.domain ? [lens.domain[0] - 10, lens.domain[1] + 10] : undefined,
+    label: "Histogram of the wellbeing index by census division", colorOf: (v) => color(v),
+    markers: [{ v: 100, label: "average division" }],
+    onHover: (bin) => C.link.hover(bin ? rowsHighlight(dv, bin.keys.map((k) => dv.byKey.get(k)),
+      { dim: true }) : null) });
 }
 
 export function wellbeing(C) {
@@ -37,6 +35,7 @@ export function wellbeing(C) {
   const est = (k) => dv.field(k)?.estimate;
   const body = section(C.el, { title: "Wellbeing", kicker: "Canadian Community Health Survey",
     note: `${esc(lens?.description || "")} ${esc(lens?.note || "")}` });
+  wellHist(C, body, lens);
   C.wellTable = createTable(body, { caption: "Wellbeing by division", rank: true,
     maxHeight: 260, search: "Search divisions", sort: { key: "index", dir: "desc" },
     rows: dv.rows.filter((r) => fin(r.v.wellbeing)), columns: [

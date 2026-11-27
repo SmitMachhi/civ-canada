@@ -6,7 +6,8 @@ from .econ import ECON_KEYS, YIELD_KEYS, check_econ
 from .report import Report, is_int, is_num, need_keys, sample
 from .world import PCT_KEYS
 
-KEYS = ["pruid", "abbr", "name", "territory", "ranks", "label", "land", "energy"] + ECON_KEYS
+KEYS = ["pruid", "abbr", "name", "territory", "ranks", "label", "land", "energy",
+        "faith"] + ECON_KEYS
 
 
 def energy_ok(e) -> bool:
@@ -45,6 +46,8 @@ def check_row(r: Report, what: str, p: dict, n: int, yield_keys) -> None:
     if not energy_ok(p["energy"]):
         r.fail(f"{what}: energy must be null or {{unit: MW, total, by_type, plants, note}} "
                f"with total = the sum of by_type and at least one plant, got {p['energy']!r}"[:240])
+    if not (p["faith"] is None or (is_num(p["faith"]) and 0 <= p["faith"] <= 1)):
+        r.fail(f"{what}: faith must be null or a 0..1 share, got {p['faith']!r}")
     if not isinstance(p["territory"], bool):
         r.fail(f"{what}: territory must be true/false")
 

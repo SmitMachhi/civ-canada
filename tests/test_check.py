@@ -92,6 +92,7 @@ def provinces():
                      **ECON, **gdp_ind(), "yields": y, "ranks": ranks,
                      "label": {"x": 10, "y": 10, "angle": 0, "size": 14},
                      "land": {key: (0.5 if key == "forest" else 0.0) for key in PCT_KEYS},
+                     "faith": 0.6,
                      "energy": {"unit": "MW", "total": 4 * k, "by_type": {"hydro": 4 * k},
                                 "plants": {"hydro": min(k, 1)}, "note": "All plants."}
                      if k else None})
@@ -289,6 +290,7 @@ CASES = {
     "province growth null within a window": setp([P, 0], "growth", None),
     "label null": setp([P, 0], "label", None),
     "land as percent": setp([P, 0, "land"], "forest", 50),
+    "faith as percent": setp([P, 0], "faith", 60),
     "land missing key": lambda w: w[P][0]["land"].pop("tundra"),
     "energy missing fields": setp([P, 0], "energy", {"unit": "MW"}),
     "energy total not the sum": setp([P, 0], "energy", {
