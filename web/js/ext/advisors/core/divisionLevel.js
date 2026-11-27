@@ -7,18 +7,19 @@ import { frameBox } from "./frame.js";
 export const DIVISION_LENS = {
   density: "density", income: "income", home_value: "home", low_income: "low_income",
   median_age: "age", immigrants: "immigrants", french: "french", indigenous: "indigenous",
-  bachelors: "bachelors", commute: "commute", homeownership: "homeownership",
-  wellbeing: "wellbeing", faith: "faith", faith_tradition: "faith_tradition", forest: "forest",
-  crop: "farmland", developed: "developed",
+  bachelors: "bachelors", broadband: "broadband", commute: "commute",
+  homeownership: "homeownership", wellbeing: "wellbeing", faith: "faith",
+  faith_tradition: "faith_tradition", forest: "forest", crop: "farmland", developed: "developed",
 };
 
 const GROUP = {
   population: "People", density: "People", median_age: "People", immigrants: "People",
   french: "People", indigenous: "People", income: "Prosperity", home_value: "Prosperity",
   low_income: "Prosperity", homeownership: "Prosperity", bachelors: "Knowledge",
-  commute: "Daily life", wellbeing: "Wellbeing", health_fair_poor: "Wellbeing",
-  mental_fair_poor: "Wellbeing", mood_disorder: "Wellbeing", faith: "Faith",
-  faith_tradition: "Faith", forest: "Land", crop: "Land", developed: "Land", land_km2: "Land",
+  broadband: "Knowledge", commute: "Daily life", wellbeing: "Wellbeing",
+  health_fair_poor: "Wellbeing", mental_fair_poor: "Wellbeing", mood_disorder: "Wellbeing",
+  faith: "Faith", faith_tradition: "Faith", forest: "Land", crop: "Land", developed: "Land",
+  land_km2: "Land",
   name: "Name", province: "Name", cma: "Name",
 };
 const LABEL = { name: "Census division", province: "Province", cma: "City" };

@@ -39,6 +39,7 @@ FIELDS = [
     field("indigenous", "Indigenous identity", "pct", None, N, P, LENS),
     field("bachelors", "Bachelor's degree or higher, 25+", "pct", None, "good",
           "education_divisions", LENS),
+    field("broadband", "Broadband 50/10 available", "pct", None, "good", "broadband", LENS),
     field("commute", "Average commute", "minutes", "minutes", "bad", "commute_divisions", LENS),
     field("homeownership", "Homeowners", "pct", None, N, P, LENS),
     field("wellbeing", "Wellbeing", "float", "index", "good", "cchs_health", LENS),

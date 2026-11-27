@@ -19,14 +19,14 @@ from .division_meta import FAITH_TRADITION, LENSES, OMITTED, wellbeing_descripti
 from .resource_check import load
 
 SOURCES = ["profile_divisions", "education_divisions", "commute_divisions", "census_religion",
-           "cchs_health", "health_regions_2023"]
+           "cchs_health", "health_regions_2023", "broadband"]
 
 
 def division_metrics(cduids: list[str]) -> tuple[dict, dict, list]:
     """cduid -> every L6 figure; the wellbeing stats; the faith categories."""
     src = {s: load_interim(s) for s in SOURCES}
     figs = division_figures(cduids, src["profile_divisions"], src["education_divisions"],
-                            src["commute_divisions"])
+                            src["commute_divisions"], src["broadband"])
     health = convert(src["cchs_health"], src["health_regions_2023"], cduids)
     index, stats = wellbeing(health)
     faith = faith_figures(src["census_religion"], cduids)
@@ -58,6 +58,8 @@ def division_lenses(world: dict) -> tuple[list, list]:
             period = load_interim("cchs_health")["period"]
             lens["description"] = wellbeing_description(stats, period)
             lens["estimate"] = ["health_regions"]
+        if lens["id"] == "broadband":
+            lens["note"] += f" Reference date: {load_interim('broadband')['reference']}."
         out.append(lens)
     assert set(INDICATORS) <= set(figs[cduids[0]])
     return out, OMITTED

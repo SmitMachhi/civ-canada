@@ -517,7 +517,7 @@ on a missing or mismatched values file, and runs every value check below on the 
     "note": "...",                 // optional: a short caveat the legend always shows
     "estimate": ["even_spread"]    // optional: estimates.json method ids ("Estimates")
   }],
-  "omitted": [{"id": "broadband", "name": "Broadband", "reason": "..."}]   // upstream lenses with no source
+  "omitted": [{"id": "uninsured", "name": "Uninsured", "reason": "..."}]   // upstream lenses with no source
 }
 ```
 
@@ -560,6 +560,7 @@ keep the `even_spread` estimate.
 | `french` | people | `pct` | French as mother tongue, alone or with another language ((383 + 705 + 707 + 708) ÷ 379) | `profile_divisions` | the first language learned at home and still understood |
 | `indigenous` | people | `pct` | Indigenous identity (1389 ÷ 1388) | `profile_divisions` | self-identification, private households; incompletely enumerated reserves are not in the counts |
 | `bachelors` | knowledge | `pct` | adults 25+ with a bachelor's degree or higher (98-10-0387, 25-64 + 65+) | `education_divisions` | |
+| `broadband` | knowledge | `pct` | households where 50/10 Mbps service is available ÷ all households (ISED `households_with_50_10` ÷ `households`, exact counts divided: no estimate) | `broadband` | availability, not subscriptions; satellite not counted (Nunavut's 0% is a published 0); the note adds ISED's reference: none stated, the speeds file's own export date |
 | `commute` | life | `minutes`, higher bad | average commuting duration, all modes (98-10-0458) | `commute_divisions` | commuters only, May 2021 during COVID-19 |
 | `homeownership` | life | `pct` | owner households ÷ private households (1401 ÷ 1400) | `profile_divisions` | band housing counts as not owned |
 | `wellbeing` | life | `float`, `index (100 = average division)`, higher good | `100 − 10 × mean(z)` over three CCHS shares: perceived health fair or poor, perceived mental health fair or poor, mood disorder (z against the unweighted mean and SD of the divisions that have all three; printed in `description`) | `cchs_health`, `health_regions_2023` | survey estimates, not a happiness measure (the conversion from health regions, the rule below, is the `health_regions` estimate); no physical-activity indicator exists in the table |
@@ -572,12 +573,11 @@ keep the `even_spread` estimate.
   no value (CCHS "F", "x" or no row: Nunavik and Terres-Cries-de-la-Baie-James) are left out, and a division whose
   regions with a value hold less than half of its people is null (2021: Nord-du-Québec 2499, 32% covered; Division
   No. 18, Sask. 4718, 9%). Each indicator is converted first, then the index is computed per division.
-* **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `broadband` (no
-  census question; no CD table), `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
+* **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
   no census division level; veterans are in military.json by province and by CMA or CA). `disasters`: disasters.json counts events by province or territory only; colouring every
   hex of a province with its count would read as local exposure, so there is no disasters lens.
 * Groups in order: people, prosperity, knowledge, life, faith, land. Icons (`l-income`,
-  `l-home`, `l-low-income`, `l-age`, `l-immigrants`, `l-degrees`, `l-commute`,
+  `l-home`, `l-low-income`, `l-age`, `l-immigrants`, `l-degrees`, `l-broadband`, `l-commute`,
   `l-homeownership`, `l-wellbeing`, `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
   their emoji. Every lens has a `note`; the legend shows the source's vintage beside it.
 * lenses.json gains `"omitted": [{"id", "name", "reason"}]`. `check` requires every lens above.
@@ -645,7 +645,7 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
   "fields": [{"key": "population", "label": "Population", "format": "int", "unit": "people",
               "higher_is": "neutral", "source": "census_population", "description": "..."}],   // column order
   "columns": ["cduid", "name", "province", "population", "land_km2", "density", "income", "home_value",
-              "low_income", "median_age", "immigrants", "french", "indigenous", "bachelors", "commute",
+              "low_income", "median_age", "immigrants", "french", "indigenous", "bachelors", "broadband", "commute",
               "homeownership", "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder", "faith",
               "faith_tradition", "forest", "crop", "developed", "cma", "cell"],
   "rows": [["1001", "Division No.  1", "10", 270348, 9198.6, 29.4, 87000, 290000, 0.112, ...]]
@@ -656,7 +656,7 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
   `text` (cduid, name, province, faith_tradition, cma) or `km2`; `pct` values are 0..1 fractions; `null` = no data.
 * Each column that has a lens holds exactly the lens's per-division value ("Division lenses (L6)"): `income`,
   `home_value` (lens `home`), `low_income`, `median_age` (lens `age`), `immigrants`, `french`, `indigenous`,
-  `bachelors`, `commute`, `homeownership`, `wellbeing` (with its three converted CCHS shares as 0..1), `faith`,
+  `bachelors`, `broadband`, `commute`, `homeownership`, `wellbeing` (with its three converted CCHS shares as 0..1), `faith`,
   `faith_tradition` (the category id).
 * The four health columns' `fields[j]` carry `"estimate": ["health_regions"]` ("Estimates"): they are converted
   from health regions.

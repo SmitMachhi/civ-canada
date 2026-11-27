@@ -80,6 +80,7 @@ export async function mount(ctx) {
   K.el.appendChild(row);
   K.picker = mapPicker(K, row, { value: "bachelors", options: [
     { value: "bachelors", label: "Degrees", lens: () => "bachelors" },
+    { value: "broadband", label: "Broadband 50/10", lens: () => "broadband" },
     { value: "science", label: "Science labour force", lens: () => scienceLens(ctx.data) },
     { value: "terrain", label: "Terrain", lens: () => null }] });
   science(K);
@@ -87,15 +88,17 @@ export async function mount(ctx) {
   universities(K, won);
   researchOutput(K);
   K.el.insertAdjacentHTML("beforeend", sourcesHtml(ctx.data, ["census_profile", "research_revenue",
-    "education_divisions", "education_metros", ...(won?.sources || []).filter((s) =>
+    "education_divisions", "broadband", "education_metros", ...(won?.sources || []).filter((s) =>
       /award|postsecondary|psis/.test(s))], [
     "The science labour force is counted where it lives (2021 Census) and covers whole industries "
       + "(professional, scientific and technical services and the information and cultural "
       + "industries).",
     "Universities are ranked by the federal research council awards they received (NSERC, "
       + "SSHRC and CIHR, each council's latest year), not by research spending.",
-  ], ["Broadband: the census has no internet question and no division or city table of home "
-    + "internet subscriptions exists, so the broadband tile, map, colour and chart are gone."]));
+    "Broadband is where 50/10 Mbps service is available (ISED, by census division), not who "
+      + "subscribes; satellite service is not counted.",
+  ], ["Home internet subscriptions: the census has no internet question and no division or "
+    + "city table of them exists."]));
   return {
     onMapHover(h) {
       const r = h.cell >= 0 ? K.lv().rowAtCell(h.cell) : null;

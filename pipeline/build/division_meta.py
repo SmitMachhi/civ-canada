@@ -63,6 +63,15 @@ LENSES = [
          ["#08203e", "#0f4c81", "#2a7fc1", "#5fa8e0", "#a6d1f2", "#eaf5ff"],
          "Adults aged 25 and over with a bachelor's degree or higher (Table 98-10-0387).",
          "2021 Census, 25% sample."),
+    lens("broadband", "broadband", "knowledge", "Broadband", "l-broadband", "📡",
+         "share of households", "pct", "good", "broadband",
+         ["#071a2a", "#0d3b5c", "#1f6b8f", "#3fa0b8", "#8fd0d8", "#e6f7f7"],
+         "Share of households where internet service of at least 50 Mbps download and 10 Mbps "
+         "upload is available from any wired or wireless provider (ISED National Broadband "
+         "Data, pseudo-household points carrying 2021 Census household counts). This is where "
+         "the service can be bought, not who subscribes. Satellite service is not counted, so "
+         "a division served only by satellite shows a published 0%.",
+         "Availability, not subscriptions; satellite not counted."),
     lens("commute", "commute", "life", "Commute", "l-commute", "🚗", "minutes one way", "minutes",
          "bad", "commute_divisions",
          ["#2b0b1e", "#5e1742", "#93275f", "#c84f7c", "#ea8fa8", "#fbd9e1"],
@@ -104,8 +113,6 @@ def wellbeing_description(stats: dict, period: str) -> str:
 
 
 OMITTED = [
-    {"id": "broadband", "name": "Broadband", "reason": "The census asks no internet question and "
-     "no Statistics Canada table gives home internet by census division."},
     {"id": "uninsured", "name": "Uninsured", "reason": "Public health insurance is universal; no "
      "survey asks it by census division."},
     {"id": "veterans", "name": "Veterans", "reason": "Military service status (Table 98-10-0142) "

@@ -26,6 +26,12 @@ class FiguresTest(unittest.TestCase):
         self.assertIsNone(f["french"])
         self.assertIsNone(f["homeownership"])
 
+    def test_broadband_is_the_households_pair_and_zero_stays_zero(self):
+        area = {"households": 5530.0, "households_with_50_10": 0.0}
+        self.assertEqual(division_fields.broadband(area), 0.0)
+        area = {"households": 117178.0, "households_with_50_10": 115424.39}
+        self.assertEqual(division_fields.broadband(area), 0.985)
+
     def test_bachelors_adds_both_age_groups(self):
         b, t = division_fields.BACHELORS, division_fields.EDU_TOTAL
         area = {"25 to 64 years": {b: 30, t: 100}, "65 years and over": {b: 10, t: 100}}
