@@ -19,7 +19,7 @@ Every choice below names its public source. Source ids are the `sources.json` id
 |---|---|---|---|
 | `statcan_boundaries` | 2021 Census Cartographic Boundary Files (Statistics Canada) | ArcGIS REST `https://geo.statcan.gc.ca/geo_wa/rest/services/2021/Cartographic_boundary_files/MapServer/{layer}/query?where=1%3D1&outFields=<fields>&outSR=4326&maxAllowableOffset=0.01&geometryPrecision=5&f=geojson`; layer 0 PR (`PRUID, PRENAME, PREABBR, LANDAREA`), 4 CD (`CDUID, CDNAME, CDTYPE, LANDAREA, PRUID`), 6 CMA/CA (`CMAUID, CMAPUID, CMANAME, PRUID`). FAIL on `exceededTransferLimit` | provinces, divisions, CMA/CA polygons, map frame |
 | `sac_2021` | SGC 2021, Statistical Area Classification variant (Statistics Canada) | the two IMDB structure pages in `docs/sources/world.md` (`CPV=A` CMAs, `CPV=B` CAs), HTML, `html.unescape` | which areas are cities, CMA vs CA, titles, member CSDs |
-| `sgc_2021` | SGC 2021 structure CSV (Statistics Canada) | `https://www.statcan.gc.ca/en/statistical-programs/document/sgc-cgt-2021-structure-eng.csv` | `territory` flag |
+| `sgc_2021` | SGC 2021 structure CSV (Statistics Canada) | `https://www.statcan.gc.ca/en/statistical-programs/document/sgc-cgt-2021-structure-eng.csv`; cp1252, not UTF-8 (byte 0xE9 = é); columns `Level, Hierarchical structure, Code, Class title`, no parent column | `territory` flag |
 | `census_population` | Table 98-10-0002-01, Population and dwelling counts, 2021 Census (Statistics Canada) | `https://www150.statcan.gc.ca/n1/tbl/csv/98100002-eng.zip`; C1 fetch: 200, application/zip, 551,875 B, Last-Modified 2022-02-09. Wide CSV, 5,470 rows: Canada, PR (`2021A0002`), CD (`2021A0003`), CSD (`2021A0005`); column "Population, 2021"; 63 CSDs are `..` (null) | principal CSD, density lens |
 | `cgndb` | Canadian Geographical Names Database (Natural Resources Canada) | `cgn_canada_csv_eng.zip` (URL in `world.md`) | city points |
 | `etopo` | ETOPO1 Ice Surface (NOAA NGDC), ERDDAP `etopo180` | three latitude bands covering the frame, lon -179..-8: 32.5..60 at stride 5/5, 60..75 at 5/10, 75..89 at 5/20 | elevation, relief, sea depth |
@@ -64,8 +64,8 @@ City economic fields (population, jobs, income, GDP, growth) use the sources cho
 ### 3. Province or territory
 - Unit: StatCan PR, 13. Key **`pruid`** (2-digit string, SGC 2021). `name` = `PRENAME`. `abbr` = `PREABBR` as
   published (N.L., P.E.I., N.S., N.B., Que., Ont., Man., Sask., Alta., B.C., Y.T., N.W.T., Nvt.): no fetched file
-  carries a two-letter code, so none is used. `territory` = the PR sits under level-1 region 6 "Territories" in
-  `sgc_2021`.
+  carries a two-letter code, so none is used. `territory` = in `sgc_2021`, the level-2 row of the PR comes after the
+  level-1 row with code 6 ("Territories") and before any later level-1 row (row order; the file has no parent column).
 - **Every cross-file reference to a province is `pruid`** (city `provinces`, later layers, URL, panel filters). `abbr`
   is display only. Order everywhere: ascending `pruid` (SGC order, east to west, territories last).
 - `check.py` holds `PRUIDS = ("10", "11", "12", "13", "24", "35", "46", "47", "48", "59", "60", "61", "62")`, a
@@ -95,8 +95,8 @@ City economic fields (population, jobs, income, GDP, growth) use the sources cho
   (`Kitchener`). REST `CMANAME` is not used (4 areas carry "(Ontario part / …)").
 - `csds` = the SAC member CSDUIDs, sorted (1,007 in all). `provinces` = the distinct `csduid[:2]` of the members, the
   principal CSD's first, then ascending.
-- **Principal CSD** (replaces OMB's principal city): normalise a CSD name by dropping a trailing `" (Part)"` and cutting
-  at the first `" / "`; the area's first name is `full` cut at the first `" - "` or `" / "`. Candidates are the member
+- **Principal CSD** (replaces OMB's principal city): CSD names are the member names on the SAC pages. Normalise one by
+  dropping a trailing `" (Part)"` and cutting at the first `" / "`; the area's first name is `full` cut at the first `" - "` or `" / "`. Candidates are the member
   CSDs whose normalised name equals that first name, else all members. Pick the candidate with the largest 2021 Census
   population (`census_population`; a null population is never picked). C1 measured: 152/152 resolve; the name match
   picks the city over a same-named parish or RM (Moncton, Bathurst, North Battleford); only Norfolk falls back (→
@@ -104,7 +104,8 @@ City economic fields (population, jobs, income, GDP, growth) use the sources cho
 - **Point**: the `cgndb` row whose `Geographical Name` equals the principal CSD's normalised name, whose
   `Province - Territory` equals its province's `PRENAME`, and whose `Concise Code` is the first present in CITY, TOWN,
   VILG, MUN1, MUN2, HAM, UNP. FAIL if there is no such row or two at that rank. C1 measured: 152/152, no ties; 4 points
-  sit just off the generalised CMA polygon (Saint John, Bathurst, Ladysmith, Prince Rupert; coastal).
+  sit just off the generalised CMA polygon (Saint John, Bathurst, Ladysmith, Prince Rupert; coastal). Known miss:
+  Wood Buffalo's only hit is a MUN1 point (57.66°N, 112.01°W) about 110 km from Fort McMurray.
 - `cell`: upstream's banner rule with "US land" read as Canadian land (`owner >= 0`): the point's cell, else the nearest
   land cell within 8 rings preferring the principal CSD's province; then a free cell within 2 rings, bigger cities first.
 - `footprint`: Canadian land cells where at least 4 of the 7 sample points (world.py offsets) fall inside the area's
@@ -182,12 +183,14 @@ One vocabulary across code, keys, files and text. No US term survives, no alias.
 | CBSA, `cbsa` field, CBSA code | `cma` field (a `CMAUID`, CMA or CA, StatCan's own field name) |
 | city `states` (abbrs), city `counties` (geoids) | city `provinces` (pruids), city `csds` (csduids) |
 | principal city / place | principal CSD (`principal`) |
+| Metro / Micro Area | CMA / CA (`metro` true / false) |
 | `nlcd` (cover table) | `lcc` |
 | US land cell | Canadian land cell |
 | sources `census_boundaries`, `census_gazetteer`, `cbsa_delineation`, `nlcd` | `statcan_boundaries`, `cgndb`, `sac_2021`, `landcover_2020`; new `sgc_2021`, `census_population` |
 | money: format and unit `usd`, suffixes `_usd`, `_musd` | `cad`, `_cad`, `_mcad` (Canadian dollars) |
 | JS `stateColor`, `stateLines`, `stateLabels`, `stateIndex()`, `selectedState`, `STATE_PALETTE`, highlight `states`, panel kind `"state"` | `provinceColor`, `provinceLines`, `provinceLabels`, `provinceIndex()`, `selectedProvince`, `PROVINCE_PALETTE`, highlight `provinces`, `"province"` |
 | `ui/statePanel.js`, `openStatePanel` | `ui/provincePanel.js`, `openProvincePanel` |
+| `build/states.py`, `build/counties.py`, `tests/test_county_lenses.py` | `build/provinces.py`, `build/divisions.py` (L6), `tests/test_division_lenses.py` (L6) |
 | URL `#state=` | `#province=` (a `pruid`, an `abbr` in any case, or a name) |
 | `isCapital` fallback `"47900"` | none: `capital` is always present |
 
@@ -295,7 +298,8 @@ A list of the 152 CMAs and CAs, sorted by population, descending:
 }
 ```
 
-* Economic fields keep upstream's keys and meaning (`employed`, `yields`, `jobs`, `median_income`, `median_rent`,
+* Economic fields keep upstream's keys and meaning (definitions: `git show usaciv-baseline:docs/DATA_CONTRACTS.md`,
+  sections cities.json and states.json) (`employed`, `yields`, `jobs`, `median_income`, `median_rent`,
   `home_value`, `unemployment`, `rent_burden`, `gdp`, `gdp_year`, `growth`, `growth_years`, `pop_series`), money in CAD.
   Their Canadian sources are chosen with `docs/sources/people-economy.md` (C2); a field with no Canadian source for an
   area is `null`, never `0`, and `check` accepts that null.
