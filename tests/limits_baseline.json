@@ -4,6 +4,5 @@
   "web/index.html": {"long_lines": 16},
   "web/js/ui/cityPanel.js": {"long_lines": 5},
   "web/js/ui/infoPanel.js": {"long_lines": 24},
-  "web/js/ui/pedia.js": {"long_functions": 1, "long_lines": 27},
   "web/js/ui/provincePanel.js": {"long_functions": 1, "long_lines": 8}
 }
