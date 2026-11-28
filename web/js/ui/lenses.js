@@ -3,7 +3,8 @@
 // can be hovered or dragged to highlight a band of values on the map (lens/band.js).
 import { glyph } from "./icon.js";
 import { setBand, showBand } from "./lens/band.js";
-import { drawHist, renderLegend } from "./lens/legend.js";
+import { drawHist } from "./lens/histogram.js";
+import { renderLegend } from "./lens/legend.js";
 import {
   closePicker, loadRecent, openPicker, renderPicker, renderQuick, saveRecent, wirePicker,
 } from "./lens/picker.js";

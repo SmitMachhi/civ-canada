@@ -1,7 +1,8 @@
 // The highlighted band of lens values: hovering or dragging the legend's ramp (or a category
 // swatch) picks a band of values, and the map dims every hex outside it. D is the dock state.
 import { formatLensValue, lensValueAt } from "./format.js";
-import { catBand, drawHist, isCategorical } from "./legend.js";
+import { drawHist } from "./histogram.js";
+import { catBand, isCategorical } from "./legend.js";
 
 const HOVER_HALF = 0.08; // half-width of the hover band, in ramp units
 // band edges snap to 1/80 of the ramp so tiny mouse moves don't re-render the map
