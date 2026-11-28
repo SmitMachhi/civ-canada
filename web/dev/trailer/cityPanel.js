@@ -1,6 +1,7 @@
 // The trailer's city screen: a right-hand panel in the style of the app's City View dock.
 import { drawIcon, hasIcon } from "../../js/icons.js";
 import { drawCitizen } from "../../js/render/art/people.js";
+import { districts } from "./cityDistricts.js";
 import { easeOut, smooth } from "./ease.js";
 import { GOLD, GOLD_HI, INK, INK_DIM, SANS, SERIF, goldText, spacing } from "./paint.js";
 
@@ -37,7 +38,9 @@ function badge(ctx, b, x, pw, cy) {
   ctx.lineWidth = 2;
   ctx.strokeStyle = "rgba(255,240,200,.7)";
   ctx.stroke();
-  if (b.icon && hasIcon(b.icon)) drawIcon(ctx, b.icon, bx + 26, by + 25, 40, { shadow: false });
+  if (b.icon && hasIcon(b.icon)) {
+    drawIcon(ctx, b.icon, bx + 26, by + 25, 40, { shadow: false });
+  }
   ctx.fillStyle = "#fffaf0";
   ctx.fillText(b.label.toUpperCase(), bx + 52, by + 35);
 }
@@ -47,7 +50,9 @@ function head(ctx, P, x, px, cy, pw) {
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   goldText(ctx, P.name.toUpperCase(), px, cy, 64, { align: "left", track: 0.08 });
-  if (P.badge) badge(ctx, P.badge, x, pw, cy);
+  if (P.badge) {
+    badge(ctx, P.badge, x, pw, cy);
+  }
   cy += 40;
   ctx.font = `500 22px ${SANS}`;
   spacing(ctx, 0.3);
@@ -108,7 +113,9 @@ function citizenRow(ctx, row, ri, px, pw, cy, gap, fig, tt) {
   row.figs.forEach((kind, i) => {
     // figures pop in one by one
     const a = smooth((tt - 0.35 - ri * 0.25 - i * 0.03) / 0.18);
-    if (a <= 0) return;
+    if (a <= 0) {
+      return;
+    }
     figure(ctx, kind, row, i, px + i * gap + gap / 2, fy, fig, a);
   });
 }
@@ -137,32 +144,6 @@ function citizens(ctx, P, px, cy, pw, tt) {
   return cy;
 }
 
-function districts(ctx, P, px, cy, pw, tt) {
-  cy += 54;
-  ctx.font = `600 24px ${SANS}`;
-  spacing(ctx, 4);
-  ctx.fillStyle = GOLD_HI;
-  ctx.fillText("DISTRICTS", px, cy);
-  cy += 26;
-  P.districts.forEach((d, i) => {
-    const a = smooth((tt - 1.2 - i * 0.25) / 0.3);
-    if (a <= 0) return;
-    ctx.save();
-    ctx.globalAlpha *= a;
-    const dy = cy + i * 84;
-    if (d.icon && hasIcon(d.icon)) drawIcon(ctx, d.icon, px + 32, dy + 34, 60, { shadow: true });
-    ctx.font = `bold 34px ${SERIF}`;
-    spacing(ctx, 1);
-    ctx.fillStyle = INK;
-    ctx.fillText(d.name, px + 82, dy + 30);
-    ctx.font = `500 23px ${SANS}`;
-    spacing(ctx, 0.2);
-    ctx.fillStyle = INK_DIM;
-    ctx.fillText(d.line, px + 82, dy + 62, pw - 170);
-    ctx.restore();
-  });
-}
-
 /**
  * The city "screen": a right-hand panel in the style of the app's City View dock.
  * P = {name, full, badge: {label, color, icon}, stats: [[value, label]], rows: [{label, figs:
@@ -171,7 +152,9 @@ function districts(ctx, P, px, cy, pw, tt) {
  * slide: 0..1 (slides in from the right).
  */
 export function cityPanel(ctx, W, H, P, alpha, slide, tt) {
-  if (alpha <= 0) return;
+  if (alpha <= 0) {
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = alpha;
   const pw = 820, x = W - pw - 56 + (1 - easeOut(slide)) * (pw + 80), y = 56, h = H - 112;
