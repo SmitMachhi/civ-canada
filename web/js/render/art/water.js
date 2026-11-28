@@ -96,12 +96,6 @@ export function shoreRegions(w) {
   return { water: G.waterRegion, land: G.landRegion };
 }
 
-/**
- * Older name of the shore pass (it used to stroke the hex edges before the land); same as
- * drawShore().
- */
-export const drawCoastFoam = (ctx, w, opts = {}) => drawShore(ctx, w, opts.cells, opts);
-
 export function drawRivers(ctx, w, { s, Rpx, lod, lens = false }) {
   const R = w.grid?.R ?? (Rpx && s ? Rpx / s : 25);
   Rpx = Rpx ?? R * s;

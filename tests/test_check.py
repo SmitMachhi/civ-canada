@@ -83,6 +83,7 @@ def cities():
 GDP_CODES = ["BS210", "GS620"]
 def gdp_ind():
     return {"gdp_by_industry": {"BS210": 30.0, "GS620": 70.0}, "gdp_industry_total": 100.0,
+            "gdp_industry_share": {"BS210": 0.3, "GS620": 0.7},
             "gdp_industry_year": 2023}
 
 
@@ -116,7 +117,7 @@ def lenses():
                "unit": "people / km²", "format": "float", "scale": "log", "domain": [0.01, 2000],
                "source": "census_population", "values": dens}
     groups = [{"id": "people", "name": "People"}, {"id": "land", "name": "Land"}]
-    return {"vintage": "2021 Census", "groups": groups,
+    return {"vintage": "2021 Census", "groups": groups, "no_value": "not available",
             "lenses": [density]
             + [{**base, "id": i, "name": i, "values": list(land)}
                for i in ("forest", "farmland", "developed")]
@@ -251,6 +252,7 @@ CASES = {
     "core lens missing": lambda w: w[L]["lenses"].pop(),
     "pct lens as percent": setp([L, "lenses", 1, "values"], 0, 50.0),
     "lens format usd": setp([L, "lenses", 1], "format", "usd"),
+    "lens no_value empty": setp([L], "no_value", ""),
     # cities.json
     "cities unsorted": lambda w: w[C].reverse(),
     "duplicate city id": setp([C, 1], "id", "001"),
@@ -336,6 +338,7 @@ CASES = {
     "industry parts not the total": setp([P, 0, "gdp_by_industry"], "GS620", 80.0),
     "industry code missing": lambda w: w[NAT]["nation"]["gdp_by_industry"].pop("BS210"),
     "industry sector unknown": setp([NAT, "gdp_industries", 0], "sector", "mines"),
+    "share over another total": setp([NAT, "nation", "gdp_industry_share"], "BS210", 0.29),
     "no sector without reason": setp([NAT, "gdp_industries", 1], "no_sector", None),
     "city with gdp by industry": setp([C, 0], "gdp_by_industry", {"BS210": 1.0}),
     # sources.json

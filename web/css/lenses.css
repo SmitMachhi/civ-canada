@@ -126,8 +126,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .hib { font-weight: 600; }
 .lg-hint { margin-top: 4px; font-size: 10.5px; color: rgba(185,171,136,.75); font-style: italic; }
 .lg-hint.on { color: var(--gold-bright); font-style: normal; }
-/* A lens's caveat (lens.note), e.g. what a religion count does and does not measure. Shown
-   everywhere, even on phones. */
+/* A lens's caveat (lens.note), e.g. what a religion count does and does not measure. On phones
+   it is behind the legend's details toggle (narrow.css). */
 .lg-note {
   margin: -2px 0 6px; padding: 4px 7px; border-left: 2px solid var(--gold);
   background: rgba(201,164,92,.08); color: var(--ink); font-size: 10.5px; line-height: 1.35;
@@ -146,6 +146,16 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .lg-cat:hover { border-color: var(--gold); }
 .lg-cats.filtered .lg-cat:not(.on) { opacity: .45; }
 .lg-cat.on { border-color: var(--gold-bright); color: var(--gold-bright); }
+/* Hexes a lens has no value for (lenses.json `no_value`). */
+.lg-none {
+  display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 10.5px;
+  color: var(--ink-dim);
+}
+.lg-none i {
+  width: 11px; height: 11px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.45);
+  flex: none;
+}
+.lg-none-n { margin-left: auto; font-variant-numeric: tabular-nums; }
 
 /* A lens whose values are still loading (main/lens.js): a gentle pulse, or a plain dim. */
 .lens-btn.loading, .lp-tile.loading, .lens-more.loading {
