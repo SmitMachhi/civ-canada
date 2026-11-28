@@ -17,7 +17,8 @@ from ..core.store import load_interim, load_interim_payload, write_web
 from . import division_provider, gdp_shares
 
 REQUIRES = ["census_population", "statcan_boundaries", "cchs_health", "health_regions_2023",
-            "census_profile", "metro_gdp", "cities.json", "health_provider", "world.json"]
+            "census_profile", "metro_gdp", "cities.json", "health_provider", "world.json",
+            "health_regions_2015"]
 PRODUCES = ["estimates.json"]
 SPREAD_INPUTS = ["census_population", "statcan_boundaries"]
 
@@ -77,7 +78,8 @@ def build() -> None:
     world = json.loads((WEB_DATA / "world.json").read_text(encoding="utf-8"))
     abbr = {p["pruid"]: p["abbr"] for p in world["provinces"]}
     provider = division_provider.method(load_interim("health_provider"),
-                                        load_interim("health_regions_2023"), abbr)
+                                        load_interim("health_regions_2023"),
+                                        load_interim("health_regions_2015"), abbr)
     all_methods = {**methods(period), gdp_shares.METHOD: gdp_method(test, totals, gdp["year"]),
                    "provider_regions": provider}
     write_web("estimates.json", {"version": 1, "methods": all_methods})
