@@ -5,5 +5,12 @@
   "compatibility_date": "2026-10-26",
   "assets": {
     "directory": "./dist/civ-canada"
-  }
+  },
+  // The public address (SITE_URL in web/js/app/shareImage.js). Cloudflare makes the DNS records
+  // and certificates for custom domains itself. The workers.dev address stays on as well.
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "civcanada.lol", "custom_domain": true },
+    { "pattern": "www.civcanada.lol", "custom_domain": true }
+  ]
 }

@@ -10,7 +10,7 @@ import { SANS, SERIF, fit, spaced } from "./shareText.js";
 // The published site's address, ending in "/": printed on shared images and the trailer's end
 // card, and what index.html's canonical, og:url, og:image and twitter:image must point at
 // (tests/test_social_tags.py). While it is empty no address is printed, not even the page's host.
-export const SITE_URL = "https://civ-canada.smit-759.workers.dev/";
+export const SITE_URL = "https://civcanada.lol/";
 /** The address as printed: no scheme, no trailing slash ("" while there is none). */
 export const SITE_LABEL = SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
