@@ -12,9 +12,15 @@
 // street grid around them do not move.
 import { chateauFrontenac } from "./chateauFrontenac.js";
 import { cnTower } from "./cnTower.js";
+import { olympicStadium } from "./olympicStadium.js";
 import { parliamentHill } from "./parliamentHill.js";
 
-export const SIGNATURES = { parliamentHill, cnTower, chateauFrontenac };
+export const SIGNATURES = {
+  parliamentHill,
+  cnTower,
+  chateauFrontenac,
+  olympicStadium,
+};
 
 const byCity = new Map(); // city id → art id
 
