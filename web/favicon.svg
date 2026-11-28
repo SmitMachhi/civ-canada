@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- The maple leaf of web/js/ui/emblem.js (25 points), on a bronze-rimmed red disc. -->
-  <circle cx="32" cy="32" r="31" fill="#120d06"/>
-  <circle cx="32" cy="32" r="29" fill="#c9a45c"/>
-  <circle cx="32" cy="32" r="25" fill="#a5262c"/>
-  <path fill="#f8f0d8" transform="translate(12.8 12.2) scale(.6)"
+  <!-- The flag of Canada in a square crop (web/js/ui/flag.js draws the full 1:2 flag): narrow
+       #D52B1E bands at both sides and a wider white field, so the leaf still reads at 16 px. The
+       11-point leaf is the path of web/js/ui/emblem.js, scaled .8 and centred. -->
+  <rect width="64" height="64" fill="#fff"/>
+  <rect width="10" height="64" fill="#D52B1E"/>
+  <rect x="54" width="10" height="64" fill="#D52B1E"/>
+  <path fill="#D52B1E" transform="translate(6.4 7.2) scale(.8)"
     d="M32 4L36.5 12.5L41 10.5L39.5 23L46 17L48 21.5L55.5 19.5L53 27.5L57 30L44.5 40.5L46.5 45
       L34 43L34.5 58L29.5 58L30 43L17.5 45L19.5 40.5L7 30L11 27.5L8.5 19.5L16 21.5L18 17
       L24.5 23L23 10.5L27.5 12.5Z"/>
