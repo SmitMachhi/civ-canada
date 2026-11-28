@@ -154,4 +154,6 @@
 @media (max-width: 700px) {
   .csl-swatches { grid-template-columns: 1fr; }
   .csl-srow { grid-template-columns: 90px minmax(0, 1fr) var(--vl, 56px); }
+  /* a long label wraps rather than cutting off its share (.sub) */
+  .csl-bar .lb { white-space: normal; overflow-wrap: anywhere; }
 }
