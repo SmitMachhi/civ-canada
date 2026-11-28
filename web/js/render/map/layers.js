@@ -4,9 +4,15 @@ import { lodFor } from "../art/lod.js";
 
 /** Is a static layer drawn at this zoom? (its visible() and its minRpx / maxRpx range) */
 export function layerActive(l, Rpx) {
-  if (!l || typeof l.draw !== "function") return false;
-  if (l.minRpx != null && Rpx < l.minRpx) return false;
-  if (l.maxRpx != null && Rpx >= l.maxRpx) return false;
+  if (!l || typeof l.draw !== "function") {
+    return false;
+  }
+  if (l.minRpx != null && Rpx < l.minRpx) {
+    return false;
+  }
+  if (l.maxRpx != null && Rpx >= l.maxRpx) {
+    return false;
+  }
   try {
     return typeof l.visible !== "function" || l.visible() !== false;
   } catch (err) {
@@ -18,7 +24,9 @@ export function layerActive(l, Rpx) {
 const failedLayers = new WeakSet();
 /** Log a layer's first failure (per layer object) and carry on; the rest of the map still draws. */
 export function layerError(l, what, err) {
-  if (failedLayers.has(l)) return;
+  if (failedLayers.has(l)) {
+    return;
+  }
   failedLayers.add(l);
   const msg = `static layer "${l?.id}" ${what}() failed; it is skipped while it keeps failing`;
   console.error(msg, err);

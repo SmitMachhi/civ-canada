@@ -43,7 +43,11 @@ export function prepareWorld(world, cities, extras = {}) {
   const { bands, provinceLines, nationLines, coastLines } = borderSegments(grid, owner);
   const foreignCoast = foreignCoastLines(grid, owner);
   const cityByCell = new Map();
-  for (const c of cities) if (c.cell != null && !cityByCell.has(c.cell)) cityByCell.set(c.cell, c);
+  for (const c of cities) {
+    if (c.cell != null && !cityByCell.has(c.cell)) {
+      cityByCell.set(c.cell, c);
+    }
+  }
 
   const prepared = {
     raw: world, version: v2 ? 2 : 1, grid, water, relief, cover, pct, tables, shadeK,

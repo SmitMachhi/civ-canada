@@ -11,8 +11,12 @@ const cache = new WeakMap();
 
 function memo(data, key, make) {
   let m = cache.get(data);
-  if (!m) cache.set(data, (m = new Map()));
-  if (!m.has(key)) m.set(key, make());
+  if (!m) {
+    cache.set(data, (m = new Map()));
+  }
+  if (!m.has(key)) {
+    m.set(key, make());
+  }
   return m.get(key);
 }
 
@@ -36,7 +40,9 @@ function cityValues(data, valueOf) {
   const values = new Array(data.app.w.grid.size).fill(null);
   for (const [cell, city] of data.cellCity) {
     const v = valueOf(city);
-    if (fin(v)) values[cell] = v;
+    if (fin(v)) {
+      values[cell] = v;
+    }
   }
   return values;
 }

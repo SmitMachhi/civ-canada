@@ -48,8 +48,11 @@ export function renderQuick(D) {
   moreBtn.classList.toggle("active", !inRow);
   const away = !!D.loading && !recent.includes(D.loading);
   moreBtn.classList.toggle("loading", away);
-  if (away) moreBtn.setAttribute("aria-busy", "true");
-  else moreBtn.removeAttribute("aria-busy");
+  if (away) {
+    moreBtn.setAttribute("aria-busy", "true");
+  } else {
+    moreBtn.removeAttribute("aria-busy");
+  }
   const label = inRow ? "Lenses" : esc(active.name);
   moreBtn.innerHTML = `${icon("layers", "▤", { size: 15 })}<span>${label}`
     + `</span><span class="caret" aria-hidden="true">▾</span>`;
@@ -73,7 +76,9 @@ export function renderPicker(D) {
   const { lensFile, lenses } = D;
   const groups = [...(lensFile?.groups || [])];
   const known = new Set(groups.map((g) => g.id));
-  if (lenses.some((l) => !known.has(l.group))) groups.push({ id: "__other", name: "Other" });
+  if (lenses.some((l) => !known.has(l.group))) {
+    groups.push({ id: "__other", name: "Other" });
+  }
   const sec = (g, items) => !items.length ? "" : `<section class="lp-group"><h4>`
     + `${icon(g.icon || `g-${g.id}`, "", { size: 14 })}${esc(g.name)}</h4>
         <div class="lp-tiles">${items.map((l) => tileHtml(D, l)).join("")}</div></section>`;
@@ -91,7 +96,9 @@ export function renderPicker(D) {
 // The upstream lenses Canada has no data for (lenses.json `omitted`), with the Almanac's reasons
 // one click away. No data-id: the click handler must not take it for a lens.
 function omittedFoot(omitted) {
-  if (!omitted?.length) return "";
+  if (!omitted?.length) {
+    return "";
+  }
   return `<p class="lp-foot">Not available for Canada: ${omitted.map((o) => esc(o.name))
     .join(", ")}. <button type="button" class="lp-why">Why ›</button></p>`;
 }
@@ -107,12 +114,17 @@ export function openPicker(D) {
 
 export function closePicker(D, restore = true) {
   const { picker, legend, moreBtn, restoreFocus } = D;
-  if (picker.hidden) return;
+  if (picker.hidden) {
+    return;
+  }
   picker.hidden = true;
   legend.classList.remove("behind");
   moreBtn.setAttribute("aria-expanded", "false");
-  if (restore && restoreFocus && document.contains(restoreFocus)) restoreFocus.focus();
-  else if (restore) moreBtn.focus();
+  if (restore && restoreFocus && document.contains(restoreFocus)) {
+    restoreFocus.focus();
+  } else if (restore) {
+    moreBtn.focus();
+  }
 }
 
 function pick(D, id, fromPicker) {
@@ -129,16 +141,22 @@ export function wirePicker(D) {
   const { quick, picker, moreBtn } = D;
   quick.onclick = (e) => {
     const b = e.target.closest("button[data-id]");
-    if (b) pick(D, b.dataset.id, false);
+    if (b) {
+      pick(D, b.dataset.id, false);
+    }
   };
   picker.onclick = (e) => {
-    if (e.target.closest(".lp-close")) return closePicker(D);
+    if (e.target.closest(".lp-close")) {
+      return closePicker(D);
+    }
     if (e.target.closest(".lp-why")) {
       closePicker(D, false);
       return D.opts.onPedia?.("lens-omitted"); // the reasons, not the top of the Lenses page
     }
     const b = e.target.closest("button[data-id]");
-    if (!b) return;
+    if (!b) {
+      return;
+    }
     pick(D, b.dataset.id, true);
     closePicker(D);
   };
@@ -151,7 +169,9 @@ export function wirePicker(D) {
   picker.addEventListener("keydown", (e) => {
     const tiles = [...picker.querySelectorAll(".lp-tile")];
     const i = tiles.indexOf(document.activeElement);
-    if (i < 0) return;
+    if (i < 0) {
+      return;
+    }
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (step) {
       e.preventDefault();

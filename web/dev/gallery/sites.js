@@ -44,7 +44,9 @@ export function renderSites() {
       + "airports by class, trade-route markers, and a plaque.");
   for (const Rpx of TIERS) {
     const block = tierBlock(sec, tierName(Rpx));
-    for (const grp of GROUPS) drawGroup(block, grp, Rpx);
+    for (const grp of GROUPS) {
+      drawGroup(block, grp, Rpx);
+    }
   }
   const ctx = makeCanvas(tierBlock(sec, "Plaques", "drawPlaque at scale 1 and 1.2"), 640, 60);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);

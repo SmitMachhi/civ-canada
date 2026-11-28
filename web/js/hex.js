@@ -33,8 +33,11 @@ export function makeGrid({ radius: R, cols, rows }) {
       let rx = Math.round(q), rz = Math.round(r);
       const ry = Math.round(-q - r);
       const dx = Math.abs(rx - q), dy = Math.abs(ry - (-q - r)), dz = Math.abs(rz - r);
-      if (dx > dy && dx > dz) rx = -ry - rz;
-      else if (dy <= dz) rz = -rx - ry;
+      if (dx > dy && dx > dz) {
+        rx = -ry - rz;
+      } else if (dy <= dz) {
+        rz = -rx - ry;
+      }
       const row = rz, col = rx + ((row - (row & 1)) >> 1);
       return col < 0 || row < 0 || col >= cols || row >= rows ? -1 : row * cols + col;
     },

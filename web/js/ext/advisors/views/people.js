@@ -51,7 +51,9 @@ function growth(P) {
   onChange: (v) => {
     P.gLevel = v;
     drawGrowth(P, host);
-    if (P.picker.value === "growth") P.picker.refresh();
+    if (P.picker.value === "growth") {
+      P.picker.refresh();
+    }
   } });
   body.appendChild(host);
   drawGrowth(P, host);

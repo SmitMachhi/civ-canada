@@ -3,10 +3,13 @@ import { byId } from "./registry.js";
 
 /** Back to the view the advisors were opened from (unless another mode took over). */
 function flyBack(app, p) {
-  if (!p || app.mode != null) return;
+  if (!p || app.mode != null) {
+    return;
+  }
   const fs = app.cam.fitScale;
-  if (fs > 0 && Math.abs(p.scale / fs - 1) < 0.03) app.home();
-  else {
+  if (fs > 0 && Math.abs(p.scale / fs - 1) < 0.03) {
+    app.home();
+  } else {
     app.cam.flyTo(p.x, p.y, p.scale, 650);
     app.requestDraw();
   }
@@ -17,7 +20,9 @@ function exitSoon(st) {
   st.pendingTeardown = true;
   st.token++;
   queueMicrotask(() => {
-    if (!st.pendingTeardown) return;
+    if (!st.pendingTeardown) {
+      return;
+    }
     st.pendingTeardown = false;
     st.teardown();
     st.current = null;
@@ -26,10 +31,14 @@ function exitSoon(st) {
     st.prevCam = null;
     flyBack(st.app, p);
     const d = document.querySelector(".csl-dock"), root = d?.querySelector(".csl-root");
-    if (!d || !root) return;
+    if (!d || !root) {
+      return;
+    }
     root.remove();
     d.classList.remove("csl-dock");
-    if (!d.children.length) st.app.ui.undock("left");
+    if (!d.children.length) {
+      st.app.ui.undock("left");
+    }
   });
 }
 
@@ -54,7 +63,9 @@ export function registerMode(st) {
         if (app.mode !== "advisor" || (id || "council") !== st.current) {
           app.setMode("advisor", { id });
         }
-      } else if (app.mode === "advisor") app.setMode(null);
+      } else if (app.mode === "advisor") {
+        app.setMode(null);
+      }
     },
   });
 }

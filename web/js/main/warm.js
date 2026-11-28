@@ -20,7 +20,9 @@ const warmSig = (c) => `${c.cam.x},${c.cam.y},${c.cam.scale}|${cacheKey(c)}`;
 
 export function scheduleWarm(c) {
   const { warm, cam } = c;
-  if (warm.handle) cancelIdle(warm.handle);
+  if (warm.handle) {
+    cancelIdle(warm.handle);
+  }
   warm.handle = 0;
   warm.jobs = [];
   warm.sig = warmSig(c);
@@ -28,7 +30,9 @@ export function scheduleWarm(c) {
   const cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2;
   for (const f of WARM_STEPS) {
     const s = cam.clampScale(cam.scale * f);
-    if (Math.abs(s / cam.scale - 1) < 0.05) continue; // at a zoom limit
+    if (Math.abs(s / cam.scale - 1) < 0.05) {
+      continue; // at a zoom limit
+    }
     const hw = (cam.w / 2 + CACHE_MARGIN) / s, hh = (cam.h / 2 + CACHE_MARGIN) / s;
     const y0 = cy - hh, sh = (2 * hh) / WARM_STRIPS;
     for (let k = 0; k < WARM_STRIPS; k++) {
@@ -36,7 +40,9 @@ export function scheduleWarm(c) {
       warm.jobs.push({ x0: cx - hw, x1: cx + hw, y0: y, y1: y0 + (k + 1) * sh, s, dpr: c.dpr });
     }
   }
-  if (warm.jobs.length) warm.handle = idle((d) => runWarm(c, d));
+  if (warm.jobs.length) {
+    warm.handle = idle((d) => runWarm(c, d));
+  }
 }
 
 function runWarm(c, deadline) {
@@ -64,5 +70,7 @@ function runWarm(c, deadline) {
       warm.jobs = [];
     }
   } while (warm.jobs.length && deadline.timeRemaining() > 6);
-  if (warm.jobs.length) warm.handle = idle((d) => runWarm(c, d));
+  if (warm.jobs.length) {
+    warm.handle = idle((d) => runWarm(c, d));
+  }
 }

@@ -19,7 +19,9 @@ function cover(app) {
   const domOf = new Map();
   let cells = 0;
   for (let i = 0; i < app.w.grid.size; i++) {
-    if (!(owner[i] >= 0) || !app.w.raw.cover?.[i]) continue;
+    if (!(owner[i] >= 0) || !app.w.raw.cover?.[i]) {
+      continue;
+    }
     let best = null, bv = 0;
     for (const k of LAND_KEYS) {
       const v = P[k]?.[i] || 0;
@@ -44,7 +46,9 @@ function pin(L, k) {
   L.pinned = k;
   L.sb.setSelected(k);
   L.link.base(k ? L.domHighlight(k) : null, { frame: true });
-  if (!k) return L.line.set("");
+  if (!k) {
+    return L.line.set("");
+  }
   const n = L.C.dominant.get(k).length;
   const lens = L.app.lensById?.get(LAND_LENS[k]);
   L.line.set(`<b>${esc(LAND_LABEL[k])}</b> is the largest cover on <b>${int(n)}</b> hexes `
@@ -73,13 +77,17 @@ function composition(L) {
   L.line = selLine(body, () => pin(L, null));
   L.line.el.addEventListener("click", (e) => {
     const id = e.target.closest("[data-lens]")?.dataset.lens;
-    if (id) L.app.setLens(id);
+    if (id) {
+      L.app.setLens(id);
+    }
   });
   const lr = row(body);
   for (const [id, label] of [["forest", "Forest lens"], ["farmland", "Farmland lens"],
     ["developed", "Built-up lens"]]) {
     const b = lensButton(L.app, id, label);
-    if (b) lr.appendChild(b);
+    if (b) {
+      lr.appendChild(b);
+    }
   }
 }
 
@@ -138,7 +146,9 @@ export function mount(ctx) {
       L.sb.setHot(h.cell >= 0 ? L.C.domOf.get(h.cell) ?? null : null);
     },
     onEscape() {
-      if (!L.pinned) return false;
+      if (!L.pinned) {
+        return false;
+      }
       pin(L, null);
       return true;
     },

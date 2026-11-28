@@ -85,8 +85,12 @@ export function industries(o, nation, limit = 0) {
   let rows = Object.entries(o.jobs || {})
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1]);
-  if (limit) rows = rows.slice(0, limit);
-  if (!rows.length) return `<p class="muted">No industry data.</p>`;
+  if (limit) {
+    rows = rows.slice(0, limit);
+  }
+  if (!rows.length) {
+    return `<p class="muted">No industry data.</p>`;
+  }
   const maxShare = rows[0][1] / total;
   return rows
     .map(([k, v]) => {
@@ -113,12 +117,16 @@ export function industries(o, nation, limit = 0) {
  * province has no such field, so GDP ÷ its census count.
  */
 export function gdpPerPerson(o) {
-  if (o && "gdp_per_capita" in o) return o.gdp_per_capita ?? null;
+  if (o && "gdp_per_capita" in o) {
+    return o.gdp_per_capita ?? null;
+  }
   return o?.gdp != null && o.population ? o.gdp / o.population : null;
 }
 
 export function gdpRow(o) {
-  if (o.gdp == null) return "";
+  if (o.gdp == null) {
+    return "";
+  }
   const year = o.gdp_year ? ` (${o.gdp_year})` : "";
   const mark = estMark(o.estimates?.gdp);
   const pp = gdpPerPerson(o);
@@ -129,7 +137,9 @@ export function gdpRow(o) {
 
 /** A city's total income (cities.json total_income): recipients × their average total income. */
 export function totalIncomeRow(o) {
-  if (o.total_income == null) return "";
+  if (o.total_income == null) {
+    return "";
+  }
   const tip = `People aged 15+ in private households with income in ${o.total_income_year} × `
     + "their average total income (Census Profile, 25% sample)";
   return `<div class="stat-row" title="${esc(tip)}"><span class="sl">${icon("l-income", "💵",
@@ -140,7 +150,9 @@ export function totalIncomeRow(o) {
 // " · ▲ 3.4% since 2021" from growth / growth_years (cities and provinces), compared with Canada in
 // the tooltip. Empty when growth is missing (null means "not measured", never zero).
 export function growthSpan(o, n = null) {
-  if (!Number.isFinite(o?.growth)) return "";
+  if (!Number.isFinite(o?.growth)) {
+    return "";
+  }
   const yrs = Array.isArray(o.growth_years) && o.growth_years.length === 2 ? o.growth_years : null;
   const p = (g) => `${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(1)}%`;
   const period = yrs ? `${yrs[0]}–${yrs[1]}` : "the last few years";

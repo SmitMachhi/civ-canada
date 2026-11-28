@@ -41,7 +41,9 @@ function lensEntry(data, l) {
 
 function lensGroup(data, g) {
   const ls = data.lenses.lenses.filter((l) => !g.id || l.group === g.id);
-  if (!ls.length) return "";
+  if (!ls.length) {
+    return "";
+  }
   const gi = icon(`g-${g.id}`, "", { size: 16 });
   const head = g.name ? `<h3 class="grp">${gi} ${esc(g.name)}</h3>` : "";
   return head + ls.map((l) => lensEntry(data, l)).join("");
@@ -86,7 +88,9 @@ export function resourcesPage(data) {
     return `${h2("resources", "⛏️", "Resources")}${none}`;
   }
   const count = new Map();
-  for (const it of r.items || []) count.set(it.type, (count.get(it.type) || 0) + 1);
+  for (const it of r.items || []) {
+    count.set(it.type, (count.get(it.type) || 0) + 1);
+  }
   const cats = [...new Set(r.types.map((t) => t.category || "other"))];
   return `
       ${h2("resources", "⛏️", "Resources")}

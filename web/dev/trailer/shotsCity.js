@@ -9,7 +9,9 @@ import { int, moneyShort, oneIn, peopleShort } from "./facts.js";
 // whose share is furthest above Canada's.
 function glowGroup(cit, nat) {
   const spec = (cit.specialists || []).find((s) => s.row === "workforce" && s.ratio > 1);
-  if (spec) return { key: spec.key, share: spec.share, national: spec.national };
+  if (spec) {
+    return { key: spec.key, share: spec.share, national: spec.national };
+  }
   const w = cit.workforce, n = nat.workforce;
   const ratio = (k) => w.shares[k] / n.shares[k];
   const key = Object.keys(w.shares).filter((k) => n.shares[k] > 0)
@@ -23,7 +25,9 @@ const lqLine = (d) => {
   if (d.via === "specialty" && d.sub_lq != null) {
     return `${d.subName}: ${d.sub_lq.toFixed(1)}× Canada's share of workers`;
   }
-  if (d.lq == null) return d.subName || "";
+  if (d.lq == null) {
+    return d.subName || "";
+  }
   const sub = d.subName ? `${d.subName.charAt(0).toLowerCase()}${d.subName.slice(1)}` : "";
   const lead = sub ? ` · led by ${sub}` : "";
   return `${d.lq.toFixed(1)}× Canada's share of workers${lead}`;
@@ -94,18 +98,27 @@ export function cityShot(B, imp) {
       const cam = t < FLY ? climb(t) : push(t);
       const on = smooth((t - (FLY - CITY_IN)) / CITY_IN);
       const cityAnimMs = Math.max(0, t - (FLY - CITY_IN)) * 1000;
-      if (on >= 1) return [{ view: { ...cam, city: city.id, cityAnimMs } }];
+      if (on >= 1) {
+        return [{ view: { ...cam, city: city.id, cityAnimMs } }];
+      }
       // the Vancouver layers (roads, airports, …) carry over the cut and fade during the climb
       // (province names stay off during the climb: at mid-height they would fill the frame)
       const layers = imp.layersAt(imp.STAGES.length);
       const out = [{ view: { ...cam, layers } }];
       // the names fade out over the first frames (no pop at the cut)
       const noNames = smooth(t / 0.35);
-      if (noNames < 1) out.push({ view: { ...cam, labels: false, layers }, alpha: noNames });
-      else out[0].view.labels = false;
+      if (noNames < 1) {
+        out.push({ view: { ...cam, labels: false, layers }, alpha: noNames });
+      } else {
+        out[0].view.labels = false;
+      }
       const plain = smooth((t - 0.1) / 0.6);
-      if (plain > 0) out.push({ view: { ...cam, labels: false }, alpha: plain });
-      if (on > 0) out.push({ view: { ...cam, city: city.id, cityAnimMs }, alpha: on });
+      if (plain > 0) {
+        out.push({ view: { ...cam, labels: false }, alpha: plain });
+      }
+      if (on > 0) {
+        out.push({ view: { ...cam, city: city.id, cityAnimMs }, alpha: on });
+      }
       return out;
     },
     overlay(ctx, t) {

@@ -28,7 +28,9 @@ export function paintYieldTier(ctx, ox, oy, W, NH, tierH, m, L, metal) {
   const cy = iy + 2 + (ih - 2) / 2; // the top 2px sit under the plate
   let yx = tx + (tw - m.yieldsW) / 2;
   m.parts.forEach((p, i) => {
-    if (i) separator(ctx, yx - L.yieldGap / 2, cy);
+    if (i) {
+      separator(ctx, yx - L.yieldGap / 2, cy);
+    }
     const icx = yx + L.yieldIcon / 2;
     if (!drawIcon(ctx, p.yd.icon || `y-${p.yd.key}`, icx, cy, L.yieldIcon,
       { medallion: false, color: p.yd.color, shadow: false })) {

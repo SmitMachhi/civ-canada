@@ -12,7 +12,9 @@ const LEGEND_KEY = "cityview.legendOpen";
 export function readLegendOpen() {
   try {
     const v = localStorage.getItem(LEGEND_KEY);
-    if (v === "1" || v === "0") return v === "1";
+    if (v === "1" || v === "0") {
+      return v === "1";
+    }
   } catch { /* storage blocked */ }
   return null;
 }
@@ -22,7 +24,9 @@ function create(V) {
   el.className = "panel cv-maplegend";
   el.setAttribute("role", "note");
   el.addEventListener("click", (e) => {
-    if (!e.target.closest(".cv-ml-i")) return;
+    if (!e.target.closest(".cv-ml-i")) {
+      return;
+    }
     V.legendOpen = !el.classList.contains("open");
     try {
       localStorage.setItem(LEGEND_KEY, V.legendOpen ? "1" : "0");
@@ -58,7 +62,9 @@ function legendHtml(m, col, n) {
 
 export function updateLegend(V, m) {
   const { cv } = V;
-  if (!cv.legend) cv.legend = create(V);
+  if (!cv.legend) {
+    cv.legend = create(V);
+  }
   const col = `rgb(${m.provinceRGB.map((v) => v | 0).join(",")})`;
   const n = m.footprint.length;
   cv.legend.setAttribute("aria-label", `${m.city.name} on the map`);
@@ -68,7 +74,9 @@ export function updateLegend(V, m) {
 
 function setLegendOpen(V, open) {
   const el = V.cv.legend;
-  if (!el) return;
+  if (!el) {
+    return;
+  }
   el.classList.toggle("open", open);
   const b = el.querySelector(".cv-ml-i");
   if (b) {

@@ -7,7 +7,9 @@ const TABLE = { enplaned: "passenger", enplaned_prev: "passenger", passengers: "
 
 /** The year an airport count is for. */
 export function countYear(a, key) {
-  if (key === "cargo_t") return a.cargo_year;
+  if (key === "cargo_t") {
+    return a.cargo_year;
+  }
   return key === "enplaned_prev" ? a.year - 1 : a.year;
 }
 
@@ -25,7 +27,9 @@ export function missingText(a, key, long = true) {
     F: ["too unreliable to be published (Statistics Canada)", "unreliable"],
     "no value": [`no value in Statistics Canada's ${year} ${table} table`, "no value"],
   }[m?.status];
-  if (said) return said[long ? 0 : 1];
+  if (said) {
+    return said[long ? 0 : 1];
+  }
   if (m?.status === "no row" && m.last_year != null) {
     return long ? `not in Statistics Canada's ${year} ${table} table (last published for `
       + `${m.last_year})` : `no ${year} figure`;

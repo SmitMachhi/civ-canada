@@ -11,12 +11,16 @@ export const cellAt = (c, mx, my) => c.w.grid.cellAt(...c.cam.toWorld(mx, my));
 // The resource icon under a screen point (css px), from where the cached static layer placed them.
 export function hitResource(c, mx, my) {
   const { cam, cache } = c;
-  if (!c.state.showResources || !cache.vp) return null;
+  if (!c.state.showResources || !cache.vp) {
+    return null;
+  }
   const k = cam.scale / cache.vp.s; // the cache is blitted scaled while a zoom settles
   for (const p of cache.hits.resources) {
     const [sx, sy] = cam.toScreen(p.x, p.y);
     const r = p.r * k + 1;
-    if ((mx - sx) ** 2 + (my - sy) ** 2 <= r * r) return p.item;
+    if ((mx - sx) ** 2 + (my - sy) ** 2 <= r * r) {
+      return p.item;
+    }
   }
   return null;
 }
@@ -26,12 +30,16 @@ export function hitResource(c, mx, my) {
 // in world km.
 export function hitLayer(c, mx, my) {
   const { staticLayers } = c;
-  if (!staticLayers.length) return null;
+  if (!staticLayers.length) {
+    return null;
+  }
   const Rpx = c.w.grid.R * c.cam.scale;
   let xy = null;
   for (let k = staticLayers.length - 1; k >= 0; k--) {
     const l = staticLayers[k];
-    if (typeof l.hit !== "function" || !layerActive(l, Rpx)) continue;
+    if (typeof l.hit !== "function" || !layerActive(l, Rpx)) {
+      continue;
+    }
     xy ??= c.cam.toWorld(mx, my);
     let item = null;
     try {
@@ -39,7 +47,9 @@ export function hitLayer(c, mx, my) {
     } catch (err) {
       layerError(l, "hit", err);
     }
-    if (item != null) return { layer: l, item };
+    if (item != null) {
+      return { layer: l, item };
+    }
   }
   return null;
 }
@@ -50,7 +60,9 @@ export function emitHover(c, cell, city, resource, x = null, y = null, lh = null
   const layer = lh?.layer.id ?? null, item = lh?.item ?? null;
   const last = c.lastHover;
   if (cell === last.cell && city === last.city && resource === last.resource
-    && layer === last.layer && item === last.item) return;
+    && layer === last.layer && item === last.item) {
+    return;
+  }
   c.lastHover = { cell, city, resource, x, y, layer, item };
   c.events.emit("hover", c.lastHover);
 }
@@ -72,10 +84,15 @@ export function hover(c, mx, my) {
       layerError(lh.layer, "tooltip", err);
     }
   }
-  if (city) showCityTooltip(mx, my, city);
-  else if (tip != null && tip !== "") showHtmlTooltip(mx, my, tip);
-  else if (cell >= 0) showCellTooltip(mx, my, w, cell, state.lens, state.showResources);
-  else hideTooltip();
+  if (city) {
+    showCityTooltip(mx, my, city);
+  } else if (tip != null && tip !== "") {
+    showHtmlTooltip(mx, my, tip);
+  } else if (cell >= 0) {
+    showCellTooltip(mx, my, w, cell, state.lens, state.showResources);
+  } else {
+    hideTooltip();
+  }
   if (c.events.has("hover")) {
     emitHover(c, cell, city || w.cityByCell.get(cell) || null, hitResource(c, mx, my), mx, my, lh);
   }

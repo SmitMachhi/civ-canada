@@ -18,7 +18,9 @@ function hashGet(T) {
 const parse = (v) => new Set(String(v).split(",").map((s) => s.trim()).filter(Boolean));
 function hashSet(T, v) {
   T.wanted = v == null ? null : parse(v);
-  for (const t of T.toggles.values()) setOn(t, T.wanted ? T.wanted.has(t.id) : t.def);
+  for (const t of T.toggles.values()) {
+    setOn(t, T.wanted ? T.wanted.has(t.id) : t.def);
+  }
   render(T);
   T.onChange?.();
 }
@@ -53,7 +55,9 @@ function add(T, { id, label, icon: ic = "", get, set, title = "", default: def }
   }
   render(T);
   return () => {
-    if (T.toggles.get(t.id) !== t) return;
+    if (T.toggles.get(t.id) !== t) {
+      return;
+    }
     T.toggles.delete(t.id);
     render(T);
     T.hash.update();
@@ -94,7 +98,9 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
      * would. false if unknown. */
     set(id, on) {
       const t = T.toggles.get(String(id));
-      if (!t) return false;
+      if (!t) {
+        return false;
+      }
       flip(T, t, !!on);
       return true;
     },

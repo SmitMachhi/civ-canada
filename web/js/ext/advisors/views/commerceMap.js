@@ -28,7 +28,9 @@ function gold(ctx, rt, Rpx, s) {
 
 /** The routes to redraw in their own style: the filtered set, or a hovered mode's. */
 function emphasised(T) {
-  if (T.modeHot) return (T.trade.routes || []).filter((r) => r.top_mode === T.modeHot);
+  if (T.modeHot) {
+    return (T.trade.routes || []).filter((r) => r.top_mode === T.modeHot);
+  }
   return T.st.mode || T.st.zone ? visibleRoutes(T) : [];
 }
 
@@ -39,10 +41,14 @@ function draw(T, arcs, ctx, cam) {
   ctx.lineJoin = "round";
   for (const r of emphasised(T)) {
     const rt = arcs.get(routeKey(r));
-    if (rt) strokeRoute(ctx, rt, routeWidth(rt, Rpx), s);
+    if (rt) {
+      strokeRoute(ctx, rt, routeWidth(rt, Rpx), s);
+    }
   }
   const hot = arcs.get(T.hotRoute || T.st.route);
-  if (hot) gold(ctx, hot, Rpx, s);
+  if (hot) {
+    gold(ctx, hot, Rpx, s);
+  }
   ctx.restore();
 }
 
@@ -52,7 +58,9 @@ export function routeOverlay(T) {
   T.cleanup(T.app.registerOverlay({ id: "csl-commerce-routes", z: 90, space: "world",
     draw: (ctx, cam) => draw(T, arcs, ctx, cam) }));
   T.setHotRoute = (key) => {
-    if ((key || null) === (T.hotRoute || null)) return;
+    if ((key || null) === (T.hotRoute || null)) {
+      return;
+    }
     T.hotRoute = key || null;
     T.app.requestDraw();
   };

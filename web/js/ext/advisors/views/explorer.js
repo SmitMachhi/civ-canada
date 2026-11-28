@@ -37,8 +37,12 @@ function columns(X) {
 function picker(X, host) {
   const lv = X.lv(), groups = new Map();
   for (const f of lv.fields) {
-    if (f.key === "name") continue;
-    if (!groups.has(f.group)) groups.set(f.group, []);
+    if (f.key === "name") {
+      continue;
+    }
+    if (!groups.has(f.group)) {
+      groups.set(f.group, []);
+    }
     groups.get(f.group).push(f);
   }
   host.innerHTML = `<details class="csl-cols"><summary class="csl-mini">Columns:
@@ -49,8 +53,11 @@ function picker(X, host) {
     ${estMark(f.estimate, 11)}</label>`).join("")}</fieldset>`).join("")}</div></details>`;
   host.querySelector("details").addEventListener("change", (e) => {
     const k = e.target.value;
-    if (e.target.checked) X.cols.add(k);
-    else X.cols.delete(k);
+    if (e.target.checked) {
+      X.cols.add(k);
+    } else {
+      X.cols.delete(k);
+    }
     host.querySelector("summary").textContent = `Columns: ${int(X.cols.size)} shown of `
       + int(lv.fields.length - 1);
     X.persist();
@@ -76,7 +83,9 @@ function setLevel(X, id) {
 // With filters on and nothing selected, outline the rows that pass (when few enough to read).
 function filterLight(X, rows) {
   const max = X.level === "divisions" ? 300 : 160;
-  if (!X.filters.length || !rows.length || rows.length > max) return null;
+  if (!X.filters.length || !rows.length || rows.length > max) {
+    return null;
+  }
   return rowsHighlight(X.lv(), rows, { dim: true, ringMax: 12 });
 }
 
@@ -99,12 +108,16 @@ function select(X, set) {
   const lv = X.lv();
   const sel = set ? lv.rows.filter((r) => set.has(r.key)) : [];
   X.selected = sel.length ? set : null;
-  if (!X.selected) X.onlySel = false;
+  if (!X.selected) {
+    X.onlySel = false;
+  }
   X.link.base(sel.length ? rowsHighlight(lv, sel, { dim: true }) : filterLight(X, X.shown),
     { frame: sel.length > 1 || (!sel.length && X.filters.length > 0) });
   X.table.setRows(tableRows(X));
   X.table.setSelected(X.selected);
-  if (!set) X.scatter?.setSelected(null);
+  if (!set) {
+    X.scatter?.setSelected(null);
+  }
   X.line.set(sel.length ? `<b>${int(sel.length)}</b> ${esc(lv.label.toLowerCase())} selected · `
     + `${count3(sel.reduce((a, r) => a + (r.v.population || 0), 0))} people <label
     class="csl-check"><input type="checkbox" data-only${X.onlySel ? " checked" : ""}> Only show
@@ -131,7 +144,9 @@ function tableSection(X) {
     onClick: (r) => X.lv().focus(r) });
   X.line = selLine(body, () => X.select(null));
   X.line.el.addEventListener("change", (e) => {
-    if (!e.target.matches("[data-only]")) return;
+    if (!e.target.matches("[data-only]")) {
+      return;
+    }
     X.onlySel = e.target.checked;
     X.table.setRows(tableRows(X));
   });
@@ -170,7 +185,9 @@ export async function mount(ctx) {
       X.scatter.setHot(r ? r.key : null);
     },
     onEscape() {
-      if (!X.selected) return false;
+      if (!X.selected) {
+        return false;
+      }
       X.select(null);
       return true;
     },

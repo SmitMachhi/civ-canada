@@ -19,10 +19,14 @@ function landRGB(w, i) {
     for (const [key, id] of Object.entries(PCT_COVER)) {
       const p = w.pct[key]?.[i] || 0;
       const col = w.coverRGB[id];
-      if (!p || !col) continue;
+      if (!p || !col) {
+        continue;
+      }
       tot += p; r += col[0] * p; g += col[1] * p; b += col[2] * p;
     }
-    if (tot > 0) c = mix(c, [r / tot, g / tot, b / tot], 0.3);
+    if (tot > 0) {
+      c = mix(c, [r / tot, g / tot, b / tot], 0.3);
+    }
   }
   if (cv > 0) {
     // Subtle elevation tint: high country goes dustier and paler.
@@ -30,8 +34,11 @@ function landRGB(w, i) {
     c = mix(c, [176, 160, 128], t * 0.28);
   }
   const rel = w.relief[i];
-  if (rel >= 2) c = mix(c, rel === 3 ? [200, 204, 208] : [128, 116, 102], rel === 3 ? 0.45 : 0.32);
-  else if (rel === 1) c = shade(c, -0.05);
+  if (rel >= 2) {
+    c = mix(c, rel === 3 ? [200, 204, 208] : [128, 116, 102], rel === 3 ? 0.45 : 0.32);
+  } else if (rel === 1) {
+    c = shade(c, -0.05);
+  }
   return c;
 }
 
@@ -40,14 +47,20 @@ function terrainRGB(w, i) {
   const wt = w.water[i];
   if (wt) {
     const base = w.waterRGB[wt] || w.waterRGB[1];
-    if (wt === 1) return mix(base, OCEAN_DEEP, Math.min(1, Math.max(0, -elev[i] / 4000)));
-    if (wt === 2) return shade(base, Math.max(-0.08, Math.min(0.06, (elev[i] + 100) / 1500)));
+    if (wt === 1) {
+      return mix(base, OCEAN_DEEP, Math.min(1, Math.max(0, -elev[i] / 4000)));
+    }
+    if (wt === 2) {
+      return shade(base, Math.max(-0.08, Math.min(0.06, (elev[i] + 100) / 1500)));
+    }
     return base;
   }
   let c = landRGB(w, i);
   c = shade(c, (hash01(i, 7) - 0.5) * 0.08 + w.shadeK[i]);
   // fog of war
-  if (owner[i] === FOREIGN) c = mix(shade(desaturate(c, 0.6), -0.3), [70, 82, 96], 0.25);
+  if (owner[i] === FOREIGN) {
+    c = mix(shade(desaturate(c, 0.6), -0.3), [70, 82, 96], 0.25);
+  }
   return c;
 }
 
@@ -57,7 +70,9 @@ function terrainRGB(w, i) {
  */
 export function terrainColors(w) {
   const rgb = [];
-  for (let i = 0; i < w.grid.size; i++) rgb.push(terrainRGB(w, i));
+  for (let i = 0; i < w.grid.size; i++) {
+    rgb.push(terrainRGB(w, i));
+  }
   return rgb;
 }
 
@@ -81,7 +96,9 @@ export function applyLens(w, lens, band = null) {
   const rgb = new Array(n);
   const dim = new Uint8Array(n);
   if (!lens) {
-    for (let i = 0; i < n; i++) rgb[i] = w.terrainColors[i];
+    for (let i = 0; i < n; i++) {
+      rgb[i] = w.terrainColors[i];
+    }
   } else {
     const stops = lens.ramp.map(parseHex);
     const t = lensScale(lens);

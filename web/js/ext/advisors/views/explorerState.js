@@ -23,7 +23,9 @@ export function saveState(s) {
 /** The saved axes of a level, kept only where the level still has those columns. */
 export function savedAxes(saved, lv, defaults) {
   const s = saved?.[lv.id];
-  if (!s || typeof s !== "object") return { ...defaults };
+  if (!s || typeof s !== "object") {
+    return { ...defaults };
+  }
   const ok = (k, text) => k && lv.field(k) && (text || lv.field(k).format !== "text");
   return { x: ok(s.x) ? s.x : defaults.x, y: ok(s.y) ? s.y : defaults.y,
     s: ok(s.s) ? s.s : s.s === null ? null : defaults.s,

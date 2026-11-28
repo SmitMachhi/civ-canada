@@ -40,7 +40,9 @@ function extendMilitary(data, mil) {
       { defence_va: p?.value_added_cad ?? null });
   }
   cities.addFields(people(v, g));
-  for (const r of cities.rows) Object.assign(r.v, pick(mil.cities?.[r.key], PEOPLE));
+  for (const r of cities.rows) {
+    Object.assign(r.v, pick(mil.cities?.[r.key], PEOPLE));
+  }
 }
 
 function extendDistricts(data, d) {
@@ -65,7 +67,9 @@ function extendDistricts(data, d) {
       top_industry: top ? d.industries?.[top.naics]?.title || top.naics : null,
       top_lq: top?.lq ?? null });
   }
-  if (!divisions || !d.divisions) return;
+  if (!divisions || !d.divisions) {
+    return;
+  }
   divisions.addFields([F("districts", "Districts", "text", { ...g, source: "industry_divisions",
     description: "Districts the census division qualifies for, strongest first." })]);
   for (const r of divisions.rows) {
@@ -103,7 +107,9 @@ export async function extendData(data, names) {
   const files = Object.fromEntries(await Promise.all(names.map(async (n) =>
     [n, await app.loadData(n).catch(() => null)])));
   for (const n of names) {
-    if (data.extended.has(n) || !files[n]) continue;
+    if (data.extended.has(n) || !files[n]) {
+      continue;
+    }
     data.extended.add(n);
     EXTEND[n](data, files[n]);
   }

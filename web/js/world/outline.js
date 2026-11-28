@@ -5,13 +5,21 @@
  * or name, in any case, {index|abbr|pruid}), or -1.
  */
 export function provinceIndex(w, ref) {
-  if (ref == null) return -1;
+  if (ref == null) {
+    return -1;
+  }
   const provinces = w.raw.provinces;
-  if (typeof ref === "number") return ref >= 0 && ref < provinces.length ? ref : -1;
+  if (typeof ref === "number") {
+    return ref >= 0 && ref < provinces.length ? ref : -1;
+  }
   if (typeof ref === "object") {
-    if (Number.isInteger(ref.index)) return provinceIndex(w, ref.index);
+    if (Number.isInteger(ref.index)) {
+      return provinceIndex(w, ref.index);
+    }
     ref = ref.abbr ?? ref.pruid ?? null;
-    if (ref == null) return -1;
+    if (ref == null) {
+      return -1;
+    }
   }
   const s = String(ref), low = s.toLowerCase(), same = (t) => String(t).toLowerCase() === low;
   // "BC", "PEI", "QC": the abbreviation without dots or spaces, or the postal code.
@@ -31,16 +39,22 @@ function boundaryEdges(w, s) {
   const from = new Map();
   const edges = [];
   for (let i = 0; i < grid.size; i++) {
-    if (owner[i] !== s) continue;
+    if (owner[i] !== s) {
+      continue;
+    }
     const cx = grid.cx(i), cy = grid.cy(i);
     for (let d = 0; d < 6; d++) {
       const j = grid.neighbour(i, d);
-      if (j >= 0 && owner[j] === s) continue;
+      if (j >= 0 && owner[j] === s) {
+        continue;
+      }
       const [ax, ay] = grid.corners[d], [bx, by] = grid.corners[(d + 1) % 6];
       const e = { ax: cx + ax, ay: cy + ay, bx: cx + bx, by: cy + by, used: false };
       edges.push(e);
       const k = key(e.ax, e.ay);
-      if (!from.has(k)) from.set(k, []);
+      if (!from.has(k)) {
+        from.set(k, []);
+      }
       from.get(k).push(e);
     }
   }
@@ -54,11 +68,15 @@ function boundaryEdges(w, s) {
 export function provinceOutline(w, s) {
   w.provinceOutlines ??= new Map();
   let o = w.provinceOutlines.get(s);
-  if (o) return o;
+  if (o) {
+    return o;
+  }
   const { edges, from } = boundaryEdges(w, s);
   const loops = [];
   for (const e0 of edges) {
-    if (e0.used) continue;
+    if (e0.used) {
+      continue;
+    }
     const pts = [e0.ax, e0.ay];
     let e = e0;
     while (e && !e.used) {

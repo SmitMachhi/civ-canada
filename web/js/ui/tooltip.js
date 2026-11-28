@@ -41,9 +41,14 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true) {
     lines.push(muted("Beyond the borders (not mapped)"));
   }
   const res = showResources && w.resources?.byCell.get(i);
-  if (res) lines.push(...resourceLines(w.resources, res));
-  if (city) lines.push(muted("Click to open the city"));
-  else if (o >= 0) lines.push(muted(`Click to open ${esc(raw.provinces[o].name)}`));
+  if (res) {
+    lines.push(...resourceLines(w.resources, res));
+  }
+  if (city) {
+    lines.push(muted("Click to open the city"));
+  } else if (o >= 0) {
+    lines.push(muted(`Click to open ${esc(raw.provinces[o].name)}`));
+  }
   showTooltipAt(mx, my, lines.join("<br>"));
 }
 
@@ -63,9 +68,13 @@ function resourceLines(resources, res) {
     // The first site's detail and every site's vintage: the layer mixes 2017, 2025 and 2026 data.
     const more = k === 0 && it.detail ? `${esc(it.detail)} · ` : "";
     const when = esc(it.vintage || "");
-    if (when) lines.push(muted(`&nbsp;&nbsp;${more}${when}`));
+    if (when) {
+      lines.push(muted(`&nbsp;&nbsp;${more}${when}`));
+    }
   }
-  if (res.length > 4) lines.push(muted(`+${res.length - 4} more`));
+  if (res.length > 4) {
+    lines.push(muted(`+${res.length - 4} more`));
+  }
   return lines;
 }
 
@@ -74,7 +83,9 @@ function resourceLines(resources, res) {
  * esc), {text} is plain text. Used for registered static layers' tooltip(item).
  */
 export function showHtmlTooltip(mx, my, content) {
-  if (content == null || content === "") return hideTooltip();
+  if (content == null || content === "") {
+    return hideTooltip();
+  }
   const html = typeof content === "string" ? content : esc(content.text ?? "");
   showTooltipAt(mx, my, html);
 }

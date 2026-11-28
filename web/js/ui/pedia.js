@@ -17,10 +17,14 @@ const PAGES = {
 // Keep Tab inside the dialog.
 function trapTab(modal, card) {
   modal.addEventListener("keydown", (e) => {
-    if (e.key !== "Tab") return;
+    if (e.key !== "Tab") {
+      return;
+    }
     const focusable = "button, a[href], [tabindex]:not([tabindex='-1'])";
     const f = [...card.querySelectorAll(focusable)].filter((x) => x.offsetParent);
-    if (!f.length) return;
+    if (!f.length) {
+      return;
+    }
     const first = f[0], last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) {
       e.preventDefault();
@@ -30,6 +34,32 @@ function trapTab(modal, card) {
       first.focus();
     }
   });
+}
+
+// Page `name` (or the first page) in the body, its tab marked current.
+function showPage(data, nav, body, name) {
+  if (!PAGES[name]) {
+    name = "About this map";
+  }
+  body.innerHTML = PAGES[name](data);
+  body.scrollTop = 0;
+  nav.querySelectorAll("button").forEach((b) => {
+    const on = b.dataset.page === name;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-current", on ? "page" : "false");
+  });
+}
+
+// One tab per page; a click shows its page.
+function fillNav(nav, show) {
+  const buttons = Object.keys(PAGES).map((p) => `<button data-page="${esc(p)}">${esc(p)}</button>`);
+  nav.innerHTML = `<div class="hd">Almanac</div>` + buttons.join("");
+  nav.onclick = (e) => {
+    const b = e.target.closest("button[data-page]");
+    if (b) {
+      show(b.dataset.page);
+    }
+  };
 }
 
 /**
@@ -44,40 +74,36 @@ export function initPedia(data) {
   const body = document.getElementById("pedia-body");
   let restoreFocus = null;
 
-  const show = (name) => {
-    if (!PAGES[name]) name = "About this map";
-    body.innerHTML = PAGES[name](data);
-    body.scrollTop = 0;
-    nav.querySelectorAll("button").forEach((b) => {
-      const on = b.dataset.page === name;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-current", on ? "page" : "false");
-    });
-  };
-  const buttons = Object.keys(PAGES).map((p) => `<button data-page="${esc(p)}">${esc(p)}</button>`);
-  nav.innerHTML = `<div class="hd">Almanac</div>` + buttons.join("");
-  nav.onclick = (e) => {
-    const b = e.target.closest("button[data-page]");
-    if (b) show(b.dataset.page);
-  };
+  const show = (name) => showPage(data, nav, body, name);
+  fillNav(nav, show);
   const close = () => {
-    if (modal.hidden) return;
+    if (modal.hidden) {
+      return;
+    }
     modal.hidden = true;
-    if (restoreFocus && document.contains(restoreFocus)) restoreFocus.focus();
+    if (restoreFocus && document.contains(restoreFocus)) {
+      restoreFocus.focus();
+    }
     restoreFocus = null;
   };
   modal.onclick = (e) => {
-    if (e.target === modal || e.target.closest("[data-close]")) close();
+    if (e.target === modal || e.target.closest("[data-close]")) {
+      close();
+    }
   };
   trapTab(modal, card);
 
   return {
     open(page = "About this map", at = null) {
-      if (modal.hidden) restoreFocus = document.activeElement;
+      if (modal.hidden) {
+        restoreFocus = document.activeElement;
+      }
       show(page);
       modal.hidden = false;
       nav.querySelector("button.active")?.scrollIntoView?.({ block: "nearest", inline: "center" });
-      if (at) body.querySelector(`#${CSS.escape(at)}`)?.scrollIntoView({ block: "start" });
+      if (at) {
+        body.querySelector(`#${CSS.escape(at)}`)?.scrollIntoView({ block: "start" });
+      }
       (nav.querySelector("button.active") || card.querySelector("[data-close]"))?.focus();
     },
     close,

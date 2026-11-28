@@ -22,7 +22,9 @@ function tooltip(e, doc) {
     count(e.evacuated, "evacuated")].filter(Boolean).join(" · ");
   const lines = [`<b>${esc(e.type_name || e.subgroup)}</b> ${muted(esc(when))}${tag}`,
     `${esc(e.place)}`, `${esc(e.category)} · ${esc(e.group)} · ${esc(e.subgroup)}`];
-  if (people) lines.push(esc(people));
+  if (people) {
+    lines.push(esc(people));
+  }
   lines.push(e.costs.total_cost != null ? `Total cost <b>${money(e.costs.total_cost)}</b>`
     : muted("Total cost not reported"));
   lines.push(muted(`${esc(doc.notes.costs)} ${esc(doc.notes.end)}`));
@@ -40,7 +42,9 @@ function makeLayer(app, on) {
       ctx.lineWidth = 0.8 / vp.s;
       ctx.strokeStyle = "rgba(20,14,8,.8)";
       for (const e of events()) {
-        if (e.x < vp.x0 - r || e.x > vp.x1 + r || e.y < vp.y0 - r || e.y > vp.y1 + r) continue;
+        if (e.x < vp.x0 - r || e.x > vp.x1 + r || e.y < vp.y0 - r || e.y > vp.y1 + r) {
+          continue;
+        }
         ctx.beginPath();
         ctx.moveTo(e.x, e.y - r);
         ctx.lineTo(e.x + r, e.y);
@@ -57,7 +61,9 @@ function makeLayer(app, on) {
       let best = null, bestD = reach;
       for (const e of events()) {
         const d = Math.hypot(e.x - x, e.y - y);
-        if (d < bestD) [best, bestD] = [e, d];
+        if (d < bestD) {
+          [best, bestD] = [e, d];
+        }
       }
       return best && { kind: "disaster", data: best };
     },
@@ -67,7 +73,9 @@ function makeLayer(app, on) {
 
 function section(doc, pruid) {
   const p = doc.provinces?.[pruid];
-  if (!p) return null;
+  if (!p) {
+    return null;
+  }
   const groups = Object.entries(p.by_group).map(([g, n]) => `${esc(g)} ${int(n)}`).join(" · ");
   const row = (label, v) => `<div class="stat-row"><span>${label}</span><b>${v}</b></div>`;
   return {
@@ -88,7 +96,9 @@ export function installDisasters(app) {
     get: () => on.disasters,
     set: (v) => {
       on.disasters = !!v;
-      if (v) app.loadData("disasters").then(() => app.requestDraw());
+      if (v) {
+        app.loadData("disasters").then(() => app.requestDraw());
+      }
       app.requestDraw();
     },
   });

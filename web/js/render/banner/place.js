@@ -64,7 +64,9 @@ export function placeBanner(F, city, sx, sy, m, tiered, badge0) {
     }
   }
   const out = blocked(F, p.rect) ? lifted(F, city, sx, sy, m, badge0, p) : p;
-  if (!out) F.reserved.push(...F.tried);
+  if (!out) {
+    F.reserved.push(...F.tried);
+  }
   F.tried = null;
   return out;
 }

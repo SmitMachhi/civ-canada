@@ -21,7 +21,9 @@ export function renderTopbar(nation) {
   // When the bar is too narrow for every yield, the row scrolls on its own (search and buttons
   // always fit); a fade on the right edge shows there is more.
   const check = () => el.classList.toggle("clipped", el.scrollWidth > el.clientWidth + 1);
-  if (typeof ResizeObserver === "function") new ResizeObserver(check).observe(el);
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(check).observe(el);
+  }
   check();
   watchBarOverflow(document.getElementById("topbar"));
   document.querySelector("#topbar .brand-emblem").innerHTML = `<svg viewBox="0 0 64 64" `
@@ -33,7 +35,9 @@ export function renderTopbar(nation) {
 // Phones scroll the whole bar sideways. Mark which ends have more to show (.more-l / .more-r) so
 // CSS can fade them: without a cue the yields look cut off after the second or third value.
 function watchBarOverflow(bar) {
-  if (!bar || bar.dataset.overflowWatch) return;
+  if (!bar || bar.dataset.overflowWatch) {
+    return;
+  }
   bar.dataset.overflowWatch = "1";
   let raf = 0;
   const update = () => {
@@ -42,13 +46,19 @@ function watchBarOverflow(bar) {
     bar.classList.toggle("more-l", max > 1 && bar.scrollLeft > 1);
     bar.classList.toggle("more-r", max > 1 && bar.scrollLeft < max - 1);
   };
-  const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+  const queue = () => {
+    if (!raf) {
+      raf = requestAnimationFrame(update);
+    }
+  };
   bar.addEventListener("scroll", queue, { passive: true });
   addEventListener("resize", queue);
   if (typeof ResizeObserver === "function") {
     const ro = new ResizeObserver(queue);
     ro.observe(bar);
-    for (const child of bar.children) ro.observe(child);
+    for (const child of bar.children) {
+      ro.observe(child);
+    }
   }
   // Extensions add top-bar buttons later.
   if (typeof MutationObserver === "function") {

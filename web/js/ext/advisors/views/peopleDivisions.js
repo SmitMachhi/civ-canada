@@ -71,19 +71,26 @@ function selSummary(P, sel) {
     + `${top.map((r) => `${esc(r.name)}, ${esc(r.sub)}`).join(" · ")}</span>`;
 }
 
-export function ageScatter(P) {
-  const dv = P.data.levels.divisions;
-  const body = section(P.el, { title: "Age and immigration", note: "Each dot is a census "
-    + "division: median age across, share of immigrants up, size = population, colour = "
-    + "density. Drag a rectangle to select divisions; they light up on the map." });
+// Buttons that colour the map by median age or by immigrants.
+function colourButtons(P, body) {
   const ctl = row(body);
   ctl.innerHTML = `<span class="csl-note">Colour the map by</span><button type="button"
     class="csl-mini" data-map="age">median age</button><button type="button" class="csl-mini"
     data-map="immigrants">immigrants</button>`;
   ctl.addEventListener("click", (e) => {
     const v = e.target.closest("[data-map]")?.dataset.map;
-    if (v) P.picker.set(v);
+    if (v) {
+      P.picker.set(v);
+    }
   });
+}
+
+export function ageScatter(P) {
+  const dv = P.data.levels.divisions;
+  const body = section(P.el, { title: "Age and immigration", note: "Each dot is a census "
+    + "division: median age across, share of immigrants up, size = population, colour = "
+    + "density. Drag a rectangle to select divisions; they light up on the map." });
+  colourButtons(P, body);
   const dDom = robustDomain(dv.rows.map((r) => r.v.density), 0.02, true) || [0.1, 2000];
   const dColor = colorScale({ type: "seq", domain: dDom, log: true, ramp: RAMPS.heat });
   const mid = medianOf(dv.rows, "median_age");
@@ -109,7 +116,9 @@ export function ageScatter(P) {
     fmt: (v) => fmtShort("float", v), label: "People per km²" }));
   line = selLine(body, () => P.clearAll());
   P.clearAll = () => {
-    if (!scatter.selected && P.pinned == null) return false;
+    if (!scatter.selected && P.pinned == null) {
+      return false;
+    }
     scatter.setSelected(null);
     P.pinned = null;
     P.link.base(null);

@@ -26,15 +26,21 @@ export function routesHighlight(T, list, label) {
 function base(T, vis) {
   const { st } = T;
   const r = st.route && T.routeByKey.get(st.route);
-  if (r) return zoneHighlight(T, [T.zone(r.a), T.zone(r.b)], routeLabel(T, r));
-  if (st.zone) return zoneHighlight(T, [T.zone(st.zone)], T.zone(st.zone)?.name);
+  if (r) {
+    return zoneHighlight(T, [T.zone(r.a), T.zone(r.b)], routeLabel(T, r));
+  }
+  if (st.zone) {
+    return zoneHighlight(T, [T.zone(st.zone)], T.zone(st.zone)?.name);
+  }
   const mode = (T.trade.modes || []).find((m) => m.id === st.mode);
   return mode ? routesHighlight(T, vis, mode.name) : null;
 }
 
 export function apply(T, { frame = false } = {}) {
   const vis = visibleRoutes(T);
-  if (T.st.route && !vis.some((r) => routeKey(r) === T.st.route)) T.st.route = null;
+  if (T.st.route && !vis.some((r) => routeKey(r) === T.st.route)) {
+    T.st.route = null;
+  }
   T.drawRoutes(vis);
   drawZone(T);
   T.modeBars?.setSelected(T.st.mode);
@@ -64,9 +70,13 @@ export function setMode(T, id) {
 
 /** Escape: the route first, then the zone and mode filters; true if anything was cleared. */
 export function clearOne(T) {
-  if (T.st.route) T.st.route = null;
-  else if (T.st.zone || T.st.mode) Object.assign(T.st, { zone: null, mode: null });
-  else return false;
+  if (T.st.route) {
+    T.st.route = null;
+  } else if (T.st.zone || T.st.mode) {
+    Object.assign(T.st, { zone: null, mode: null });
+  } else {
+    return false;
+  }
   apply(T);
   return true;
 }

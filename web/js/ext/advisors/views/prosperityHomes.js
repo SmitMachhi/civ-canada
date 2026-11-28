@@ -56,7 +56,9 @@ export function afford(H) {
   } });
   for (const [id, label] of [["income", "Income lens"], ["home", "Home value lens"]]) {
     const b = lensButton(H.app, id, label);
-    if (b) ctl.appendChild(b);
+    if (b) {
+      ctl.appendChild(b);
+    }
   }
   H.scatter = affScatter(H, body);
   body.insertAdjacentHTML("beforeend", rampLegend({ ramp: RAMPS.heat, domain: RATIO_DOM,
@@ -104,7 +106,9 @@ export function lowIncome(H) {
     + "people in low income on the after-tax low-income measure (LIM-AT), income year 2020. "
     + "Hover a bar to outline those divisions; the table lists them all." });
   const b = lensButton(H.app, "low_income", "Low income lens");
-  if (b) row(body).appendChild(b);
+  if (b) {
+    row(body).appendChild(b);
+  }
   // Canada's own published rate (Census Profile), not a mean of the divisions
   const ca = H.app.data.nation.nation.low_income;
   H.hist = histogram(body, { values: dv.rows.map((r) => ({ key: r.key, v: r.v.low_income })),

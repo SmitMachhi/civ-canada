@@ -13,21 +13,37 @@ export const signedPct = (g, d = 1) => (fin(g)
 
 // Counts to three significant figures (leaderboards: 1.12M vs 1.11M rather than 1.1M twice).
 export function count3(n) {
-  if (!fin(n)) return "–";
+  if (!fin(n)) {
+    return "–";
+  }
   const a = Math.abs(n);
   const sig = (d, unit) => (n / d).toFixed(a / d >= 100 ? 0 : a / d >= 10 ? 1 : 2) + unit;
-  if (a >= 1e12) return sig(1e12, "T");
-  if (a >= 1e9) return sig(1e9, "B");
-  if (a >= 1e6) return sig(1e6, "M");
-  if (a >= 1e4) return sig(1e3, "K");
+  if (a >= 1e12) {
+    return sig(1e12, "T");
+  }
+  if (a >= 1e9) {
+    return sig(1e9, "B");
+  }
+  if (a >= 1e6) {
+    return sig(1e6, "M");
+  }
+  if (a >= 1e4) {
+    return sig(1e3, "K");
+  }
   return int(n);
 }
 
 // Formats a value of a stat ("cad" → $, "rate" → %, anything else → compact count).
 export function fmtStat(def, v) {
-  if (!fin(v)) return "–";
-  if (def.unit === "cad") return money(v);
-  if (def.unit === "rate") return pct(v);
+  if (!fin(v)) {
+    return "–";
+  }
+  if (def.unit === "cad") {
+    return money(v);
+  }
+  if (def.unit === "rate") {
+    return pct(v);
+  }
   return compact(v);
 }
 

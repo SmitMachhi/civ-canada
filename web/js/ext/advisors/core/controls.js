@@ -6,7 +6,9 @@ import { advIcon, el, glyphOf } from "./dom.js";
 export function segmented(parent, { options, value, onChange, label = "" }) {
   const g = el("div", "csl-seg");
   g.setAttribute("role", "group");
-  if (label) g.setAttribute("aria-label", label);
+  if (label) {
+    g.setAttribute("aria-label", label);
+  }
   const render = () => {
     g.innerHTML = options.map((o) => `<button type="button" data-v="${esc(o.value)}"
       aria-pressed="${String(o.value) === String(value)}">${esc(o.label)}</button>`).join("");
@@ -14,7 +16,9 @@ export function segmented(parent, { options, value, onChange, label = "" }) {
   render();
   g.addEventListener("click", (e) => {
     const b = e.target.closest("[data-v]");
-    if (!b || b.dataset.v === String(value)) return;
+    if (!b || b.dataset.v === String(value)) {
+      return;
+    }
     value = options.find((o) => String(o.value) === b.dataset.v)?.value ?? b.dataset.v;
     render();
     g.querySelector(`[data-v="${CSS.escape(String(value))}"]`)?.focus();
@@ -41,7 +45,9 @@ export function selectBox(parent, { options, value, onChange, label = "", cls = 
   const wrap = el("label", `csl-select ${cls}`);
   const groups = new Map();
   for (const o of options) {
-    if (!groups.has(o.group || "")) groups.set(o.group || "", []);
+    if (!groups.has(o.group || "")) {
+      groups.set(o.group || "", []);
+    }
     groups.get(o.group || "").push(o);
   }
   const opt = optionHtml(value);
@@ -74,7 +80,9 @@ const chipHtml = (on) => (i) => `<button type="button" class="csl-chip" role="ch
 export function chips(parent, { items, onChange, label = "" }) {
   const g = el("div", "csl-chips");
   g.setAttribute("role", "group");
-  if (label) g.setAttribute("aria-label", label);
+  if (label) {
+    g.setAttribute("aria-label", label);
+  }
   const on = new Set(items.filter((i) => i.on !== false).map((i) => i.key));
   const render = () => {
     g.innerHTML = items.map(chipHtml(on)).join("");
@@ -82,13 +90,18 @@ export function chips(parent, { items, onChange, label = "" }) {
   render();
   g.addEventListener("click", (e) => {
     const b = e.target.closest("[data-key]");
-    if (!b) return;
+    if (!b) {
+      return;
+    }
     const k = b.dataset.key;
     if (e.altKey || e.metaKey) {
       on.clear();
       on.add(k);
-    } else if (on.has(k)) on.delete(k);
-    else on.add(k);
+    } else if (on.has(k)) {
+      on.delete(k);
+    } else {
+      on.add(k);
+    }
     render();
     g.querySelector(`[data-key="${CSS.escape(k)}"]`)?.focus();
     onChange?.(new Set(on));
@@ -98,7 +111,9 @@ export function chips(parent, { items, onChange, label = "" }) {
     el: g,
     set(keys) {
       on.clear();
-      for (const k of keys) on.add(k);
+      for (const k of keys) {
+        on.add(k);
+      }
       render();
     },
   };
@@ -107,7 +122,9 @@ export function chips(parent, { items, onChange, label = "" }) {
 /** "Show on map" lens button (toggles a lenses.json lens). */
 export function lensButton(app, lensId, label) {
   const lens = app.lensById?.get(lensId);
-  if (!lens) return null;
+  if (!lens) {
+    return null;
+  }
   const b = el("button", "csl-lensbtn");
   b.type = "button";
   const sync = () => {
@@ -147,7 +164,9 @@ export function mapPicker(ctx, parent, { options, value, label = "Map" }) {
   };
   const seg = segmented(r, { label: `${label} colour`, options, value, onChange: pick });
   ctx.on("lens", (lens) => {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     const o = options.find((x) => resolve(x) === (lens || null));
     seg.set(o ? o.value : "__none");
   });
@@ -163,7 +182,9 @@ export function mapPicker(ctx, parent, { options, value, label = "Map" }) {
       pick(v);
     },
     refresh() {
-      if (options.some((o) => o.value === seg.value)) pick(seg.value);
+      if (options.some((o) => o.value === seg.value)) {
+        pick(seg.value);
+      }
     },
   };
 }

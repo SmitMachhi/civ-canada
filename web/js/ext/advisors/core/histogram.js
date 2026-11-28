@@ -69,7 +69,9 @@ export function histogram(host, opts) {
   }
   const vs = vals.map((d) => d.v);
   let [d0, d1] = opts.domain || [Math.min(...vs), Math.max(...vs)];
-  if (!(d1 > d0)) d1 = d0 + 1;
+  if (!(d1 > d0)) {
+    d1 = d0 + 1;
+  }
   const t = opts.log ? (v) => Math.log10(v) : (v) => v;
   const ti = opts.log ? (v) => 10 ** v : (v) => v;
   const a = t(d0), b = t(d1);

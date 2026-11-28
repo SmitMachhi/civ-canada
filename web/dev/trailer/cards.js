@@ -9,28 +9,36 @@ import {
 
 /** k: 0..1 reveal progress (the title's tracking eases in). */
 export function titleCard(ctx, W, H, cfg, alpha, k = 1) {
-  if (alpha <= 0) return;
+  if (alpha <= 0) {
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = alpha;
   const cy = H * 0.46;
   emblem(ctx, W / 2, cy - 170, 38);
   goldText(ctx, cfg.title.toUpperCase(), W / 2, cy, 118, { track: 0.06 + 0.06 * easeOut(k) });
   ornament(ctx, W / 2, cy + 44, 360, smooth(k * 1.4 - 0.2));
-  if (cfg.subtitle) plainText(ctx, cfg.subtitle, W / 2, cy + 108, `italic 46px ${SERIF}`, INK,
-      { track: 0.5 });
+  if (cfg.subtitle) {
+    plainText(ctx, cfg.subtitle, W / 2, cy + 108, `italic 46px ${SERIF}`, INK,
+        { track: 0.5 });
+  }
   ctx.restore();
 }
 
 export function endCard(ctx, W, H, cfg, lines, alpha, k = 1) {
-  if (alpha <= 0) return;
+  if (alpha <= 0) {
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = alpha;
   const cy = H * 0.42;
   emblem(ctx, W / 2, cy - 160, 36);
   goldText(ctx, cfg.name, W / 2, cy, 104, { track: 0.06 });
   ornament(ctx, W / 2, cy + 40, 340);
-  if (cfg.subtitle) plainText(ctx, cfg.subtitle, W / 2, cy + 102, `italic 42px ${SERIF}`, INK,
-      { track: 0.4 });
+  if (cfg.subtitle) {
+    plainText(ctx, cfg.subtitle, W / 2, cy + 102, `italic 42px ${SERIF}`, INK,
+        { track: 0.4 });
+  }
   ctx.globalAlpha = alpha * smooth(k * 2);
   plainText(ctx, lines.facts, W / 2, cy + 196, `600 38px ${SANS}`, GOLD_HI, { track: 1.5 });
   const cta = cfg.url || lines.fallback;
@@ -47,7 +55,9 @@ export function endCard(ctx, W, H, cfg, lines, alpha, k = 1) {
  * `p` is the reveal progress used to slide it up.
  */
 export function caption(ctx, W, H, c, alpha, p = 1) {
-  if (alpha <= 0) return;
+  if (alpha <= 0) {
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = alpha;
   bottomShade(ctx, W, H, 420, 0.9);
@@ -77,7 +87,9 @@ export function caption(ctx, W, H, c, alpha, p = 1) {
 /** A pill chip with an icon medallion: {icon, label, sub}. Returns its height. (x, y) = top-left.
  * */
 export function chip(ctx, x, y, c, alpha, { size = 1 } = {}) {
-  if (alpha <= 0) return 0;
+  if (alpha <= 0) {
+    return 0;
+  }
   ctx.save();
   ctx.globalAlpha = alpha;
   const h = 76 * size, ic = 58 * size;
@@ -102,7 +114,9 @@ export function chip(ctx, x, y, c, alpha, { size = 1 } = {}) {
   ctx.lineWidth = 2;
   ctx.strokeStyle = GOLD;
   ctx.stroke();
-  if (c.icon && hasIcon(c.icon)) drawIcon(ctx, c.icon, x + r, y + r, ic, { shadow: true });
+  if (c.icon && hasIcon(c.icon)) {
+    drawIcon(ctx, c.icon, x + r, y + r, ic, { shadow: true });
+  }
   const tx = x + h + 14 * size;
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left";
@@ -122,7 +136,9 @@ export function chip(ctx, x, y, c, alpha, { size = 1 } = {}) {
 
 /** A gold ring that pulses around a point on the map (to point at the city a caption names). */
 export function pulseRing(ctx, x, y, r, alpha, t) {
-  if (alpha <= 0) return;
+  if (alpha <= 0) {
+    return;
+  }
   ctx.save();
   for (let i = 0; i < 2; i++) {
     const p = ((t * 0.9 + i * 0.5) % 1);

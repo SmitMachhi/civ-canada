@@ -62,7 +62,9 @@ function yearDetail(chart, years) {
   p.textContent = "Hover or tap a year for its events and reported costs.";
   const show = (ev) => {
     const g = ev.target.closest?.(".bin");
-    if (g) p.textContent = yearTitle(years[+g.dataset.i]);
+    if (g) {
+      p.textContent = yearTitle(years[+g.dataset.i]);
+    }
   };
   chart.addEventListener("pointerover", show);
   chart.addEventListener("click", show);
@@ -89,7 +91,9 @@ function costliest(C, body, events) {
 
 export function costs(C, dis) {
   const events = dis.events || [];
-  if (!events.length) return;
+  if (!events.length) {
+    return;
+  }
   const body = section(C.el, { title: "Disaster costs", kicker: dis.vintage,
     note: esc(dis.notes?.costs || "") });
   const years = byYear(events, dis.last_event);

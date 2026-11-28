@@ -6,7 +6,9 @@ import { createMapToggles } from "../app/api.js";
 function initResourcesButton(c) {
   const { state } = c;
   const resBtn = document.getElementById("btn-res");
-  if (!resBtn) return resBtn;
+  if (!resBtn) {
+    return resBtn;
+  }
   resBtn.hidden = !c.w.resources;
   resBtn.innerHTML = `${icon("resources", "⛏️", { size: 15 })}<span>Resources</span>`;
   const sync = () => {
@@ -24,7 +26,9 @@ function initResourcesButton(c) {
 
 function initMinimapButton(c) {
   const mmBtn = document.getElementById("btn-minimap");
-  if (!mmBtn) return;
+  if (!mmBtn) {
+    return;
+  }
   mmBtn.innerHTML = icon("terrain", "🗺️", { size: 18 });
   mmBtn.onclick = () => {
     const on = !document.body.classList.contains("minimap-on");

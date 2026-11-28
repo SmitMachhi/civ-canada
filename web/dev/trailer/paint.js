@@ -8,11 +8,15 @@ export const SANS = '-apple-system, "Helvetica Neue", "Segoe UI", system-ui, san
 export const GOLD = "#c9a45c", GOLD_HI = "#ecd08e", INK = "#efe4c6", INK_DIM = "#b9ab88";
 
 export function spacing(ctx, px) {
-  if ("letterSpacing" in ctx) ctx.letterSpacing = `${px}px`;
+  if ("letterSpacing" in ctx) {
+    ctx.letterSpacing = `${px}px`;
+  }
 }
 
 export function vignette(ctx, W, H, k = 0.55) {
-  if (k <= 0) return;
+  if (k <= 0) {
+    return;
+  }
   const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.05);
   g.addColorStop(0, "rgba(4,8,14,0)");
   g.addColorStop(1, `rgba(4,8,14,${k})`);
@@ -21,7 +25,9 @@ export function vignette(ctx, W, H, k = 0.55) {
 }
 
 export function darken(ctx, W, H, a) {
-  if (a <= 0) return;
+  if (a <= 0) {
+    return;
+  }
   ctx.fillStyle = `rgba(5,9,15,${a})`;
   ctx.fillRect(0, 0, W, H);
 }

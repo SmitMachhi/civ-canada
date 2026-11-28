@@ -23,7 +23,9 @@ export async function pickConfig(sb) {
       const c = { ...base, codec, hardwareAcceleration: hw };
       try {
         const s = await VideoEncoder.isConfigSupported(c);
-        if (s.supported) return s.config;
+        if (s.supported) {
+          return s.config;
+        }
       } catch { /* try the next */ }
     }
   }
@@ -57,7 +59,9 @@ function checkChunks(out, sb, frameUs) {
         + "(reordered output?)");
     }
   });
-  if (!out.description) throw new Error("encoder gave no avcC description");
+  if (!out.description) {
+    throw new Error("encoder gave no avcC description");
+  }
 }
 
 /** Render and encode every frame; onFrame(i, frameCv) runs after each one (stills, progress). */
@@ -68,7 +72,9 @@ export async function encodeVideo(F, config, onFrame, say) {
   encoder.configure(config);
   const frameUs = 1e6 / sb.fps;
   for (let i = 0; i < sb.frames; i++) {
-    if (out.err) throw out.err;
+    if (out.err) {
+      throw out.err;
+    }
     const cv = renderFrame(F, i);
     const vf = new VideoFrame(cv, { timestamp: Math.round(i * frameUs),
         duration: Math.round(frameUs) });
@@ -76,13 +82,19 @@ export async function encodeVideo(F, config, onFrame, say) {
     vf.close();
     onFrame(i, cv);
     // backpressure + let the page breathe
-    while (encoder.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 2));
-    if (i % 4 === 0) await new Promise((r) => setTimeout(r, 0));
+    while (encoder.encodeQueueSize > 6) {
+      await new Promise((r) => setTimeout(r, 2));
+    }
+    if (i % 4 === 0) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
   }
   say("Flushing the encoder…");
   await encoder.flush();
   encoder.close();
-  if (out.err) throw out.err;
+  if (out.err) {
+    throw out.err;
+  }
   checkChunks(out, sb, frameUs);
   return out;
 }

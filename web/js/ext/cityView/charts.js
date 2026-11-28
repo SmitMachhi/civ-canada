@@ -24,7 +24,9 @@ function sparkMarks(series, pts, X, H, lineCol, fmt) {
  * fmt(value) → text. Width scales with the container (viewBox).
  */
 export function sparkline(series, { fmt, color = "#ecd08e", height = 92, title = "" } = {}) {
-  if (series.length < 2) return `<p class="muted cv-note">No yearly estimates for this city.</p>`;
+  if (series.length < 2) {
+    return `<p class="muted cv-note">No yearly estimates for this city.</p>`;
+  }
   const W = 400, H = height, padL = 6, padR = 6, padT = 22, padB = 20;
   const vals = series.map((p) => p.value);
   let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -70,7 +72,9 @@ export function sparkline(series, { fmt, color = "#ecd08e", height = 92, title =
  * better: "high" | "low" | null decides the bar colour against Canada's value.
  */
 export function meter(v, nat, max, better = null) {
-  if (v == null || !(max > 0)) return `<div class="cv-meter"><i style="width:0"></i></div>`;
+  if (v == null || !(max > 0)) {
+    return `<div class="cv-meter"><i style="width:0"></i></div>`;
+  }
   const f = Math.max(0, Math.min(1, v / max));
   const u = nat != null ? Math.max(0, Math.min(1, nat / max)) : null;
   let cls = "";

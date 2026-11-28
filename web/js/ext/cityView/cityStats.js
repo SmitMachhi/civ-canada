@@ -41,7 +41,11 @@ function stats(c, n, rentText) {
 
 function tileLegend(m) {
   const counts = new Map();
-  for (const t of m.tiles) if (t.land) counts.set(t.land.key, (counts.get(t.land.key) || 0) + 1);
+  for (const t of m.tiles) {
+    if (t.land) {
+      counts.set(t.land.key, (counts.get(t.land.key) || 0) + 1);
+    }
+  }
   const items = LAND.filter((g) => counts.has(g.key)).map((g) => `<span class="cv-tl-i"><i `
     + `style="background:${esc(m.landColor(g.key))}"></i>${esc(g.label)} `
     + `<small>${counts.get(g.key)}</small></span>`).join("");
@@ -62,7 +66,9 @@ export const cityDivisions = (c) => [...new Set(c.csds.map((s) => s.slice(0, 4))
 
 /** Its census divisions from divisions.json (column-oriented), largest first. */
 export function divisionsTable(m, data) {
-  if (!data) return `<p class="muted cv-note">The census division table is not available.</p>`;
+  if (!data) {
+    return `<p class="muted cv-note">The census division table is not available.</p>`;
+  }
   const col = Object.fromEntries(data.columns.map((k, j) => [k, j]));
   const want = new Set(cityDivisions(m.city));
   const rows = data.rows.filter((r) => want.has(r[col.cduid]))

@@ -109,10 +109,15 @@ export function createModel(w) {
   };
   m.setData = (name, data) => {
     m.data[name] = data || null;
-    if (name === "infrastructure") setInfrastructure(m, w, data);
-    else if (name === "military") setMilitary(m, w, data);
-    else if (name === "wonders") setWonders(m, w, data);
-    else if (name === "trade") m.routes = data ? prepareRoutes(w, data) : [];
+    if (name === "infrastructure") {
+      setInfrastructure(m, w, data);
+    } else if (name === "military") {
+      setMilitary(m, w, data);
+    } else if (name === "wonders") {
+      setWonders(m, w, data);
+    } else if (name === "trade") {
+      m.routes = data ? prepareRoutes(w, data) : [];
+    }
     place(m);
     m._vis.clear();
     m.version++;
@@ -127,9 +132,15 @@ const okCell = (w) => (x) => x && Number.isInteger(x.cell) && x.cell >= 0
 /** Glyph size (css px) of a site at a zoom. */
 export function siteSize(it, Rpx) {
   const k = Rpx >= 16 ? it.k ?? 1 : 1; // zoomed out only one site per hex shows anyway
-  if (it.kind === "port") return k * SITE_RULES.port.size(Rpx);
-  if (it.kind === "airport") return k * SITE_RULES.airport.size(it.tier, Rpx);
-  if (it.kind === "fort") return k * SITE_RULES.fort.size(it.tier, Rpx);
+  if (it.kind === "port") {
+    return k * SITE_RULES.port.size(Rpx);
+  }
+  if (it.kind === "airport") {
+    return k * SITE_RULES.airport.size(it.tier, Rpx);
+  }
+  if (it.kind === "fort") {
+    return k * SITE_RULES.fort.size(it.tier, Rpx);
+  }
   return k * SITE_RULES.wonder.size(it.data.rank || 99, Rpx);
 }
 
@@ -143,7 +154,9 @@ export function visibleSites(m, layerId, items, Rpx) {
   const b = Math.round(Rpx * 4) / 4;
   const key = `${layerId}|${b}`;
   let out = m._vis.get(key);
-  if (out) return out;
+  if (out) {
+    return out;
+  }
   const s = b / m.w.grid.R; // css px per km
   const cand = items.filter((it) => b >= it.minRpx).sort((p, q) => p.prio - q.prio);
   out = [];
@@ -153,13 +166,20 @@ export function visibleSites(m, layerId, items, Rpx) {
     const x = it.x * s, y = it.y * s;
     let ok = true;
     for (const [kx, ky, kr] of kept) {
-      if ((kx - x) ** 2 + (ky - y) ** 2 < ((kr + r) * 0.62) ** 2) { ok = false; break; }
+      if ((kx - x) ** 2 + (ky - y) ** 2 < ((kr + r) * 0.62) ** 2) {
+        ok = false;
+        break;
+      }
     }
-    if (!ok) continue;
+    if (!ok) {
+      continue;
+    }
     kept.push([x, y, r]);
     out.push(it);
   }
-  if (m._vis.size > 400) m._vis.clear();
+  if (m._vis.size > 400) {
+    m._vis.clear();
+  }
   m._vis.set(key, out);
   return out;
 }
@@ -170,7 +190,9 @@ export function hitSites(list, x, y, Rpx, grid) {
   for (let k = list.length - 1; k >= 0; k--) {
     const it = list[k];
     const r = (siteSize(it, Rpx) / 2) * 0.85 / s;
-    if ((it.x - x) ** 2 + (it.y - y) ** 2 <= r * r) return it;
+    if ((it.x - x) ** 2 + (it.y - y) ** 2 <= r * r) {
+      return it;
+    }
   }
   return null;
 }

@@ -70,12 +70,16 @@ export function activeShots(sb, t) {
   sb.shots.forEach((s, i) => {
     const next = sb.shots[i + 1];
     const end = next ? Math.max(s.t1, next.t0 + fadeOf(sb, next)) : s.t1;
-    if (t < s.t0 || t >= end) return;
+    if (t < s.t0 || t >= end) {
+      return;
+    }
     const f = fadeOf(sb, s);
     const alpha = i === 0 || f <= 0 ? 1 : clamp01((t - s.t0) / f);
     out.push({ shot: s, alpha: s.trans ? alpha : smooth(alpha), sec: t - s.t0 });
   });
   let k = out.length - 1;
-  while (k > 0 && out[k].alpha < 1) k--;
+  while (k > 0 && out[k].alpha < 1) {
+    k--;
+  }
   return out.slice(k);
 }

@@ -60,11 +60,15 @@ function refreshBase(E) {
     E.link.base(rowsHighlight(E.cities, sel, { dim: true }), { frame: sel.length > 1 });
   } else if (E.forProvince != null) {
     E.link.base({ provinces: new Set([E.forProvince]), dimOthers: true });
-  } else E.link.base(specHighlight(E));
+  } else {
+    E.link.base(specHighlight(E));
+  }
 }
 
 function colorSpec(E, list, cv) {
-  if (E.colorBy === "none") return null;
+  if (E.colorBy === "none") {
+    return null;
+  }
   const dom = robustDomain(list.map(cv), 0.03, E.colorBy === "lq") || [0, 1];
   if (E.colorBy === "lq") {
     return { type: "seq", domain: [Math.max(0.2, dom[0]), Math.max(1.5, dom[1])], log: true,
@@ -89,7 +93,9 @@ function drawScatter(E) {
   E.legendEl.innerHTML = spec ? rampLegend({ ramp: spec.ramp, domain: spec.domain,
     fmt: spec.fmt, log: spec.log, label: spec.label }) : "";
   const estIds = list.find((r) => r.est?.gdp)?.est.gdp;
-  if (E.ringKey) E.ringKey.innerHTML = estIds ? `Rings: estimated GDP ${estMark(estIds)}` : "";
+  if (E.ringKey) {
+    E.ringKey.innerHTML = estIds ? `Rings: estimated GDP ${estMark(estIds)}` : "";
+  }
 }
 
 function scatterSection(E) {
@@ -171,7 +177,9 @@ export function specialisation(E) {
   E.setIndustry = (k) => setIndustry(E, k);
   E.refreshBase = () => refreshBase(E);
   E.clearBrush = () => {
-    if (!E.scatter.selected) return false;
+    if (!E.scatter.selected) {
+      return false;
+    }
     E.scatter.setSelected(null);
     brushed(E, null);
     return true;

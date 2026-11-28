@@ -13,7 +13,9 @@ export const isOn = (t) => {
   }
 };
 export const setOn = (t, on) => {
-  if (isOn(t) === !!on) return;
+  if (isOn(t) === !!on) {
+    return;
+  }
   try {
     t.set(!!on);
   } catch (err) {
@@ -49,15 +51,21 @@ function makeMenu(T) {
 }
 
 export function ensureDom(T, flip) {
-  if (T.btn) return;
+  if (T.btn) {
+    return;
+  }
   const btn = (T.btn = makeButton(T));
   const pop = (T.pop = makeMenu(T));
   btn.onclick = () => (pop.hidden ? open(T) : close(T));
   pop.onclick = (e) => {
     const row = e.target.closest("[data-toggle]");
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     const t = T.toggles.get(row.dataset.toggle);
-    if (!t) return;
+    if (!t) {
+      return;
+    }
     flip(T, t, !isOn(t));
   };
   pop.addEventListener("keydown", (e) => {
@@ -70,7 +78,9 @@ export function ensureDom(T, flip) {
     }
   });
   document.addEventListener("pointerdown", (e) => {
-    if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) close(T, false);
+    if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) {
+      close(T, false);
+    }
   });
 }
 
@@ -85,7 +95,9 @@ function rowHtml(t) {
 
 export function render(T) {
   const { btn, pop } = T;
-  if (!btn) return;
+  if (!btn) {
+    return;
+  }
   const list = [...T.toggles.values()];
   btn.hidden = !list.length;
   const nOn = list.filter(isOn).length;
@@ -93,12 +105,16 @@ export function render(T) {
   btn.setAttribute("aria-label", `Map layers (${nOn} of ${list.length} on)`);
   btn.innerHTML = `${glyph("terrain", 15)}<span>Map</span>`
     + `${nOn ? `<b class="ml-count">${nOn}</b>` : ""}`;
-  if (pop.hidden) return;
+  if (pop.hidden) {
+    return;
+  }
   pop.innerHTML = `<div class="ml-head">Map layers</div>` + list.map(rowHtml).join("");
 }
 
 function open(T) {
-  if (!T.pop) return;
+  if (!T.pop) {
+    return;
+  }
   T.restoreFocus = document.activeElement;
   T.pop.hidden = false;
   T.btn.setAttribute("aria-expanded", "true");
@@ -108,9 +124,13 @@ function open(T) {
 
 export function close(T, restore = true) {
   const { pop, btn, restoreFocus } = T;
-  if (!pop || pop.hidden) return false;
+  if (!pop || pop.hidden) {
+    return false;
+  }
   pop.hidden = true;
   btn.setAttribute("aria-expanded", "false");
-  if (restore) (restoreFocus && document.contains(restoreFocus) ? restoreFocus : btn).focus();
+  if (restore) {
+    (restoreFocus && document.contains(restoreFocus) ? restoreFocus : btn).focus();
+  }
   return true;
 }

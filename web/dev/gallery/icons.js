@@ -30,7 +30,9 @@ export function renderIcons() {
 function renderPips(sec) {
   const ids = ["r-nuclear", "r-wind", "r-solar", "r-coal_mine", "r-oil"]
     .filter((id) => ICON_IDS.includes(id));
-  if (!ids.length) return;
+  if (!ids.length) {
+    return;
+  }
   const cssW = (5 * 44 * ids.length) / 2 + 40, cssH = 6 + 40 * Math.ceil(ids.length / 2);
   const ctx = makeCanvas(tierBlock(sec, "value pips (1–5) at 24 px"), cssW, cssH);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);

@@ -11,6 +11,16 @@
 //     layer's plaques, pills and labels can keep out of its way.
 import { drawBanners } from "../../render/banners.js";
 
+// The saved city list without the cities in the metro's footprint or box, the open city apart.
+function narrow(app, m, saved) {
+  const g = app.w.grid;
+  const b = m.bbox;
+  const inside = (c) => c.cell != null && (m.mask.has(c.cell)
+    || (b && g.cx(c.cell) >= b.x0 && g.cx(c.cell) <= b.x1 && g.cy(c.cell) >= b.y0
+      && g.cy(c.cell) <= b.y1));
+  saved.narrowed = saved.cities.filter((c) => c === m.city || !inside(c));
+}
+
 export function createBannerFocus(app) {
   let model = null;
   let saved = null; // {cities, focus} before the view changed them
@@ -23,19 +33,18 @@ export function createBannerFocus(app) {
     model = m || null;
     if (!m) {
       if (saved) {
-        if (st.cities === saved.narrowed) st.cities = saved.cities;
+        if (st.cities === saved.narrowed) {
+          st.cities = saved.cities;
+        }
         st.bannerFocus = saved.focus;
       }
       saved = null;
       return;
     }
-    if (!saved) saved = { cities: st.cities, focus: st.bannerFocus ?? null, narrowed: null };
-    const g = app.w.grid;
-    const b = m.bbox;
-    const inside = (c) => c.cell != null && (m.mask.has(c.cell)
-      || (b && g.cx(c.cell) >= b.x0 && g.cx(c.cell) <= b.x1 && g.cy(c.cell) >= b.y0
-        && g.cy(c.cell) <= b.y1));
-    saved.narrowed = saved.cities.filter((c) => c === m.city || !inside(c));
+    if (!saved) {
+      saved = { cities: st.cities, focus: st.bannerFocus ?? null, narrowed: null };
+    }
+    narrow(app, m, saved);
     st.cities = saved.narrowed;
     st.bannerFocus = m.city;
   }
@@ -44,7 +53,9 @@ export function createBannerFocus(app) {
   // scale (the same sprite as the real one, so this costs one tiny drawImage). It is pinned first,
   // so it is never displaced.
   function focusRect(ctx, cam) {
-    if (!model || model.city.cell == null) return null;
+    if (!model || model.city.cell == null) {
+      return null;
+    }
     const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
     const k = t && t.a > 0 ? t.a : 1;
     pctx.setTransform(k, 0, 0, k, 0, 0);

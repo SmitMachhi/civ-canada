@@ -19,7 +19,9 @@ function bannerRects(ctx, m, o, vp, app) {
   const out = [];
   const g = m.w.grid, pad = 2 * g.R, nation = app?.data?.nation ?? null;
   // No nation file (the dev gallery passes no app): no banner rule, so no banners to keep clear of.
-  if (!nation?.banners) return out;
+  if (!nation?.banners) {
+    return out;
+  }
   const cities = app?.data?.cities
     ?? [...m.w.cityByCell.values()].sort((a, b) => b.population - a.population);
   const tiered = o.Rpx > 24, L = LAYOUTS.full; // plates show from Rpx 30: full banners
@@ -46,9 +48,17 @@ function bannerRects(ctx, m, o, vp, app) {
 function districtCells(app) {
   const mm = app?.cityView?.city ? app.cityView.model : null;
   const out = new Set();
-  if (!mm) return out;
-  for (const d of mm.placed || []) if (d && d.cell != null) out.add(d.cell);
-  if ((mm.inCity || []).length && mm.city?.cell != null) out.add(mm.city.cell);
+  if (!mm) {
+    return out;
+  }
+  for (const d of mm.placed || []) {
+    if (d && d.cell != null) {
+      out.add(d.cell);
+    }
+  }
+  if ((mm.inCity || []).length && mm.city?.cell != null) {
+    out.add(mm.city.cell);
+  }
   return out;
 }
 
@@ -59,7 +69,9 @@ function cityViewRects(app, o) {
   const out = [];
   const mm = app?.cityView?.city ? app.cityView.model : null;
   for (const t of mm?.tiles || []) {
-    if (t?.x == null || t?.y == null) continue;
+    if (t?.x == null || t?.y == null) {
+      continue;
+    }
     const [hx, hy] = o.toScreen(t.x, t.y);
     out.push([hx - o.Rpx * 0.95, hy - o.Rpx, hx + o.Rpx * 0.95, hy + o.Rpx * 1.05]);
   }
@@ -76,12 +88,18 @@ function plaques(ctx, vp, o, list, m, app) {
   const scale = Math.min(1.2, 0.85 + o.Rpx / 200);
   const g = m.w.grid;
   for (const it of list) {
-    if (!inVp(it, vp, 0)) continue;
-    if (busy.size && (busy.has(it.drawCell) || busy.has(g.cellAt(it.x, it.y)))) continue;
+    if (!inVp(it, vp, 0)) {
+      continue;
+    }
+    if (busy.size && (busy.has(it.drawCell) || busy.has(g.cellAt(it.x, it.y)))) {
+      continue;
+    }
     const [sx, sy] = o.toScreen(it.x, it.y);
     const size = siteSize(it, o.Rpx);
     const text = it.data.short || it.data.name || "";
-    if (!text) continue;
+    if (!text) {
+      continue;
+    }
     const kind = it.kind === "fort" ? "fort" : it.wkind;
     const y = sy + size * 0.42;
     const box = drawPlaque(ctx, text, sx, y, { kind, scale, measureOnly: true });
@@ -98,7 +116,9 @@ export function platesLayer(m, on, app, wonders, forts) {
   const cvKey = () => {
     const cv = app?.cityView;
     const city = cv?.city;
-    if (!city) return "";
+    if (!city) {
+      return "";
+    }
     const mm = cv.model;
     return `${city.id}:${(mm?.placed || []).length}:${(mm?.inCity || []).length}`;
   };
@@ -109,11 +129,15 @@ export function platesLayer(m, on, app, wonders, forts) {
     sig: () => `v${m.version}|${on.wonders ? 1 : 0}${on.military ? 1 : 0}|${cvKey()}`,
     draw(ctx, vp, w, o) {
       const list = [];
-      if (on.wonders) list.push(...wonders.list(o.Rpx));
+      if (on.wonders) {
+        list.push(...wonders.list(o.Rpx));
+      }
       if (on.military && o.Rpx >= 60) {
         list.push(...forts.list(o.Rpx).filter((it) => it.tier === "major"));
       }
-      if (list.length) plaques(ctx, vp, o, list, m, app);
+      if (list.length) {
+        plaques(ctx, vp, o, list, m, app);
+      }
     },
   };
 }

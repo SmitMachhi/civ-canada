@@ -14,6 +14,21 @@ export {
   BIG_METRO_MIN, METRO_MIN, count3, fmtStat, signedPct, statDefs,
 } from "./report/stats.js";
 
+// build(key): the report for key, built once from the opts' data.
+function cachedBuild(opts) {
+  const data = {
+    nation: opts.nation, provinces: opts.provinces, cities: opts.cities, lenses: opts.lenses,
+    lensVintage: opts.lensVintage,
+  };
+  const cache = new Map();
+  return (key) => {
+    if (!cache.has(key)) {
+      cache.set(key, buildReport(key, data));
+    }
+    return cache.get(key);
+  };
+}
+
 /**
  * Wire the top-bar buttons (rendered by topbar.js with data-report="<key>") to the dropdown
  * #yield-report.
@@ -26,16 +41,10 @@ export function initYieldReports(opts) {
   const none = {
     open() {}, close() {}, toggle() {}, get isOpen() { return false; }, build: () => null,
   };
-  if (!bar || !pop) return none;
-  const data = {
-    nation: opts.nation, provinces: opts.provinces, cities: opts.cities, lenses: opts.lenses,
-    lensVintage: opts.lensVintage,
-  };
-  const cache = new Map();
-  const build = (key) => {
-    if (!cache.has(key)) cache.set(key, buildReport(key, data));
-    return cache.get(key);
-  };
+  if (!bar || !pop) {
+    return none;
+  }
+  const build = cachedBuild(opts);
   const R = {
     opts, bar, pop, build, current: null, // current: {key, btn, rep}
     cityById: new Map((opts.cities || []).map((c) => [String(c.id), c])),
@@ -51,12 +60,17 @@ export function initYieldReports(opts) {
   return {
     open(key) {
       const btn = R.buttons().find((b) => b.dataset.report === key);
-      if (btn) openReport(R, key, btn);
+      if (btn) {
+        openReport(R, key, btn);
+      }
     },
     close: (restoreFocus) => closeReport(R, restoreFocus),
     toggle(key) {
-      if (R.current?.key === key) closeReport(R);
-      else this.open(key);
+      if (R.current?.key === key) {
+        closeReport(R);
+      } else {
+        this.open(key);
+      }
     },
     build,
     get isOpen() { return !!R.current; },

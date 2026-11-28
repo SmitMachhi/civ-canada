@@ -43,9 +43,13 @@ function setup(ctx, mil) {
   M.instByKey = new Map(M.insts.map((it) => [it.key, it]));
   M.cellInst = new Map();
   for (const it of M.insts) {
-    if (!fin(it.cell)) continue;
+    if (!fin(it.cell)) {
+      continue;
+    }
     const prev = M.cellInst.get(it.cell);
-    if (!prev || (it.area_km2 || 0) > (prev.area_km2 || 0)) M.cellInst.set(it.cell, it);
+    if (!prev || (it.area_km2 || 0) > (prev.area_km2 || 0)) {
+      M.cellInst.set(it.cell, it);
+    }
   }
   M.apply = () => apply(M);
   M.setProvince = (p, fly = false) => {
@@ -54,7 +58,9 @@ function setup(ctx, mil) {
     M.apply();
     provinceCard(M);
     const i = M.app.data.provinces.findIndex((x) => x.pruid === p);
-    if (p && fly) frameCells(M.app, M.data.levels.provinces.cellsOf({ ref: i }));
+    if (p && fly) {
+      frameCells(M.app, M.data.levels.provinces.cellsOf({ ref: i }));
+    }
   };
   return M;
 }
@@ -101,13 +107,17 @@ function api(M) {
         return true;
       }
       const own = ev.cell >= 0 ? M.app.w.raw.owner[ev.cell] : -1;
-      if (ev.city || own < 0) return false;
+      if (ev.city || own < 0) {
+        return false;
+      }
       const p = M.app.data.provinces[own].pruid;
       M.setProvince(M.st.prov === p ? null : p);
       return true;
     },
     onEscape() {
-      if (!M.st.prov) return false;
+      if (!M.st.prov) {
+        return false;
+      }
       M.setProvince(null);
       return true;
     },

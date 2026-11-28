@@ -7,11 +7,15 @@ const BADGE_RPX = 24; // banners.js shows yield rows above this hex radius
 
 export function installBadges(app) {
   function setBadges(dd) {
-    if (!dd?.cities) return;
+    if (!dd?.cities) {
+      return;
+    }
     const map = new Map();
     for (const c of app.data.cities) {
       const b = badgeOf(dd, c.id);
-      if (b?.district) map.set(c.id, { label: b.label, color: b.color });
+      if (b?.district) {
+        map.set(c.id, { label: b.label, color: b.color });
+      }
     }
     app.state.cityBadges = map;
     app.requestDraw();
@@ -21,8 +25,15 @@ export function installBadges(app) {
       app.loadData("districts").catch(() => {});
     }
   };
-  app.on("data", (e) => { if (e?.name === "districts") setBadges(e.data); });
+  app.on("data", (e) => {
+    if (e?.name === "districts") {
+      setBadges(e.data);
+    }
+  });
   app.on("camera", (e) => wantBadges(e?.Rpx ?? 0));
-  if (app.data.districts) setBadges(app.data.districts);
-  else wantBadges(app.w.grid.R * app.cam.scale);
+  if (app.data.districts) {
+    setBadges(app.data.districts);
+  } else {
+    wantBadges(app.w.grid.R * app.cam.scale);
+  }
 }

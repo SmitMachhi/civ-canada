@@ -24,7 +24,9 @@ function pointBox(app, h) {
   const g = app.w.grid;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (x, y) => {
-    if (!fin(x) || !fin(y)) return;
+    if (!fin(x) || !fin(y)) {
+      return;
+    }
     x0 = Math.min(x0, x);
     x1 = Math.max(x1, x);
     y0 = Math.min(y0, y);
@@ -32,10 +34,14 @@ function pointBox(app, h) {
   };
   for (const id of h.cities || []) {
     const c = app.cityById?.get(id);
-    if (c && c.cell != null) add(g.cx(c.cell), g.cy(c.cell));
+    if (c && c.cell != null) {
+      add(g.cx(c.cell), g.cy(c.cell));
+    }
   }
   const items = app.data?.resources?.items || [];
-  for (const i of h.resources || []) add(items[i]?.x, items[i]?.y);
+  for (const i of h.resources || []) {
+    add(items[i]?.x, items[i]?.y);
+  }
   return fin(x0) ? { x0, y0, x1, y1 } : null;
 }
 
@@ -49,8 +55,11 @@ function createBeacon(app) {
     const t = performance.now() - t0;
     pulse = t >= BEACON_MS ? STILL : (t % PULSE_MS) / PULSE_MS;
     app.requestDraw();
-    if (t >= BEACON_MS) ticking = false;
-    else requestAnimationFrame(tick);
+    if (t >= BEACON_MS) {
+      ticking = false;
+    } else {
+      requestAnimationFrame(tick);
+    }
   };
   const restart = () => {
     t0 = performance.now();
@@ -63,7 +72,9 @@ function createBeacon(app) {
   return {
     set(target) {
       if (!target) {
-        if (beacon) beacon.off();
+        if (beacon) {
+          beacon.off();
+        }
         beacon = null;
         app.requestDraw();
         return;
@@ -85,30 +96,55 @@ function boundsOf(app, h, k) {
   return b ? padBox(b, app.w.grid.R * k) : null;
 }
 
+// The hover over the base: in the hover colour, and dimming the rest when the base does.
+function composed(base, hov) {
+  let h = hov ? { ...hov, color: hov.color || HOVER_COLOR } : base;
+  if (hov && base?.dimOthers && hov.dimOthers == null) {
+    h = { ...h, dimOthers: true };
+  }
+  return h;
+}
+
+// The beacon rings the hovered thing, unless it asks for none or the hover came from the map.
+function aimBeacon(app, beacon, hov, hovQuiet, last) {
+  const box = hov && !hov.noBeacon && !hovQuiet
+    ? app.highlightBounds?.(last) || pointBox(app, hov) : null;
+  beacon.set(box ? { box, label: hov.label || "" } : null);
+}
+
+function frameBase(app, base) {
+  const b = boundsOf(app, base, 3);
+  if (b) {
+    frameBox(app, b, { pad: 36 });
+  }
+  return !!b;
+}
+
 export function createLinker(app) {
   let base = null, hov = null, last = null, quiet = 0, hovQuiet = false;
   const beacon = createBeacon(app);
   const apply = () => {
-    let h = hov ? { ...hov, color: hov.color || HOVER_COLOR } : base;
-    if (hov && base?.dimOthers && hov.dimOthers == null) h = { ...h, dimOthers: true };
+    let h = composed(base, hov);
     last = h;
     app.setHighlight(h);
-    const box = hov && !hov.noBeacon && !hovQuiet
-      ? app.highlightBounds?.(last) || pointBox(app, hov) : null;
-    beacon.set(box ? { box, label: hov.label || "" } : null);
+    aimBeacon(app, beacon, hov, hovQuiet, last);
   };
   return {
     base(h, opts = {}) {
       base = h || null;
       apply();
-      if (opts.frame && base) frameIfHidden(app, boundsOf(app, base, 2), 0.3, { pad: 36 });
+      if (opts.frame && base) {
+        frameIfHidden(app, boundsOf(app, base, 2), 0.3, { pad: 36 });
+      }
     },
     hover(h) {
       const changed = (h || null) !== hov;
       hov = h || null;
       hovQuiet = quiet > 0;
       apply();
-      if (changed) beacon.restart();
+      if (changed) {
+        beacon.restart();
+      }
     },
     /** Run fn with hovers that come from the map itself (no beacon: the pointer is there). */
     fromMap(fn) {
@@ -121,14 +157,14 @@ export function createLinker(app) {
     },
     /** Fly to the standing highlight (the "Frame on map" buttons). */
     frame() {
-      const b = boundsOf(app, base, 3);
-      if (b) frameBox(app, b, { pad: 36 });
-      return !!b;
+      return frameBase(app, base);
     },
     clear() {
       base = null;
       hov = null;
-      if (last && app.state.highlight === last) app.setHighlight(null);
+      if (last && app.state.highlight === last) {
+        app.setHighlight(null);
+      }
       last = null;
       beacon.set(null);
     },

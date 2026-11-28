@@ -10,7 +10,9 @@ import { showPanel, hidePanel } from "./panelSheet.js";
 function provinceChips(city, ctx) {
   const provs = ctx.w.raw.provinces;
   const chip = (abbr, i) => {
-    if (!(i >= 0 && ctx.onProvince)) return `<span class="chip">${esc(abbr)}</span>`;
+    if (!(i >= 0 && ctx.onProvince)) {
+      return `<span class="chip">${esc(abbr)}</span>`;
+    }
     const tip = `Open ${esc(provs[i].name)}`;
     return `<button class="chip" data-province="${i}" title="${tip}">${esc(abbr)}</button>`;
   };

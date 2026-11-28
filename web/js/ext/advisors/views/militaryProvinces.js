@@ -38,7 +38,9 @@ function drawProvinces(M, host) {
     onHover: (x) => M.link.hover(x ? { provinces: new Set([x.row.idx]), dimOthers: true,
       label: x.row.label } : null),
     onClick: (x) => M.setProvince(M.st.prov === x.row.key ? null : x.row.key, true) });
-  if (M.st.prov) M.stacks.setSelected(M.st.prov);
+  if (M.st.prov) {
+    M.stacks.setSelected(M.st.prov);
+  }
   M.provNote.hidden = M.metric !== "gdp";
   M.provNote.innerHTML = M.metric === "gdp" ? gdpNote(M) : "";
 }

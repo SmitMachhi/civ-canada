@@ -8,7 +8,9 @@ import { clamp, esc, fin } from "./util.js";
 export function wire(root, find, { onHover, onClick }) {
   let cur = null;
   const set = (item) => {
-    if (item === cur) return;
+    if (item === cur) {
+      return;
+    }
     cur = item;
     onHover?.(item);
   };
@@ -20,20 +22,28 @@ export function wire(root, find, { onHover, onClick }) {
   root.addEventListener("pointerleave", () => set(null));
   root.addEventListener("focusin", (e) => {
     const t = at(e);
-    if (t) set(find(t));
+    if (t) {
+      set(find(t));
+    }
   });
   root.addEventListener("focusout", (e) => {
-    if (!root.contains(e.relatedTarget)) set(null);
+    if (!root.contains(e.relatedTarget)) {
+      set(null);
+    }
   });
   root.addEventListener("click", (e) => {
     const t = at(e);
-    if (t && root.contains(t)) onClick?.(find(t), e);
+    if (t && root.contains(t)) {
+      onClick?.(find(t), e);
+    }
   });
 }
 
 export function markHot(root, key, cls = "hot") {
   root.querySelectorAll(`.${cls}`).forEach((n) => n.classList.remove(cls));
-  if (key == null) return null;
+  if (key == null) {
+    return null;
+  }
   const nodes = root.querySelectorAll(`[data-key="${CSS.escape(String(key))}"]`);
   nodes.forEach((n) => n.classList.add(cls));
   return nodes[0] || null;
@@ -70,7 +80,9 @@ export function barList(host, opts) {
   const root = document.createElement("div");
   root.className = `csl-bars${opts.diverging ? " div" : ""}${opts.compact ? " compact" : ""}`;
   root.setAttribute("role", "list");
-  if (opts.ariaLabel) root.setAttribute("aria-label", opts.ariaLabel);
+  if (opts.ariaLabel) {
+    root.setAttribute("aria-label", opts.ariaLabel);
+  }
   root.innerHTML = rows.length ? rows.map((r, i) => barRow(r, i, opts, max)).join("")
     : `<p class="csl-empty">No data.</p>`;
   host.appendChild(root);
@@ -86,7 +98,9 @@ export function barList(host, opts) {
 function stackRow(r, keys, denom, fmt) {
   const segs = keys.map((k) => {
     const v = r.parts[k.key];
-    if (!fin(v) || v <= 0) return "";
+    if (!fin(v) || v <= 0) {
+      return "";
+    }
     const title = `${k.label}: ${fmt ? fmt(v, k) : v}`;
     return `<i data-part="${esc(k.key)}" style="width:${((v / denom) * 100).toFixed(3)}%;
       background:${esc(k.color)}" title="${esc(title)}"></i>`;
@@ -109,7 +123,9 @@ export function stackedBars(host, opts) {
   const root = document.createElement("div");
   root.className = "csl-stack";
   root.setAttribute("role", "list");
-  if (opts.ariaLabel) root.setAttribute("aria-label", opts.ariaLabel);
+  if (opts.ariaLabel) {
+    root.setAttribute("aria-label", opts.ariaLabel);
+  }
   root.innerHTML = rows.map((r) => stackRow(r, keys, opts.normalize ? totalOf(r) || 1 : max,
     opts.fmt)).join("") || `<p class="csl-empty">No data.</p>`;
   host.appendChild(root);
@@ -118,10 +134,14 @@ export function stackedBars(host, opts) {
   const partOf = (e) => e.target.closest?.("[data-part]")?.dataset.part ?? null;
   root.addEventListener("pointermove", (e) => {
     const p = partOf(e);
-    if (p === lastPart) return;
+    if (p === lastPart) {
+      return;
+    }
     lastPart = p;
     const t = e.target.closest("[data-key]");
-    if (t) opts.onHover?.({ row: byKey.get(t.dataset.key), part: p });
+    if (t) {
+      opts.onHover?.({ row: byKey.get(t.dataset.key), part: p });
+    }
   });
   wire(root, (t) => ({ row: byKey.get(t.dataset.key), part: lastPart }), {
     onHover: (x) => opts.onHover?.(x && x.row ? x : null),

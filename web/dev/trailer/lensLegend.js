@@ -21,10 +21,14 @@ function legendBox(ctx, x, y, wdt, h) {
 
 // One lens's name, unit and end values (`a` its opacity, `dy` how far it has slid).
 function legendText(ctx, L, a, dy, g) {
-  if (a <= 0) return;
+  if (a <= 0) {
+    return;
+  }
   const { alpha, x, y, wdt, rx, ry, rw, rh } = g;
   ctx.globalAlpha = alpha * a;
-  if (L.icon && hasIcon(L.icon)) drawIcon(ctx, L.icon, x + 58, y + 58 + dy, 66, { shadow: true });
+  if (L.icon && hasIcon(L.icon)) {
+    drawIcon(ctx, L.icon, x + 58, y + 58 + dy, 66, { shadow: true });
+  }
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.font = `bold 46px ${SERIF}`;
@@ -49,7 +53,9 @@ function legendText(ctx, L, a, dy, g) {
  * slides up and out over the first half, B's rises in over the second.
  */
 export function lensLegend(ctx, W, H, A, alpha, B = null, k = 0) {
-  if (alpha <= 0) return;
+  if (alpha <= 0) {
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = alpha;
   const wdt = 620, x = W - wdt - 80, y = 70, h = 196;
@@ -60,7 +66,9 @@ export function lensLegend(ctx, W, H, A, alpha, B = null, k = 0) {
   ctx.fillStyle = "rgba(0,0,0,.7)";
   ctx.fillRect(rx - 2, ry - 2, rw + 4, rh + 4);
   const ramp = (L, a) => {
-    if (a <= 0) return;
+    if (a <= 0) {
+      return;
+    }
     const rg = ctx.createLinearGradient(rx, 0, rx + rw, 0);
     L.ramp.forEach((c, i) => rg.addColorStop(i / (L.ramp.length - 1), c));
     ctx.globalAlpha = alpha * a;
@@ -68,13 +76,17 @@ export function lensLegend(ctx, W, H, A, alpha, B = null, k = 0) {
     ctx.fillRect(rx, ry, rw, rh);
   };
   ramp(A, 1);
-  if (B) ramp(B, smooth(k));
+  if (B) {
+    ramp(B, smooth(k));
+  }
   const g = { alpha, x, y, wdt, rx, ry, rw, rh };
   if (B && k > 0) {
     const out = smooth(k / 0.55), inn = smooth((k - 0.45) / 0.55);
     legendText(ctx, A, 1 - out, -28 * out, g);
     legendText(ctx, B, inn, 28 * (1 - inn), g);
-  } else legendText(ctx, A, 1, 0, g);
+  } else {
+    legendText(ctx, A, 1, 0, g);
+  }
   ctx.restore();
   ctx.restore();
 }

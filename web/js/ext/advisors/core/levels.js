@@ -14,7 +14,9 @@ export function makeLevel(def) {
     field: (k) => fieldByKey.get(k) || null,
     addFields(list) {
       for (const f of list) {
-        if (fieldByKey.has(f.key)) continue;
+        if (fieldByKey.has(f.key)) {
+          continue;
+        }
         def.fields.push(f);
         fieldByKey.set(f.key, f);
       }
@@ -78,7 +80,11 @@ export function citiesLevel(app, idx) {
       ...econFields(nation, nation.descriptions?.gdp_per_capita)],
     highlight: (list, o = {}) => {
       const cells = new Set();
-      for (const r of list) for (const c of r.ref.footprint || [r.ref.cell]) cells.add(c);
+      for (const r of list) {
+        for (const c of r.ref.footprint || [r.ref.cell]) {
+          cells.add(c);
+        }
+      }
       const ring = list.length <= (o.ringMax ?? 30);
       return { cells, cities: ring ? new Set(list.map((r) => r.key)) : undefined };
     },

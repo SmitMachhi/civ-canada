@@ -20,7 +20,9 @@ function registerStaticLayer(c, l) {
   }
   const { staticLayers } = c;
   const k = staticLayers.findIndex((x) => x.id === l.id);
-  if (k >= 0) staticLayers.splice(k, 1);
+  if (k >= 0) {
+    staticLayers.splice(k, 1);
+  }
   staticLayers.push(l);
   staticLayers.sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
   c.cache.key = null;
@@ -31,11 +33,27 @@ function registerStaticLayer(c, l) {
 
 function unregisterStaticLayer(c, idOrLayer) {
   const k = c.staticLayers.findIndex((x) => x === idOrLayer || x.id === idOrLayer);
-  if (k < 0) return false;
+  if (k < 0) {
+    return false;
+  }
   c.staticLayers.splice(k, 1);
   c.cache.key = null;
   c.requestDraw();
   return true;
+}
+
+function registerOverlay(c, app, overlays, o) {
+  if (!o || typeof o.draw !== "function") {
+    throw new Error("registerOverlay({id, z, space, draw})");
+  }
+  const k = overlays.findIndex((x) => x.id === o.id && o.id != null);
+  if (k >= 0) {
+    overlays.splice(k, 1);
+  }
+  overlays.push(o);
+  overlays.sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
+  c.requestDraw();
+  return () => app.unregisterOverlay(o.id ?? o);
 }
 
 // Data, and drawing: overlays (per frame) and static layers (drawn into the cached map; see
@@ -56,19 +74,13 @@ function drawingApi(c) {
     requestDraw: c.requestDraw,
     invalidate() { c.cache.key = null; invalidateHighlight(); c.requestDraw(); },
     registerOverlay(o) {
-      if (!o || typeof o.draw !== "function") {
-        throw new Error("registerOverlay({id, z, space, draw})");
-      }
-      const k = overlays.findIndex((x) => x.id === o.id && o.id != null);
-      if (k >= 0) overlays.splice(k, 1);
-      overlays.push(o);
-      overlays.sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
-      c.requestDraw();
-      return () => app.unregisterOverlay(o.id ?? o);
+      return registerOverlay(c, app, overlays, o);
     },
     unregisterOverlay(idOrOverlay) {
       const k = overlays.findIndex((x) => x === idOrOverlay || x.id === idOrOverlay);
-      if (k >= 0) overlays.splice(k, 1);
+      if (k >= 0) {
+        overlays.splice(k, 1);
+      }
       c.requestDraw();
     },
     registerStaticLayer: (l) => registerStaticLayer(c, l),
@@ -83,7 +95,9 @@ function drawingApi(c) {
     highlightBounds: (h = state.highlight) => highlightBounds(w, h),
     setResourceFilter(f) { state.resourceFilter = f || null; c.requestDraw(); },
     setShowResources(on) {
-      if (!!on !== state.showResources && w.resources) c.resBtn?.click();
+      if (!!on !== state.showResources && w.resources) {
+        c.resBtn?.click();
+      }
     },
   };
 }
@@ -93,7 +107,9 @@ function viewApi(c) {
   const { cam } = c;
   return {
     selectCity(city, { fly = true } = {}) {
-      if (typeof city === "string") city = c.cityById.get(city) || null;
+      if (typeof city === "string") {
+        city = c.cityById.get(city) || null;
+      }
       return city ? selectCity(c, city, { fly }) : clearSelection(c);
     },
     selectProvince(ref, { fly = true } = {}) {
@@ -103,10 +119,14 @@ function viewApi(c) {
     clearSelection: () => clearSelection(c),
     setLens(ref) {
       const lens = ref == null ? null : typeof ref === "string" ? c.lensById.get(ref) || null : ref;
-      if (lens !== c.state.lens) setLens(c, lens);
+      if (lens !== c.state.lens) {
+        setLens(c, lens);
+      }
       // A mode's own lens (an advisor colouring the map) shows on the lens button but does not
       // take a quick slot.
-      if (lens && !c.modes.mode) c.dock.remember(lens.id);
+      if (lens && !c.modes.mode) {
+        c.dock.remember(lens.id);
+      }
     },
     setBand: (band) => setBand(c, band),
     flyTo(x, y, scale = cam.scale, ms = 750) { flyToVisible(c, x, y, scale, ms); },

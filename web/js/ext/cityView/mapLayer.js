@@ -50,7 +50,11 @@ function focusHex(ctx, g, cell, s, pulse) {
   ctx.beginPath();
   for (let k = 0; k < 6; k++) {
     const px = x + g.corners[k][0] * 0.92, py = y + g.corners[k][1] * 0.92;
-    if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    if (k) {
+      ctx.lineTo(px, py);
+    } else {
+      ctx.moveTo(px, py);
+    }
   }
   ctx.closePath();
   ctx.fillStyle = `rgba(255,230,150,${0.12 + 0.1 * pulse})`;
@@ -66,7 +70,9 @@ const animTime = (L) => (reduced.matches ? -1
 
 function drawBorder(ctx, cam, L) {
   const view = L.view;
-  if (!view) return;
+  if (!view) {
+    return;
+  }
   const s = cam.scale;
   const col = view.model.provinceRGB;
   const t = animTime(L);
@@ -77,13 +83,17 @@ function drawBorder(ctx, cam, L) {
   ctx.fillStyle = css(col, 0.07);
   ctx.fill(view.fill);
   strokeBorder(ctx, s, col, pulse, t, view.edge);
-  if (L.focusCell >= 0) focusHex(ctx, L.app.w.grid, L.focusCell, s, pulse);
+  if (L.focusCell >= 0) {
+    focusHex(ctx, L.app.w.grid, L.focusCell, s, pulse);
+  }
 }
 
 function overlays(app, L, focusRect) {
   const banner = (ctx, cam) => (cam === app.cam ? focusRect(ctx, cam) : null);
   const marks = (ctx, cam, pass) => {
-    if (!L.view) return;
+    if (!L.view) {
+      return;
+    }
     drawMarks(ctx, cam, pass, {
       app, model: L.view.model, focusCell: L.focusCell, banner, colors: L.colors,
     });
@@ -97,7 +107,11 @@ function overlays(app, L, focusRect) {
     draw(ctx, cam) { marks(ctx, cam, live(cam) ? "under" : "all"); },
   }, {
     id: "cityview-marks-over", z: 120, space: "screen",
-    draw(ctx, cam) { if (live(cam)) marks(ctx, cam, "over"); },
+    draw(ctx, cam) {
+      if (live(cam)) {
+        marks(ctx, cam, "over");
+      }
+    },
   }];
 }
 
@@ -112,13 +126,20 @@ export function createMapLayer(app, { focusRect = () => null } = {}) {
   const offs = overlays(app, L, focusRect).map((o) => app.registerOverlay(o));
   return {
     set(model) {
-      if (!model) { L.view = null; return; }
+      if (!model) {
+        L.view = null;
+        return;
+      }
       const g = app.w.grid;
-      if (L.view?.model !== model) L.animT0 = performance.now();
+      if (L.view?.model !== model) {
+        L.animT0 = performance.now();
+      }
       L.view = { model, edge: edgePath(g, model.mask), fill: fillPath(g, model.mask) };
     },
     focus(cell) {
-      if (cell === L.focusCell) return;
+      if (cell === L.focusCell) {
+        return;
+      }
       L.focusCell = cell ?? -1;
       app.requestDraw();
     },

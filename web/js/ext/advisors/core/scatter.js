@@ -21,7 +21,9 @@ function onMove(S, e) {
   const [mx, my] = posOf(S, e);
   const d = S.drag;
   if (d && S.o.brush !== false) {
-    if (!d.moved && Math.hypot(mx - d.x0, my - d.y0) > 5) d.moved = true;
+    if (!d.moved && Math.hypot(mx - d.x0, my - d.y0) > 5) {
+      d.moved = true;
+    }
     if (d.moved) {
       S.brush = { x0: d.x0, y0: d.y0, x1: clamp(mx, M.l, S.W - M.r),
         y1: clamp(my, M.t, S.H - M.b) };
@@ -30,37 +32,53 @@ function onMove(S, e) {
       return;
     }
   }
-  if (e.pointerType === "mouse" || d) setHot(S, hitAt(S, mx, my));
+  if (e.pointerType === "mouse" || d) {
+    setHot(S, hitAt(S, mx, my));
+  }
 }
 
 function onUp(S, e) {
   const d = S.drag;
   S.drag = null;
-  if (!d) return;
-  if (d.moved && S.brush) return brushEnd(S);
+  if (!d) {
+    return;
+  }
+  if (d.moved && S.brush) {
+    return brushEnd(S);
+  }
   const q = hitAt(S, ...posOf(S, e));
   if (q) {
-    if (e.pointerType !== "mouse") setHot(S, q);
+    if (e.pointerType !== "mouse") {
+      setHot(S, q);
+    }
     S.o.onClick?.(q.p);
-  } else if (S.sel) clearSel(S);
+  } else if (S.sel) {
+    clearSel(S);
+  }
 }
 
 function onKey(S, e) {
   if (e.key === "Escape") {
     if (S.hot != null || S.sel) {
       setHot(S, null);
-      if (S.sel) clearSel(S);
+      if (S.sel) {
+        clearSel(S);
+      }
       e.preventDefault();
       e.stopPropagation();
     }
     return;
   }
-  if (!["ArrowLeft", "ArrowRight", "Enter"].includes(e.key) || !S.pts.length) return;
+  if (!["ArrowLeft", "ArrowRight", "Enter"].includes(e.key) || !S.pts.length) {
+    return;
+  }
   const byX = [...S.pts].sort((a, b) => a.px - b.px);
   let i = byX.findIndex((q) => q.p.key === S.hot);
   e.preventDefault();
   if (e.key === "Enter") {
-    if (i >= 0) S.o.onClick?.(byX[i].p);
+    if (i >= 0) {
+      S.o.onClick?.(byX[i].p);
+    }
     return;
   }
   i = e.key === "ArrowRight" ? Math.min(byX.length - 1, i + 1)
@@ -71,7 +89,9 @@ function onKey(S, e) {
 function bind(S) {
   const cv = S.cv;
   cv.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0) {
+      return;
+    }
     const [mx, my] = posOf(S, e);
     S.drag = { x0: mx, y0: my, moved: false };
     cv.setPointerCapture?.(e.pointerId);
@@ -79,7 +99,9 @@ function bind(S) {
   cv.addEventListener("pointermove", (e) => onMove(S, e));
   cv.addEventListener("pointerup", (e) => onUp(S, e));
   cv.addEventListener("pointerleave", () => {
-    if (!S.drag) setHot(S, null);
+    if (!S.drag) {
+      setHot(S, null);
+    }
   });
   cv.addEventListener("pointercancel", () => {
     S.drag = null;
@@ -120,7 +142,9 @@ export function createScatter(host, opts) {
       layout(S);
     },
     setHot(key) {
-      if (key === S.hot) return;
+      if (key === S.hot) {
+        return;
+      }
       S.hot = key ?? null;
       draw(S);
       showTip(S, S.hot != null ? S.pts.find((q) => q.p.key === S.hot) || null : null);

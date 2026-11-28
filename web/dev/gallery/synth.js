@@ -36,7 +36,9 @@ export function synthWorld(cols, rows, cell, { rivers = [], provinces = 2 } = {}
       world.relief[i] = d.water ? 0 : d.relief ?? 0;
       world.cover[i] = d.water ? 0 : d.cover ?? 0;
       world.elev[i] = d.elev ?? 200;
-      for (const [k, v] of Object.entries(d.pct || {})) world.pct[k][i] = v;
+      for (const [k, v] of Object.entries(d.pct || {})) {
+        world.pct[k][i] = v;
+      }
     }
   }
   return world;

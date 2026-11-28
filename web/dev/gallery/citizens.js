@@ -48,7 +48,9 @@ function drawVariants(block, kinds) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   kinds.forEach((kind, k) => {
     const bx = 12 + k * 7 * 30;
-    for (let v = 0; v < 5; v++) drawCitizen(ctx, kind, bx + v * 26, 20, 26, { variant: v });
+    for (let v = 0; v < 5; v++) {
+      drawCitizen(ctx, kind, bx + v * 26, 20, 26, { variant: v });
+    }
     drawCitizen(ctx, kind, bx + 5 * 26 + 4, 20, 26, { variant: 1, dim: true });
     drawCitizen(ctx, kind, bx + 6 * 26 + 8, 20, 26, { variant: 2, disk: "#2c3a4a" });
   });

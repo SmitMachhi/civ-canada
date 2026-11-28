@@ -15,7 +15,9 @@ export function createMapCache() {
 /** Keep the last 60 timings (ms) in list. */
 export function record(list, ms) {
   list.push(ms);
-  if (list.length > 60) list.shift();
+  if (list.length > 60) {
+    list.shift();
+  }
 }
 
 // Each registered layer's id, visibility and own sig() are part of the key, so toggling or

@@ -16,7 +16,9 @@ const PRESETS = {
 
 function test(f, fd, v) {
   if (numeric(fd)) {
-    if (!fin(v)) return false;
+    if (!fin(v)) {
+      return false;
+    }
     const t = f.value;
     return { ">": v > t, "≥": v >= t, "<": v < t, "≤": v <= t,
       "=": Math.abs(v - t) <= Math.abs(t) * 0.005 + 1e-9 }[f.op];
@@ -55,10 +57,14 @@ function builder(X, host) {
   sync();
   const submit = () => {
     const f = lv.field(fsel.value);
-    if (!val.value.trim()) return;
+    if (!val.value.trim()) {
+      return;
+    }
     const v = numeric(f) ? parseNum(val.value, f.format) : val.value.trim();
     val.setCustomValidity(v == null ? "Not a number" : "");
-    if (v == null) return val.reportValidity();
+    if (v == null) {
+      return val.reportValidity();
+    }
     X.filters.push({ key: f.key, op: ops.value, value: v });
     val.value = "";
     X.refilter();
@@ -79,7 +85,9 @@ function presets(X, host) {
     data-preset="${i}">${esc(p[3])}</button>`).join(""));
   box.addEventListener("click", (e) => {
     const i = e.target.closest("[data-preset]")?.dataset.preset;
-    if (i == null) return;
+    if (i == null) {
+      return;
+    }
     const [key, op, value] = P[+i];
     X.filters = [...X.filters.filter((f) => f.key !== key), { key, op, value }];
     X.refilter();
@@ -109,7 +117,9 @@ export function filterBar(X, parent) {
   parent.append(host, X.chips, X.summary);
   X.chips.addEventListener("click", (e) => {
     const i = e.target.closest("[data-rm]")?.dataset.rm;
-    if (i == null) return;
+    if (i == null) {
+      return;
+    }
     X.filters = i === "all" ? [] : X.filters.filter((_, k) => k !== +i);
     X.refilter();
   });

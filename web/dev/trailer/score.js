@@ -20,7 +20,8 @@ import { master } from "./mastering.js";
 
 export { SR } from "./synth.js";
 export { MOTIF } from "./scorePlan.js";
-export { loudness, toWav } from "./mastering.js";
+export { loudness } from "./mastering.js";
+export { toWav } from "./wav.js";
 
 function buses(S, P, opts) {
   const b = {
@@ -34,7 +35,10 @@ function buses(S, P, opts) {
     lead: S.bus([[0, 1]], 0.5),
   };
   for (const [name, g] of Object.entries(b)) {
-    if (opts.mute?.includes(name)) { g.gain.cancelScheduledValues(0); g.gain.value = 0; }
+    if (opts.mute?.includes(name)) {
+      g.gain.cancelScheduledValues(0);
+      g.gain.value = 0;
+    }
   }
   return b;
 }
@@ -45,7 +49,9 @@ function droneDuck(P) {
     // the D pedal stays only under a D bass; under A it steps back, under anything else (F#
     // included: a low D a third under F#2 is mud) it all but stops
     const v = c.bass === D2 ? 1 : c.bass === A2 || c.bass === A1 ? 0.5 : 0.12;
-    if (!duck.length || duck[duck.length - 1][1] !== v) duck.push([c.t, v]);
+    if (!duck.length || duck[duck.length - 1][1] !== v) {
+      duck.push([c.t, v]);
+    }
   }
   return duck;
 }
@@ -65,9 +71,17 @@ function segs(P, fn) {
     const nv = Math.max(notes.length, open.length);
     for (let v = 0; v < nv; v++) {
       const m = notes[v] ?? null, cur = open[v];
-      if (cur && cur.m === m) continue; // tied
-      if (cur) { cur.t1 = c.t - 0.02; cur.rel = m === null ? 0.6 : XREL; open[v] = null; }
-      if (m === null) continue;
+      if (cur && cur.m === m) {
+        continue; // tied
+      }
+      if (cur) {
+        cur.t1 = c.t - 0.02;
+        cur.rel = m === null ? 0.6 : XREL;
+        open[v] = null;
+      }
+      if (m === null) {
+        continue;
+      }
       const r = { m, t0: Math.max(0, c.t - (k === 0 ? 0 : LEAD)), t1: P.lastEnd, k, enter: !cur,
           rel: 1.3 };
       (runs[v] ??= []).push(r);
@@ -109,9 +123,15 @@ function playChords(S, P, b) {
 }
 
 function playHits(S, P, b) {
-  for (const [t, m, v] of P.timp) timp(S, b.perc, m, t, v);
-  for (const [t, l, v] of P.risers) riser(S, b.perc, t, l, v);
-  for (const [t, m, v, d] of P.bells) bell(S, b.chimes, m, t, v, d);
+  for (const [t, m, v] of P.timp) {
+    timp(S, b.perc, m, t, v);
+  }
+  for (const [t, l, v] of P.risers) {
+    riser(S, b.perc, t, l, v);
+  }
+  for (const [t, m, v, d] of P.bells) {
+    bell(S, b.chimes, m, t, v, d);
+  }
   for (const [t, m, l, v] of P.horn) {
     const t1 = Math.min(t + l, P.lastEnd);
     brass(S, b.lead, m, t, t1,

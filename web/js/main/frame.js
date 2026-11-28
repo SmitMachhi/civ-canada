@@ -26,7 +26,9 @@ function refreshCache(c, moving) {
     const pan = sameKey && cam.scale === cv.s && !c.gestureZoom
       ? [v.x0 < cv.x0 ? -1 : v.x1 > cv.x1 ? 1 : 0, v.y0 < cv.y0 ? -1 : v.y1 > cv.y1 ? 1 : 0] : null;
     renderStatic(c, pan);
-    if (!settling) scheduleWarm(c);
+    if (!settling) {
+      scheduleWarm(c);
+    }
   }
 }
 
@@ -53,14 +55,18 @@ function draw(c, moving) {
       resourceHits: c.cache.hits.resources, items: c.resources?.items, cityById: c.cityById,
     });
   }
-  if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMax: 100 });
+  if (overlays.length) {
+    drawOverlays(ctx, cam, overlays, app, { dpr, zMax: 100 });
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // Plates of cities beside an open dock stay clear of it (desktop docks only; phones use a
   // bottom sheet).
   const d = isMobile() ? null : dockState(c);
   state.bannerBounds = d && d.open ? { x0: d.l, x1: cam.w - d.r } : null;
   c.hits = drawBanners(ctx, cam, w, state, nation.yields, nation);
-  if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMin: 100 });
+  if (overlays.length) {
+    drawOverlays(ctx, cam, overlays, app, { dpr, zMin: 100 });
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.minimap.draw();
   record(c.perf.frame, performance.now() - t0);
@@ -87,8 +93,9 @@ function frame(c, now) {
     c.lastUrlCamSig = urlCamSig;
     c.url.schedule();
   }
-  if (moving) requestDraw(c);
-  else if (isAnimating(c.state) && !document.hidden && !c.animTimer) {
+  if (moving) {
+    requestDraw(c);
+  } else if (isAnimating(c.state) && !document.hidden && !c.animTimer) {
     // Keep the selected province's border highlight animating, at a gentle frame rate.
     c.animTimer = setTimeout(() => {
       c.animTimer = 0;
@@ -118,7 +125,9 @@ function emitCamera(c) {
   if (now - ce.at >= 100) {
     clearTimeout(ce.timer);
     fire();
-  } else if (!ce.timer) ce.timer = setTimeout(fire, 100 - (now - ce.at));
+  } else if (!ce.timer) {
+    ce.timer = setTimeout(fire, 100 - (now - ce.at));
+  }
   if (!cam.moving) {
     clearTimeout(ce.timer);
     ce.timer = setTimeout(fire, 120); // trailing event with the settled view

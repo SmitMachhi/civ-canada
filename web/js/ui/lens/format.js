@@ -8,7 +8,9 @@ const intish = (v) =>
     : Math.abs(v) < 1 ? String(+v.toPrecision(1)) : v.toFixed(1);
 
 export function formatLensValue(lens, v) {
-  if (v == null || !Number.isFinite(v)) return "not available";
+  if (v == null || !Number.isFinite(v)) {
+    return "not available";
+  }
   switch (lens.format) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? "not available";
     case "cad": return "$" + compact(v);
@@ -20,7 +22,9 @@ export function formatLensValue(lens, v) {
     case "years": return v.toFixed(1) + " yrs";
     case "float": return (v < 10 ? v.toFixed(1) : compact(v)) + (lens.unit ? " " + lens.unit : "");
   }
-  if (lens.unit?.includes("$")) return "$" + compact(v);
+  if (lens.unit?.includes("$")) {
+    return "$" + compact(v);
+  }
   return (v < 10 ? v.toFixed(1) : compact(v)) + (lens.unit?.startsWith("people") ? " /km²" : "");
 }
 
@@ -37,15 +41,22 @@ export function formatLensTick(lens, t, k = -1) {
     ? { ...lens, unit: null } : lens;
   let s = formatLensValue(short, v);
   const zero = Number.isFinite(v) && Math.abs(v) < 1e-9;
-  if (zero) s = s.replace(/^(\$?)0\.0+(?!\d)/, (_, d) => d + "0");
-  if (k === 0 && !zero) s = "≤ " + s;
-  else if (k === 4) s = "≥ " + s;
+  if (zero) {
+    s = s.replace(/^(\$?)0\.0+(?!\d)/, (_, d) => d + "0");
+  }
+  if (k === 0 && !zero) {
+    s = "≤ " + s;
+  } else if (k === 4) {
+    s = "≥ " + s;
+  }
   return s;
 }
 
 // Value at position t (0..1) along the lens ramp: the inverse of world.js lensScale().
 export function lensValueAt(lens, t) {
   const [d0, d1] = lens.domain;
-  if (lens.scale === "log") return Math.exp(Math.log(d0) + t * (Math.log(d1) - Math.log(d0)));
+  if (lens.scale === "log") {
+    return Math.exp(Math.log(d0) + t * (Math.log(d1) - Math.log(d0)));
+  }
   return d0 + t * (d1 - d0);
 }

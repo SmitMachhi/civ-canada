@@ -8,7 +8,7 @@
 //   estimate: nation.json gdp_ranks.unranked), onHover(row|null), onClick(row), caption, empty
 import { esc } from "./util.js";
 import { onWidth, rafThrottle } from "./dom.js";
-import { headHtml, ordered, rankNumbers, rowHtml, template } from "./tableRows.js";
+import { compute, renderHead, renderRows, setHotKey } from "./tableView.js";
 
 function shell(host, opts) {
   const root = document.createElement("div");
@@ -32,58 +32,11 @@ function shell(host, opts) {
 const visibleCols = (t) =>
   t.allCols.filter((c) => !c.hideBelow || !t.width || t.width >= c.hideBelow);
 
-function renderHead(t) {
-  t.d.root.style.setProperty("--cols", template(t.cols, t.opts.rank));
-  t.d.head.innerHTML = headHtml(t.cols, t.sort, t.opts.rank);
-}
-
-function renderRows(t, force = false) {
-  const d = t.d, rowH = t.rowH;
-  const top = d.body.scrollTop, h = d.body.clientHeight || parseFloat(d.body.style.height) || 300;
-  const a = Math.max(0, Math.floor(top / rowH) - 6);
-  const b = Math.min(t.view.length, Math.ceil((top + h) / rowH) + 6);
-  if (!force && a === t.drawn.a && b === t.drawn.b) return;
-  t.drawn = { a, b };
-  const s = { cols: t.cols, rank: t.opts.rank,
-    numbered: !t.cols.find((c) => c.key === t.sort?.key)?.rankless,
-    rowH, hot: t.hot, sel: t.sel, keyOf: t.keyOf, unranked: t.opts.unranked || "" };
-  let html = "";
-  for (let i = a; i < b; i++) html += rowHtml(t.view[i], i, s, t.ranks[i]);
-  d.space.innerHTML = html || `<div class="csl-empty pad">${esc(t.opts.empty || "No rows.")}</div>`;
-}
-
-function compute(t) {
-  const d = t.d;
-  t.view = ordered(t.all, t.cols, t.sort, t.query, t.opts.searchText);
-  t.ranks = rankNumbers(t.view, t.cols, t.sort);
-  if (d.cnt) {
-    d.cnt.textContent = `${t.view.length.toLocaleString("en-CA")} of `
-      + t.all.length.toLocaleString("en-CA");
-  }
-  const h = Math.min(t.opts.maxHeight || 340, Math.max(t.rowH * 2, t.view.length * t.rowH + 2));
-  d.body.style.height = `${h}px`;
-  d.space.style.height = `${t.view.length * t.rowH}px`;
-  renderRows(t, true);
-}
-
-function setHotKey(t, key, scroll) {
-  const d = t.d;
-  t.hot = key;
-  d.space.querySelectorAll(".csl-tr.hot").forEach((n) => n.classList.remove("hot"));
-  const i = key == null ? -1 : t.view.findIndex((r) => String(t.keyOf(r)) === String(key));
-  if (i < 0) return;
-  if (scroll) {
-    const top = i * t.rowH, h = d.body.clientHeight;
-    if (top < d.body.scrollTop) d.body.scrollTop = top;
-    else if (top + t.rowH > d.body.scrollTop + h) d.body.scrollTop = top + t.rowH - h;
-    renderRows(t, true);
-  }
-  d.space.querySelector(`.csl-tr[data-i="${i}"]`)?.classList.add("hot");
-}
-
 function onSort(t, e) {
   const k = e.target.closest("[data-sort]")?.dataset.sort;
-  if (!k) return;
+  if (!k) {
+    return;
+  }
   const c = t.cols.find((x) => x.key === k);
   t.sort = t.sort?.key === k ? { key: k, dir: t.sort.dir === "desc" ? "asc" : "desc" }
     : { key: k, dir: c?.align === "l" ? "asc" : "desc" };
@@ -94,7 +47,9 @@ function onSort(t, e) {
 
 function onKey(t, e) {
   const view = t.view;
-  if (!view.length) return;
+  if (!view.length) {
+    return;
+  }
   let i = view.findIndex((r) => String(t.keyOf(r)) === String(t.hot));
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     i = e.key === "ArrowDown" ? Math.min(view.length - 1, i + 1) : Math.max(0, i - 1);
@@ -115,7 +70,9 @@ function bind(t) {
     return n ? t.view[+n.dataset.i] : null;
   };
   const hover = (r) => {
-    if (r === t.hovered) return;
+    if (r === t.hovered) {
+      return;
+    }
     t.hovered = r;
     setHotKey(t, r ? t.keyOf(r) : null, false);
     t.opts.onHover?.(r);
@@ -131,7 +88,9 @@ function bind(t) {
   d.body.addEventListener("pointerleave", () => hover(null));
   d.body.addEventListener("click", (e) => {
     const r = rowAt(e);
-    if (r) t.opts.onClick?.(r);
+    if (r) {
+      t.opts.onClick?.(r);
+    }
   });
   d.body.addEventListener("keydown", (e) => onKey(t, e));
   d.body.addEventListener("blur", () => {
@@ -145,7 +104,9 @@ function bind(t) {
 function onResize(t, w) {
   t.width = w;
   const next = visibleCols(t);
-  if (next.length === t.cols.length) return;
+  if (next.length === t.cols.length) {
+    return;
+  }
   t.cols = next;
   renderHead(t);
   renderRows(t, true);
@@ -171,12 +132,16 @@ export function createTable(host, opts) {
     setColumns(c, s) {
       t.allCols = c;
       t.cols = visibleCols(t);
-      if (s !== undefined) t.sort = s;
+      if (s !== undefined) {
+        t.sort = s;
+      }
       renderHead(t);
       compute(t);
     },
     setHot(key, scroll = true) {
-      if (!t.hovered) setHotKey(t, key, scroll);
+      if (!t.hovered) {
+        setHotKey(t, key, scroll);
+      }
     },
     setSelected(set) {
       t.sel = set && set.size ? set : null;

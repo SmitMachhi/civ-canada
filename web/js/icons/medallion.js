@@ -34,7 +34,9 @@ function paintMedallion(c, key, x, y, size, o) {
   medallionSheen(c, x, y, r, rf, rimW, size);
   // value pips: up to 5 studs along the bottom of the rim, the first `pips` of them lit
   const pips = Math.max(0, Math.min(5, Math.round(o.pips || 0)));
-  if (pips > 0 && size >= 16) medallionPips(c, x, y, r, rimW, size, ring, pips);
+  if (pips > 0 && size >= 16) {
+    medallionPips(c, x, y, r, rimW, size, ring, pips);
+  }
 }
 
 /** Cast shadow, metal rim and inner bevel. Returns the radius of the face inside them. */

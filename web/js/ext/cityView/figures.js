@@ -13,7 +13,9 @@ export function categoryColor(key) {
 export function figureCanvas(key, cssH, dpr = 1) {
   const k = `${key}|${cssH}|${dpr}`;
   let cv = cache.get(k);
-  if (cv) return cv;
+  if (cv) {
+    return cv;
+  }
   const cssW = Math.round(cssH * 2 / 3);
   cv = document.createElement("canvas");
   cv.width = Math.ceil(cssW * dpr);

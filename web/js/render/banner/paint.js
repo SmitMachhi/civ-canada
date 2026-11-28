@@ -93,7 +93,9 @@ export function growthMark(ctx, cx, cy, s, g) {
     if (fast) {
       one(-h * 0.55);
       one(h * 0.55);
-    } else one(0);
+    } else {
+      one(0);
+    }
   }
   ctx.lineJoin = "round";
   ctx.lineWidth = 1.6;

@@ -24,9 +24,13 @@ function drawSites(ctx, vp, o, list, paint) {
   const s = vp.s;
   const pad = 90 / s;
   for (const it of list) {
-    if (!inVp(it, vp, pad)) continue;
+    if (!inVp(it, vp, pad)) {
+      continue;
+    }
     const size = siteSize(it, o.Rpx) / s;
-    if (it.dim) ctx.globalAlpha = 0.5;
+    if (it.dim) {
+      ctx.globalAlpha = 0.5;
+    }
     paint(it, size);
     ctx.globalAlpha = 1;
   }
@@ -61,7 +65,9 @@ function groundLayers({ m, on, ver, tips, grid }) {
     visible: () => !!on.wonders && m.parks.length > 0,
     sig: ver,
     draw(ctx, vp, w, o) {
-      if (o.lens) return; // a lens owns the hex colours
+      if (o.lens) {
+        return; // a lens owns the hex colours
+      }
       drawProtected(ctx, m.parks, vp, o);
     },
   }, {
@@ -73,10 +79,16 @@ function groundLayers({ m, on, ver, tips, grid }) {
     },
     hit(x, y, Rpx) {
       const cell = grid().cellAt(x, y);
-      if (cell < 0) return null;
+      if (cell < 0) {
+        return null;
+      }
       // forts on top get their own hit first (higher z); here, the range whose hexes hold the
       // pointer
-      for (const r of m.ranges) if (r.cells.has(cell)) return { kind: "range", data: r.range };
+      for (const r of m.ranges) {
+        if (r.cells.has(cell)) {
+          return { kind: "range", data: r.range };
+        }
+      }
       return null;
     },
     tooltip: (it) => tips.range?.(it.data, m) ?? null,
@@ -105,8 +117,11 @@ function hubsLayer(H) {
     id: "hubs", z: 65, minRpx: 10, data: "infrastructure",
     visible: () => !!on.hubs && (m.ports.length > 0 || m.airports.length > 0),
   }, () => [...m.ports, ...m.airports], (ctx, it, size) => {
-    if (it.kind === "port") drawPort(ctx, it.x, it.y, size);
-    else drawAirport(ctx, it.x, it.y, size, { tier: it.tier });
+    if (it.kind === "port") {
+      drawPort(ctx, it.x, it.y, size);
+    } else {
+      drawAirport(ctx, it.x, it.y, size, { tier: it.tier });
+    }
   }, (it) => moved(it, (it.kind === "port" ? tips.port?.(it.data, m)
     : tips.airport?.(it.data, m)) ?? null));
 }
@@ -154,7 +169,9 @@ export function makeLayers(model, on, { tips = {}, app = null } = {}) {
   // A hex can lie in one city's area (its footprint) and hold another city's banner (London's
   // area, Ingersoll's banner): a site of that area's city names its own city first.
   const moved = (it, html) => {
-    if (!html || !it.nudged || typeof html !== "string") return html;
+    if (!html || !it.nudged || typeof html !== "string") {
+      return html;
+    }
     const city = m.w.cityByCell.get(it.cell);
     const own = app?.cityById?.get(it.data?.cma);
     const inOwn = own && own !== city && own.footprint?.includes(it.cell);

@@ -20,54 +20,9 @@
 import {
   Writer, avc1, box, colrBox, enc, ftyp, fullBox, hdlr, mdhd, mp4a, mvhd, tkhd,
 } from "./mp4boxes.js";
+import { stbl } from "./mp4tables.js";
 
 export { findBox, parseBoxes, tracksOf } from "./mp4read.js";
-
-function stbl(tr, useCo64) {
-  const { samples } = tr;
-  const stsd = fullBox("stsd", 0, 0, new Writer().u32(1).out(), tr.entry);
-  // stts: run-length of durations
-  const runs = [];
-  for (const s of samples) {
-    const last = runs[runs.length - 1];
-    if (last && last[1] === s.duration) last[0]++;
-    else runs.push([1, s.duration]);
-  }
-  const stts = new Writer().u32(runs.length);
-  for (const [n, d] of runs) stts.u32(n).u32(d);
-  const keys = [];
-  samples.forEach((s, i) => (s.key ?? true) && keys.push(i + 1));
-  const stss = new Writer().u32(keys.length);
-  for (const k of keys) stss.u32(k);
-  // stsc: a new entry wherever the number of samples per chunk changes
-  const sc = [];
-  tr.chunks.forEach((c, i) => { if (!sc.length || sc[sc.length - 1][1] !== c.count) sc.push([i + 1,
-      c.count]); });
-  const stsc = new Writer().u32(sc.length);
-  for (const [first, n] of sc) stsc.u32(first).u32(n).u32(1);
-  const stsz = new Writer().u32(0).u32(samples.length);
-  for (const s of samples) stsz.u32(s.data.length);
-  const co = new Writer().u32(tr.chunks.length);
-  for (const c of tr.chunks) (useCo64 ? co.u64(c.offset) : co.u32(c.offset));
-  // AAC: every frame needs the one before it to decode cleanly (MDCT overlap), signalled as a
-  // 'roll' sample group with roll_distance -1, as Apple's and other muxers write it; players use it
-  // with the edit list to handle priming.
-  const roll = tr.kind === "soun" ? [
-    fullBox("sgpd", 1, 0, new Writer().str("roll").u32(2).u32(1).i16(-1).out()),
-    fullBox("sbgp", 0, 0, new Writer().str("roll").u32(1).u32(samples.length).u32(1).out()),
-  ] : [];
-  const kids = [
-    stsd,
-    ...roll,
-    fullBox("stts", 0, 0, stts.out()),
-    // Every sample a keyframe → stss is omitted (that is what its absence means).
-    ...(keys.length < samples.length ? [fullBox("stss", 0, 0, stss.out())] : []),
-    fullBox("stsc", 0, 0, stsc.out()),
-    fullBox("stsz", 0, 0, stsz.out()),
-    fullBox(useCo64 ? "co64" : "stco", 0, 0, co.out()),
-  ];
-  return box("stbl", ...kids);
-}
 
 const MOVIE_TS = 1000;
 
@@ -104,8 +59,10 @@ function chunkTrack(tr, sec) {
   let t = 0, cur = null;
   tr.samples.forEach((s, i) => {
     const time = t / tr.timescale;
-    if (!cur || time >= cur.start + sec) chunks.push((cur = { first: i, count: 0, start: time,
-        bytes: 0, track: tr }));
+    if (!cur || time >= cur.start + sec) {
+      chunks.push((cur = { first: i, count: 0, start: time,
+          bytes: 0, track: tr }));
+    }
     cur.count++;
     cur.bytes += s.data.length;
     t += s.duration;
@@ -135,7 +92,9 @@ function muxTracks(o) {
   }];
   const a = o.audio;
   if (a) {
-    if (!a.samples?.length) throw new Error("muxMp4: audio has no samples");
+    if (!a.samples?.length) {
+      throw new Error("muxMp4: audio has no samples");
+    }
     const asc = a.asc instanceof Uint8Array ? a.asc : new Uint8Array(a.asc);
     const len = a.duration ?? a.samples.reduce((t, s) => t + s.duration, 0) - (a.skip || 0);
     tracks.push({
@@ -168,9 +127,15 @@ function writeMdat(out, p, chunks, dataLen, bigMdat) {
 }
 
 export function muxMp4(o) {
-  if (!o.samples?.length) throw new Error("muxMp4: no samples");
-  if (!(o.avcC instanceof Uint8Array)) o = { ...o, avcC: new Uint8Array(o.avcC) };
-  if (!o.samples[0].key) throw new Error("muxMp4: the first sample must be a keyframe");
+  if (!o.samples?.length) {
+    throw new Error("muxMp4: no samples");
+  }
+  if (!(o.avcC instanceof Uint8Array)) {
+    o = { ...o, avcC: new Uint8Array(o.avcC) };
+  }
+  if (!o.samples[0].key) {
+    throw new Error("muxMp4: the first sample must be a keyframe");
+  }
   const tracks = muxTracks(o);
   const sec = o.audio ? 1 : Infinity;
   const chunks = tracks.flatMap((t) => (t.chunks = chunkTrack(t, sec)))
@@ -181,14 +146,21 @@ export function muxMp4(o) {
   const mdatHead = bigMdat ? 16 : 8;
   // moov's size does not depend on the offsets' values (stco is fixed width), so measure once and
   // place.
-  for (const c of chunks) c.offset = 0;
+  for (const c of chunks) {
+    c.offset = 0;
+  }
   const probe = moov(tracks, false);
   const useCo64 = head.length + probe.length + mdatHead + dataLen > 0xffffffff;
   const mv0 = useCo64 ? moov(tracks, true) : probe;
   let p = head.length + mv0.length + mdatHead;
-  for (const c of chunks) { c.offset = p; p += c.bytes; }
+  for (const c of chunks) {
+    c.offset = p;
+    p += c.bytes;
+  }
   const mv = moov(tracks, useCo64);
-  if (mv.length !== mv0.length) throw new Error("muxMp4: moov size changed");
+  if (mv.length !== mv0.length) {
+    throw new Error("muxMp4: moov size changed");
+  }
   const out = new Uint8Array(p);
   out.set(head, 0);
   out.set(mv, head.length);

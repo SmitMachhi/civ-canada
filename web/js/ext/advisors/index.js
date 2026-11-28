@@ -18,7 +18,9 @@ const CSS = ["advisors.css", "advisors-controls.css", "advisors-charts.css", "ad
 
 function injectCss() {
   for (const f of CSS) {
-    if (document.querySelector(`link[data-adv="${f}"]`)) continue;
+    if (document.querySelector(`link[data-adv="${f}"]`)) {
+      continue;
+    }
     const l = document.createElement("link");
     l.rel = "stylesheet";
     l.dataset.adv = f;
@@ -29,7 +31,9 @@ function injectCss() {
 
 export function teardownView(st) {
   const a = st.active;
-  if (!a) return;
+  if (!a) {
+    return;
+  }
   st.active = null;
   a.api?.destroy?.();
   dispose(a);
@@ -42,20 +46,26 @@ function show(st, id, params) {
   const { dock, root } = dockRoot(st.app, st.handlers);
   const adv = id ? byId.get(id) : null;
   st.current = adv ? adv.id : "council";
-  if (adv) st.lastId = adv.id;
+  if (adv) {
+    st.lastId = adv.id;
+  }
   markTabs(root, adv);
   teardownView(st);
   // Every advisor is national in scope: frame the whole country beside the dock when one opens.
   if (st.current !== st.framedFor) {
     st.framedFor = st.current;
     requestAnimationFrame(() => {
-      if (my === st.token && st.app.mode === "advisor") frameNation(st.app);
+      if (my === st.token && st.app.mode === "advisor") {
+        frameNation(st.app);
+      }
     });
   }
   const main = root.querySelector(".csl-main");
   main.scrollTop = 0;
   dock.scrollTop = 0;
-  if (adv) return mountView(st, adv, main, params);
+  if (adv) {
+    return mountView(st, adv, main, params);
+  }
   main.innerHTML = councilHtml(st.app.data.sources);
   main.querySelectorAll(".csl-card").forEach((c) =>
     c.addEventListener("click", () => st.switchTo(c.dataset.adv)));
@@ -67,7 +77,9 @@ function topButton(st) {
     title: "Advisors: explore the data behind the map",
     onClick: () => (app.mode === "advisor" ? app.setMode(null)
       : app.setMode("advisor", { id: st.lastId })) });
-  if (!btn) return;
+  if (!btn) {
+    return;
+  }
   btn.innerHTML = `${councilSvg(16)}<span class="lbl">Advisors</span>`;
   btn.setAttribute("aria-pressed", "false");
   app.on("mode", ({ name }) => btn.setAttribute("aria-pressed", String(name === "advisor")));
@@ -82,7 +94,9 @@ export function install(app) {
     .then(() => (st.data = buildData(app))));
   st.switchTo = (id, params = {}) => {
     if (app.mode === "advisor" && (id || "council") === st.current
-      && !Object.keys(params).length) return;
+      && !Object.keys(params).length) {
+      return;
+    }
     app.setMode("advisor", { ...params, id: id || null });
   };
   st.show = (id, params) => show(st, id, params);

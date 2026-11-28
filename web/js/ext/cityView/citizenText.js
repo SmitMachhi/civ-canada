@@ -76,9 +76,15 @@ export const SHORT = {
 
 /** "1 in 7", "3 in 10", "fewer than 1 in 1,000". */
 export function oneIn(share) {
-  if (share == null || !Number.isFinite(share)) return null;
-  if (share <= 0) return { text: "none", plural: true };
-  if (share < 0.001) return { text: "fewer than 1 in 1,000", plural: false };
+  if (share == null || !Number.isFinite(share)) {
+    return null;
+  }
+  if (share <= 0) {
+    return { text: "none", plural: true };
+  }
+  if (share < 0.001) {
+    return { text: "fewer than 1 in 1,000", plural: false };
+  }
   if (share >= 0.3) {
     const k = Math.round(share * 10);
     return k >= 10 ? { text: "nearly all", plural: true } : { text: `${k} in 10`, plural: k !== 1 };
@@ -88,7 +94,9 @@ export function oneIn(share) {
 
 export function sentence(key, share, natShare, cityName, noun) {
   const a = oneIn(share);
-  if (!a) return "";
+  if (!a) {
+    return "";
+  }
   const ph = PHRASE[key] || ["is in this group", "are in this group"];
   const nat = oneIn(natShare);
   const lead = a.text.charAt(0).toUpperCase() + a.text.slice(1);

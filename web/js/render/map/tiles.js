@@ -4,7 +4,11 @@
 // Visible cells, row by row.
 export function visibleCells(grid, { r0, r1, c0, c1 }) {
   const cells = [];
-  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) cells.push(r * grid.cols + c);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      cells.push(r * grid.cols + c);
+    }
+  }
   return cells;
 }
 
@@ -16,11 +20,15 @@ export function drawTiles(ctx, w, cells, s, water) {
   const grow = (R + 0.7 / s) / R;
   const K = grid.corners.map(([x, y]) => [x * grow, y * grow]);
   for (const i of cells) {
-    if (!w.water[i] !== !water) continue;
+    if (!w.water[i] !== !water) {
+      continue;
+    }
     const x = grid.cx(i), y = grid.cy(i);
     ctx.beginPath();
     ctx.moveTo(x + K[0][0], y + K[0][1]);
-    for (let k = 1; k < 6; k++) ctx.lineTo(x + K[k][0], y + K[k][1]);
+    for (let k = 1; k < 6; k++) {
+      ctx.lineTo(x + K[k][0], y + K[k][1]);
+    }
     ctx.fillStyle = w.colors[i];
     ctx.fill();
   }
@@ -30,12 +38,16 @@ export function drawGridLines(ctx, w, cells, s, Rpx) {
   const { grid } = w;
   ctx.beginPath();
   for (const i of cells) {
-    if (w.water[i]) continue; // open water and lakes read as one surface, without the grid
+    if (w.water[i]) {
+      continue; // open water and lakes read as one surface, without the grid
+    }
     const x = grid.cx(i), y = grid.cy(i);
     // Each cell draws its NE, E-side and SE edges (corners 5→0→1→2); together they cover every
     // edge once.
     ctx.moveTo(x + grid.corners[5][0], y + grid.corners[5][1]);
-    for (const k of [0, 1, 2]) ctx.lineTo(x + grid.corners[k][0], y + grid.corners[k][1]);
+    for (const k of [0, 1, 2]) {
+      ctx.lineTo(x + grid.corners[k][0], y + grid.corners[k][1]);
+    }
   }
   ctx.lineJoin = "miter";
   ctx.lineCap = "butt";
@@ -53,11 +65,15 @@ export function drawBandEdge(ctx, w, r0, r1, c0, c1, s) {
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
       const i = r * grid.cols + c;
-      if (owner[i] < 0 || dim[i]) continue;
+      if (owner[i] < 0 || dim[i]) {
+        continue;
+      }
       const x = grid.cx(i), y = grid.cy(i);
       for (let d = 0; d < 6; d++) {
         const j = grid.neighbour(i, d);
-        if (j < 0 || owner[j] < 0 || !dim[j]) continue;
+        if (j < 0 || owner[j] < 0 || !dim[j]) {
+          continue;
+        }
         const [ax, ay] = grid.corners[d], [bx, by] = grid.corners[(d + 1) % 6];
         ctx.moveTo(x + ax, y + ay);
         ctx.lineTo(x + bx, y + by);
@@ -77,6 +93,8 @@ export function hexPath(ctx, grid, i, f = 1) {
   const x = grid.cx(i), y = grid.cy(i);
   ctx.beginPath();
   ctx.moveTo(x + grid.corners[0][0] * f, y + grid.corners[0][1] * f);
-  for (let k = 1; k < 6; k++) ctx.lineTo(x + grid.corners[k][0] * f, y + grid.corners[k][1] * f);
+  for (let k = 1; k < 6; k++) {
+    ctx.lineTo(x + grid.corners[k][0] * f, y + grid.corners[k][1] * f);
+  }
   ctx.closePath();
 }

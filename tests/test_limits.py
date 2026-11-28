@@ -1,7 +1,8 @@
 """Ratchet for the size rules in AGENTS.md and skill-issues.md.
 
 Limits: files under 200 lines, functions under 50 lines, lines under 100
-columns, and encoding= on every text-mode open()/read_text()/write_text().
+columns, encoding= on every text-mode open()/read_text()/write_text(), and in
+web/js and web/dev no if/else/for/while body on its header's line.
 Scope: pipeline/*.py, web/**/*.{js,css,html} (not web/data) and tests/*.py.
 Tests are exempt from the file and function length limits only.
 
@@ -28,7 +29,9 @@ LOWER = "uv run python tests/test_limits.py --lower"
 FILE_LIMIT = 200
 FUNC_LIMIT = 50
 COL_LIMIT = 100
-METRICS = ("file_lines_over", "long_functions", "long_lines", "open_no_encoding")
+METRICS = ("file_lines_over", "long_functions", "long_lines", "open_no_encoding",
+    "oneline_bodies")
+BODY_SCOPE = ("web/js/", "web/dev/")
 SUFFIXES = {"pipeline": (".py",), "web": (".js", ".css", ".html"), "tests": (".py",)}
 
 
@@ -210,6 +213,16 @@ def js_functions(src):
 
 def js_scan(src):
     """(functions, in_sync): in_sync is False if any bracket went unmatched."""
+    return js_scan_tokens(src)[:2]
+
+
+def js_tokens(src):
+    """(text, line, kind, extra) of every code token, as js_scan sees them."""
+    return js_scan_tokens(src)[2]
+
+
+def js_scan_tokens(src):
+    """(functions, in_sync, tokens)."""
     prev = []  # (text, line, kind, extra): extra is paren info for ")"
     braces = []  # start line of a function body, None for other blocks, "tmpl"
     parens = []  # (index of token before "(", line of "(")
@@ -262,7 +275,45 @@ def js_scan(src):
             if top is not None:
                 found.append(("?", top, start_line - top + 1))
         prev.append((text, start_line, kind, None))
-    return found, in_sync and not braces and not parens
+    return found, in_sync and not braces and not parens, prev
+
+
+def header_end(toks, j):
+    """Index just past the balanced (...) starting at toks[j], or None."""
+    if j >= len(toks) or toks[j][0] != "(":
+        return None
+    depth = 0
+    for k in range(j, len(toks)):
+        depth += (toks[k][0] == "(") - (toks[k][0] == ")")
+        if depth == 0:
+            return k + 1
+    return None
+
+
+def oneline_bodies(src):
+    """Lines of if/else/for/while bodies that do not sit on their own lines: a body without
+    braces, or a "{" with code after it on the same line. Comments, strings, templates and
+    regexes are skipped. A do-while tail `while (x);` and an empty `for (...);` are not bodies."""
+    toks = js_tokens(src)
+    out = []
+    for k, (text, line, kind, _) in enumerate(toks):
+        if kind != "word" or text not in ("if", "for", "while", "else"):
+            continue
+        if k and toks[k - 1][0] == ".":
+            continue
+        j = k + 1
+        if text == "else":
+            if j < len(toks) and toks[j][0] == "if":
+                continue
+        else:
+            if text == "for" and j < len(toks) and toks[j][0] == "await":
+                j += 1
+            j = header_end(toks, j)
+        if j is None or j >= len(toks) or toks[j][0] == ";":
+            continue
+        if toks[j][0] != "{" or (j + 1 < len(toks) and toks[j + 1][1] == toks[j][1]):
+            out.append(line)
+    return out
 
 
 def measure(path, text):
@@ -281,6 +332,9 @@ def measure(path, text):
         funcs, details["open_no_encoding"] = py_findings(text)
     elif path.endswith(".js"):
         funcs = js_functions(text)
+        if path.startswith(BODY_SCOPE):
+            bodies = oneline_bodies(text)
+            details["oneline_bodies"] = [f"line {n}: body on the header's line" for n in bodies]
     if not exempt:
         for name, start, length in sorted(funcs, key=lambda f: f[1]):
             if length > FUNC_LIMIT:
@@ -348,6 +402,7 @@ Size rules got worse (AGENTS.md, skill-issues.md). Fix the code, not the baselin
   long_functions    split or tighten the function to {FUNC_LIMIT} lines or fewer
   long_lines        wrap to {COL_LIMIT} columns or fewer (continuations indent 4 more)
   open_no_encoding  pass encoding="utf-8" (or the publisher's encoding)
+  oneline_bodies    put the if/else/for/while body in braces on its own lines
 New files, and files not in tests/limits_baseline.json, must meet every limit.
 Never add or raise an entry in tests/limits_baseline.json. A renamed or split
 file is a new file: each part must meet every limit.
@@ -457,6 +512,47 @@ class JsScannerOnRealCode(unittest.TestCase):
                 if not js_scan((ROOT / p).read_text(encoding="utf-8"))[1]:
                     bad.append(p)
         self.assertEqual(bad, [], "scanner lost track of brackets; fix js_scan")
+
+
+class JsOneLineBodies(unittest.TestCase):
+    def test_hits(self):
+        src = "\n".join([
+            "if (a) return 1;",                      # 1 unbraced
+            "if (a) { b(); }",                       # 2 braced, code after {
+            "if (a) {",                              # 3 ok
+            "  b();",
+            "} else c();",                           # 5 unbraced else
+            "for (const x of y) if (x) z(x);",       # 6 two hits on one line
+            "while (f(\")\"))",                     # 7 header ends the line, body below
+            "  g();",
+            "for await (const q of r) h(q);",        # 9
+            "if (a) {}",                             # 10 empty block on the header's line
+        ])
+        self.assertEqual(oneline_bodies(src), [1, 2, 5, 6, 6, 7, 9, 10])
+
+    def test_not_bodies(self):
+        src = "\n".join([
+            "do {",
+            "  i++;",
+            "} while (i < 3);",                      # a do-while tail
+            "for (;;);",                             # an empty body
+            "if (a) { // why",                       # a comment after {
+            "  b();",
+            "} else if (c) {",
+            "  d();",
+            "}",
+            "const s = 'if (a) b();' + `${x.if} else y`;",  # strings, templates, a property
+            "// if (a) b();",
+            "/* else c(); */",
+            "const r = /if (a) b;/;",
+        ])
+        self.assertEqual(oneline_bodies(src), [])
+
+    def test_scope_is_web_js_and_dev(self):
+        src = "if (a) b();\n"
+        self.assertEqual(measure("web/js/x.js", src)[0], {"oneline_bodies": 1})
+        self.assertEqual(measure("web/dev/x.js", src)[0], {"oneline_bodies": 1})
+        self.assertEqual(measure("web/other/x.js", src)[0], {})
 
 
 class PythonRules(unittest.TestCase):

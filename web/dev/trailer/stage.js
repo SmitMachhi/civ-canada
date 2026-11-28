@@ -19,10 +19,10 @@ import { renderToCanvas } from "../../js/render/snapshot.js";
 import { OCEAN_BG } from "../../js/render/map.js";
 import { createModel } from "../../js/ext/layers/model.js";
 import { makeLayers } from "../../js/ext/layers/layers.js";
-import { buildModel, placeDistricts } from "../../js/ext/cityView/model.js";
-import { cityDistricts, badgeOf } from "../../js/ext/cityView/districts.js";
+import { badgeOf } from "../../js/ext/cityView/districts.js";
 import { createMapLayer } from "../../js/ext/cityView/mapLayer.js";
 import { formatLensTick } from "../../js/ui/lenses.js";
+import { cityViews, openCity } from "./stageCity.js";
 
 const LAYER_KEYS = ["roads", "rail", "hubs", "military", "wonders", "trade"];
 const NAMES = ["world", "cities", "nation", "lenses", "sources", "resources", "provinces",
@@ -30,7 +30,9 @@ const NAMES = ["world", "cities", "nation", "lenses", "sources", "resources", "p
 
 async function json(base, name) {
   const r = await fetch(`${base}${name}.json`);
-  if (!r.ok) throw new Error(`${name}.json: HTTP ${r.status}`);
+  if (!r.ok) {
+    throw new Error(`${name}.json: HTTP ${r.status}`);
+  }
   return r.json();
 }
 
@@ -39,7 +41,9 @@ function badges(data) {
   const out = new Map();
   for (const c of data.cities) {
     const b = badgeOf(data.districts, c.id);
-    if (b && b.district) out.set(c.id, { label: b.label, color: b.color });
+    if (b && b.district) {
+      out.set(c.id, { label: b.label, color: b.color });
+    }
   }
   return out;
 }
@@ -60,39 +64,6 @@ function appSlice(data, w, cam, state, getLayers) {
     staticLayers: getLayers,
   };
   return { app, overlays };
-}
-
-// The City View of a city, built once: its model with its districts placed, and its highlight.
-function cityViews(app, data, cvLayer) {
-  const cache = new Map(); // id → {city, model, highlight}
-  return (id) => {
-    if (cache.has(id)) return cache.get(id);
-    const city = app.cityById.get(id);
-    if (!city) throw new Error(`no city ${id}`);
-    const m = buildModel(app, city);
-    m.cityList = data.cities;
-    m.landColor = cvLayer.landColor;
-    placeDistricts(m, cityDistricts(data.districts, id));
-    const highlight = {
-      cells: new Set(m.footprint), resources: new Set(m.sites.map((s) => s.index)), dimOthers: true,
-      color: `rgb(${m.provinceRGB.map((v) => v | 0).join(",")})`,
-    };
-    const v = { city, model: m, highlight };
-    cache.set(id, v);
-    return v;
-  };
-}
-
-// The City View border animation runs on performance.now() from set(); here it follows trailer time
-// instead: the layer is re-opened every frame with its clock started view.cityAnimMs ago (default:
-// long settled).
-function openCity(cvLayer, cv, view) {
-  cvLayer.set(null);
-  if (!cv) return;
-  const realNow = performance.now;
-  const t0 = realNow.call(performance) - (view.cityAnimMs ?? 1e7);
-  performance.now = () => t0;
-  try { cvLayer.set(cv.model); } finally { performance.now = realNow; }
 }
 
 function draw(S, canvas, view, cv, lens) {
@@ -116,7 +87,9 @@ function draw(S, canvas, view, cv, lens) {
   // labels: false hides the big province names (renderToCanvas has no switch for them, so the list
   // is emptied for this one draw and put back).
   const labels = w.provinceLabels;
-  if (view.labels === false) w.provinceLabels = [];
+  if (view.labels === false) {
+    w.provinceLabels = [];
+  }
   let res;
   try {
     res = renderToCanvas(canvas, cam, w, st, data.nation, {
@@ -135,7 +108,9 @@ function draw(S, canvas, view, cv, lens) {
 async function lensValues(base, lenses) {
   const files = await Promise.all(lenses.map((l) => json(base, `lenses/${l.id}`)));
   lenses.forEach((l, i) => {
-    if (!Array.isArray(files[i].values)) throw new Error(`lenses/${l.id}.json: no values`);
+    if (!Array.isArray(files[i].values)) {
+      throw new Error(`lenses/${l.id}.json: no values`);
+    }
     l.values = files[i].values;
     l.residents = files[i].residents; // density only: the people of each hex (City View tiles)
   });
@@ -148,7 +123,9 @@ export async function loadStage(base = "../data/") {
   const w = prepareWorld(data.world, data.cities, { resources: data.resources });
   // Map-art layers, exactly as ext/layers/index.js builds them; `on` is read live at draw time.
   const model = createModel(w);
-  for (const n of ["infrastructure", "military", "wonders", "trade"]) model.setData(n, data[n]);
+  for (const n of ["infrastructure", "military", "wonders", "trade"]) {
+    model.setData(n, data[n]);
+  }
   const on = Object.fromEntries(LAYER_KEYS.map((k) => [k, false]));
   const cam = new Camera(data.world.width, data.world.height);
   const state = {
@@ -168,12 +145,16 @@ export async function loadStage(base = "../data/") {
     dpr: 1.5, R, cityView: cityViews(app, data, cvLayer),
     render(canvas, view) {
       const lens = view.lens ? app.lensById.get(view.lens) : null;
-      if (view.lens && !lens) throw new Error(`no lens ${view.lens}`);
+      if (view.lens && !lens) {
+        throw new Error(`no lens ${view.lens}`);
+      }
       if (lens !== curLens) {
         applyLens(w, lens, null);
         curLens = lens;
       }
-      for (const k of LAYER_KEYS) on[k] = !!view.layers?.[k];
+      for (const k of LAYER_KEYS) {
+        on[k] = !!view.layers?.[k];
+      }
       const cv = view.city ? stage.cityView(view.city) : null;
       openCity(cvLayer, cv, view);
       const S = { stage, w, cam, state, data, app, layers, overlays, R };

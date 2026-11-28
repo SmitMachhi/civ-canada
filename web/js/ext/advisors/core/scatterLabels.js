@@ -33,9 +33,13 @@ function spotFor(S, q, tw, placed) {
     [q.px - tw / 2, q.py + g + h2]];
   for (const [x, y] of spots) {
     const b = { x0: x - 1, y0: y - h2, x1: x + tw + 1, y1: y + h2 };
-    if (b.x0 < M.l || b.x1 > S.W - M.r || b.y0 < M.t || b.y1 > S.H - M.b) continue;
+    if (b.x0 < M.l || b.x1 > S.W - M.r || b.y0 < M.t || b.y1 > S.H - M.b) {
+      continue;
+    }
     if (placed.some((a) => a.dot !== q && b.x0 < a.x1 && b.x1 > a.x0 && b.y0 < a.y1
-      && b.y1 > a.y0)) continue;
+      && b.y1 > a.y0)) {
+      continue;
+    }
     return { x, y, b };
   }
   return null;
@@ -54,7 +58,9 @@ export function labels(c, S) {
   for (const q of list) {
     const t = q.p.label || String(q.p.key);
     const at = spotFor(S, q, c.measureText(t).width, placed);
-    if (!at) continue;
+    if (!at) {
+      continue;
+    }
     placed.push(at.b);
     c.lineWidth = 3;
     c.lineJoin = "round";

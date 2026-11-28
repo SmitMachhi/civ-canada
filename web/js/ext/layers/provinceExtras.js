@@ -15,17 +15,25 @@ export function installProvinceExtras(app, sections) {
   };
   const openIdx = () => {
     const panel = app.panels.element;
-    if (!panel || panel.hidden || panel.dataset.kind !== "province") return -1;
-    if (last) return last[0];
+    if (!panel || panel.hidden || panel.dataset.kind !== "province") {
+      return -1;
+    }
+    if (last) {
+      return last[0];
+    }
     const title = panel.querySelector(".cp-name")?.textContent;
     return app.w.raw.provinces.findIndex((p) => p.name === title);
   };
   const refresh = () => {
     const idx = openIdx();
-    if (idx >= 0) decorate(app, sections, idx);
+    if (idx >= 0) {
+      decorate(app, sections, idx);
+    }
   };
   app.on("data", ({ name }) => {
-    if (sections.some((s) => s.data === name)) refresh();
+    if (sections.some((s) => s.data === name)) {
+      refresh();
+    }
   });
   refresh();
 }
@@ -33,13 +41,17 @@ export function installProvinceExtras(app, sections) {
 function decorate(app, sections, idx) {
   const panel = app.panels.element;
   const foot = panel?.querySelector(".cp-foot");
-  if (!foot) return;
+  if (!foot) {
+    return;
+  }
   panel.querySelectorAll("[data-extra]").forEach((el) => el.remove());
   const pruid = app.w.raw.provinces[idx]?.pruid;
   for (const s of sections) {
     const doc = app.data[s.data];
     const sec = doc && s.html(doc, pruid);
-    if (!sec) continue;
+    if (!sec) {
+      continue;
+    }
     const el = document.createElement("section");
     el.className = "cp-section";
     el.dataset.extra = s.data;

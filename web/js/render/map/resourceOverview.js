@@ -8,13 +8,21 @@ function overviewCandidates(w, filter) {
   const cand = new Map(); // province -> Map<type, item>
   for (const [i, list] of res.byCell) {
     const st = owner[i];
-    if (st == null || st < 0) continue;
-    if (!cand.has(st)) cand.set(st, new Map());
+    if (st == null || st < 0) {
+      continue;
+    }
+    if (!cand.has(st)) {
+      cand.set(st, new Map());
+    }
     const m = cand.get(st);
     for (const it of list) {
-      if (filter && !filter(it)) continue;
+      if (filter && !filter(it)) {
+        continue;
+      }
       const cur = m.get(it.type);
-      if (!cur || (res.norm.get(it) ?? 0) > (res.norm.get(cur) ?? 0)) m.set(it.type, it);
+      if (!cur || (res.norm.get(it) ?? 0) > (res.norm.get(cur) ?? 0)) {
+        m.set(it.type, it);
+      }
     }
   }
   return cand;
@@ -26,7 +34,9 @@ function overviewCandidates(w, filter) {
 // the prepared resources as Map<cell, item>.
 export function overviewItems(w, filter = null, sig = "") {
   const res = w.resources;
-  if (res.overview && res.overviewSig === sig) return res.overview;
+  if (res.overview && res.overviewSig === sig) {
+    return res.overview;
+  }
   const cand = overviewCandidates(w, filter);
   const used = new Map();
   const out = new Map();
@@ -36,11 +46,18 @@ export function overviewItems(w, filter = null, sig = "") {
       const m = cand.get(st);
       let best = null, bestScore = 0.02;
       for (const it of m.values()) {
-        if (out.has(it.cell)) continue;
+        if (out.has(it.cell)) {
+          continue;
+        }
         const score = (res.norm.get(it) ?? 0) * 0.8 ** (used.get(it.type) ?? 0);
-        if (score > bestScore) { best = it; bestScore = score; }
+        if (score > bestScore) {
+          best = it;
+          bestScore = score;
+        }
       }
-      if (!best) continue;
+      if (!best) {
+        continue;
+      }
       out.set(best.cell, best);
       m.delete(best.type);
       used.set(best.type, (used.get(best.type) ?? 0) + 1);

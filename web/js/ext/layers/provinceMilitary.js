@@ -8,13 +8,17 @@ const row = (label, value, note = "") => `<div class="stat-row"><span>${label}</
   + `<span><b>${value}</b>${note ? ` ${muted(note)}` : ""}</span></div>`;
 
 function money(n) {
-  if (n == null) return "–";
+  if (n == null) {
+    return "–";
+  }
   return n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion` : `$${(n / 1e6).toFixed(1)} million`;
 }
 
 export function militarySection(doc, pruid) {
   const p = doc.provinces?.[pruid];
-  if (!p) return null;
+  if (!p) {
+    return null;
+  }
   const nat = doc.national || {};
   const ncr = pruid === "35" || pruid === "24";
   const civ = p.civilians == null

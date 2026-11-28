@@ -51,7 +51,9 @@ export function barsHtml(bd, expanded) {
         .filter(() => shown++ < limit)
         .map((r) => barHtml(r, max))
         .join("");
-      if (!rows) return "";
+      if (!rows) {
+        return "";
+      }
       return `${g.title ? `<h4>${esc(g.title)}</h4>` : ""}${rows}`;
     })
     .join("");
@@ -62,7 +64,9 @@ export function barsHtml(bd, expanded) {
 }
 
 export function boardHtml(rows) {
-  if (!rows?.length) return `<p class="muted yr-empty">No data.</p>`;
+  if (!rows?.length) {
+    return `<p class="muted yr-empty">No data.</p>`;
+  }
   const max = Math.max(0, ...rows.map((r) => Math.abs(r.value)));
   return `<ol class="yr-list">${rows
     .map((r) => {
@@ -82,7 +86,9 @@ export function boardHtml(rows) {
 // "Open advisor" buttons (ext/advisors): a full dashboard on the report's subject.
 export function advisorButtons(key) {
   const list = advisorApp() ? ADVISOR_FOR[key] || [] : [];
-  if (!list.length) return "";
+  if (!list.length) {
+    return "";
+  }
   const one = (a) => {
     const ind = a.industry ? ` data-industry="${esc(a.industry)}"` : "";
     const name = esc(a.label.replace(/ \(.*\)$/, ""));

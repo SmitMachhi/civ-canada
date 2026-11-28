@@ -39,7 +39,9 @@ export function svgIcon(id, { size = 18, title = '' } = {}) {
     + ' viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"'
     + ' style="vertical-align:middle;flex:none">';
   const t = title ? `<title>${esc(title)}</title>` : '';
-  if (!icon) return `${head}${t}</svg>`;
+  if (!icon) {
+    return `${head}${t}</svg>`;
+  }
   // Detail lines are hairlines at DOM sizes; below 16px they only add mud, so leave them out.
   const body = ordered(icon.paths).filter((p) => !(p.detail && size < 16)).map((p) => {
     const op = p.tone ? ` opacity="${TONE_ALPHA}"` : '';

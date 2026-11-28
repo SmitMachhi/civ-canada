@@ -44,7 +44,9 @@ function divisionRows(app, file) {
     const v = Object.fromEntries(file.columns.map((k, j) => [k, r[j]]));
     v.province = abbr.get(v.province) || v.province;
     v.cma = v.cma ? city.get(v.cma) || null : null;
-    if (v.faith_tradition != null) v.faith_tradition = trad.get(v.faith_tradition) || null;
+    if (v.faith_tradition != null) {
+      v.faith_tradition = trad.get(v.faith_tradition) || null;
+    }
     return { key: r[col.cduid], name: v.name, sub: v.province, level: "divisions", ref: i, v };
   });
 }
@@ -63,7 +65,9 @@ function frameDivision(app, cells) {
 }
 
 export function divisionsLevel(app, idx, file) {
-  if (!file) return null;
+  if (!file) {
+    return null;
+  }
   const rows = divisionRows(app, file);
   // A division smaller than a hex owns no cell: divisions.json `cell` stands in.
   const cellsOf = (r) => idx.divisionCells.get(r.ref) || [r.v.cell];

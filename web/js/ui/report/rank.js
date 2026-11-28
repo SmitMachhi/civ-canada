@@ -45,7 +45,9 @@ export function provinceScope(n, st) {
   const sum = st.reduce((a, r) => a + (fin(r.o.population) ? r.o.population : 0), 0);
   const gap = fin(n.population) && n.population > 0 ? (n.population - sum) / n.population : 0;
   const label = "Provinces and territories";
-  if (!st.length || gap < 0.001) return { label, note: "" };
+  if (!st.length || gap < 0.001) {
+    return { label, note: "" };
+  }
   return {
     label, inMap: label,
     note: `Ranks the ${st.length} provinces and territories; `

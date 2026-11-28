@@ -29,7 +29,9 @@ const CSS_HREF = new URL("../../../css/cityview.css", import.meta.url).href;
 // The stylesheet, injected once; resolves when it has loaded (or after a short timeout), so a City
 // View opened from a link on page load never shows unstyled.
 function injectCss() {
-  if (document.getElementById("cityview-css")) return Promise.resolve();
+  if (document.getElementById("cityview-css")) {
+    return Promise.resolve();
+  }
   const l = document.createElement("link");
   l.id = "cityview-css";
   l.rel = "stylesheet";

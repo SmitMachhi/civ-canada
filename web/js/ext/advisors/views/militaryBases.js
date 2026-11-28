@@ -63,7 +63,9 @@ export function properties(M) {
   } });
   M.provChip = row(body);
   M.provChip.addEventListener("click", (e) => {
-    if (e.target.closest("[data-clear-prov]")) M.setProvince(null);
+    if (e.target.closest("[data-clear-prov]")) {
+      M.setProvince(null);
+    }
   });
   body.insertAdjacentHTML("beforeend", sizeLegend([10, 200, AREA_CAP], (v) => 14
     * Math.sqrt(v / AREA_CAP), (v) => `${int(v)} km²`, "Circle area = land of the property"));

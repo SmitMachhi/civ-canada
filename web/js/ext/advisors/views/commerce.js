@@ -69,9 +69,13 @@ const LAYERS =["trade", "hubs", "roads", "rail"];
 function showLayers(T) {
   const ui = T.app.ui;
   const was = (ui.mapToggles?.() || []).filter((t) => LAYERS.includes(t.id));
-  for (const id of LAYERS) ui.setMapToggle?.(id, true);
+  for (const id of LAYERS) {
+    ui.setMapToggle?.(id, true);
+  }
   T.cleanup(() => {
-    for (const t of was) ui.setMapToggle?.(t.id, t.on);
+    for (const t of was) {
+      ui.setMapToggle?.(t.id, t.on);
+    }
   });
 }
 
@@ -107,7 +111,9 @@ const fly = (T, p) => focusPoint(T.app, p.x, p.y, siteScale(T.app, 3));
 function handlers(T) {
   return {
     onMapHover(h) {
-      if (h.item?.kind === "airport") T.airTable.setHot(h.item.data?.id);
+      if (h.item?.kind === "airport") {
+        T.airTable.setHot(h.item.data?.id);
+      }
       T.portTable.setHot(h.item?.kind === "port" ? h.item.data?.id : null);
       const r = h.item?.kind === "route" ? h.item.data?.route : null;
       T.routeBars.setHot(r ? routeKey(r) : null);
@@ -125,9 +131,13 @@ function handlers(T) {
         selectRoute(T, routeKey(data.route));
         return true;
       }
-      if (ev.item) return false; // another layer's site (a fort, a wonder) keeps its own click
+      if (ev.item) {
+        return false; // another layer's site (a fort, a wonder) keeps its own click
+      }
       const z = ev.cell >= 0 ? zoneAt(T, ev.cell, ev.city) : null;
-      if (z == null) return false;
+      if (z == null) {
+        return false;
+      }
       setZone(T, z);
       return true;
     },

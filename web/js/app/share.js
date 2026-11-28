@@ -57,7 +57,9 @@ async function downloadImage(P) {
   try {
     const cv = composeImage(opts.getInfo());
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
-    if (!blob) throw new Error("toBlob failed");
+    if (!blob) {
+      throw new Error("toBlob failed");
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = opts.fileName();
@@ -91,10 +93,14 @@ function open(P) {
 }
 
 function close(P, restoreFocus = true) {
-  if (P.pop.hidden) return;
+  if (P.pop.hidden) {
+    return;
+  }
   P.pop.hidden = true;
   P.btn.setAttribute("aria-expanded", "false");
-  if (restoreFocus && P.restore && document.contains(P.restore)) P.restore.focus();
+  if (restoreFocus && P.restore && document.contains(P.restore)) {
+    P.restore.focus();
+  }
 }
 
 /**
@@ -103,7 +109,9 @@ function close(P, restoreFocus = true) {
 export function initShare(opts) {
   const btn = opts.button;
   const pop = document.getElementById("share-pop");
-  if (!btn || !pop) return { close() {}, get isOpen() { return false; } };
+  if (!btn || !pop) {
+    return { close() {}, get isOpen() { return false; } };
+  }
   pop.innerHTML = POP_HTML();
   const P = {
     opts, btn, pop, restore: null,
@@ -111,14 +119,21 @@ export function initShare(opts) {
   };
   btn.addEventListener("click", () => (pop.hidden ? open(P) : close(P)));
   document.addEventListener("pointerdown", (e) => {
-    if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) close(P, false);
+    if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) {
+      close(P, false);
+    }
   });
   window.addEventListener("resize", () => !pop.hidden && position(P));
   pop.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]");
-    if (!b) return;
-    if (b.dataset.act === "copy") await copyLink(P);
-    else if (b.dataset.act === "image") await downloadImage(P);
+    if (!b) {
+      return;
+    }
+    if (b.dataset.act === "copy") {
+      await copyLink(P);
+    } else if (b.dataset.act === "image") {
+      await downloadImage(P);
+    }
   });
   return {
     open: () => open(P),

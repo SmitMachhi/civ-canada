@@ -18,7 +18,9 @@ export function createFrames(stage, sb) {
 }
 
 export function setSS(F, ss) {
-  if (ss === F.SS) return;
+  if (ss === F.SS) {
+    return;
+  }
   F.SS = ss;
   F.hi = mk(W * ss, H * ss);
 }
@@ -65,7 +67,9 @@ function zoomBlur(ctx, src, s, b) {
   ctx.save();
   ctx.imageSmoothingQuality = "high";
   draw(s, 1);
-  for (let i = 1; i <= 4 && b > 0.02; i++) draw(s * (1 + 0.022 * i * b), 0.3 * b);
+  for (let i = 1; i <= 4 && b > 0.02; i++) {
+    draw(s * (1 + 0.022 * i * b), 0.3 * b);
+  }
   ctx.restore();
 }
 
@@ -106,9 +110,11 @@ export function renderFrame(F, i) {
   const act = activeShots(sb, t);
   const top = act[act.length - 1];
   const trans = act.length > 1 && top.alpha < 1 ? top.shot.trans : null;
-  if (trans === "dip") dip(F, act, top);
-  else if (trans === "punch") punch(F, act, top);
-  else {
+  if (trans === "dip") {
+    dip(F, act, top);
+  } else if (trans === "punch") {
+    punch(F, act, top);
+  } else {
     act.forEach((a, k) => {
       composeShot(F, a.shot, a.sec, F.bufs[k]);
       fctx.globalAlpha = a.alpha;

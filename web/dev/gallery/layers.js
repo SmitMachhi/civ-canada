@@ -17,7 +17,9 @@ export function renderLayers() {
       + "(truck, pipeline, water, rail). Roads, rail and hubs start at R 10px.");
   const w = sceneWorld();
   const model = createModel(w);
-  for (const [name, data] of Object.entries(sceneLayerData(w))) model.setData(name, data);
+  for (const [name, data] of Object.entries(sceneLayerData(w))) {
+    model.setData(name, data);
+  }
   const on = { roads: true, rail: true, hubs: true, military: true, wonders: true, trade: true };
   const layers = makeLayers(model, on);
   const W = w.raw.width, H = w.raw.height;

@@ -135,7 +135,9 @@ async function main() {
 main().catch((err) => {
   console.error(err);
   const el = document.getElementById("loading");
-  if (!el) return;
+  if (!el) {
+    return;
+  }
   el.classList.add("error");
   // The pipeline hint is for whoever runs the site locally, not for public visitors.
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);

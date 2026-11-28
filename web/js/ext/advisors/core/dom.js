@@ -4,8 +4,12 @@ import { esc } from "./util.js";
 
 export function el(tag, cls, html) {
   const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (html != null) e.innerHTML = html;
+  if (cls) {
+    e.className = cls;
+  }
+  if (html != null) {
+    e.innerHTML = html;
+  }
   return e;
 }
 
@@ -14,7 +18,9 @@ export function rafThrottle(fn) {
   let queued = false, args = null;
   return (...a) => {
     args = a;
-    if (queued) return;
+    if (queued) {
+      return;
+    }
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
@@ -25,7 +31,9 @@ export function rafThrottle(fn) {
 
 /** Observe an element's width; calls fn(width) when it changes. Returns a disconnect fn. */
 export function onWidth(node, fn) {
-  if (typeof ResizeObserver !== "function") return () => {};
+  if (typeof ResizeObserver !== "function") {
+    return () => {};
+  }
   let last = -1;
   const run = rafThrottle(() => {
     const w = Math.round(node.clientWidth);

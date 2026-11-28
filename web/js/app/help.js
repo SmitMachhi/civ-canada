@@ -48,11 +48,8 @@ const keyRow = ([keys, what]) => {
         <div class="help-row"><span class="keys">${kbds}</span><span>${what}</span></div>`;
 };
 
-export function initHelp() {
-  const modal = document.getElementById("help");
-  if (!modal) return { open() {}, close() {}, get isOpen() { return false; } };
-  const card = modal.querySelector(".help-card");
-  let restore = null;
+// The card's close button, key table and footer.
+function fillCard(card) {
   const closeIcon = icon("close", "✕", { size: 13 });
   card.innerHTML = `
     <button class="icon-btn help-close" data-close aria-label="Close help">${closeIcon}</button>
@@ -62,15 +59,31 @@ export function initHelp() {
       </section>`).join("")}</div>
     ${FOOT}`;
   showSourceLink(card);
+}
+
+export function initHelp() {
+  const modal = document.getElementById("help");
+  if (!modal) {
+    return { open() {}, close() {}, get isOpen() { return false; } };
+  }
+  const card = modal.querySelector(".help-card");
+  let restore = null;
+  fillCard(card);
 
   const close = () => {
-    if (modal.hidden) return;
+    if (modal.hidden) {
+      return;
+    }
     modal.hidden = true;
-    if (restore && document.contains(restore)) restore.focus();
+    if (restore && document.contains(restore)) {
+      restore.focus();
+    }
     restore = null;
   };
   modal.addEventListener("click", (e) => {
-    if (e.target === modal || e.target.closest("[data-close]")) close();
+    if (e.target === modal || e.target.closest("[data-close]")) {
+      close();
+    }
   });
   modal.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") {
@@ -84,7 +97,9 @@ export function initHelp() {
 
   return {
     open() {
-      if (!modal.hidden) return;
+      if (!modal.hidden) {
+        return;
+      }
       restore = document.activeElement;
       modal.hidden = false;
       card.querySelector("[data-close]").focus();
