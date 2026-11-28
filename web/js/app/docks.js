@@ -61,6 +61,17 @@ function undock(U, side) {
   layout(U);
 }
 
+/** The button's icon markup: a named icon, else the text as an emoji, else nothing. */
+function buttonGlyph(ic) {
+  if (!ic) {
+    return "";
+  }
+  if (hasIcon(ic)) {
+    return icon(ic, "•", { size: 15 });
+  }
+  return `<span class="emoji" aria-hidden="true">${esc(ic)}</span>`;
+}
+
 function addTopButton({ id, icon: ic, label = "", onClick, title = "" } = {}) {
   const host = document.querySelector("#topbar .tb-buttons");
   if (!host) {
@@ -79,8 +90,7 @@ function addTopButton({ id, icon: ic, label = "", onClick, title = "" } = {}) {
     b.title = title;
   }
   b.setAttribute("aria-label", title || label || id || "button");
-  const glyph = ic ? (hasIcon(ic) ? icon(ic, "•", { size: 15 })
-    : `<span class="emoji" aria-hidden="true">${esc(ic)}</span>`) : "";
+  const glyph = buttonGlyph(ic);
   b.innerHTML = `${glyph}${label ? `<span class="lbl">${esc(label)}</span>` : ""}`;
   if (onClick) {
     b.addEventListener("click", (e) => onClick(e, b));

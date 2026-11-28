@@ -16,6 +16,10 @@ export const h2 = (ic, fb, text) =>
 export const ruleParas = (rules) =>
   Object.values(rules || {}).map((r) => `<p class="muted">${esc(r)}</p>`).join("");
 
+// Which province or territory and which census division a hex takes: world.json rules.
+export const hexRules = (data) => ["province", "division"]
+  .map((k) => data.world.rules?.[k]).filter(Boolean).map((r) => `<p>${esc(r)}</p>`).join("");
+
 export const aboutPage = (data) => `
       ${h2("pedia", "📖", "About this map")}
       <p>This is Canada, drawn like a strategy game. Nothing is invented: every tile, city and
@@ -23,9 +27,9 @@ export const aboutPage = (data) => `
       <h4>How it's built</h4>
       <p>All 10 provinces and 3 territories are projected (Albers equal-area, Statistics Canada's
       parameters) and cut into ${data.world.grid.cols}×${data.world.grid.rows} hexes, each
-      ${data.world.grid.radius * 2} km corner to corner. Each hex belongs to the province or
-      territory and the census division under its centre. Terrain comes from elevation samples
+      ${data.world.grid.radius * 2} km corner to corner. Terrain comes from elevation samples
       inside each hex.</p>
+      ${hexRules(data)}
       <p><b>Cities</b> are the census metropolitan areas (CMAs) and census agglomerations (CAs) of
       the 2021 Census, placed at their principal census subdivision. A province or territory with
       none gets its most populous census subdivision. A city's numbers cover the whole CMA or CA,

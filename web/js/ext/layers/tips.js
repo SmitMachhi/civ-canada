@@ -6,7 +6,15 @@ import { missingText } from "./airportMissing.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
 const num = (n, d = 1) => (n == null || !Number.isFinite(n) ? "–" : compact(n));
-const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "±");
+function sign(x) {
+  if (x > 0) {
+    return "+";
+  }
+  if (x < 0) {
+    return "−";
+  }
+  return "±";
+}
 
 function cad(n) {
   if (n == null || !Number.isFinite(n)) {
@@ -72,7 +80,12 @@ function routeValue(r, t) {
   const modeValue = ([k, v]) => {
     // null: withheld only for a mode with a suppressed cell; else the table has no row for it
     const held = (r.withheld_modes || []).includes(k);
-    const amount = v != null ? cad(v * 1e6) : held ? "withheld" : "no row in the table";
+    let amount = "no row in the table";
+    if (v != null) {
+      amount = cad(v * 1e6);
+    } else if (held) {
+      amount = "withheld";
+    }
     return `${esc(name[k] || k)} ${amount}`;
   };
   const parts = Object.entries(r.mode_mcad || {}).map(modeValue).join(" · ");

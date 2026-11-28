@@ -38,7 +38,10 @@ export function addShelf(P, w, i, x, y, drawn) {
 
 export function addCrests(P, R, i, x, y, wt, close) {
   const crests = P.crests;
-  const nC = close ? (hash01(i, 301) < 0.3 ? 2 : 1) : 1;
+  let nC = 1;
+  if (close && hash01(i, 301) < 0.3) {
+    nC = 2;
+  }
   const p = close ? 0.62 : 0.42;
   for (let k = 0; k < nC; k++) {
     if (hash01(i, 302 + k) > p) {

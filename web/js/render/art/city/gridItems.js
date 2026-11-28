@@ -40,9 +40,23 @@ function coreItem(p, { x, y, c }, bh, hMax, r, top, items) {
   items.push(it);
 }
 
+/** How many parcels a mid-rise lot splits into: one unless big, then a roll on r(25). */
+function splitCount(big, r) {
+  if (!big || r(25) < 0.3) {
+    return 1;
+  }
+  if (r(25) < 0.55) {
+    return 2;
+  }
+  if (r(25) < 0.8) {
+    return 3;
+  }
+  return 4;
+}
+
 function midItems(p, { x, y, c }, { L, bh }, ci, big, r, items) {
   const h = Math.max(p.px(3.5), p.R * (0.045 + 0.06 * r(24)) * (0.8 + ci * 0.12) * (0.6 + 0.6 * c));
-  const split = !big ? 1 : r(25) < 0.3 ? 1 : r(25) < 0.55 ? 2 : r(25) < 0.8 ? 3 : 4;
+  const split = splitCount(big, r);
   for (const pc of parcels(split, bh)) {
     const [ox, oy] = iso(pc.u, pc.v);
     const gap = Math.max(p.px(0.45), L * 0.018);
@@ -74,10 +88,17 @@ function resItems(p, { x, y }, bh, big, r, items) {
   }
 }
 
+function parkTreeCount(detail, big) {
+  if (detail === 0) {
+    return 2;
+  }
+  return big ? 6 : 3;
+}
+
 /** A park: a pond (painted at once, close and big) and its trees. */
 function parkItems(p, { x, y }, bh, big, r, items) {
   const g = p.g;
-  const nT = p.detail === 0 ? 2 : big ? 6 : 3;
+  const nT = parkTreeCount(p.detail, big);
   if (p.detail >= 2 && big) {
     const [px2, py2] = iso(bh * 0.3, -bh * 0.25);
     g.beginPath();

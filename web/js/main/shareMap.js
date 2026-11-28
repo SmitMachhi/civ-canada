@@ -114,6 +114,20 @@ function shareVignette(c, g, W, H, snap, k) {
 const slug = (s) => String(s).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")
   .replace(/^-|-$/g, "");
 
+function shareSelection(c) {
+  const { state } = c;
+  if (state.selectedCity) {
+    return { kind: "city", name: state.selectedCity.name };
+  }
+  if (state.selectedProvince != null) {
+    return {
+      kind: "province", name: provinceName(c, state.selectedProvince),
+      territory: !!c.provinces?.[state.selectedProvince]?.territory,
+    };
+  }
+  return null;
+}
+
 export function initShareMap(c) {
   const { state } = c;
   c.shareInfo = () => ({
@@ -121,12 +135,7 @@ export function initShareMap(c) {
     lens: state.lens,
     formatValue: (lens, t) => formatLensValue(lens, lensValueAt(lens, t)),
     credit: () => shareCredit(c, c.shareRpx),
-    selection: state.selectedCity ? { kind: "city", name: state.selectedCity.name }
-      : state.selectedProvince != null
-        ? {
-          kind: "province", name: provinceName(c, state.selectedProvince),
-          territory: !!c.provinces?.[state.selectedProvince]?.territory,
-        } : null,
+    selection: shareSelection(c),
   });
   c.share = initShare({
     button: document.getElementById("btn-share"),

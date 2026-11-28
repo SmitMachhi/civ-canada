@@ -81,7 +81,8 @@ export function leaders(E) {
     { value: "growth", label: "Fastest growing" },
     { value: "total_income", label: "Total income" }],
   onChange: (v) => {
-    E.table.setRows(v === "growth" ? big : v === "total_income" ? withIncome : withGdp);
+    const byKey = { growth: big, total_income: withIncome };
+    E.table.setRows(byKey[v] ?? withGdp);
     E.table.setColumns(cols, { key: v, dir: "desc" });
   } });
   E.table = createTable(body, { caption: "Cities by GDP", columns: cols, rows: withGdp,

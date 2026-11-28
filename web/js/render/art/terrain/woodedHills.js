@@ -26,13 +26,13 @@ export function planWoodedHills(c) {
   const tone = `${cv}.${mix(base, [134, 124, 78], 0.5).map((q) => q | 0).join(".")}`;
   const ang = RIDGE_ANG[ridgeAngle(w, i)] + (h(7) - 0.5) * 0.35; // ±10° of tilt per cell
   const ux = Math.cos(ang), uy = Math.sin(ang);
-  const n = lod === "far" ? 1 : h(8) < 0.28 ? 1 : h(8) < 0.8 ? 2 : 3;
+  const n = moundCount(lod, h(8));
   const spread = 0.62 + h(9) * 0.3;
   const mounds = [];
   for (let k = 0; k < n; k++) {
     const t = n === 1 ? (h(11) - 0.5) * 0.2
       : (k / (n - 1) - 0.5) * spread + (h(11 + k) - 0.5) * 0.12;
-    const f = (n === 1 ? 1.15 : k === 1 || (n === 2 && k === 0) ? 1.0 : 0.8) + h(14 + k) * 0.22;
+    const f = moundScale(n, k) + h(14 + k) * 0.22;
     const px = ux * t + (h(17 + k) - 0.5) * 0.1, py = 0.16 + uy * t * 0.7 + (h(20 + k) - 0.5) * 0.1;
     up("hill", tone, vary(24 + k, NV_HILL), px, py, f, py);
     mounds.push([px, py, f]);
@@ -58,10 +58,34 @@ export function planWoodedHills(c) {
   }
 }
 
+const TREES_PER_LOD = { far: 4, mid: 8, near: 11 };
+
+/** Number of mounds in a wooded cell: one when far, else 1, 2 or 3 by the roll. */
+function moundCount(lod, roll) {
+  if (lod === "far") {
+    return 1;
+  }
+  if (roll < 0.28) {
+    return 1;
+  }
+  return roll < 0.8 ? 2 : 3;
+}
+
+/** Mound size by place k of n: a lone mound is biggest; the middle one in a row is fuller. */
+function moundScale(n, k) {
+  if (n === 1) {
+    return 1.15;
+  }
+  if (k === 1 || (n === 2 && k === 0)) {
+    return 1.0;
+  }
+  return 0.8;
+}
+
 // Trees: more where the forest is denser and the zoom closer; each stands on a mound's profile.
 function planWoodedTrees({ up, h, vary, conif, mixed, lod, forestPct, n, mounds }) {
   const dens = Math.max(0.45, Math.min(1, forestPct / 75));
-  const perLod = lod === "far" ? 4 : lod === "mid" ? 8 : lod === "near" ? 11 : 15;
+  const perLod = TREES_PER_LOD[lod] ?? 15;
   const total = Math.round(perLod * dens);
   for (let k = 0; k < total; k++) {
     const [mx, my, f] = mounds[k % Math.min(mounds.length, n + 1)];

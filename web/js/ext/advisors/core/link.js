@@ -121,26 +121,30 @@ function frameBase(app, base) {
 }
 
 export function createLinker(app) {
-  let base = null, hov = null, last = null, quiet = 0, hovQuiet = false;
+  const S = { base: null, hov: null, last: null, quiet: 0, hovQuiet: false };
   const beacon = createBeacon(app);
   const apply = () => {
-    let h = composed(base, hov);
-    last = h;
+    let h = composed(S.base, S.hov);
+    S.last = h;
     app.setHighlight(h);
-    aimBeacon(app, beacon, hov, hovQuiet, last);
+    aimBeacon(app, beacon, S.hov, S.hovQuiet, S.last);
   };
+  return linkerMethods(app, beacon, S, apply);
+}
+
+function linkerMethods(app, beacon, S, apply) {
   return {
     base(h, opts = {}) {
-      base = h || null;
+      S.base = h || null;
       apply();
-      if (opts.frame && base) {
-        frameIfHidden(app, boundsOf(app, base, 2), 0.3, { pad: 36 });
+      if (opts.frame && S.base) {
+        frameIfHidden(app, boundsOf(app, S.base, 2), 0.3, { pad: 36 });
       }
     },
     hover(h) {
-      const changed = (h || null) !== hov;
-      hov = h || null;
-      hovQuiet = quiet > 0;
+      const changed = (h || null) !== S.hov;
+      S.hov = h || null;
+      S.hovQuiet = S.quiet > 0;
       apply();
       if (changed) {
         beacon.restart();
@@ -148,24 +152,24 @@ export function createLinker(app) {
     },
     /** Run fn with hovers that come from the map itself (no beacon: the pointer is there). */
     fromMap(fn) {
-      quiet++;
+      S.quiet++;
       try {
         return fn();
       } finally {
-        quiet--;
+        S.quiet--;
       }
     },
     /** Fly to the standing highlight (the "Frame on map" buttons). */
     frame() {
-      return frameBase(app, base);
+      return frameBase(app, S.base);
     },
     clear() {
-      base = null;
-      hov = null;
-      if (last && app.state.highlight === last) {
+      S.base = null;
+      S.hov = null;
+      if (S.last && app.state.highlight === S.last) {
         app.setHighlight(null);
       }
-      last = null;
+      S.last = null;
       beacon.set(null);
     },
   };

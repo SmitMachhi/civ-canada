@@ -93,7 +93,13 @@ function peakGullies(g, { ridge }, S, r, px, col) {
  * Returns the snow line as a fraction of the height (0 = none).
  */
 function peakSnow(g, { sx, sy, lit, shd }, p, S, r) {
-  const snowF = S.snow * (p.foot ? 0 : p.haze ? 0.85 : 1);
+  let reach = 1;
+  if (p.foot) {
+    reach = 0;
+  } else if (p.haze) {
+    reach = 0.85;
+  }
+  const snowF = S.snow * reach;
   if (!(snowF > 0)) {
     return snowF;
   }

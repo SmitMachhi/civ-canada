@@ -13,8 +13,8 @@ function hillPalette(cv, c) {
   const ice = cv === COVER.ICE;
   // Unknown / foreign land keeps its own (elevation-ramp) hue, only darkened.
   const pull = cv === COVER.NONE ? 0 : 0.38;
-  const base = ice ? shade(c, -0.08)
-    : shade(mix(c, stony ? [128, 126, 120] : [100, 116, 54], pull), -0.1);
+  const target = stony ? [128, 126, 120] : [100, 116, 54];
+  const base = ice ? shade(c, -0.08) : shade(mix(c, target, pull), -0.1);
   return {
     hi: mix(shade(base, 0.24), WARM, 0.22), light: mix(shade(base, 0.12), WARM, 0.12), base,
     dark: mix(shade(base, -0.3), COOL, 0.14), deep: mix(shade(base, -0.5), COOL, 0.2),

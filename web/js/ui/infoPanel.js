@@ -2,6 +2,7 @@
 // see panelSheet.js).
 import { compact, dollars, esc, int, money, pct, yieldValue } from "../format.js";
 import { estMark } from "./estimate.js";
+import { whyMark } from "./whyMark.js";
 import { icon, glyph } from "./icon.js";
 
 // Rent burden's name and caveat, one text for the panels, the City View and the advisors
@@ -39,6 +40,31 @@ export function yieldGrid(nation, yields, ranks = null, rankOf = 0, est = null) 
     .join("");
 }
 
+// CSS class of a comparison: none when neutral, else good or bad.
+function cmpClass(neutral, better) {
+  if (neutral) {
+    return "";
+  }
+  return better ? "good" : "bad";
+}
+
+// Arrow of a comparison: "≈" when level, else up or down against Canada.
+function cmpArrow(level, ratio) {
+  if (level) {
+    return "≈";
+  }
+  return ratio > 1 ? "▲" : "▼";
+}
+
+// A "×N" badge on an industry whose labour share is far above (hi) or below (lo) Canada's.
+function lqBadge(lq, tip) {
+  if (lq >= 1.3 || lq <= 0.6) {
+    const side = lq >= 1.3 ? "hi" : "lo";
+    return `<span class="lq ${side}" title="${tip}">×${lq.toFixed(1)}</span>`;
+  }
+  return "";
+}
+
 // One "value ▲ Canada value" row. higherIsGood: true / false / null (neutral).
 export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood, title = "") {
   let cmp = "";
@@ -47,11 +73,12 @@ export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood, title = "
     // Within 3% of the Canada value reads as level: no arrow, no colour.
     const level = Math.abs(ratio - 1) < 0.03;
     const better = higherIsGood ? ratio >= 1 : ratio <= 1;
-    const cls = level || higherIsGood == null ? "" : better ? "good" : "bad";
-    const arrow = level ? "≈" : ratio > 1 ? "▲" : "▼";
+    const cls = cmpClass(level || higherIsGood == null, better);
+    const arrow = cmpArrow(level, ratio);
     cmp = `<span class="cmp ${cls}">${arrow} Canada ${fmt(nv)}</span>`;
   }
-  const head = `<span class="sl">${icon(ic, fallback, { size: 14 })}${esc(label)}</span>`;
+  const head = `<span class="sl">${icon(ic, fallback, { size: 14 })}${esc(label)}`
+    + `${whyMark(title)}</span>`;
   const tip = title ? ` title="${esc(title)}"` : "";
   return `<div class="stat-row"${tip}>${head}<span><b>${fmt(v)}</b>${cmp}</span></div>`;
 }
@@ -98,8 +125,7 @@ export function industries(o, nation, limit = 0) {
       const nShare = (n.jobs?.[k] || 0) / nTotal;
       const lq = nShare > 0 ? share / nShare : 1;
       const tip = `Share of the labour force is ${lq.toFixed(1)}× the Canadian share`;
-      const badge = lq >= 1.3 ? `<span class="lq hi" title="${tip}">×${lq.toFixed(1)}</span>`
-        : lq <= 0.6 ? `<span class="lq lo" title="${tip}">×${lq.toFixed(1)}</span>` : "";
+      const badge = lqBadge(lq, tip);
       const ic = icon(`i-${k}`, DISTRICT_ICON[k] || "•");
       const name = esc(nation.industries?.[k] || k);
       const fill = lq >= 1.3 ? "#9fd76a" : "#c9a45c";
@@ -131,8 +157,10 @@ export function gdpRow(o) {
   const mark = estMark(o.estimates?.gdp);
   const pp = gdpPerPerson(o);
   const per = pp != null ? `<span class="cmp">${money(pp)} per person</span>${mark}` : "";
+  const why = pp == null && o.missing?.gdp_per_capita ? o.missing.gdp_per_capita : "";
   return `<div class="stat-row"><span class="sl">${icon("y-gold", "💰", { size: 14 })}GDP${year}` +
-    `</span><span><b>${money(o.gdp)}</b>${mark}${per}</span></div>`;
+    `</span><span><b>${money(o.gdp)}</b>${mark}${per}</span></div>`
+    + (why ? `<p class="muted">${esc(why)}</p>` : "");
 }
 
 /** A city's total income (cities.json total_income): recipients × their average total income. */

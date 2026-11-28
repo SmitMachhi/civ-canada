@@ -2,6 +2,7 @@ import { css } from "../color.js";
 import { esc } from "../format.js";
 import { isCapital } from "../world.js";
 import { icon } from "./icon.js";
+import { whyMark } from "./whyMark.js";
 import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, totalIncomeRow }
   from "./infoPanel.js";
 import { showPanel, hidePanel } from "./panelSheet.js";
@@ -22,6 +23,17 @@ function provinceChips(city, ctx) {
     .join("");
 }
 
+// CMA or CA (cities.json `metro`); a fill city is one census subdivision (a 7-digit id).
+function censusUnit(city) {
+  if (city.metro) {
+    return ["CMA", "Census metropolitan area"];
+  }
+  if (String(city.id).length === 7) {
+    return ["CSD", "Census subdivision"];
+  }
+  return ["CA", "Census agglomeration"];
+}
+
 /**
  * ctx: {w, nation, onClose, onPedia, onProvince(provinceIndex)}
  */
@@ -34,9 +46,7 @@ export function openCityPanel(city, ctx) {
   const chips = provinces ? `<div class="chips">${provinces}</div>` : "";
 
   const growth = growthSpan(city, n);
-  // CMA or CA (cities.json `metro`); a fill city is one census subdivision (a 7-digit id).
-  const [unit, unitName] = city.metro ? ["CMA", "Census metropolitan area"]
-    : String(city.id).length === 7 ? ["CSD", "Census subdivision"] : ["CA", "Census agglomeration"];
+  const [unit, unitName] = censusUnit(city);
   const unitTag = ` · <abbr title="${unitName}">${unit}</abbr>`;
   const capIcon = icon("capital", "•", { size: 18 });
   const capTag = `<span class="cap" title="National capital">${capIcon}</span> `;
@@ -44,7 +54,8 @@ export function openCityPanel(city, ctx) {
   // A provincial or territorial seat of government (cities.json `seat`, nation.json rules.seat).
   const seatOf = w.raw.provinces.find((p) => p.pruid === city.seat)?.name;
   const seat = seatOf ? `<div class="seat" title="${esc(nation.rules?.seat || "")}">`
-    + `${icon("capital", "•", { size: 13 })} Seat of government of ${esc(seatOf)}</div>` : "";
+    + `${icon("capital", "•", { size: 13 })} Seat of government of ${esc(seatOf)}`
+    + `${whyMark(nation.rules?.seat || "")}</div>` : "";
   const gdp = nation.gdp_vintage ? `; GDP: ${esc(nation.gdp_vintage)}` : "";
 
   showPanel({

@@ -4,7 +4,8 @@
 import { Camera } from "../camera.js";
 import { drawStatic, drawOverlay } from "./map.js";
 import { drawBanners } from "./banners.js";
-import { drawHighlight, drawOverlays } from "./overlays.js";
+import { drawHighlight } from "./overlays.js";
+import { drawOverlays } from "./extensions.js";
 
 // A camera sized to the target (css px) that frames the live view as `fit` says (see above).
 function targetCamera(cam, cssW, cssH, fit, opts) {
@@ -14,7 +15,12 @@ function targetCamera(cam, cssW, cssH, fit, opts) {
   tmp.maxScale = Infinity;
   tmp.fitScale = cam.fitScale;
   const kx = cssW / Math.max(1, cam.w), ky = cssH / Math.max(1, cam.h);
-  const k = fit === "same" ? 1 : fit === "cover" ? Math.max(kx, ky) : Math.min(kx, ky);
+  let k = Math.min(kx, ky);
+  if (fit === "same") {
+    k = 1;
+  } else if (fit === "cover") {
+    k = Math.max(kx, ky);
+  }
   tmp.scale = opts.scale ?? cam.scale * k;
   tmp.x = opts.x ?? cam.x;
   tmp.y = opts.y ?? cam.y;

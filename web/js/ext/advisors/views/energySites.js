@@ -57,8 +57,7 @@ export function filters(G) {
     if (!g) {
       return;
     }
-    G.st.on = g === "all" ? new Set(G.types.map((t) => t.id)) : g === "none" ? new Set()
-      : new Set(G.groups.find((x) => x.id === g).types);
+    G.st.on = typesOfGroup(G, g);
     G.typeChips.set(G.st.on);
     G.apply();
   });
@@ -71,6 +70,17 @@ export function filters(G) {
   });
   G.legendBox = el("div");
   body.appendChild(G.legendBox);
+}
+
+/** The set of resource types a quick button turns on: all, none, or one group's. */
+function typesOfGroup(G, g) {
+  if (g === "all") {
+    return new Set(G.types.map((t) => t.id));
+  }
+  if (g === "none") {
+    return new Set();
+  }
+  return new Set(G.groups.find((x) => x.id === g).types);
 }
 
 export function sites(G) {

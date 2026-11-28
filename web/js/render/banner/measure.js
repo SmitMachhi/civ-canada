@@ -15,6 +15,22 @@ function growthOf(city) {
   return Math.abs(g) > 1.5 ? g / 100 : g;
 }
 
+/** Whether a space or punctuation joins a full-size run: the run before it, else yes. */
+function followsBig(last) {
+  if (last) {
+    return last.big;
+  }
+  return true;
+}
+
+/** "+1.2%" or "−1.2%" for a growth fraction; empty when there is none. */
+function growthText(growth) {
+  if (growth == null) {
+    return "";
+  }
+  return `${growth >= 0 ? "+" : "−"}${Math.abs(growth * 100).toFixed(1)}%`;
+}
+
 /**
  * Split a name into small-caps runs: capitals, digits and punctuation full size, lower case as
  * small capitals.
@@ -26,7 +42,7 @@ function smallCapRuns(name) {
     const letter = ch.toLowerCase() !== ch.toUpperCase();
     // spaces and punctuation stay with the run they follow, so a run boundary never falls on a
     // space
-    const big = letter ? ch === ch.toUpperCase() : last ? last.big : true;
+    const big = letter ? ch === ch.toUpperCase() : followsBig(last);
     if (last && last.big === big) {
       last.t += big ? ch : ch.toUpperCase();
     } else {
@@ -73,8 +89,7 @@ export function measure(ctx, city, yields, nation, L) {
     return { yd, t, est, w: ctx.measureText(t).width + (est ? estW + 1 : 0) };
   });
   const yieldsW = parts.reduce((a, p) => a + L.yieldIcon + 2 + p.w + L.yieldGap, 0) - L.yieldGap;
-  const growthTxt = growth == null ? ""
-    : `${growth >= 0 ? "+" : "−"}${Math.abs(growth * 100).toFixed(1)}%`;
+  const growthTxt = growthText(growth);
   const growthW = growthTxt ? ctx.measureText(growthTxt).width : 0;
   ctx.restore();
   const spec = specialty(city, nation);

@@ -9,6 +9,7 @@ import { FOREIGN_ALPHA } from "./fill.js";
 import { snowLine } from "./geo.js";
 import { sprite } from "./registry.js";
 import { planHills, planMountains } from "./relief.js";
+import { clumpCount, forestKind } from "./forestStand.js";
 
 // Candidate spots for small stamps (R units): centre, an inner ring and an outer ring.
 const SIXTH = [0, 1, 2, 3, 4, 5];
@@ -89,12 +90,23 @@ function stampers(env, i) {
   return { h, vary, up, flat };
 }
 
+/** Forest cover percent of the cell: measured when the world has it, else a stand-in for forest. */
+function forestShare(w, i, isForest) {
+  if (w.pct?.forest) {
+    return w.pct.forest[i] || 0;
+  }
+  if (isForest) {
+    return 70;
+  }
+  return 0;
+}
+
 function cellTraits(env, i, city, { h, vary, up, flat }) {
   const { w, lod } = env;
   const rel = w.relief[i], cv = w.cover[i];
   const elev = w.raw.elev[i];
   const isForest = cv === COVER.DECIDUOUS || cv === COVER.EVERGREEN || cv === COVER.MIXED;
-  const forestPct = w.pct?.forest ? w.pct.forest[i] || 0 : isForest ? 70 : 0;
+  const forestPct = forestShare(w, i, isForest);
   const barren = cv === COVER.BARREN;
   // Snow from absolute height against the latitude snowline: the highest sample in the hex
   // (world.json elev_max) catches ranges whose mean is held down by their valleys.
@@ -141,12 +153,8 @@ function addSpots(c, tops) {
 /** Forests on flat ground: clumps of trees, more and smaller as the zoom grows. */
 function planForest({ h, vary, up, cv, elev, forestPct, lod, close, spots }) {
   const d = forestPct / 100;
-  const n = lod === "far" ? (d >= 0.45 ? 1 : 0)
-    : lod === "mid" ? (d >= 0.6 ? 3 : 2)
-      : lod === "near" ? (d >= 0.6 ? 4 : d >= 0.4 ? 3 : 2)
-        : d >= 0.6 ? 5 : 3;
-  const kind = cv === COVER.DECIDUOUS ? "decid"
-    : cv === COVER.EVERGREEN ? (elev > 2200 ? "conifsnow" : "conif") : "mixed";
+  const n = clumpCount(lod, d);
+  const kind = forestKind(cv, elev);
   const L = CLUMPS[n] || [];
   const f = lod === "far" ? 1.3 : 1;
   L.forEach(([px, py], k) => {

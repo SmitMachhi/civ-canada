@@ -2,6 +2,14 @@
 import { rng } from "../sprites.js";
 import { TAU, poly, softShadow } from "./paint.js";
 
+/** Blade green by its place k of n in the tuft: dark first, light last. */
+function bladeColour(k, n) {
+  if (k < n * 0.4) {
+    return "#3f5a22";
+  }
+  return k < n * 0.75 ? "#6f9238" : "#a8c660";
+}
+
 export function paintTuft(g, upx, v, kind) {
   const r = rng(v * 97 + kind.length * 13 + 3);
   const px = 1 / upx;
@@ -16,7 +24,7 @@ export function paintTuft(g, upx, v, kind) {
     g.quadraticCurveTo(bx + lean * 0.25, -hh * 0.6, bx + lean, -hh);
     g.quadraticCurveTo(bx + lean * 0.25 + wd * 0.6, -hh * 0.55, bx + wd, 0);
     g.closePath();
-    g.fillStyle = k < n * 0.4 ? "#3f5a22" : k < n * 0.75 ? "#6f9238" : "#a8c660";
+    g.fillStyle = bladeColour(k, n);
     g.fill();
     tips.push([bx + lean, -hh]);
   }

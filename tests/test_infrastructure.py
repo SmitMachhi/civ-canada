@@ -126,9 +126,10 @@ def aero(name, community, cls="Other Airport", icao=None):
 
 def traffic(*rows):
     return {"year": 2025, "cargo_year": 2025, "airports": [
-        {"name": n, "province": p, "enplaned": e, "enplaned_prev": None, "passengers": None,
-         "cargo_t": None, "missing": {k: NO_ROW for k in ("enplaned", "deplaned")
-                                      if k != "enplaned" or e is None}} for n, p, e in rows]}
+        {"name": n, "names": [n], "province": p, "enplaned": e, "enplaned_prev": None,
+         "passengers": None, "cargo_t": None,
+         "missing": {k: NO_ROW for k in ("enplaned", "deplaned")
+                     if k != "enplaned" or e is None}} for n, p, e in rows]}
 
 
 NO_ROW = {"status": "no row", "last_year": None}
@@ -235,10 +236,12 @@ def dataset(doc):
         "airport_classes": infra_airports.CLASSES,
         "roads": [[min(a, b), max(a, b), 0, "Route 1"]], "rail": [[min(a, b), max(a, b), 1]],
         "water_ends": {"roads": [], "rail": []},
-        "ports": [], "unplaced": [{"name": "Firebag", "province": "48", "reason": "none",
-                                   "enplaned": None, "missing": {"enplaned": X}}],
+        "ports": [], "unplaced": [{"name": "Firebag", "names": ["Firebag"], "province": "48",
+                                   "reason": "none", "enplaned": None,
+                                   "missing": {"enplaned": X}}],
         "port_zoom": infra_ports.PORT_ZOOM, "ports_foreign": [],
-        "airports": [{"id": "CYYZ", "name": "P", "aerodrome": "P", "city": None, "class": "nas",
+        "airports": [{"id": "CYYZ", "name": "P", "names": ["P"], "aerodrome": "P", "city": None,
+                      "class": "nas",
                       "enplaned": None, "enplaned_prev": 0, "passengers": None, "cargo_t": None,
                       "year": 2025, "cargo_year": 2025, "x": x, "y": y, "cell": a,
                       "province": "35", "division": "3520", "cma": None,

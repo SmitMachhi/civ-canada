@@ -32,8 +32,13 @@ function onTabKeys(root, switchTo, e) {
   const tabs = [...root.querySelectorAll(".csl-tabs [role=tab]")];
   let i = tabs.indexOf(document.activeElement);
   const n = tabs.length;
-  i = e.key === "Home" ? 0 : e.key === "End" ? n - 1
-    : (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
+  if (e.key === "Home") {
+    i = 0;
+  } else if (e.key === "End") {
+    i = n - 1;
+  } else {
+    i = (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
+  }
   e.preventDefault();
   tabs[i].focus();
   switchTo(tabs[i].dataset.adv);

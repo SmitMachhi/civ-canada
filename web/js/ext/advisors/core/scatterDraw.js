@@ -8,7 +8,22 @@ export { M };
 
 function axisTicks(S, s) {
   const [d0, d1] = s.domain;
-  return s.log ? logTicks(d0, d1) : ticks(d0, d1, S.W < 330 && s === S.sx ? 4 : 5);
+  if (s.log) {
+    return logTicks(d0, d1);
+  }
+  const narrowX = S.W < 330 && s === S.sx;
+  return ticks(d0, d1, narrowX ? 4 : 5);
+}
+
+/** Outline width of a point: a ring is thick, a big filled dot medium, a small one thin. */
+function outlineWidth(q) {
+  if (q.p.hollow) {
+    return 1.6;
+  }
+  if (q.r > 4) {
+    return 1;
+  }
+  return 0.6;
 }
 
 function axes(c, S) {
@@ -58,7 +73,7 @@ function points(c, S) {
       c.fill();
     }
     c.globalAlpha = faded ? 0.25 : 0.9;
-    c.lineWidth = q.p.hollow ? 1.6 : q.r > 4 ? 1 : 0.6;
+    c.lineWidth = outlineWidth(q);
     c.strokeStyle = q.p.hollow ? fill : "rgba(14,10,4,.9)";
     c.stroke();
   };

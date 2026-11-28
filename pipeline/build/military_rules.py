@@ -53,8 +53,7 @@ RULES = {
                         "Census (NAICS 9111, employed, by place of residence, 25% sample, "
                         "rounded to 5). It is a figure for the census division, not for the "
                         "property: properties in the same division show the same, shared "
-                        "figure. A division with no row in the table counts 0; a suppressed "
-                        "count has no figure.",
+                        "figure. A suppressed count has no figure.",
     "value_added": "Value added (GDP at basic prices, current dollars) of the industry Defence "
                    "services: mostly the pay of the Forces and the department. It is not "
                    "defence spending: purchases, contracts and grants are not in it.",

@@ -22,6 +22,20 @@ OFFSETS = [(0.0, 0.0)] + [
      0.6 * HEX_RADIUS_KM * math.sin(math.radians(60 * k - 30)))
     for k in range(6)
 ]
+OWNER_RULE = ("A Canadian land hex belongs to the province or territory holding most of its 7 "
+              "sample points (the centre and six points 60% of the way to its corners) that fall "
+              "in a province or territory; on a tie, the one at its centre when it is among "
+              "them.")  # classify() and majority(): world.json rules.province
+# pick_division in words: world.json rules.division. Every division lens description states the
+# same clause (division_meta.hex_rule); checks/world.py holds the two together.
+DIVISION_PICK = (
+    "of the divisions in the hex's province, the one where most of the hex's residents live, by "
+    "the Population lens's even spread (each division's 2021 Census population spread evenly over "
+    "its area); on a tie, or in a hex without residents, the one covering most of the hex's land "
+    "(most of its 7 sample points, then the one at its centre). A division that has most of no "
+    "hex's residents shows on no hex.")
+DIVISION_RULE = ("A hex shows the figures of one census division, the one its tooltip names: "
+                 + DIVISION_PICK)
 
 
 def majority(values: list, centre) -> object:

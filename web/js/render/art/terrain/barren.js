@@ -2,6 +2,7 @@
 // angular stones, sorted stone circles of patterned ground and lichen crusts. One ground stamp per
 // zoom tier and one texture tile.
 import { rng, wrapDraw } from "../sprites.js";
+import { byLod } from "../lod.js";
 import { TAU, blobPath, blotches, hexClip, poly, speckle } from "./paint.js";
 
 // Stone faces lit from the upper left: [lit, shade, outline].
@@ -36,7 +37,7 @@ export function paintFellfield(g, upx, v, lod) {
   if (lod === "close") {
     frostCracks(g, r, px);
   }
-  const n = lod === "mid" ? 14 : lod === "near" ? 22 : 34;
+  const n = byLod(lod, 14, 22, 34);
   stones(g, r, px, n, lod === "close" ? 0.7 : 1, lod === "close");
   g.globalCompositeOperation = "destination-in";
   const fe = g.createRadialGradient(0, 0, 0.55, 0, 0, 0.98);

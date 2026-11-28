@@ -34,8 +34,13 @@ function cardHtml(M, prov, p) {
 export function provinceCard(M) {
   const prov = M.app.data.provinces.find((x) => x.pruid === M.st.prov);
   const p = prov && M.mil.provinces?.[prov.pruid];
-  M.detail.innerHTML = !prov ? "" : p ? cardHtml(M, prov, p)
-    : `<p class="csl-empty">No Defence figures for ${esc(prov.name)}.</p>`;
+  if (!prov) {
+    M.detail.innerHTML = "";
+  } else if (p) {
+    M.detail.innerHTML = cardHtml(M, prov, p);
+  } else {
+    M.detail.innerHTML = `<p class="csl-empty">No Defence figures for ${esc(prov.name)}.</p>`;
+  }
   if (!p) {
     return;
   }

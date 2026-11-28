@@ -22,6 +22,16 @@ function newCanvas(w, h) {
   return null;
 }
 
+function padOf(size, o) {
+  if (o.medallion) {
+    return Math.ceil(size * 0.14 + 2);
+  }
+  if (o.shadow) {
+    return Math.ceil(size * 0.18 + 2);
+  }
+  return 1;
+}
+
 function sprite(key, size, scale, o) {
   const id = `${key}|${size}|${scale}|${o.medallion ? 1 : 0}|${o.shadow ? 1 : 0}`
     + `|${o.bg || ''}|${o.ring || ''}|${o.color || ''}|${o.pips || 0}`;
@@ -31,7 +41,7 @@ function sprite(key, size, scale, o) {
     sprites.set(id, sp);
     return sp;
   }
-  const pad = Math.ceil(o.medallion ? size * 0.14 + 2 : o.shadow ? size * 0.18 + 2 : 1);
+  const pad = padOf(size, o);
   const logical = size + pad * 2;
   const px = Math.max(1, Math.ceil(logical * scale));
   const canvas = newCanvas(px, px);

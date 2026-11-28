@@ -20,9 +20,9 @@ from .infra_ports import city_hexes, port_errors
 KEYS = ["version", "vintage", "sources", "rules", "zoom", "road_classes", "rail_tiers",
         "airport_classes", "roads", "rail", "water_ends", "ports", "airports", "unplaced",
         "port_zoom", "ports_foreign"]
-AIRPORT_KEYS = {"id", "name", "aerodrome", "city", "class", "enplaned", "enplaned_prev",
-                "passengers", "cargo_t", "year", "cargo_year", "x", "y", "cell", "province",
-                "division", "cma", "placed_by", "missing"}
+AIRPORT_KEYS = {"id", "name", "names", "aerodrome", "city", "class", "enplaned",
+                "enplaned_prev", "passengers", "cargo_t", "year", "cargo_year", "x", "y", "cell",
+                "province", "division", "cma", "placed_by", "missing"}
 HOW = {"exact name", "name words", "name part"}
 
 
@@ -46,9 +46,20 @@ def link_error(link, grid: HexGrid, owner: list, ncls: int, named: bool) -> str 
     return None
 
 
+def names_error(a: dict) -> str | None:
+    """`names` lists the source spellings, the first of which is the airport's `name`."""
+    names = a.get("names")
+    if not (isinstance(names, list) and names and all(isinstance(n, str) for n in names)
+            and names[0] == a.get("name")):
+        return "names must be a non-empty list of its source spellings, first equal to name"
+    return None
+
+
 def airport_error(a, grid, world, city_ids, classes) -> str | None:
     if not isinstance(a, dict) or set(a) != AIRPORT_KEYS:
         return "keys"
+    if names_error(a):
+        return "names"
     c = a["cell"]
     if not (is_int(c) and 0 <= c < grid.size and world["owner"][c] >= 0):
         return "cell is not Canadian land"
@@ -115,6 +126,8 @@ def check_infrastructure(web_dir, traffic: dict | None = None) -> list[tuple[str
     out += [("FAIL", f"infrastructure.json port {p.get('name')}: {e}") for p in doc["ports"]
             if isinstance(p, dict) and (e := place_error(p, world, city_ids))]
     out += unplaced_errors(doc)
+    out += [("FAIL", f"infrastructure.json unplaced {u.get('name')}: {names_error(u)}")
+            for u in doc["unplaced"] if isinstance(u, dict) and names_error(u)]
     out += [] if out else interim_errors(doc, world["provinces"], traffic)
     return out or summary(doc, world["owner"]) + missing_notes(doc)
 

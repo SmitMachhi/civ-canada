@@ -6,6 +6,14 @@ import { COVER } from "../../../terrain.js";
 export const cityIsDot = (city, Rpx) =>
   Rpx < 9 || (Rpx < 18 && city.population < 2.5e5) || (Rpx < 26 && city.population < 1e5);
 
+/** A dot's radius as a fraction of the hex radius: bigger when zoomed out, bigger for metros. */
+export function dotFraction(big, Rpx) {
+  if (Rpx >= 9) {
+    return 0.19;
+  }
+  return big ? 0.34 : 0.27;
+}
+
 const SPILL_MIN_POP = 1.5e6;
 
 const spills = new WeakMap(); // world → Map(cell → pseudo-city)
