@@ -91,7 +91,7 @@ function initView(c) {
   });
   c.pedia = initPedia({
     world: c.world, nation: c.nation, lenses: c.lensFile, sources: c.sources || [], w: c.w,
-    resources: c.resources, provinces: c.provinces,
+    resources: c.resources, provinces: c.provinces, landmarks: c.landmarks,
   });
   c.help = initHelp();
   Object.assign(c, createMapCache());

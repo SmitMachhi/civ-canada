@@ -13,6 +13,7 @@ function placeBelow(input, box) {
 
 function itemHtml(e, i, sel) {
   const ic = e.kind === "province" ? icon("terrain", "🗺️", { size: 16 })
+    : e.kind === "landmark" ? icon("w-landmark", "📍", { size: 16 })
     : icon("pop", "🏙️", { size: 16 });
   return `<div class="sr-item ${i === sel ? "sel" : ""}" role="option" id="sr-${i}" ` +
     `aria-selected="${i === sel}" data-i="${i}">
@@ -25,7 +26,7 @@ function itemHtml(e, i, sel) {
 function render(input, box, st) {
   const typed = input.value.trim();
   if (!st.results.length) {
-    const none = `<div class="sr-empty">No city, province or territory matches `
+    const none = `<div class="sr-empty">No city, province, territory or landmark matches `
       + `“${esc(typed)}”</div>`;
     box.innerHTML = typed ? none : "";
     box.hidden = !typed;
@@ -67,7 +68,9 @@ function controller(input, box, query, onPick) {
       input.blur();
       const pick = e.kind === "city"
         ? { kind: "city", city: e.city }
-        : { kind: "province", index: e.index };
+        : e.kind === "landmark"
+          ? { kind: "landmark", site: e.site, city: e.city }
+          : { kind: "province", index: e.index };
       onPick(pick);
     },
     close() {

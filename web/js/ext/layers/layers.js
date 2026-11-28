@@ -140,10 +140,12 @@ function wondersLayer(H) {
   const { m, on, tips, moved } = H;
   return siteLayer(H, {
     id: "wonders", z: 67, minRpx: 2.4, data: "wonders",
-    visible: () => !!on.wonders && m.wonders.length > 0,
-  }, () => m.wonders, (ctx, it, size) => {
+    visible: () => !!on.wonders && (m.wonders.length > 0 || m.landmarks.length > 0),
+  }, () => [...m.wonders, ...m.landmarks], (ctx, it, size) => {
     drawWonder(ctx, it.wkind, it.x, it.y, size, { motif: it.motif, rank: it.data.rank });
-  }, (it) => moved(it, tips.wonder?.(it.data, m) ?? null));
+  }, (it) => moved(it, it.kind === "landmark"
+    ? tips.landmark?.(it.data, m) ?? null
+    : tips.wonder?.(it.data, m) ?? null));
 }
 
 function tradeLayer({ m, on, ver, tips, grid }) {

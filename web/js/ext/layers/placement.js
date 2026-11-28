@@ -92,12 +92,15 @@ function ringSlot(grid, it, cell, t) {
 export function place(m) {
   const { grid } = m.w;
   const R = grid.R;
-  const fixed = new Set(m.ports);
-  const all = [...m.ports, ...[...m.wonders, ...m.installations, ...m.airports]
-    .sort((a, b) => a.prio - b.prio)];
+  const fixed = new Set([...m.ports, ...m.landmarks]);
+  const all = [...m.ports, ...m.landmarks,
+    ...[...m.wonders, ...m.installations, ...m.airports].sort((a, b) => a.prio - b.prio)];
   const res = m.w.resources?.byCell;
   const blocked = blockedCells(m.w);
   for (const it of m.ports) {
+    blocked.add(it.cell);
+  }
+  for (const it of m.landmarks) {
     blocked.add(it.cell);
   }
   const load = new Map(); // drawCell → sites so far

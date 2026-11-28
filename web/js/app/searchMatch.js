@@ -1,8 +1,31 @@
-// Search matching: the cities, provinces and territories as entries, and how a query ranks them.
+// Search matching: the cities, provinces, territories and landmarks as entries, and how a
+// query ranks them.
+import { hasLandmarkArt } from "../render/art/sites.js";
+import { signatureId } from "../render/art/city/signature.js";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, " ").trim();
 const MAX = 8;
+
+// Landmark sites (drawn art) and signatures (drawn city art) as searchable entries.
+function landmarkEntries(opts) {
+  const out = [];
+  const sites = opts.landmarks?.sites || [];
+  for (const s of sites) {
+    if (!hasLandmarkArt(s.art)) {
+      continue;
+    }
+    const prov = (opts.provinces || []).find((p) => p.pruid === s.province);
+    out.push({ name: s.name, sub: "Landmark · " + (prov?.name || ""), site: s });
+  }
+  for (const sig of opts.landmarks?.signatures || []) {
+    const city = (opts.cities || []).find((c) => c.id === sig.city);
+    if (city && signatureId(city)) {
+      out.push({ name: sig.name, sub: "Landmark · " + city.name, city });
+    }
+  }
+  return out;
+}
 
 export function searchEntries(opts) {
   const entries = [];
@@ -19,6 +42,10 @@ export function searchEntries(opts) {
     entries.push({ kind: "province", index, name: s.name, n: norm(s.name), full: norm(s.abbr),
       codes, pop: s.population || 0, sub: s.territory ? "Territory" : "Province", label: s.name });
   });
+  for (const e of landmarkEntries(opts)) {
+    entries.push({ kind: "landmark", ...e, n: norm(e.name), full: "", pop: 0,
+      label: e.name });
+  }
   return entries;
 }
 

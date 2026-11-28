@@ -124,7 +124,7 @@ export function platesLayer(m, on, app, wonders, forts) {
   };
   return {
     id: "plates", z: 82, minRpx: 30,
-    visible: () => (!!on.wonders && m.wonders.length > 0)
+    visible: () => (!!on.wonders && (m.wonders.length > 0 || m.landmarks.length > 0))
       || (!!on.military && m.installations.length > 0),
     sig: () => `v${m.version}|${on.wonders ? 1 : 0}${on.military ? 1 : 0}|${cvKey()}`,
     draw(ctx, vp, w, o) {

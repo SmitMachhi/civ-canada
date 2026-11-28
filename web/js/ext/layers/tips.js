@@ -3,6 +3,7 @@
 // CFAF covers three modes and understates air; the trade arc is a drawing aid).
 import { esc, compact, int } from "../../format.js";
 import { missingText } from "./airportMissing.js";
+import { landmarkTip } from "./tipsLandmark.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
 const num = (n, d = 1) => (n == null || !Number.isFinite(n) ? "–" : compact(n));
@@ -163,8 +164,14 @@ export const tips = {
     if (rule?.text) {
       lines.push(muted(esc(rule.text)));
     }
+    const art = m.wonderArt?.get(x.id);
+    if (art) {
+      const note = m.data.landmarks?.editorial || "";
+      lines.push(muted(`Drawn as ${esc(art.name)}. ${esc(note)}`));
+    }
     return lines.join("<br>");
   },
+  landmark: landmarkTip,
   route(rt, m) {
     const r = rt.route;
     const t = m.data.trade || {};
