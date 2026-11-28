@@ -91,10 +91,18 @@ function shareVignette(c, g, W, H, snap, k) {
     g.fillStyle = gr;
     g.fillRect(rx, ry, rw, rh);
   };
-  if (wx0 > -fade) band(0, 0, wx0 + fade, 0, 0, 0, Math.max(0, wx0 + fade), H);
-  if (wx1 < W + fade) band(W, 0, wx1 - fade, 0, wx1 - fade, 0, W - (wx1 - fade), H);
-  if (wy0 > -fade) band(0, 0, 0, wy0 + fade, 0, 0, W, Math.max(0, wy0 + fade));
-  if (wy1 < H + fade) band(0, H, 0, wy1 - fade, 0, wy1 - fade, W, H - (wy1 - fade));
+  if (wx0 > -fade) {
+    band(0, 0, wx0 + fade, 0, 0, 0, Math.max(0, wx0 + fade), H);
+  }
+  if (wx1 < W + fade) {
+    band(W, 0, wx1 - fade, 0, wx1 - fade, 0, W - (wx1 - fade), H);
+  }
+  if (wy0 > -fade) {
+    band(0, 0, 0, wy0 + fade, 0, 0, W, Math.max(0, wy0 + fade));
+  }
+  if (wy1 < H + fade) {
+    band(0, H, 0, wy1 - fade, 0, wy1 - fade, W, H - (wy1 - fade));
+  }
   const r = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.55,
     W / 2, H / 2, Math.hypot(W, H) / 2);
   r.addColorStop(0, deep(0));

@@ -10,7 +10,9 @@ import { selectCity, selectProvince } from "./selection.js";
 
 function setBtn(id, html) {
   const b = document.getElementById(id);
-  if (b) b.innerHTML = html;
+  if (b) {
+    b.innerHTML = html;
+  }
   return b;
 }
 
@@ -19,7 +21,9 @@ export function initTopbar(c) {
   setBtn("btn-help", icon("help", "?", { size: 15 }));
   setBtn("btn-pedia", `${icon("pedia", "📖", { size: 16 })}<span class="lbl">Almanac</span>`);
   const searchIc = document.querySelector(".search-ic");
-  if (searchIc) searchIc.innerHTML = icon("search", "🔍", { size: 14 });
+  if (searchIc) {
+    searchIc.innerHTML = icon("search", "🔍", { size: 14 });
+  }
   document.querySelector(".search-kbd")?.setAttribute("title", "Press / or Ctrl K to search");
 
   c.search = initSearch({
@@ -29,8 +33,11 @@ export function initTopbar(c) {
       population: c.provinces?.[i]?.population, territory: !!c.provinces?.[i]?.territory,
     })),
     onPick(r) {
-      if (r.kind === "city") selectCity(c, r.city, { fly: true });
-      else selectProvince(c, r.index, { fly: true });
+      if (r.kind === "city") {
+        selectCity(c, r.city, { fly: true });
+      } else {
+        selectProvince(c, r.index, { fly: true });
+      }
     },
   });
 
@@ -55,8 +62,12 @@ export function initTopbar(c) {
 
 function focusPanel() {
   const p = document.getElementById("city-panel");
-  if (!p || p.hidden) return;
-  if (!p.hasAttribute("tabindex")) p.tabIndex = -1;
+  if (!p || p.hidden) {
+    return;
+  }
+  if (!p.hasAttribute("tabindex")) {
+    p.tabIndex = -1;
+  }
   p.focus({ preventScroll: true });
 }
 
@@ -76,8 +87,12 @@ export function initReports(c) {
     },
     onLens: (id) => {
       const lens = c.lensById.get(id);
-      if (!lens) return;
-      if (lens !== c.state.lens) setLens(c, lens);
+      if (!lens) {
+        return;
+      }
+      if (lens !== c.state.lens) {
+        setLens(c, lens);
+      }
       c.dock.remember(lens.id);
     },
   });

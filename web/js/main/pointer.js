@@ -13,8 +13,9 @@ function onPointerDown(c, e) {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
   c.cam.stop();
-  if (pointers.size === 1) input.drag = { moved: 0 };
-  else if (pointers.size === 2) {
+  if (pointers.size === 1) {
+    input.drag = { moved: 0 };
+  } else if (pointers.size === 2) {
     input.drag = { moved: 99 }; // a two-finger gesture is never a tap
     const [a, b] = [...pointers.values()];
     const dist = Math.hypot(a.x - b.x, a.y - b.y);
@@ -27,7 +28,9 @@ function onPointerMove(c, e) {
   const { pointers, cam, input } = c;
   const p = pointers.get(e.pointerId);
   if (!p) {
-    if (e.pointerType === "mouse") hover(c, e.clientX, e.clientY);
+    if (e.pointerType === "mouse") {
+      hover(c, e.clientX, e.clientY);
+    }
     return;
   }
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
@@ -37,7 +40,9 @@ function onPointerMove(c, e) {
     // Two pointers: zoom about their midpoint and pan with it.
     const [a, b] = [...pointers.values()];
     const dist = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-    if (input.pinch.dist > 0 && dist > 0) cam.zoomAt(cx, cy, dist / input.pinch.dist);
+    if (input.pinch.dist > 0 && dist > 0) {
+      cam.zoomAt(cx, cy, dist / input.pinch.dist);
+    }
     c.gestureZoom = true;
     cam.panBy(cx - input.pinch.cx, cy - input.pinch.cy);
     input.pinch = { dist, cx, cy };
@@ -59,16 +64,22 @@ function onPointerMove(c, e) {
 function onPointerUp(c, e) {
   const { pointers, input } = c;
   pointers.delete(e.pointerId);
-  if (pointers.size < 2) input.pinch = null;
+  if (pointers.size < 2) {
+    input.pinch = null;
+  }
   if (c.gestureZoom && pointers.size < 2) {
     c.gestureZoom = false;
     c.requestDraw(); // render the settled zoom
   }
-  if (pointers.size > 0) return;
+  if (pointers.size > 0) {
+    return;
+  }
   c.canvas.classList.remove("dragging");
   const wasTap = input.drag && input.drag.moved <= 4;
   input.drag = null;
-  if (!wasTap) return;
+  if (!wasTap) {
+    return;
+  }
   const mx = e.clientX, my = e.clientY;
   const now = performance.now();
   const last = input.lastTap;
@@ -113,7 +124,9 @@ function onTap(c, e, mx, my) {
 function clickAt(c, ev, lh, city, owner) {
   const { state, modes } = c;
   const layerClick = () => {
-    if (!lh || typeof lh.layer.click !== "function") return false;
+    if (!lh || typeof lh.layer.click !== "function") {
+      return false;
+    }
     try {
       return lh.layer.click(lh.item, ev) === true;
     } catch (err) {
@@ -121,14 +134,25 @@ function clickAt(c, ev, lh, city, owner) {
       return false;
     }
   };
-  if (!modes.mode && layerClick()) return;
-  if (c.events.emit("mapclick", ev)) return;
-  if (modes.mode && layerClick()) return;
-  if (city) selectCity(c, city);
-  else if (owner >= 0) {
+  if (!modes.mode && layerClick()) {
+    return;
+  }
+  if (c.events.emit("mapclick", ev)) {
+    return;
+  }
+  if (modes.mode && layerClick()) {
+    return;
+  }
+  if (city) {
+    selectCity(c, city);
+  } else if (owner >= 0) {
     // On phones the bottom sheet would hide the province, so bring it into the visible part.
-    if (owner !== state.selectedProvince) selectProvince(c, owner, { fly: isMobile() });
-  } else if (state.selectedCity || state.selectedProvince != null) clearSelection(c);
+    if (owner !== state.selectedProvince) {
+      selectProvince(c, owner, { fly: isMobile() });
+    }
+  } else if (state.selectedCity || state.selectedProvince != null) {
+    clearSelection(c);
+  }
 }
 
 function onWheel(c, e) {
@@ -155,11 +179,15 @@ export function installPointer(c) {
     canvas.classList.remove("dragging");
   });
   canvas.addEventListener("pointerleave", () => {
-    if (pointers.size) return;
+    if (pointers.size) {
+      return;
+    }
     c.state.hoverCell = -1;
     hideTooltip();
     c.requestDraw();
-    if (c.events.has("hover")) emitHover(c, -1, null, null);
+    if (c.events.has("hover")) {
+      emitHover(c, -1, null, null);
+    }
   });
   canvas.addEventListener("wheel", (e) => onWheel(c, e), { passive: false });
   canvas.addEventListener("dblclick", (e) => e.preventDefault()); // handled in pointerup

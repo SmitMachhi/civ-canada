@@ -11,12 +11,22 @@ export function landBox(w, world) {
   const g = w.grid, own = w.raw.owner;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < g.size; i++) {
-    if (!(own[i] >= 0)) continue;
+    if (!(own[i] >= 0)) {
+      continue;
+    }
     const x = g.cx(i), y = g.cy(i);
-    if (x < x0) x0 = x;
-    if (x > x1) x1 = x;
-    if (y < y0) y0 = y;
-    if (y > y1) y1 = y;
+    if (x < x0) {
+      x0 = x;
+    }
+    if (x > x1) {
+      x1 = x;
+    }
+    if (y < y0) {
+      y0 = y;
+    }
+    if (y > y1) {
+      y1 = y;
+    }
   }
   if (!Number.isFinite(x0)) {
     return { x0: HOME_M, y0: HOME_M, x1: world.width - HOME_M, y1: world.height - HOME_M };
@@ -66,7 +76,9 @@ export function homeView(c) {
 
 function home(c) {
   const { cam } = c;
-  if (!(cam.w > 160 && cam.h > 160)) return false; // hidden or still being laid out
+  if (!(cam.w > 160 && cam.h > 160)) {
+    return false; // hidden or still being laid out
+  }
   const h = homeView(c);
   cam.stop();
   cam.scale = h.s;
@@ -85,8 +97,11 @@ export function resize(c) {
   canvas.height = Math.round(ch * c.dpr);
   cam.resize(cw, ch);
   // Keep refitting until the user has moved the map (the first layout may be tiny or hidden).
-  if (!c.userMoved || !(cam.scale > 0)) home(c);
-  else updateMinScale(c);
+  if (!c.userMoved || !(cam.scale > 0)) {
+    home(c);
+  } else {
+    updateMinScale(c);
+  }
   c.requestDraw();
   c.events.emit("resize", { w: cam.w, h: cam.h, dpr: c.dpr });
 }

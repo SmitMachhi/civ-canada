@@ -13,15 +13,23 @@ export function parseHash(hash) {
     province: p.get("province") || null, at: null,
   };
   const at = (p.get("at") || "").split(",").map(Number);
-  if (at.length === 3 && at.every(Number.isFinite)) out.at = at;
+  if (at.length === 3 && at.every(Number.isFinite)) {
+    out.at = at;
+  }
   return out;
 }
 
 export function formatHash(o) {
   const parts = [];
-  if (o.lens) parts.push(`lens=${encodeURIComponent(o.lens)}`);
-  if (o.city) parts.push(`city=${encodeURIComponent(o.city)}`);
-  if (o.province) parts.push(`province=${encodeURIComponent(o.province)}`);
+  if (o.lens) {
+    parts.push(`lens=${encodeURIComponent(o.lens)}`);
+  }
+  if (o.city) {
+    parts.push(`city=${encodeURIComponent(o.city)}`);
+  }
+  if (o.province) {
+    parts.push(`province=${encodeURIComponent(o.province)}`);
+  }
   if (o.at) {
     const zoom = (+o.at[2]).toFixed(2).replace(/\.?0+$/, "") || "0";
     parts.push(`at=${Math.round(o.at[0])},${Math.round(o.at[1])},${zoom}`);
@@ -34,8 +42,11 @@ const sig = (o) => `${o.lens || ""}|${o.city || ""}|${o.province || ""}`;
 // Some sandboxes forbid history writes: the app still works, the link just doesn't update.
 function setUrl(url, push) {
   try {
-    if (push) history.pushState(null, "", url);
-    else history.replaceState(null, "", url);
+    if (push) {
+      history.pushState(null, "", url);
+    } else {
+      history.replaceState(null, "", url);
+    }
   } catch {
     /* see above */
   }
@@ -45,8 +56,12 @@ function setUrl(url, push) {
 // st = {timer, lastWritten, entrySig, applying}, shared with initUrlState.
 function writeUrl(st, opts, schedule, force) {
   st.timer = 0;
-  if (st.applying) return;
-  if (!force && opts.busy?.()) return schedule(); // wait for the camera to settle
+  if (st.applying) {
+    return;
+  }
+  if (!force && opts.busy?.()) {
+    return schedule(); // wait for the camera to settle
+  }
   const o = opts.read();
   const hash = formatHash(o);
   if (hash !== location.hash && (hash || location.hash)) {
@@ -85,7 +100,9 @@ export function initUrlState(opts) {
   }
 
   const onNav = () => {
-    if (location.hash === st.lastWritten) return;
+    if (location.hash === st.lastWritten) {
+      return;
+    }
     clearTimeout(st.timer);
     applyCurrent(false);
   };

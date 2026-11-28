@@ -4,10 +4,14 @@
 export async function loadJSON(name, optional = false) {
   try {
     const r = await fetch(`data/${name}.json`);
-    if (!r.ok) throw new Error(`data/${name}.json: HTTP ${r.status}`);
+    if (!r.ok) {
+      throw new Error(`data/${name}.json: HTTP ${r.status}`);
+    }
     return await r.json();
   } catch (err) {
-    if (optional) return null;
+    if (optional) {
+      return null;
+    }
     throw err;
   }
 }
@@ -39,7 +43,9 @@ export function createDataLoader(app, events) {
     if (!dataLoads.has(name)) {
       dataLoads.set(name, loadJSON(name, true).then((d) => {
         // A lens's values that failed to load are fetched again on the next ask (a retry).
-        if (d == null && name.startsWith("lenses/")) dataLoads.delete(name);
+        if (d == null && name.startsWith("lenses/")) {
+          dataLoads.delete(name);
+        }
         app.data[name] = d ?? null;
         events.emit("data", { name, data: app.data[name] });
         return app.data[name];

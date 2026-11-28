@@ -44,9 +44,13 @@ export function onDocksChanged(c) {
   const { cam, landBox: lb } = c;
   const prevD = c.lastDocks, now = dockState(c);
   c.lastDocks = now;
-  if (prevD.l === now.l && prevD.r === now.r && prevD.open === now.open) return;
+  if (prevD.l === now.l && prevD.r === now.r && prevD.open === now.open) {
+    return;
+  }
   updateMinScale(c);
-  if (cam.moving || !(cam.w > 160 && cam.h > 160) || !(cam.scale > 0)) return;
+  if (cam.moving || !(cam.w > 160 && cam.h > 160) || !(cam.scale > 0)) {
+    return;
+  }
   const panel = panelShown(c);
   const a = visibleArea(c, panel, now);
   const acx = (a.x0 + a.x1) / 2, acy = (a.y0 + a.y1) / 2;
@@ -102,17 +106,29 @@ export function focusCity(c, city) {
 }
 
 function provinceBox(c, idx) {
-  if (c.provinceBoxes.has(idx)) return c.provinceBoxes.get(idx);
+  if (c.provinceBoxes.has(idx)) {
+    return c.provinceBoxes.get(idx);
+  }
   const { w } = c;
   const g = w.grid;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < g.size; i++) {
-    if (w.raw.owner[i] !== idx) continue;
+    if (w.raw.owner[i] !== idx) {
+      continue;
+    }
     const x = g.cx(i), y = g.cy(i);
-    if (x < x0) x0 = x;
-    if (x > x1) x1 = x;
-    if (y < y0) y0 = y;
-    if (y > y1) y1 = y;
+    if (x < x0) {
+      x0 = x;
+    }
+    if (x > x1) {
+      x1 = x;
+    }
+    if (y < y0) {
+      y0 = y;
+    }
+    if (y > y1) {
+      y1 = y;
+    }
   }
   const box = Number.isFinite(x0)
     ? { x0: x0 - g.R, y0: y0 - g.R, x1: x1 + g.R, y1: y1 + g.R } : null;
@@ -144,7 +160,9 @@ export function fitBounds(c, x0, y0, x1, y1, {
 
 export function focusProvince(c, idx) {
   const b = provinceBox(c, idx);
-  if (!b) return;
+  if (!b) {
+    return;
+  }
   const a = visibleArea(c, true);
   const pad = 36;
   const s = Math.min((a.x1 - a.x0 - 2 * pad) / (b.x1 - b.x0),

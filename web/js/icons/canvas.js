@@ -10,7 +10,9 @@ const SPRITE_MAX = 1200;
 const sprites = new Map(); // key -> {canvas, logical}
 
 function newCanvas(w, h) {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  if (typeof OffscreenCanvas !== 'undefined') {
+    return new OffscreenCanvas(w, h);
+  }
   if (typeof document !== 'undefined') {
     const cv = document.createElement('canvas');
     cv.width = w;
@@ -34,12 +36,16 @@ function sprite(key, size, scale, o) {
   const px = Math.max(1, Math.ceil(logical * scale));
   const canvas = newCanvas(px, px);
   const c = canvas && canvas.getContext('2d');
-  if (!c) return null;
+  if (!c) {
+    return null;
+  }
   c.scale(px / logical, px / logical);
   paintIcon(c, key, logical / 2, logical / 2, size, o);
   sp = { canvas, logical };
   sprites.set(id, sp);
-  if (sprites.size > SPRITE_MAX) sprites.delete(sprites.keys().next().value);
+  if (sprites.size > SPRITE_MAX) {
+    sprites.delete(sprites.keys().next().value);
+  }
   return sp;
 }
 
@@ -59,7 +65,9 @@ export function clearIconCache() {
  */
 export function drawIcon(ctx, id, x, y, size, opts = {}) {
   const key = resolve(id);
-  if (!key || !(size > 0)) return !!key;
+  if (!key || !(size > 0)) {
+    return !!key;
+  }
   const o = {
     medallion: opts.medallion ?? true,
     shadow: opts.shadow ?? true,

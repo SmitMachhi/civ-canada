@@ -33,7 +33,9 @@ function setMode(M, name, p = {}) {
 
 /** Esc handling for main.js: true if the active mode handled the key. */
 function escape(M) {
-  if (!M.current) return false;
+  if (!M.current) {
+    return false;
+  }
   const def = M.modes.get(M.current);
   let keep = false;
   try {
@@ -41,7 +43,9 @@ function escape(M) {
   } catch (err) {
     console.error(`mode "${M.current}" onEscape() failed`, err);
   }
-  if (!keep) setMode(M, null);
+  if (!keep) {
+    setMode(M, null);
+  }
   return true;
 }
 
@@ -62,7 +66,9 @@ export function createModes(app) {
     }
     M.modes.set(name, def);
     return () => {
-      if (M.current === name) setMode(M, null);
+      if (M.current === name) {
+        setMode(M, null);
+      }
       M.modes.delete(name);
     };
   }

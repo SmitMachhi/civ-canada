@@ -14,18 +14,24 @@ function layout(U) {
     const isOpen = !!(el && !el.hidden);
     const wpx = isOpen && !isPhone() ? Math.round(el.getBoundingClientRect().width) : 0;
     // Phones report width 0 (docks are bottom sheets), so opening / closing counts as a change too.
-    if (wpx !== widths[side] || isOpen !== open[side]) changed = true;
+    if (wpx !== widths[side] || isOpen !== open[side]) {
+      changed = true;
+    }
     widths[side] = wpx;
     open[side] = isOpen;
     document.body.style.setProperty(`--dock-${side}`, `${wpx}px`);
   }
   const anyOpen = !!(docks.left && !docks.left.hidden) || !!(docks.right && !docks.right.hidden);
   document.body.classList.toggle("dock-open", anyOpen);
-  if (changed) U.onLayout?.();
+  if (changed) {
+    U.onLayout?.();
+  }
 }
 
 function dock(U, side = "left", { width = 380, label = "" } = {}) {
-  if (side !== "left" && side !== "right") throw new Error('dock side must be "left" or "right"');
+  if (side !== "left" && side !== "right") {
+    throw new Error('dock side must be "left" or "right"');
+  }
   let el = U.docks[side];
   if (!el) {
     el = document.createElement("aside");
@@ -36,7 +42,9 @@ function dock(U, side = "left", { width = 380, label = "" } = {}) {
     U.docks[side] = el;
     U.ro?.observe(el);
   }
-  if (label) el.setAttribute("aria-label", label);
+  if (label) {
+    el.setAttribute("aria-label", label);
+  }
   el.style.setProperty("--dock-w", `${Math.max(200, Math.round(width))}px`);
   el.hidden = false;
   layout(U);
@@ -45,7 +53,9 @@ function dock(U, side = "left", { width = 380, label = "" } = {}) {
 
 function undock(U, side) {
   const el = U.docks[side];
-  if (!el || el.hidden) return;
+  if (!el || el.hidden) {
+    return;
+  }
   el.hidden = true;
   el.innerHTML = "";
   layout(U);
@@ -53,18 +63,28 @@ function undock(U, side) {
 
 function addTopButton({ id, icon: ic, label = "", onClick, title = "" } = {}) {
   const host = document.querySelector("#topbar .tb-buttons");
-  if (!host) return null;
-  if (id) document.getElementById(id)?.remove();
+  if (!host) {
+    return null;
+  }
+  if (id) {
+    document.getElementById(id)?.remove();
+  }
   const b = document.createElement("button");
-  if (id) b.id = id;
+  if (id) {
+    b.id = id;
+  }
   b.type = "button";
   b.className = "btn btn-ext" + (label ? "" : " btn-icon");
-  if (title) b.title = title;
+  if (title) {
+    b.title = title;
+  }
   b.setAttribute("aria-label", title || label || id || "button");
   const glyph = ic ? (hasIcon(ic) ? icon(ic, "•", { size: 15 })
     : `<span class="emoji" aria-hidden="true">${esc(ic)}</span>`) : "";
   b.innerHTML = `${glyph}${label ? `<span class="lbl">${esc(label)}</span>` : ""}`;
-  if (onClick) b.addEventListener("click", (e) => onClick(e, b));
+  if (onClick) {
+    b.addEventListener("click", (e) => onClick(e, b));
+  }
   // Extension buttons go before the built-in ones (Share, Help, Almanac), in the order they were
   // added.
   const firstBuiltIn = host.querySelector("#btn-share") || host.firstChild;

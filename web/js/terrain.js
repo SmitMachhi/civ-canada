@@ -53,7 +53,9 @@ export function resolveTables(tables) {
   const out = {};
   for (const key of ["water", "relief", "cover"]) {
     const byId = new Map(DEFAULT_TABLES[key].map((t) => [t.id, { ...t }]));
-    for (const t of tables?.[key] || []) byId.set(t.id, { ...(byId.get(t.id) || {}), ...t });
+    for (const t of tables?.[key] || []) {
+      byId.set(t.id, { ...(byId.get(t.id) || {}), ...t });
+    }
     out[key] = [...byId.values()].sort((a, b) => a.id - b.id);
   }
   return out;
@@ -66,7 +68,9 @@ const ELEV_STOPS = [
 ].map(([e, c]) => [e, parseHex(c)]);
 
 export function elevColor(elev) {
-  if (elev <= ELEV_STOPS[0][0]) return ELEV_STOPS[0][1];
+  if (elev <= ELEV_STOPS[0][0]) {
+    return ELEV_STOPS[0][1];
+  }
   for (let k = 1; k < ELEV_STOPS.length; k++) {
     const [e1, c1] = ELEV_STOPS[k];
     if (elev <= e1) {

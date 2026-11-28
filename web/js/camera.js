@@ -31,9 +31,13 @@ export class Camera {
   // Frames the rectangle. Returns false (and changes nothing) while the viewport is too small to be
   // real, e.g. a hidden tab or an iframe that is still being laid out.
   fit(x0, y0, x1, y1, pad = 40) {
-    if (!(this.w > 2 * pad + 20 && this.h > 2 * pad + 20)) return false;
+    if (!(this.w > 2 * pad + 20 && this.h > 2 * pad + 20)) {
+      return false;
+    }
     const s = Math.min((this.w - 2 * pad) / (x1 - x0), (this.h - 2 * pad) / (y1 - y0));
-    if (!(s > 0) || !Number.isFinite(s)) return false;
+    if (!(s > 0) || !Number.isFinite(s)) {
+      return false;
+    }
     this.scale = s;
     this.fitScale = s;
     this.minScale = s * 0.6;
@@ -137,7 +141,9 @@ export class Camera {
       if (Math.abs(Math.log(ratio)) < 0.002) {
         this.zoomAt(z.sx, z.sy, ratio);
         this.zoomTarget = null;
-      } else this.zoomAt(z.sx, z.sy, ratio ** k);
+      } else {
+        this.zoomAt(z.sx, z.sy, ratio ** k);
+      }
     }
     return this.moving;
   }

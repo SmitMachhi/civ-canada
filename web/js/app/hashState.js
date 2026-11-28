@@ -16,7 +16,9 @@ function readExtras(H) {
     } catch (err) {
       console.error(`hash key "${key}" get() failed`, err);
     }
-    if (v != null && v !== "") out.push([key, String(v)]);
+    if (v != null && v !== "") {
+      out.push([key, String(v)]);
+    }
   }
   return out;
 }
@@ -24,7 +26,9 @@ function readExtras(H) {
 function format(core, ex) {
   const base = formatHash(core);
   const tail = ex.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
-  if (!tail) return base;
+  if (!tail) {
+    return base;
+  }
   return base ? `${base}&${tail}` : `#${tail}`;
 }
 
@@ -39,8 +43,12 @@ function hashSig(H, hash) {
 
 function write(H, force = false) {
   H.timer = 0;
-  if (H.applying) return;
-  if (!force && H.opts.busy?.()) return schedule(H); // wait for the camera to settle
+  if (H.applying) {
+    return;
+  }
+  if (!force && H.opts.busy?.()) {
+    return schedule(H); // wait for the camera to settle
+  }
   const core = H.opts.read();
   // keys of the loaded link whose extension has not registered yet stay as they were
   const ex = [...readExtras(H), ...H.pending];
@@ -52,8 +60,11 @@ function write(H, force = false) {
   const url = location.pathname + location.search + (hash || "");
   const s = sig(core, ex);
   try {
-    if (s !== H.entrySig) history.pushState(null, "", url);
-    else history.replaceState(null, "", url);
+    if (s !== H.entrySig) {
+      history.pushState(null, "", url);
+    } else {
+      history.replaceState(null, "", url);
+    }
   } catch {
     /* some sandboxes forbid history writes: the app still works, the link just doesn't update */
   }
@@ -82,7 +93,9 @@ function applyCurrent(H, initial = false) {
   H.applying = true;
   try {
     H.opts.apply(parseHash(location.hash), { initial });
-    for (const [key, h] of H.extras) setExtra(key, h, p.get(key));
+    for (const [key, h] of H.extras) {
+      setExtra(key, h, p.get(key));
+    }
   } finally {
     H.applying = false;
   }
@@ -91,7 +104,9 @@ function applyCurrent(H, initial = false) {
 }
 
 function register(H, key, h) {
-  if (CORE_KEYS.has(key)) throw new Error(`hash key "${key}" is reserved`);
+  if (CORE_KEYS.has(key)) {
+    throw new Error(`hash key "${key}" is reserved`);
+  }
   if (!h || typeof h.get !== "function" || typeof h.set !== "function") {
     throw new Error("hash.register needs {get, set}");
   }
@@ -100,7 +115,9 @@ function register(H, key, h) {
   H.pending.delete(key);
   if (v != null) {
     queueMicrotask(() => {
-      if (H.extras.get(key) !== h) return;
+      if (H.extras.get(key) !== h) {
+        return;
+      }
       H.applying = true;
       try {
         setExtra(key, h, v);
@@ -111,7 +128,9 @@ function register(H, key, h) {
     });
   }
   return () => {
-    if (H.extras.get(key) === h) H.extras.delete(key);
+    if (H.extras.get(key) === h) {
+      H.extras.delete(key);
+    }
   };
 }
 
@@ -137,7 +156,9 @@ export function createHashState(opts) {
   H.pending = new Map([...params(location.hash)].filter(([k]) => !CORE_KEYS.has(k)));
   H.entrySig = hashSig(H, location.hash);
   const onNav = () => {
-    if (location.hash === H.lastWritten) return;
+    if (location.hash === H.lastWritten) {
+      return;
+    }
     clearTimeout(H.timer);
     applyCurrent(H, false);
   };

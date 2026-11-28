@@ -67,7 +67,9 @@ export const ALIASES = {
 };
 
 export const ICONS = { ...RAW };
-for (const [a, t] of Object.entries(ALIASES)) ICONS[a] = RAW[t];
+for (const [a, t] of Object.entries(ALIASES)) {
+  ICONS[a] = RAW[t];
+}
 
 export const resolve = (id) => (RAW[id] ? id : ALIASES[id] && RAW[ALIASES[id]] ? ALIASES[id]
     : null);

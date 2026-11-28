@@ -34,16 +34,36 @@ const ownsArrows = (t) => t && t !== document.body && (t.getAttribute?.("role") 
 // Esc closes the topmost thing: help, search, share, a top-bar report, lens picker, Almanac, then
 // the panel.
 function escape(c) {
-  if (c.help.isOpen) return c.help.close();
-  if (c.search.isOpen) return c.search.close();
-  if (c.share.isOpen) return c.share.close();
-  if (c.reports.isOpen) return c.reports.close();
-  if (c.dock.pickerOpen) return c.dock.closePicker();
-  if (c.mapToggles.isOpen) return c.mapToggles.close();
-  if (c.pedia.isOpen) return c.pedia.close();
-  if (c.modes.escape()) return; // the active mode (e.g. the City view) goes before the panels
-  if (c.events.emit("escape", {})) return;
-  if (c.state.selectedCity || c.state.selectedProvince != null) return clearSelection(c);
+  if (c.help.isOpen) {
+    return c.help.close();
+  }
+  if (c.search.isOpen) {
+    return c.search.close();
+  }
+  if (c.share.isOpen) {
+    return c.share.close();
+  }
+  if (c.reports.isOpen) {
+    return c.reports.close();
+  }
+  if (c.dock.pickerOpen) {
+    return c.dock.closePicker();
+  }
+  if (c.mapToggles.isOpen) {
+    return c.mapToggles.close();
+  }
+  if (c.pedia.isOpen) {
+    return c.pedia.close();
+  }
+  if (c.modes.escape()) {
+    return; // the active mode (e.g. the City view) goes before the panels
+  }
+  if (c.events.emit("escape", {})) {
+    return;
+  }
+  if (c.state.selectedCity || c.state.selectedProvince != null) {
+    return clearSelection(c);
+  }
 }
 
 function zoomKey(c, f) {
@@ -53,25 +73,33 @@ function zoomKey(c, f) {
 }
 
 function onKeyDown(c, e) {
-  if (e.defaultPrevented) return;
+  if (e.defaultPrevented) {
+    return;
+  }
   const { help, pedia, search } = c;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if ((e.metaKey || e.ctrlKey) && !e.altKey && k === "k") {
     e.preventDefault();
-    if (!help.isOpen && !pedia.isOpen) search.focus();
+    if (!help.isOpen && !pedia.isOpen) {
+      search.focus();
+    }
     return;
   }
   if (k === "Escape") {
     escape(c);
     return;
   }
-  if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) {
+    return;
+  }
   if (k === "?") {
     e.preventDefault();
     help.toggle();
     return;
   }
-  if (help.isOpen || pedia.isOpen) return;
+  if (help.isOpen || pedia.isOpen) {
+    return;
+  }
   if (k === "/") {
     e.preventDefault();
     search.focus();
@@ -79,21 +107,27 @@ function onKeyDown(c, e) {
     e.preventDefault();
     c.held.add(k);
     updatePan(c);
-  } else if (k === "+" || k === "=") zoomKey(c, 1.5);
-  else if (k === "-" || k === "_") zoomKey(c, 1 / 1.5);
-  else if (k === "l") {
+  } else if (k === "+" || k === "=") {
+    zoomKey(c, 1.5);
+  } else if (k === "-" || k === "_") {
+    zoomKey(c, 1 / 1.5);
+  } else if (k === "l") {
     const all = [null, ...c.lensFile.lenses];
     const step = e.shiftKey ? -1 : 1;
     const at = all.indexOf(c.pendingLens === undefined ? c.state.lens : c.pendingLens);
     setLens(c, all[(at + step + all.length) % all.length]);
-  } else if (k === "r" && c.w.resources) c.resBtn?.click();
+  } else if (k === "r" && c.w.resources) {
+    c.resBtn?.click();
+  }
 }
 
 export function installKeyboard(c) {
   window.addEventListener("keydown", (e) => onKeyDown(c, e));
   window.addEventListener("keyup", (e) => {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (c.held.delete(k)) updatePan(c);
+    if (c.held.delete(k)) {
+      updatePan(c);
+    }
   });
   window.addEventListener("blur", () => {
     c.held.clear();

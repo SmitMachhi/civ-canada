@@ -46,16 +46,26 @@ function readHash(c) {
 function applyHash(c, p, { initial }) {
   const { state, cam } = c;
   const lens = p.lens ? c.lensById.get(p.lens) || null : null;
-  if (lens !== state.lens || state.band) setLens(c, lens);
-  if (lens) c.dock.remember(lens.id);
+  if (lens !== state.lens || state.band) {
+    setLens(c, lens);
+  }
+  if (lens) {
+    c.dock.remember(lens.id);
+  }
   const city = p.city ? c.cities.find((x) => x.id === p.city) : null;
   const sIdx = p.province ? provinceFromHash(c, p.province) : -1;
   c.provinceHashRef = sIdx >= 0 ? { idx: sIdx, raw: p.province } : null;
   if (city) {
-    if (city !== state.selectedCity) selectCity(c, city, { fly: !p.at });
+    if (city !== state.selectedCity) {
+      selectCity(c, city, { fly: !p.at });
+    }
   } else if (sIdx >= 0) {
-    if (sIdx !== state.selectedProvince) selectProvince(c, sIdx, { fly: !p.at });
-  } else if (state.selectedCity || state.selectedProvince != null) clearSelection(c);
+    if (sIdx !== state.selectedProvince) {
+      selectProvince(c, sIdx, { fly: !p.at });
+    }
+  } else if (state.selectedCity || state.selectedProvince != null) {
+    clearSelection(c);
+  }
   if (p.at) {
     const [x, y, z] = p.at;
     const s = cam.clampScale(fitScale(c) * 2 ** z);
@@ -65,7 +75,9 @@ function applyHash(c, p, { initial }) {
       cam.y = y;
       cam.scale = s;
       cam.clamp();
-    } else cam.flyTo(x, y, s, 650);
+    } else {
+      cam.flyTo(x, y, s, 650);
+    }
     c.userMoved = true;
   } else if (!initial && !city && sIdx < 0) {
     const h = homeView(c);

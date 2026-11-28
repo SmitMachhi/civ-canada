@@ -9,22 +9,32 @@
 export function createEmitter() {
   const handlers = new Map();
   const on = (name, fn) => {
-    if (!handlers.has(name)) handlers.set(name, []);
+    if (!handlers.has(name)) {
+      handlers.set(name, []);
+    }
     handlers.get(name).push(fn);
     return () => off(name, fn);
   };
   const off = (name, fn) => {
     const list = handlers.get(name);
-    if (!list) return;
+    if (!list) {
+      return;
+    }
     const k = list.indexOf(fn);
-    if (k >= 0) list.splice(k, 1);
+    if (k >= 0) {
+      list.splice(k, 1);
+    }
   };
   const emit = (name, payload) => {
     const list = handlers.get(name);
-    if (!list || !list.length) return false;
+    if (!list || !list.length) {
+      return false;
+    }
     for (const fn of [...list]) {
       try {
-        if (fn(payload) === true) return true;
+        if (fn(payload) === true) {
+          return true;
+        }
       } catch (err) {
         console.error(`app "${name}" handler failed`, err);
       }

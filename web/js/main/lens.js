@@ -24,7 +24,9 @@ export function initLens(c) {
 }
 
 function rebuildMinimap(c) {
-  if (c.minimapQueued) return;
+  if (c.minimapQueued) {
+    return;
+  }
   c.minimapQueued = true;
   requestAnimationFrame(() => {
     c.minimapQueued = false;
@@ -34,9 +36,13 @@ function rebuildMinimap(c) {
 
 /** Promise<lens>: the lens with its `values` attached (loaded once, through app.loadData). */
 export function ensureLensValues(c, lens) {
-  if (lens.values) return Promise.resolve(lens);
+  if (lens.values) {
+    return Promise.resolve(lens);
+  }
   return c.loadData(`lenses/${lens.id}`).then(() => {
-    if (!lens.values) throw new Error(`data/lenses/${lens.id}.json: missing or malformed`);
+    if (!lens.values) {
+      throw new Error(`data/lenses/${lens.id}.json: missing or malformed`);
+    }
     return lens;
   });
 }
@@ -52,9 +58,13 @@ export function setLens(c, lens) {
   c.dock.setLoading(lens && !lens.values ? lens : null);
   if (lens && !lens.values) {
     ensureLensValues(c, lens).then(() => {
-      if (c.pendingLens === lens) setLens(c, lens);
+      if (c.pendingLens === lens) {
+        setLens(c, lens);
+      }
     }, (err) => {
-      if (c.pendingLens !== lens) return;
+      if (c.pendingLens !== lens) {
+        return;
+      }
       c.pendingLens = c.state.lens;
       c.dock.setLoading(null);
       lensFailed(c, lens, err);
@@ -71,11 +81,15 @@ export function setLens(c, lens) {
   describeCanvas(c);
   c.requestDraw();
   c.url.schedule();
-  if (changed) c.events.emit("lens", lens);
+  if (changed) {
+    c.events.emit("lens", lens);
+  }
 }
 
 export function setBand(c, band) {
-  if (!c.state.lens) return;
+  if (!c.state.lens) {
+    return;
+  }
   c.state.band = band;
   applyLens(c.w, c.state.lens, band);
   rebuildMinimap(c);
