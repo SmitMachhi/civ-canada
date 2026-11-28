@@ -15,16 +15,7 @@ export function drawTradeRoutes(ctx, routes, vp, o, opts = {}) {
     return;
   }
   const s = vp.s, Rpx = o.Rpx;
-  const pad = 40 / s;
-  const shown = [];
-  for (let k = routes.length - 1; k >= 0; k--) {
-    const rt = routes[k];
-    const [x0, y0, x1, y1] = rt.bbox;
-    if (x1 < vp.x0 - pad || x0 > vp.x1 + pad || y1 < vp.y0 - pad || y0 > vp.y1 + pad) {
-      continue;
-    }
-    shown.push(rt);
-  }
+  const shown = routesInView(routes, vp);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const hl = opts.highlight;
@@ -59,6 +50,21 @@ export function drawTradeRoutes(ctx, routes, vp, o, opts = {}) {
   }
   ctx.globalAlpha = 1;
   o.world();
+}
+
+/** The routes whose box meets the view (with a 40 css px margin), smallest first. */
+function routesInView(routes, vp) {
+  const pad = 40 / vp.s;
+  const shown = [];
+  for (let k = routes.length - 1; k >= 0; k--) {
+    const rt = routes[k];
+    const [x0, y0, x1, y1] = rt.bbox;
+    if (x1 < vp.x0 - pad || x0 > vp.x1 + pad || y1 < vp.y0 - pad || y0 > vp.y1 + pad) {
+      continue;
+    }
+    shown.push(rt);
+  }
+  return shown;
 }
 
 /** One route: a parchment halo with a faint dark edge, then dashes or beads in its mode colour. */

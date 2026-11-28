@@ -9,6 +9,7 @@ import { FOREIGN_ALPHA } from "./fill.js";
 import { snowLine } from "./geo.js";
 import { sprite } from "./registry.js";
 import { planHills, planMountains } from "./relief.js";
+import { clumpCount, forestKind } from "./forestStand.js";
 
 // Candidate spots for small stamps (R units): centre, an inner ring and an outer ring.
 const SIXTH = [0, 1, 2, 3, 4, 5];
@@ -147,34 +148,6 @@ function addSpots(c, tops) {
       SPOTS[k][1] + (hash01(i, salt + 60 + j) - 0.5) * 0.08,
     ]);
   };
-}
-
-/** How many tree clumps a forest cell gets: more as the zoom grows and the forest thickens. */
-function clumpCount(lod, d) {
-  if (lod === "far") {
-    return d >= 0.45 ? 1 : 0;
-  }
-  if (lod === "mid") {
-    return d >= 0.6 ? 3 : 2;
-  }
-  if (lod === "near") {
-    if (d >= 0.6) {
-      return 4;
-    }
-    return d >= 0.4 ? 3 : 2;
-  }
-  return d >= 0.6 ? 5 : 3;
-}
-
-/** Clump kind from the cover; tall evergreen ground carries snow on its conifers. */
-function forestKind(cv, elev) {
-  if (cv === COVER.DECIDUOUS) {
-    return "decid";
-  }
-  if (cv === COVER.EVERGREEN) {
-    return elev > 2200 ? "conifsnow" : "conif";
-  }
-  return "mixed";
 }
 
 /** Forests on flat ground: clumps of trees, more and smaller as the zoom grows. */

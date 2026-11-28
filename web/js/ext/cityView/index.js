@@ -22,7 +22,8 @@ import { addOpenButton, installQuickPanel } from "./quickPanel.js";
 import { readLegendOpen } from "./legend.js";
 import { registerCityMode } from "./mode.js";
 import { installBadges } from "./badges.js";
-import { MODE, dockWidth, leave, openCityView } from "./view.js";
+import { MODE, leave, openCityView } from "./view.js";
+import { dockWidth } from "./dockSize.js";
 
 const CSS_HREF = new URL("../../../css/cityview.css", import.meta.url).href;
 
