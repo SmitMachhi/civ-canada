@@ -53,20 +53,20 @@ function rock(g, upx, x0, y0, x1, y1, f) {
   g.fill();
 }
 
-/** The icefall down the face under the main summit: blue shadow, the pale lips of crevasses. */
+/** The icefall down the face under the main summit: blue shadow, two crevasses across. */
 function icefall(g, upx) {
   const at = (t, y) => across(...ICE_FACE, t, y);
   poly(g, [at(0, -0.56), at(1, -0.5), at(1, FOOT), at(0, FOOT)].flat());
   g.fillStyle = ICE;
   g.fill();
+  // two crevasses bowed across it
   g.beginPath();
-  for (const [y, a, b] of [[-0.3, 0.1, 0.7], [-0.1, 0.35, 0.95], [0.08, 0.05, 0.6],
-      [0.22, 0.4, 0.9]]) {
-    g.moveTo(...at(a, y + 0.02));
-    g.lineTo(...at(b, y - 0.02));
+  for (const [y, a, b] of [[-0.2, 0.1, 0.8], [0.1, 0.25, 0.95]]) {
+    g.moveTo(...at(a, y));
+    g.quadraticCurveTo(...at((a + b) / 2, y - 0.09), ...at(b, y - 0.01));
   }
-  g.strokeStyle = SNOW;
-  g.lineWidth = Math.max(1 / upx, 0.035);
+  g.strokeStyle = "#7ea4cf";
+  g.lineWidth = Math.max(1 / upx, 0.03);
   g.stroke();
 }
 
