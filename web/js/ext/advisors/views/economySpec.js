@@ -79,10 +79,21 @@ function colorSpec(E, list, cv) {
     label: un ? "Unemployment" : "Median household income" };
 }
 
+/** The value a city is coloured by: its location quotient, none, or the chosen field. */
+function colorValue(E, r) {
+  if (E.colorBy === "lq") {
+    return E.lq(r);
+  }
+  if (E.colorBy === "none") {
+    return null;
+  }
+  return r.v[E.colorBy];
+}
+
 function drawScatter(E) {
   const list = E.cities.rows.filter((r) => fin(r.v.gdp_pc) && fin(r.v.growth)
     && (E.scatterAll || r.v.population >= E.nation.economy_scatter.min_population));
-  const cv = (r) => (E.colorBy === "lq" ? E.lq(r) : E.colorBy === "none" ? null : r.v[E.colorBy]);
+  const cv = (r) => colorValue(E, r);
   const spec = colorSpec(E, list, cv);
   const cs = spec ? colorScale(spec) : null;
   const labels = [...list].sort((a, b) => b.v.population - a.v.population).slice(0, 8)

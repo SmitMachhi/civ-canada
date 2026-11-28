@@ -20,6 +20,14 @@ export function saveState(s) {
   }
 }
 
+/** A saved axis that was deliberately null stays null; anything else falls back. */
+function keepNull(saved, fallback) {
+  if (saved === null) {
+    return null;
+  }
+  return fallback;
+}
+
 /** The saved axes of a level, kept only where the level still has those columns. */
 export function savedAxes(saved, lv, defaults) {
   const s = saved?.[lv.id];
@@ -28,8 +36,8 @@ export function savedAxes(saved, lv, defaults) {
   }
   const ok = (k, text) => k && lv.field(k) && (text || lv.field(k).format !== "text");
   return { x: ok(s.x) ? s.x : defaults.x, y: ok(s.y) ? s.y : defaults.y,
-    s: ok(s.s) ? s.s : s.s === null ? null : defaults.s,
-    c: ok(s.c, true) ? s.c : s.c === null ? null : defaults.c,
+    s: ok(s.s) ? s.s : keepNull(s.s, defaults.s),
+    c: ok(s.c, true) ? s.c : keepNull(s.c, defaults.c),
     ...(typeof s.logx === "boolean" ? { logx: s.logx } : {}),
     ...(typeof s.logy === "boolean" ? { logy: s.logy } : {}) };
 }

@@ -56,8 +56,12 @@ function legend(rd, keys, row, natRow, figs, specs) {
   return keys.map((k) => {
     const sh = row.shares[k], nat = natRow?.shares?.[k];
     const sp = specs.get(`${rd.id}|${k}`);
-    const chev = sp ? `<em class="${sp.ratio >= 1 ? "up" : "down"}" title="${sp.ratio.toFixed(1)}×`
-      + ` Canada's share">${sp.ratio >= 1 ? "▲" : "▼"}</em>` : "";
+    let chev = "";
+    if (sp) {
+      const up = sp.ratio >= 1;
+      chev = `<em class="${up ? "up" : "down"}" title="${sp.ratio.toFixed(1)}×`
+        + ` Canada's share">${up ? "▲" : "▼"}</em>`;
+    }
     const tip = `${short(k)}: ${pct(sh, 1)}${nat != null ? ` (Canada ${pct(nat, 1)})` : ""}`
       + `${figs[k] ? "" : ". Rounds to no figure."}`;
     return `<span class="cv-cz-k${figs[k] ? "" : " zero"}" data-k="${esc(k)}" title="${esc(tip)}">`
@@ -91,7 +95,10 @@ function rowHtml(rd, row0, data, cityId) {
   const cells = [];
   for (const k of keys) {
     const sp = specs.get(`${rd.id}|${k}`);
-    const mark = sp ? (sp.ratio >= 1 ? " up" : " down") : "";
+    let mark = "";
+    if (sp) {
+      mark = sp.ratio >= 1 ? " up" : " down";
+    }
     for (let j = 0; j < figs[k]; j++) {
       cells.push(`<span class="cv-fig${mark}" tabindex="${j ? -1 : 0}" role="img" `
         + `data-k="${esc(k)}" aria-label="${esc(short(k))}"></span>`);

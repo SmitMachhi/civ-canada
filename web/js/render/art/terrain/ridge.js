@@ -3,7 +3,7 @@ import { css } from "../../../color.js";
 import { rng } from "../sprites.js";
 import { crown } from "./crowns.js";
 import { C, TAU, softShadow } from "./paint.js";
-import { CONIF, DECID } from "./trees.js";
+import { CONIF, DECID, treePalette } from "./trees.js";
 import { RIDGE_ANG } from "./woodedHills.js";
 
 /**
@@ -135,8 +135,7 @@ function ridgeCrowns(g, { N, crest, envs }, kind, dens, r, px) {
     crowns.push({
       x: crest[q][0] + (r() - 0.5) * 0.02, y: crest[q][1] + 0.012 + r() * 0.025,
       s: (0.055 + r() * 0.028) * (0.6 + 0.4 * env), conif,
-      pal: conif ? CONIF[Math.floor(r() * CONIF.length)]
-        : DECID[Math.floor(r() * (kind === "mixed" ? 5 : 4))],
+      pal: treePalette(conif, kind, r),
     });
   }
   crowns.sort((p, q) => p.y - q.y);

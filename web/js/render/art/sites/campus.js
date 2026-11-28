@@ -1,9 +1,16 @@
 // The university wonder and the historic site (a Parks Canada national historic site).
 import { TAU, flag, ink } from "./paint.js";
 
+function roofColor(v) {
+  if (v === 1) {
+    return "#8a3a2a";
+  }
+  return v === 2 ? "#4a7650" : "#3e6a8a";
+}
+
 export function paintUniversity(g, upx, v) {
   const stone = "#e8dcc2", shade = "#c8b894";
-  const roof = v === 1 ? "#8a3a2a" : v === 2 ? "#4a7650" : "#3e6a8a";
+  const roof = roofColor(v);
   // main hall
   g.fillStyle = stone;
   g.beginPath();

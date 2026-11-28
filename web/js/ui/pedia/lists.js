@@ -24,10 +24,11 @@ const HOVER =
   "<p>The legend shows how many hexes fall at each value. Hover or drag on it to show " +
   "only that range on the map.</p>";
 
+const HIGHER_IS = { good: " · higher is better", bad: " · higher is worse" };
+
 function lensEntry(data, l) {
   const range = `${l.domain[0].toLocaleString()}–${l.domain[1].toLocaleString()}`;
-  const better = l.higher_is === "good" ? " · higher is better"
-    : l.higher_is === "bad" ? " · higher is worse" : "";
+  const better = HIGHER_IS[l.higher_is] ?? "";
   const src = l.source ? " · " + esc(srcName(data, l.source)) : "";
   const ramp = (l.ramp || []).map(esc).join(",");
   const tail = better + src;
@@ -52,10 +53,8 @@ function lensGroup(data, g) {
 export const lensesPage = (data) => `
       ${h2("layers", "▤", "Lenses")}
       <p>Lenses recolour the map by one measure, built from census division data
-      (${esc(data.lenses.vintage)}). Each hex is sampled at 7 points. A division covering some of
-      them is assumed to cover that share of the hex. A small division that no sample hits is
-      added to the hex nearest its centre. The other division figures are averaged over the
-      divisions in a hex, weighted by their people in it. Each legend states its lens's caveat.</p>
+      (${esc(data.lenses.vintage)}). Each legend states its lens's caveat.</p>
+      <p>${esc(data.world.rules?.division || "")}</p>
       ${HOVER}
       ${(data.lenses.groups || [{ id: null, name: "" }]).map((g) => lensGroup(data, g)).join("")}
       ${(data.lenses.omitted || []).length ? `<h3 class="grp" id="lens-omitted">Not available for

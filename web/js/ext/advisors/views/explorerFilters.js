@@ -34,9 +34,18 @@ export function filtered(X) {
   return lv.rows.filter((r) => fs.every(([f, fd]) => test(f, fd, r.v[f.key])));
 }
 
-const hint = (f, level) => (!numeric(f) ? (level === "divisions" ? "e.g. Ont." : "text")
-  : f.format === "pct" || f.format === "signed" ? "e.g. 25%"
-    : f.format === "cad" || f.format === "money" ? "e.g. 80K" : "e.g. 1M");
+function hint(f, level) {
+  if (!numeric(f)) {
+    return level === "divisions" ? "e.g. Ont." : "text";
+  }
+  if (f.format === "pct" || f.format === "signed") {
+    return "e.g. 25%";
+  }
+  if (f.format === "cad" || f.format === "money") {
+    return "e.g. 80K";
+  }
+  return "e.g. 1M";
+}
 
 function builder(X, host) {
   const lv = X.lv(), fs = lv.fields;

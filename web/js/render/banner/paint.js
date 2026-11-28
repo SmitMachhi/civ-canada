@@ -101,7 +101,11 @@ export function growthMark(ctx, cx, cy, s, g) {
   ctx.lineWidth = 1.6;
   ctx.strokeStyle = "rgba(10,8,4,0.8)";
   ctx.stroke();
-  ctx.fillStyle = flat ? "#e8dcb4" : up ? "#8ff07c" : "#ff8a72";
+  if (flat) {
+    ctx.fillStyle = "#e8dcb4";
+  } else {
+    ctx.fillStyle = up ? "#8ff07c" : "#ff8a72";
+  }
   ctx.fill();
 }
 

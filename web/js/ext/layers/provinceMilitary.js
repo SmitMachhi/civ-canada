@@ -21,10 +21,14 @@ export function militarySection(doc, pruid) {
   }
   const nat = doc.national || {};
   const ncr = pruid === "35" || pruid === "24";
-  const civ = p.civilians == null
-    ? row("National Defence civilians", "no figure", "the file has no row here")
-    : row("National Defence civilians", int(p.civilians),
-      ncr ? `excluding the National Capital Region (${int(nat.civilians?.ncr)} on its own)` : "");
+  let civ = row("National Defence civilians", "no figure", "the file has no row here");
+  if (p.civilians != null) {
+    let ncrNote = "";
+    if (ncr) {
+      ncrNote = `excluding the National Capital Region (${int(nat.civilians?.ncr)} on its own)`;
+    }
+    civ = row("National Defence civilians", int(p.civilians), ncrNote);
+  }
   const va = p.value_added_cad == null ? "no figure" : money(p.value_added_cad);
   const area = p.area_km2 >= 10 ? int(p.area_km2) : Number(p.area_km2).toFixed(1);
   const v = doc.vintage || {};

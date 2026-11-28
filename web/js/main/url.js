@@ -25,21 +25,39 @@ export function createUrl(c) {
   });
 }
 
-function readHash(c) {
-  const { state, cam } = c;
+function selectionHash(c) {
+  const { state } = c;
   const ref = c.provinceHashRef;
-  const sel = state.selectedCity ? { city: state.selectedCity.id }
-    : state.selectedProvince != null ? {
-      province: ref && ref.idx === state.selectedProvince
-        ? ref.raw : c.w.raw.provinces[state.selectedProvince]?.pruid,
-    } : {};
+  if (state.selectedCity) {
+    return { city: state.selectedCity.id };
+  }
+  if (state.selectedProvince == null) {
+    return {};
+  }
+  if (ref && ref.idx === state.selectedProvince) {
+    return { province: ref.raw };
+  }
+  return { province: c.w.raw.provinces[state.selectedProvince]?.pruid };
+}
+
+function cameraHash(c) {
+  const { cam } = c;
+  if (!c.userMoved) {
+    return null;
+  }
+  if (cam.flight) {
+    return [cam.flight.x1, cam.flight.y1, Math.log2(cam.flight.s1 / fitScale(c))];
+  }
+  return [cam.x, cam.y, Math.log2(cam.scale / fitScale(c))];
+}
+
+function readHash(c) {
+  const { state } = c;
   return {
     lens: state.lens?.id || null,
-    ...sel,
+    ...selectionHash(c),
     // at = [x km, y km, log2(scale / home-fit scale)]; during a flight, where it will land.
-    at: !c.userMoved ? null : cam.flight
-      ? [cam.flight.x1, cam.flight.y1, Math.log2(cam.flight.s1 / fitScale(c))]
-      : [cam.x, cam.y, Math.log2(cam.scale / fitScale(c))],
+    at: cameraHash(c),
   };
 }
 

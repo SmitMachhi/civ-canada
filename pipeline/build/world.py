@@ -121,12 +121,14 @@ def build() -> None:
               "cover": landcover.cover_table(), "notes": notes}
     prov_out = [{"pruid": p["pruid"], "abbr": p["abbr"], "postal": postal.POSTAL[p["pruid"]],
                  "name": p["name"], "territory": territory[p["pruid"]]} for p in provinces]
+    rules = {"postal": postal.RULE, "province": ownership.OWNER_RULE,
+             "division": ownership.DIVISION_RULE}
     write_web("world.json", {
         "version": 3, "sources": REQUIRES, "grid": grid.to_dict(), "width": round(width, 1),
         "height": round(height, 1),
         "margin": MARGIN_KM, "owner": owner, "division": division, "elev": elev,
         "elev_max": elev_max, "water": water, "relief": rel, "cover": cover, "pct": pct,
-        "tables": tables, "provinces": prov_out, "rules": {"postal": postal.RULE},
+        "tables": tables, "provinces": prov_out, "rules": rules,
         "divisions": [{"cduid": d["cduid"], "name": d["name"]} for d in divisions],
         "rivers": rivers.rivers(ne["rivers"], proj, width, height, on_land),
     })

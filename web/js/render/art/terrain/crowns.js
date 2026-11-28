@@ -15,21 +15,7 @@ export function treeLine(g, pts, cr, px, r) {
   };
   stroke(cr * 0.9, cr * 0.6, "rgba(20,30,10,.25)", cr * 2.4);
   stroke(0, -cr * 0.5, "#2b4520", cr * 1.9);
-  // Overlapping crowns (spacing < radius) so the line reads as one soft mass with a bumpy top.
-  const crowns = [];
-  let acc = 0;
-  for (let k = 1; k < pts.length; k++) {
-    const [x0, y0] = pts[k - 1], [x1, y1] = pts[k];
-    const d = Math.hypot(x1 - x0, y1 - y0);
-    for (; acc < d; acc += cr * (0.55 + r() * 0.35)) {
-      const t = acc / d;
-      const cx = x0 + (x1 - x0) * t + (r() - 0.5) * cr * 0.3;
-      const cy = y0 + (y1 - y0) * t + (r() - 0.5) * cr * 0.3;
-      crowns.push([cx, cy, cr * (0.8 + r() * 0.4)]);
-    }
-    acc -= d;
-  }
-  crowns.sort((p, q) => p[1] - q[1]);
+  const crowns = crownSpots(pts, cr, r);
   for (const [x, y, rr] of crowns) {
     g.fillStyle = "#3a5e27";
     g.beginPath();
@@ -54,6 +40,25 @@ export function treeLine(g, pts, cr, px, r) {
     g.arc(x - rr * 0.42, y - rr * 1.15, rr * 0.26, 0, TAU);
     g.fill();
   }
+}
+
+// Overlapping crowns (spacing < radius) so the line reads as one soft mass with a bumpy top.
+function crownSpots(pts, cr, r) {
+  const crowns = [];
+  let acc = 0;
+  for (let k = 1; k < pts.length; k++) {
+    const [x0, y0] = pts[k - 1], [x1, y1] = pts[k];
+    const d = Math.hypot(x1 - x0, y1 - y0);
+    for (; acc < d; acc += cr * (0.55 + r() * 0.35)) {
+      const t = acc / d;
+      const cx = x0 + (x1 - x0) * t + (r() - 0.5) * cr * 0.3;
+      const cy = y0 + (y1 - y0) * t + (r() - 0.5) * cr * 0.3;
+      crowns.push([cx, cy, cr * (0.8 + r() * 0.4)]);
+    }
+    acc -= d;
+  }
+  crowns.sort((p, q) => p[1] - q[1]);
+  return crowns;
 }
 
 /**

@@ -58,8 +58,9 @@ class MetroGdp(Source):
         "(GDP) at basic prices, by census metropolitan area (CMA), 2022. This does not constitute "
         "an endorsement by Statistics Canada of this product.",
         description="GDP at basic prices in current dollars for Canada, the provinces and "
-        "territories and the 41 CMAs, latest year. No GDP is published for census "
-        "agglomerations, so theirs is null.",
+        "territories and the 41 CMAs, latest year. None is published for census "
+        "agglomerations: the map shows an estimate for them (method gdp_share, shared out from "
+        "the province's GDP outside its CMAs), marked as one.",
         used_for=["Gold (GDP)"],
     )
 

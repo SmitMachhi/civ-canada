@@ -5,7 +5,7 @@ import { estMark } from "../../ui/estimate.js";
 import { icon } from "../../ui/icon.js";
 import { css } from "../../color.js";
 import { isCapital } from "../../world.js";
-import { rankCount } from "./model.js";
+import { rankCount } from "./values.js";
 
 export const TABS = [
   ["citizens", "Citizens", "pop"],
@@ -16,8 +16,12 @@ export const TABS = [
   ["compare", "Compare", "layers"],
 ];
 
-export const signed = (g, d = 1) => (g == null ? "–"
-  : `${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(d)}%`);
+export function signed(g, d = 1) {
+  if (g == null) {
+    return "–";
+  }
+  return `${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(d)}%`;
+}
 
 const rankCache = new WeakMap();
 export function countOf(cities, key) {
@@ -43,7 +47,12 @@ function rankBadge(rank, of, label, tip, mark = "") {
   if (rank == null) {
     return "";
   }
-  const tier = rank <= 10 ? "gold" : rank <= 50 ? "silver" : "bronze";
+  let tier = "bronze";
+  if (rank <= 10) {
+    tier = "gold";
+  } else if (rank <= 50) {
+    tier = "silver";
+  }
   const t = tip || `${label}: #${rank} of ${of} cities (1 = highest)`;
   return `<div class="cv-rank ${tier}" title="${esc(t)}"><span class="cv-medal">#${rank}</span>`
     + `<span class="cv-rank-l">${esc(label)}${mark}</span></div>`;
@@ -81,9 +90,10 @@ function gdpHtml(c) {
   }
   const mark = estMark(c.estimates?.gdp);
   const pp = c.gdp_per_capita;
+  const why = pp == null && c.missing?.gdp_per_capita ? esc(c.missing.gdp_per_capita) : "";
   return `<div class="cv-big">${lbl} ${c.gdp_year}</span><b>${money(c.gdp)}${mark}</b>`
     + `<span class="cv-sub">${pp == null ? "–" : money(pp)} per person${pp == null ? ""
-      : mark}</span></div>`;
+      : mark}</span>${why ? `<span class="muted cv-sub">${why}</span>` : ""}</div>`;
 }
 
 export function header(m) {

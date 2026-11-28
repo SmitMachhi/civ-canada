@@ -14,8 +14,8 @@ from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, load_interim_payload, write_web
 from . import centres, city_ranks, gdp_industries, gdp_shares, metros, placement, ranking, seats
 from .growth import growth
-from .yields import INDUSTRIES, PER_CAPITA, YIELDS, economy, per_capita, rent_burden_text
-from .yields import total_income
+from .yields import INDUSTRIES, PER_CAPITA, YIELDS, economy, per_capita, per_capita_reason
+from .yields import rent_burden_text, total_income
 
 REQUIRES = ["_world", "statcan_boundaries", "sac_2021", "census_population", "cgndb",
             "census_profile", "metro_gdp", "gdp_industry", "cma_estimates", "natural_earth_places",
@@ -40,7 +40,8 @@ BANNER_RULE = (
                                           in BANNERS["ranks"])
     + ", and every city closer in, within a count budget that grows with the screen. A banner "
     f"with no room beside its city may rise up to {BANNERS['lifts']} rows on a leader line "
-    "while the yield rows are hidden; otherwise it is left out.")
+    "while the yield rows are hidden; otherwise it is left out. A banner left out keeps the "
+    "places it tried, so no smaller city's banner stands where a bigger city's could not.")
 POP_STATUS = (
     "A year marked preliminary is Statistics Canada's preliminary postcensal estimate: published, "
     "to be revised, not an estimate made here. Table 17-10-0148, note: \"{note}\"")
@@ -148,6 +149,9 @@ def build() -> None:
     estimated = gdp_shares.fill(cities, profile, gdp)
     for c in cities:
         c["gdp_per_capita"] = per_capita(c["gdp"], c["pop_series"], c["gdp_year"])
+        c["missing"] = {}
+        if c["gdp"] is not None and c["gdp_per_capita"] is None:
+            c["missing"]["gdp_per_capita"] = per_capita_reason(c["name"], c["gdp_year"])
     city_ranks.add_ranks(cities, RANK_KEYS)
     print(f"    {len(cities)} cities; {estimated} with estimated GDP")
     write_web("cities.json", cities)

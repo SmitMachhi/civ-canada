@@ -59,7 +59,15 @@ export function provincesLevel(app, idx) {
   });
 }
 
-const cityKind = (c) => (c.id.length > 3 ? "Largest census subdivision" : c.metro ? "CMA" : "CA");
+function cityKind(c) {
+  if (c.id.length > 3) {
+    return "Largest census subdivision";
+  }
+  if (c.metro) {
+    return "CMA";
+  }
+  return "CA";
+}
 
 export function citiesLevel(app, idx) {
   const { cities = [], nation } = app.data;

@@ -175,9 +175,13 @@ export function makeLayers(model, on, { tips = {}, app = null } = {}) {
     const city = m.w.cityByCell.get(it.cell);
     const own = app?.cityById?.get(it.data?.cma);
     const inOwn = own && own !== city && own.footprint?.includes(it.cell);
-    const where = inOwn ? `${esc(own.name)}'s city area, on the hex of `
-      + `${esc(city?.name || "another city")}'s banner`
-      : city ? `${esc(city.name)}'s city hex` : "a city hex";
+    let where = "a city hex";
+    if (inOwn) {
+      where = `${esc(own.name)}'s city area, on the hex of `
+        + `${esc(city?.name || "another city")}'s banner`;
+    } else if (city) {
+      where = `${esc(city.name)}'s city hex`;
+    }
     return `${html}<br><span class="muted">Drawn on the next hex so it stays visible; its true `
       + `location falls in ${where}.</span>`;
   };

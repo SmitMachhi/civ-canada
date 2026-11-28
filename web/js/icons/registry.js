@@ -71,11 +71,26 @@ for (const [a, t] of Object.entries(ALIASES)) {
   ICONS[a] = RAW[t];
 }
 
-export const resolve = (id) => (RAW[id] ? id : ALIASES[id] && RAW[ALIASES[id]] ? ALIASES[id]
-    : null);
+export function resolve(id) {
+  if (RAW[id]) {
+    return id;
+  }
+  if (ALIASES[id] && RAW[ALIASES[id]]) {
+    return ALIASES[id];
+  }
+  return null;
+}
 
 /** Paths of an icon in paint order: tone, main, detail (each group keeps its authored order). */
-const layer = (p) => (p.tone ? 0 : p.detail ? 2 : 1);
+function layer(p) {
+  if (p.tone) {
+    return 0;
+  }
+  if (p.detail) {
+    return 2;
+  }
+  return 1;
+}
 
 export const ordered = (paths) => [...paths].sort((a, b) => layer(a) - layer(b));
 

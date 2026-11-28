@@ -7,6 +7,7 @@ import { buildModel, placeDistricts } from "./model.js";
 import { render, goToSection } from "./screen.js";
 import { updateLegend } from "./legend.js";
 import { installSwipe } from "./swipe.js";
+import { dockWidth } from "./dockSize.js";
 
 export const MODE = "city";
 
@@ -32,11 +33,6 @@ export function leave(V, restoreCam) {
   }
   V.cv.restoreCam = restoreCam;
   app.setMode(null);
-}
-
-export function dockWidth() {
-  const w = innerWidth;
-  return w >= 1500 ? 470 : w >= 1100 ? 430 : Math.max(340, Math.round(w * 0.42));
 }
 
 function handlers(V, m) {

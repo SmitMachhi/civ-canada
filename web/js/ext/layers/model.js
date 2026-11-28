@@ -6,8 +6,8 @@
 //   on change) model fields: net, ports, airports, installations, ranges (cell sets), parks (cell
 //   sets), wonders, routes, data each site item: {kind, data, cell, x, y (km, where it is drawn),
 //   size(Rpx) → css px, minRpx, prio} visibleSites(model, layerId, Rpx) → items drawn at this zoom
-//   (decluttered, cached per zoom bucket) wonderMotif(w, wonder) → the sprite motif for a
-//   wonders.json row, from its kind and hex
+//   (decluttered, cached per zoom bucket); wonderMotif.js gives a wonders.json row's
+//   sprite motif
 //
 // Sites whose true hex is a city tile (or a big metro's spill tile, or the hexes its banner covers)
 // are drawn on the nearest free hex one ring out, leaning toward their true point (placement.js);
@@ -17,30 +17,13 @@ import {
   prepareNetwork, prepareRoutes, airportTier,
 } from "../../render/art/improvements.js";
 import { prepareCellSet } from "../../render/art/sites.js";
-import { hashStr, nearWater, place, towards, waterAngle } from "./placement.js";
+import { place, towards, waterAngle } from "./placement.js";
+import { wonderMotif } from "./wonderMotif.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-const UNI_MOTIFS = ["hall", "redhall", "spire"];
-
-// The motif from what the data says the site is: its kind (wonders.json: natural, coastal,
-// monument = a national historic site, university) and, for a park, its hex's relief and water.
-// No hand-kept table of names.
-export function wonderMotif(w, x) {
-  if (x.kind === "university") {
-    return UNI_MOTIFS[hashStr(x.id) % 3];
-  }
-  if (x.kind === "coastal") {
-    return "coast";
-  }
-  if (x.kind !== "natural") {
-    return "historic";
-  }
-  if (w.raw.relief?.[x.cell] >= 2) {
-    return "peak";
-  }
-  return nearWater(w, x.cell) ? "coast" : "forest";
-}
+const FORT_MIN_RPX = new Map([["major", 8], ["base", 22]]); // any other tier: 40
+const FORT_SCALE = new Map([["major", 1.0], ["base", 0.8]]); // any other tier: 0.62
 
 // Zoom rules (hex radius in css px) and sizes (css px), per site kind. Exported for the gallery and
 // the docs. Airports are drawn from the hex radius infrastructure.json `zoom` gives their class.
@@ -54,8 +37,8 @@ export const SITE_RULES = {
       [62, 54, 46, 40, 40][tier]),
   },
   fort: {
-    minRpx: (f) => (f.tier === "major" ? 8 : f.tier === "base" ? 22 : 40),
-    size: (tier, Rpx) => clamp(Rpx * (tier === "major" ? 1.0 : tier === "base" ? 0.8 : 0.62), 12,
+    minRpx: (f) => FORT_MIN_RPX.get(f.tier) ?? 40,
+    size: (tier, Rpx) => clamp(Rpx * (FORT_SCALE.get(tier) ?? 0.62), 12,
       tier === "major" ? 66 : 52),
   },
   wonder: {

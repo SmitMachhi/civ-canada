@@ -52,15 +52,31 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true) {
   showTooltipAt(mx, my, lines.join("<br>"));
 }
 
+// A site's size as text: blank when unreported, whole below a million, else compact.
+function siteSize(v) {
+  if (v == null) {
+    return "";
+  }
+  return Math.abs(v) < 1e6 ? int(v) : compact(v);
+}
+
+// " unit" (escaped) after a size, or nothing when the type has no unit.
+function unitSuffix(unit) {
+  if (unit) {
+    return " " + esc(unit);
+  }
+  return "";
+}
+
 // Up to four resource sites on the cell, each with its value, then "+N more".
 function resourceLines(resources, res) {
   const lines = [];
   for (const [k, it] of res.slice(0, 4).entries()) {
     const t = resources.typeById.get(it.type);
     const v = it.value;
-    const num = v == null ? "" : Math.abs(v) < 1e6 ? int(v) : compact(v);
+    const num = siteSize(v);
     // no size figure (null) says so, as the City View's site list does: never a blank
-    const val = num ? ` · ${num}${t.unit ? " " + esc(t.unit) : ""}` : " · size not reported";
+    const val = num ? ` · ${num}${unitSuffix(t.unit)}` : " · size not reported";
     const kind = it.name && it.name !== t.name ? ` ${muted(`· ${esc(t.name)}${val}`)}` : muted(val);
     const color = esc(t.color || "#efe4c6");
     const name = esc(it.name || t.name);

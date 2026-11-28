@@ -1,6 +1,7 @@
 // The share image: the map with a caption strip (emblem and title, the lens and its ramp, the
 // selection, the data credit and the site address) in a thin gold frame.
-import { drawIcon, hasIcon } from "../icons.js";
+import { drawIcon } from "../icons.js";
+import { kindCaption, lensIconId } from "./shareNames.js";
 import { drawMapleLeaf } from "../ui/emblem.js";
 import { paintCredit } from "./shareCreditLine.js";
 import { drawEstIcon, estLabel } from "../ui/estimate.js";
@@ -111,8 +112,7 @@ function paintEstimate(ctx, lens, x, tw, cy) {
 function paintLens(ctx, info, cy) {
   const mx = 640;
   const lens = info.lens;
-  const iconOk = (id) => id && hasIcon(id);
-  const lensIcon = lens ? (iconOk(lens.icon) ? lens.icon : null) : "terrain";
+  const lensIcon = lensIconId(lens);
   if (lensIcon) {
     drawIcon(ctx, lensIcon, mx + 20, cy - 16, 40, { shadow: true });
   }
@@ -142,8 +142,7 @@ function paintCredits(ctx, info, cy) {
     ctx.font = `13px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
     spaced(ctx, 2);
-    const kind = sel.kind === "city" ? "CITY" : sel.territory ? "TERRITORY" : "PROVINCE";
-    ctx.fillText(kind, rx, cy - 30);
+    ctx.fillText(kindCaption(sel), rx, cy - 30);
     spaced(ctx, 0);
     ctx.font = `bold 24px ${SERIF}`;
     ctx.fillStyle = "#f3e6c4";

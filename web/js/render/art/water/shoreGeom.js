@@ -43,6 +43,26 @@ export function shoreGeom(w) {
   return G;
 }
 
+// The boundary edges of one cell (and the shore mask bits the edges imply).
+function addCellEdges(grid, water, K, i, x, y, wMask, lMask, addEdge) {
+  for (let d = 0; d < 6; d++) {
+    const j = grid.neighbour(i, d);
+    const a = K[d], b = K[(d + 1) % 6];
+    if (water[i]) {
+      if (j < 0 || water[j]) {
+        continue;
+      }
+      wMask[i] |= 1 << d;
+      addEdge(x + a[0], y + a[1], x + b[0], y + b[1], water[i] === WATER_LAKE ? A_LAKE : 0);
+    } else if (j < 0) {
+      // reversed: the (virtual) water is outside
+      addEdge(x + b[0], y + b[1], x + a[0], y + a[1], A_VIRTUAL);
+    } else if (water[j]) {
+      lMask[i] |= 1 << d;
+    }
+  }
+}
+
 /** Every boundary edge (water on its right), the shore masks of the cells and the grid's extent. */
 function shoreEdges(w) {
   const { grid, water } = w;
@@ -75,22 +95,7 @@ function shoreEdges(w) {
     if (y > yMax) {
       yMax = y;
     }
-    for (let d = 0; d < 6; d++) {
-      const j = grid.neighbour(i, d);
-      const a = K[d], b = K[(d + 1) % 6];
-      if (water[i]) {
-        if (j < 0 || water[j]) {
-          continue;
-        }
-        wMask[i] |= 1 << d;
-        addEdge(x + a[0], y + a[1], x + b[0], y + b[1], water[i] === WATER_LAKE ? A_LAKE : 0);
-      } else if (j < 0) {
-        // reversed: the (virtual) water is outside
-        addEdge(x + b[0], y + b[1], x + a[0], y + a[1], A_VIRTUAL);
-      } else if (water[j]) {
-        lMask[i] |= 1 << d;
-      }
-    }
+    addCellEdges(grid, water, K, i, x, y, wMask, lMask, addEdge);
   }
   return { ex0, ey0, ex1, ey1, eAttr, out, key, wMask, lMask, xMin, yMin, xMax, yMax };
 }

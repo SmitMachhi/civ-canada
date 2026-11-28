@@ -11,7 +11,15 @@ function sparkMarks(series, pts, X, H, lineCol, fmt) {
     + `fill="${k === last ? lineCol : "#16212d"}" stroke="${lineCol}" stroke-width="1.6">`
     + `<title>${series[k].year}: ${esc(fmt(series[k].value))}${series[k].status
       ? ` (${esc(series[k].status)})` : ""}</title></circle>`).join("");
-  const anchor = (k) => (k === 0 ? "start" : k === series.length - 1 ? "end" : "middle");
+  const anchor = (k) => {
+    if (k === 0) {
+      return "start";
+    }
+    if (k === series.length - 1) {
+      return "end";
+    }
+    return "middle";
+  };
   const years = series.map((p, k) =>
     `<text x="${X(k).toFixed(1)}" y="${H - 5}" text-anchor="${anchor(k)}" class="cv-ax">`
     + `${p.year}</text>`).join("");

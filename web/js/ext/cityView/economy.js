@@ -6,12 +6,23 @@ import { gdpPerPerson } from "../../ui/infoPanel.js";
 import { icon, glyph } from "../../ui/icon.js";
 import { areaKind, countOf } from "./header.js";
 
+/** The tone class of a location quotient: well above Canada's share, well below, or near it. */
+export function lqClass(lq) {
+  if (lq >= 1.25) {
+    return "hi";
+  }
+  if (lq <= 0.75) {
+    return "lo";
+  }
+  return "mid";
+}
+
 export function lqBadge(lq) {
   if (lq == null) {
     return "";
   }
   const tip = `Location quotient: this share is ${lq.toFixed(2)}× Canada's share`;
-  const cls = lq >= 1.25 ? "hi" : lq <= 0.75 ? "lo" : "mid";
+  const cls = lqClass(lq);
   return `<span class="cv-lq ${cls}" title="${esc(tip)}">×${lq.toFixed(1)}</span>`;
 }
 
@@ -32,13 +43,19 @@ function gdpBlock(c, nat, cities) {
   const perCap = c.gdp_per_capita, natPerCap = gdpPerPerson(n);
   const mark = estMark(c.estimates?.gdp);
   const pcTip = esc(nat.descriptions?.gdp_per_capita || "");
+  const pcWhy = perCap == null && c.missing?.gdp_per_capita ? esc(c.missing.gdp_per_capita) : "";
+  let pcTone = "";
+  if (perCap != null) {
+    pcTone = perCap >= natPerCap ? "good" : "bad";
+  }
   return `<div class="cv-gdp">
     <div><span class="lbl">GDP (${c.gdp_year})</span><b>${money(c.gdp)}${mark}</b>
       <small>${gdpRank(c, "gdp", cities, nat)}</small></div>
     <div title="${pcTip}"><span class="lbl">GDP per person</span>
       <b>${perCap == null ? "–" : money(perCap)}${perCap == null ? "" : mark}</b>
-      <small class="${perCap == null ? "" : perCap >= natPerCap ? "good" : "bad"}">Canada
+      <small class="${pcTone}">Canada
         ${money(natPerCap)}</small>
+      ${pcWhy ? `<small class="muted">${pcWhy}</small>` : ""}
     </div>
     <div><span class="lbl">Share of Canada's GDP</span><b>${pct(c.gdp / n.gdp, 2)}${mark}</b>
       <small>${pct(c.population / n.population, 2)} of people</small></div></div>`;
