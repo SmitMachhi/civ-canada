@@ -8,9 +8,13 @@
   <meta name="theme-color" content="#131e2a">
   <!-- The maple leaf of the favicon and the top bar is one path (web/js/ui/emblem.js). -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <!-- Social cards, as upstream. canonical, og:url, og:image and twitter:image need the public
-       address: add them when SITE_URL (js/app/shareImage.js) is set; tests/test_social_tags.py
-       checks they match it. og-image.png is a 1200x630 render of the home view. -->
+  <!-- Social cards, as upstream. canonical, og:url, og:image and twitter:image carry the public
+       address, the same as SITE_URL (js/app/shareImage.js); tests/test_social_tags.py checks
+       they match it. og-image.png is the 1200x630 card made by dev/og.html. -->
+  <link rel="canonical" href="https://civ-canada.smit-759.workers.dev/">
+  <meta property="og:url" content="https://civ-canada.smit-759.workers.dev/">
+  <meta property="og:image" content="https://civ-canada.smit-759.workers.dev/og-image.png">
+  <meta name="twitter:image" content="https://civ-canada.smit-759.workers.dev/og-image.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="civ-canada">
   <meta property="og:title" content="Canada as a strategy-game map">
