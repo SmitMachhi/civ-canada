@@ -121,6 +121,16 @@ The public address is still to be set, and the app does not link to the source z
 Once it is, set the address in `web/index.html` (the social-card tags) and in `SITE_URL` in
 `web/js/app/shareImage.js`; until then share images print no address.
 
+`web/og-image.png`, the 1200×630 social card, is the home view drawn by the Share image code.
+Remake it after the data or the map art changes: run `uv run python -m pipeline serve`, open
+`http://127.0.0.1:8765/dev/og.html`, wait for "Done", then save the canvas (no download needed),
+for example from a browser-use script on that tab:
+
+```python
+png = base64.b64decode(js("window.ogCard.dataUrl").split(",", 1)[1])
+open("web/og-image.png", "wb").write(png)
+```
+
 ## How it works
 
 `pipeline/sources/` has one module per source, `pipeline/build/` one builder per data file,

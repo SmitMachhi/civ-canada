@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Social card — civ-canada (dev)</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; padding: 12px 16px; background: #0b1520; color: #efe4c6;
+      font: 13px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; }
+    h1 { margin: 0 0 6px; font: normal 17px Georgia, serif; letter-spacing: .14em;
+      text-transform: uppercase; color: #ecd08e; }
+    #status { color: #b9ab88; margin: 0 0 10px; }
+    /* The app at the card's own size: its home view is framed for this box. */
+    #app { display: block; width: 1200px; height: 630px; border: 0; margin-bottom: 12px; }
+    #card { display: block; border: 1px solid rgba(201,164,92,.4); }
+  </style>
+</head>
+<body>
+  <h1>Social card</h1>
+  <p id="status">Loading the map…</p>
+  <canvas id="card" width="1200" height="630"></canvas>
+  <iframe id="app" title="The app at 1200×630"></iframe>
+  <script type="module" src="og.js"></script>
+</body>
+</html>
