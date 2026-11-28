@@ -45,7 +45,7 @@ function facade(p, len, h, q, rows, dim) {
 
 /**
  * `n` dormers on a roof slope, a third of the way up from its eave (e0 → e1) to its ridge
- * (r0 → r1): a pale stone front with a dark window under a pointed copper cap, `s` times life size.
+ * (r0 → r1): a pale stone front, a dark window, a pointed copper cap; `s` times life size.
  */
 export function dormers(p, [e0, e1], [r0, r1], n, q, s = 1) {
   if (p.detail < 2) {
