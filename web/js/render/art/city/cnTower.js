@@ -1,11 +1,10 @@
-// The CN Tower on Toronto's tile: the slender concrete shaft on its three-legged base, the main
-// pod with its dark glass ring, the small SkyPod above and the red-and-white antenna mast, with the
-// white segmented dome of the stadium at its foot (rogersCentre.js).
+// The CN Tower on Toronto's tile: the concrete shaft tapering up from its three-legged base, the
+// main pod and the SkyPod (cnTowerPod.js), the antenna mast, and the white domed stadium at its
+// foot (rogersCentre.js).
 import { css, shade } from "../../../color.js";
+import { CONCRETE, drawPod, drawSkyPod } from "./cnTowerPod.js";
 import { P, fillPoly, foot, iso } from "./iso.js";
 import { drawDome } from "./rogersCentre.js";
-
-const CONCRETE = [222, 216, 204];
 
 /** Unit q and ground: a square of half size `half` round the hex centre (km). */
 function extent(R, Rpx) {
@@ -15,144 +14,140 @@ function extent(R, Rpx) {
 
 const reserved = (u, v, L, C) => Math.abs(u) - L / 2 < C.half && Math.abs(v) - L / 2 < C.half;
 
-/** A paved forecourt round the tower and a strip of lawn by the stadium. */
+// where things stand on the ground, in q: the tower, the stadium behind it to the west, lawns
+const TOWER = [0.7, 0.05], DOME = [-1.2, -0.2];
+const LAWNS = [[1.5, -1.5, 0.7, 0.7], [1.7, 1.5, 0.5, 0.7], [-0.3, 1.85, 0.9, 0.4]];
+const TREES = [[1.1, -1.9], [1.9, -1.9], [1.9, -1.1], [1.7, 1.1], [1.7, 1.9], [-0.9, 1.85],
+  [0.3, 1.85]];
+
+/** A paved forecourt, a ring of paving round the tower's foot, and the lawns. */
 function ground(p, C) {
-  const q = C.q;
-  fillPoly(p.g, foot(0, 0, C.half, C.half), css(P.plazaInner));
-  const [lx, ly] = iso(-q * 1.2, q * 1.3);
-  fillPoly(p.g, foot(lx, ly, q * 0.9, q * 0.8), css(P.park));
+  const g = p.g, q = C.q;
+  fillPoly(g, foot(0, 0, C.half, C.half), css(P.plazaInner));
+  for (const [u, v, a, b] of LAWNS) {
+    const [x, y] = iso(u * q, v * q);
+    fillPoly(g, foot(x, y, a * q, b * q), css(P.lawn));
+  }
+  const [tx, ty] = iso(TOWER[0] * q, TOWER[1] * q);
+  g.beginPath();
+  g.ellipse(tx, ty + q * 0.1, q * 1.25, q * 0.72, 0, 0, Math.PI * 2);
+  g.fillStyle = css(P.plaza);
+  g.fill();
 }
 
-/** The tower behind, the dome in front toward the lake (lower right). */
+/** The stadium behind, the tower in front of it to the east, and trees on the lawns. */
 function items(p, C) {
-  const q = C.q;
-  const [tx, ty] = iso(-q * 0.9, -q * 0.5);
-  const [dx, dy] = iso(q * 0.9, q * 0.7);
-  return [
-    { y: ty, draw: () => drawTower(p, tx, ty, q, C.R) },
-    { y: dy, draw: () => drawDome(p, dx, dy, q) },
-  ];
+  const q = C.q, out = [];
+  const [tx, ty] = iso(TOWER[0] * q, TOWER[1] * q);
+  const [dx, dy] = iso(DOME[0] * q, DOME[1] * q);
+  out.push({ y: ty, draw: () => drawTower(p, tx, ty, q, C.R) });
+  out.push({ y: dy, draw: () => drawDome(p, dx, dy, q) });
+  if (p.detail >= 1) {
+    const r = Math.max(q * 0.2, p.px(1.5));
+    for (const [u, v] of TREES) {
+      const [x, y] = iso(u * q, v * q);
+      out.push({ y, draw: () => p.tree(x, y, r) });
+    }
+  }
+  return out;
 }
 
 export const cnTower = { extent, reserved, ground, items, skyline: 0.3 };
 
-// Heights as fractions of the tower: the main pod sits at 0.63 of the height to the mast top, the
-// SkyPod at 0.81 (553 m overall).
-const POD = 0.6, SKY = 0.78, MAST = 0.82;
+// The main pod starts at 0.6 of the tower's height (553 m to the mast's tip); the SkyPod sits
+// 0.3 of the way from the pod's roof to the tip, and the mast takes the rest.
+const POD = 0.6, SKY = 0.3;
 
 /**
- * The tower standing at screen (x, y). Its height is in hex radii (not q) so it tops out just
- * under the city's banner plate at every zoom (banner/place.js lifts the plate 0.75 R).
+ * The tower standing at screen (x, y). Its tip is 0.74 R above the hex centre at every zoom, just
+ * under the city's name plate (banner/place.js lifts the plate 0.75 R). The widths have css px
+ * floors, capped by the height so the pod does not swallow a small tower.
  */
 function drawTower(p, x, y, q, R) {
-  const H = R * 0.74;
-  const w0 = Math.max(q * 0.75, p.px(4)), w1 = Math.max(q * 0.24, p.px(1.8));
-  p.shadow(foot(x, y, w0 * 0.5, w0 * 0.5), H * 0.55);
-  outline(p, x, y, w0, w1, H);
-  legs(p, x, y, w0, H * 0.09);
-  shaft(p, x, y - H * 0.07, w0 * 0.55, w1, H * (POD - 0.07));
-  pod(p, x, y - H * POD, q, w1);
-  shaft(p, x, y - H * (POD + 0.05), w1 * 0.95, w1 * 0.7, H * (SKY - POD - 0.05));
-  skyPod(p, x, y - H * SKY, q, w1);
-  mast(p, x, y - H * (SKY + 0.02), H * (1 - SKY - 0.02), w1);
+  const H = R * 0.74 + y, tip = y - H;
+  const w1 = Math.max(q * 0.3, Math.min(p.px(1.9), H * 0.09));
+  const T = { x, y, zp: H * POD, wb: q * 1.5, w1 };
+  p.shadow(foot(x, y, T.wb * 0.3, T.wb * 0.3), H * 0.5);
+  const r = Math.max(q * 0.72, Math.min(w1 * 2.2, H * 0.2));
+  const rs = Math.max(q * 0.3, w1 * 0.95);
+  halo(p, T, tip, r);
+  legs(p, T);
+  const top = drawPod(p, x, y - T.zp, r, w1);
+  const sky = top + (tip - top) * SKY;
+  upper(p, x, top, w1 * 0.8, w1 * 0.62, sky);
+  mast(p, x, drawSkyPod(p, x, sky, rs), tip, w1);
 }
 
-/** A dark halo round the shaft so the needle stands out of the towers behind it. */
-function outline(p, x, y, w0, w1, H) {
-  const g = p.g, e = p.px(0.9);
-  fillPoly(g, [[x - w0 * 0.35 - e, y], [x + w0 * 0.35 + e, y], [x + w1 * 0.5 + e, y - H * POD],
-    [x + w1 * 0.4 + e, y - H * SKY], [x, y - H - e], [x - w1 * 0.4 - e, y - H * SKY],
-    [x - w1 * 0.5 - e, y - H * POD]], "rgba(28,22,16,.55)");
+/** Half width of the shaft at fraction t of the way from the ground to the pod. */
+const halfAt = (T, t) => T.w1 / 2 + ((T.wb - T.w1) / 2) * (1 - t) ** 2.6;
+
+/** One side of the shaft's outline (s = -1 left, 1 right), from the foot up to the pod. */
+function side(T, s, grow = 0) {
+  const pts = [[T.x + s * (T.wb / 2 + grow), T.y + T.wb * 0.2]];
+  for (let k = 1; k <= 10; k++) {
+    pts.push([T.x + s * (halfAt(T, k / 10) + grow), T.y - (T.zp * k) / 10]);
+  }
+  return pts;
 }
 
-/** The three flared legs of the Y-shaped base: a lit left leg, a shaded right one, the front. */
-function legs(p, x, y, w, h) {
+/** A dark halo round the shaft, the pod and the mast, so the needle stands out of the towers. */
+function halo(p, T, tip, r) {
+  const e = p.px(0.9), x = T.x, yp = T.y - T.zp;
+  const up = [[x + T.w1 / 2 + e, yp], [x, tip - e], [x - T.w1 / 2 - e, yp]];
+  fillPoly(p.g, [...side(T, -1, e), ...up.reverse(), ...side(T, 1, e).reverse()],
+    "rgba(28,22,16,.55)");
+  p.g.beginPath();
+  p.g.ellipse(x, yp - r * 0.72, r * 1.02 + e, r * 1.02 + e, 0, 0, Math.PI * 2);
+  p.g.fill();
+}
+
+/**
+ * The shaft below the pod: two front legs flaring to the ground (the left lit, the right in
+ * shade), the third leg seen between them, and the core's face with its lift shaft above.
+ */
+function legs(p, T) {
+  const g = p.g, { x, y, zp, wb } = T, c = T.w1 * 0.24, zn = zp * 0.13, d = wb * 0.2;
+  fillPoly(g, [[x - c, y - zn], [x + c, y - zn], [x + c * 1.7, y - d * 0.4],
+    [x - c * 1.7, y - d * 0.4]], css(shade(CONCRETE, -0.5)));
+  for (const s of [-1, 1]) {
+    const pts = [...side(T, s), [x + s * c, y - zp], [x + s * c, y - zn],
+      [x + s * (wb / 2 - wb * 0.24), y + d]];
+    fillPoly(g, pts, css(shade(CONCRETE, s < 0 ? 0.1 : -0.3)));
+    if (p.detail >= 1) {
+      g.strokeStyle = "rgba(28,22,16,.5)";
+      g.lineWidth = p.px(0.5);
+      g.stroke();
+    }
+  }
+  fillPoly(g, [[x - c, y - zn], [x - c, y - zp], [x + c, y - zp], [x + c, y - zn]],
+    css(shade(CONCRETE, -0.12)));
+  if (p.detail >= 1) {
+    g.fillStyle = "rgba(46,58,74,.75)";
+    g.fillRect(x - c * 0.3, y - zp, c * 0.6, zp - zn * 1.6);
+  }
+}
+
+/** The slim upper shaft from the pod's roof (y0) to the SkyPod (y1): lit left, shaded right. */
+function upper(p, x, y0, wa, wb, y1) {
   const g = p.g;
-  fillPoly(g, [[x - w, y], [x - w * 0.12, y + w * 0.08], [x - w * 0.18, y - h], [x - w * 0.3,
-    y - h]], css(shade(CONCRETE, 0.06)));
-  fillPoly(g, [[x + w, y], [x + w * 0.12, y + w * 0.08], [x + w * 0.18, y - h], [x + w * 0.3,
-    y - h]], css(shade(CONCRETE, -0.34)));
-  fillPoly(g, [[x - w * 0.2, y + w * 0.1], [x + w * 0.2, y + w * 0.1], [x + w * 0.22, y - h],
-    [x - w * 0.22, y - h]], css(shade(CONCRETE, -0.12)));
-}
-
-/** A tapering shaft from width wa at the bottom to wb at height h: lit left, shaded right. */
-function shaft(p, x, y, wa, wb, h) {
-  const g = p.g, k = 0.15;
-  fillPoly(g, [[x - wa / 2, y], [x - wa * k, y], [x - wb * k, y - h], [x - wb / 2, y - h]],
+  fillPoly(g, [[x - wa / 2, y0], [x, y0], [x, y1], [x - wb / 2, y1]],
     css(shade(CONCRETE, 0.08)));
-  fillPoly(g, [[x - wa * k, y], [x + wa / 2, y], [x + wb / 2, y - h], [x - wb * k, y - h]],
+  fillPoly(g, [[x, y0], [x + wa / 2, y0], [x + wb / 2, y1], [x, y1]],
     css(shade(CONCRETE, -0.3)));
-  if (p.detail >= 1) {
-    g.beginPath();
-    g.moveTo(x - wa * k, y);
-    g.lineTo(x - wb * k, y - h);
-    g.strokeStyle = "rgba(255,250,235,.35)";
-    g.lineWidth = p.px(0.5);
-    g.stroke();
-  }
 }
 
-/** A flat iso disc (ellipse) of half width r at height y, filled with a left-to-right shade. */
-function disc(g, x, y, r, top, side, h) {
-  const ry = r * 0.42;
-  g.beginPath();
-  g.ellipse(x, y, r, ry, 0, 0, Math.PI);
-  g.lineTo(x - r, y - h);
-  g.ellipse(x, y - h, r, ry, 0, Math.PI, 0, true);
-  g.closePath();
-  const gr = g.createLinearGradient(x - r, 0, x + r, 0);
-  gr.addColorStop(0, css(shade(side, 0.1)));
-  gr.addColorStop(0.45, css(side));
-  gr.addColorStop(1, css(shade(side, -0.4)));
-  g.fillStyle = gr;
-  g.fill();
-  g.beginPath();
-  g.ellipse(x, y - h, r, ry, 0, 0, Math.PI * 2);
-  g.fillStyle = css(top);
-  g.fill();
-}
-
-/** The main pod: a flared white skirt, the dark glass ring of the decks, a white crown. */
-function pod(p, x, y, q, w1) {
-  const g = p.g, r = Math.max(q * 1.0, w1 * 3), h = r * 0.34;
-  g.beginPath();
-  g.moveTo(x - w1 * 0.6, y + h * 1.3);
-  g.lineTo(x - r * 0.9, y);
-  g.lineTo(x + r * 0.9, y);
-  g.lineTo(x + w1 * 0.6, y + h * 1.3);
-  g.closePath();
-  g.fillStyle = css(shade(CONCRETE, -0.16));
-  g.fill();
-  disc(g, x, y, r * 0.9, shade(CONCRETE, 0.1), CONCRETE, h * 0.5);
-  disc(g, x, y - h * 0.5, r, [70, 86, 104], [52, 66, 84], h * 0.7);
-  disc(g, x, y - h * 1.2, r * 0.86, shade(CONCRETE, 0.16), CONCRETE, h * 0.55);
-  if (p.detail >= 1) {
-    g.beginPath();
-    g.ellipse(x, y - h * 0.85, r * 0.98, r * 0.4, 0, 0.15, Math.PI - 0.15);
-    g.strokeStyle = "rgba(240,214,140,.55)";
-    g.lineWidth = p.px(0.6);
-    g.stroke();
-  }
-}
-
-/** The SkyPod: a small dark ring with a white cap. */
-function skyPod(p, x, y, q, w1) {
-  const r = Math.max(q * 0.24, w1 * 1.2), h = r * 0.5;
-  disc(p.g, x, y, r, [70, 86, 104], [52, 66, 84], h);
-  disc(p.g, x, y - h, r * 0.85, shade(CONCRETE, 0.16), CONCRETE, h * 0.6);
-}
-
-/** The antenna mast, banded red and white close in, to a fine point. */
-function mast(p, x, y, h, w1) {
-  const g = p.g, w = Math.max(w1 * 0.36, p.px(0.9));
-  fillPoly(g, [[x - w / 2, y], [x + w / 2, y], [x + w * 0.12, y - h], [x - w * 0.12, y - h]],
-    "#ece6da");
+/** The antenna mast from y0 up to its tip at y1: stepped, white, with red bands close in. */
+function mast(p, x, y0, y1, w1) {
+  const g = p.g, w = Math.max(w1 * 0.42, p.px(1)), ym = y0 + (y1 - y0) * 0.45;
+  fillPoly(g, [[x - w / 2, y0], [x + w / 2, y0], [x + w * 0.32, ym], [x - w * 0.32, ym]],
+    "#efeae0");
+  fillPoly(g, [[x - w * 0.24, ym], [x + w * 0.24, ym], [x + w * 0.1, y1], [x - w * 0.1, y1]],
+    "#efeae0");
   if (p.detail >= 1) {
     g.fillStyle = "#c8402e";
-    for (const t of [0.18, 0.5, 0.8]) {
-      const ww = w * (1 - t * 0.8);
-      g.fillRect(x - ww / 2, y - h * t - h * 0.06, ww, h * 0.06);
+    for (const t of [0.22, 0.45, 0.72]) {
+      const ww = w * (t < 0.45 ? 0.8 : 0.44), hh = (y0 - y1) * 0.06;
+      g.fillRect(x - ww / 2, y0 + (y1 - y0) * t - hh, ww, hh);
     }
   }
 }
