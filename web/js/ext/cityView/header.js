@@ -5,7 +5,7 @@ import { estMark } from "../../ui/estimate.js";
 import { icon } from "../../ui/icon.js";
 import { css } from "../../color.js";
 import { isCapital } from "../../world.js";
-import { rankCount } from "./model.js";
+import { rankCount } from "./values.js";
 
 export const TABS = [
   ["citizens", "Citizens", "pop"],

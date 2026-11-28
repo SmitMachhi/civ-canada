@@ -8,7 +8,7 @@
 //   drawMarks(ctx, cam, pass, s) s = {app, model, focusCell, banner, colors}; pass = "under" |
 //   "over" | "all"
 import { compact } from "./fmt.js";
-import { resourceValue } from "./model.js";
+import { resourceValue } from "./values.js";
 import { clip, overlaps } from "./mapShapes.js";
 import { pill, pillWidth, siteLabel, siteLabelWidth } from "./mapLabels.js";
 import { collectPlaques, drawPlaque, plaqueRect } from "./mapPlaques.js";

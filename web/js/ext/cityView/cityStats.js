@@ -6,7 +6,8 @@ import { icon } from "../../ui/icon.js";
 import { estMark } from "../../ui/estimate.js";
 import { RENT_BURDEN } from "../../ui/infoPanel.js";
 import { sparkline, meter, bar } from "./charts.js";
-import { popSeries, LAND } from "./model.js";
+import { LAND } from "./model.js";
+import { popSeries } from "./values.js";
 import { citizensHtml } from "./citizens.js";
 import { signed } from "./header.js";
 

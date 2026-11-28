@@ -4,7 +4,7 @@ import { compact, money, popShort } from "./fmt.js";
 import { estMark } from "../../ui/estimate.js";
 import { icon, glyph } from "../../ui/icon.js";
 import { bar } from "./charts.js";
-import { resourceValue } from "./model.js";
+import { resourceValue } from "./values.js";
 import { signed } from "./header.js";
 
 function site(s, k) {

@@ -4,7 +4,8 @@
 import { Camera } from "../camera.js";
 import { drawStatic, drawOverlay } from "./map.js";
 import { drawBanners } from "./banners.js";
-import { drawHighlight, drawOverlays } from "./overlays.js";
+import { drawHighlight } from "./overlays.js";
+import { drawOverlays } from "./extensions.js";
 
 // A camera sized to the target (css px) that frames the live view as `fit` says (see above).
 function targetCamera(cam, cssW, cssH, fit, opts) {

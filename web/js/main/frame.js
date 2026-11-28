@@ -3,7 +3,8 @@
 // something moves or animates.
 import { drawOverlay, isAnimating, OCEAN_BG } from "../render/map.js";
 import { drawBanners } from "../render/banners.js";
-import { drawHighlight, drawOverlays } from "../render/overlays.js";
+import { drawHighlight } from "../render/overlays.js";
+import { drawOverlays } from "../render/extensions.js";
 import { cacheKey, renderStatic, record } from "./mapCache.js";
 import { scheduleWarm } from "./warm.js";
 import { dockState, isMobile } from "./framing.js";
