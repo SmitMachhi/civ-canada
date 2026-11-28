@@ -452,7 +452,8 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
              "total_cad": 14197096000 | null, "total_status": "" | "x" | "..",
              "groups": [{"id": "metals_recoverable", "name": "Metals, recoverable", "value_cad": … | null, "status": "",
                          "parts_cad": …, "parts_null": 5}],   // published direct commodities summed; null ones
-             "top_caption": "Largest published commodities" | "Largest commodities",
+             "top_caption": "Largest published commodities" | "Largest commodities"
+                            | "Largest figures: published commodities and group remainders",  // the last when `unpublished` has a line
              "top": [{"id": "gold_recoverable", "name": "Gold, recoverable", "value_cad": …, "status": "",
                       "group": "metals_recoverable"}],         // up to 6, published values, largest first
              "unpublished": [{"group": "metals_recoverable", "name": "Metals, recoverable", "value_cad": 4747539000,

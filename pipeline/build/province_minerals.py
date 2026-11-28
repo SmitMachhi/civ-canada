@@ -20,7 +20,10 @@ MINERAL_NOTE = (
     "is withheld, not zero. Where a group's total is published but some of its commodities "
     "are not, the total minus its published commodities is shown as those commodities "
     "together.")
+# The list caption: every commodity published (False), some not (True), or some not and group
+# remainders listed with them, by value (REST_CAPTION)
 CAPTION = {True: "Largest published commodities", False: "Largest commodities"}
+REST_CAPTION = "Largest figures: published commodities and group remainders"
 
 
 def figure(cell: dict | None) -> tuple[int | None, str]:
@@ -83,9 +86,11 @@ def minerals(data: dict, pruid: str) -> dict | None:
     grows = [group_row(rows, g, parts) for g in groups]
     symbols = {cell["value"]["symbol"] for cell in rows.values() if cell["value"]}
     hidden = any(p["value_cad"] is None for p in parts)
+    rest = unpublished(grows, parts)
     return {"year": data["year"], "preliminary": "p" in symbols, "total_cad": total,
-            "total_status": status, "groups": grows, "top_caption": CAPTION[hidden],
-            "top": shown[:TOP], "unpublished": unpublished(grows, parts),
+            "total_status": status, "groups": grows,
+            "top_caption": REST_CAPTION if rest else CAPTION[hidden],
+            "top": shown[:TOP], "unpublished": rest,
             "withheld": sum(1 for p in parts if p["status"] == "x"),
             "not_available": sum(1 for p in parts if p["status"] == ".."),
             "note": MINERAL_NOTE}
@@ -134,7 +139,9 @@ def mineral_errors(m: dict) -> list[str]:
         out.append("minerals: values must be whole dollars or null, top ones published")
     if not (_count(m.get("withheld")) and _count(m.get("not_available"))):
         return out + ["minerals: withheld and not_available must be counts"]
-    if m.get("top_caption") not in CAPTION.values() or (
-            m["withheld"] + m["not_available"] and m["top_caption"] != CAPTION[True]):
-        out.append("minerals: with any commodity withheld the list is the largest published")
+    want = {REST_CAPTION} if m.get("unpublished") else {CAPTION[True]} \
+        if m["withheld"] + m["not_available"] else set(CAPTION.values())
+    if m.get("top_caption") not in want:
+        out.append("minerals: the caption must say what the list holds (published commodities, "
+                   "and group remainders when there are any)")
     return out + group_errors(m) + unpublished_errors(m)
