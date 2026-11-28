@@ -40,9 +40,18 @@ export const HAIR_GREY = {
   fill: "#e6e2da",
 };
 
+function hairOf(kind) {
+  if (kind === "long") {
+    return HAIR_LONG;
+  }
+  if (kind === "grey") {
+    return HAIR_GREY;
+  }
+  return kind === "none" ? null : HAIR_SHORT;
+}
+
 export const person = (extra = {}) => {
-  const hair = extra.hair === "long" ? HAIR_LONG : extra.hair === "grey" ? HAIR_GREY
-    : extra.hair === "none" ? null : HAIR_SHORT;
+  const hair = hairOf(extra.hair);
   return [...(extra.back || []), body(extra.cloth || "cloth"), ...(extra.torso || []), HEAD(),
       ...(hair ? [hair] : []), ...(extra.head || []), ...(extra.front || [])];
 };

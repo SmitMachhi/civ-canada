@@ -9,8 +9,15 @@ import { esc, int } from "../../format.js";
 
 export const GROUP_COLOR = { Natural: "#3a9ad9", Technology: "#e8902a", Conflict: "#d0413a" };
 const muted = (s) => `<span class="muted">${s}</span>`;
-const money = (n) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion`
-  : n >= 1e6 ? `$${(n / 1e6).toFixed(1)} million` : `$${int(n)}`);
+function money(n) {
+  if (n >= 1e9) {
+    return `$${(n / 1e9).toFixed(2)} billion`;
+  }
+  if (n >= 1e6) {
+    return `$${(n / 1e6).toFixed(1)} million`;
+  }
+  return `$${int(n)}`;
+}
 const count = (n, what) => (n == null ? null : `${int(n)} ${what}`);
 
 function tooltip(e, doc) {

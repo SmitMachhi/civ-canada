@@ -25,6 +25,17 @@ function residentsPart(ctx, t, ic) {
   return { txt, tw, em, w: tw + (em ? em + 1 : 0) };
 }
 
+// The land-use part of the pill: its icon, plus the share text when there is one.
+function landWidth(ctx, t, ic, landTxt) {
+  if (!t.land) {
+    return 0;
+  }
+  if (!landTxt) {
+    return ic;
+  }
+  return ic + 2 + ctx.measureText(landTxt).width;
+}
+
 export function pillWidth(ctx, t, full) {
   const h = full ? 16 : 13;
   ctx.font = `600 ${full ? 10 : 9}px ${SANS}`;
@@ -32,7 +43,7 @@ export function pillWidth(ctx, t, full) {
   const ic = h - 4;
   const res = residentsPart(ctx, t, ic);
   const wRes = ic + 2 + res.w;
-  const wLand = t.land ? ic + (landTxt ? 2 + ctx.measureText(landTxt).width : 0) : 0;
+  const wLand = landWidth(ctx, t, ic, landTxt);
   return 8 + wRes + (t.land ? 6 : 0) + wLand;
 }
 
@@ -61,7 +72,7 @@ export function pill(ctx, sx, sy, t, full, colors) {
   const ic = h - 4;
   const res = residentsPart(ctx, t, ic);
   const wRes = ic + 2 + res.w;
-  const wLand = t.land ? ic + (landTxt ? 2 + ctx.measureText(landTxt).width : 0) : 0;
+  const wLand = landWidth(ctx, t, ic, landTxt);
   const gap = t.land ? 6 : 0;
   const W = 8 + wRes + gap + wLand;
   const x = sx - W / 2, y = sy - h / 2;

@@ -36,7 +36,13 @@ export function leave(V, restoreCam) {
 
 export function dockWidth() {
   const w = innerWidth;
-  return w >= 1500 ? 470 : w >= 1100 ? 430 : Math.max(340, Math.round(w * 0.42));
+  if (w >= 1500) {
+    return 470;
+  }
+  if (w >= 1100) {
+    return 430;
+  }
+  return Math.max(340, Math.round(w * 0.42));
 }
 
 function handlers(V, m) {

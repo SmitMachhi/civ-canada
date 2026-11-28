@@ -89,12 +89,23 @@ function stampers(env, i) {
   return { h, vary, up, flat };
 }
 
+/** Forest cover percent of the cell: measured when the world has it, else a stand-in for forest. */
+function forestShare(w, i, isForest) {
+  if (w.pct?.forest) {
+    return w.pct.forest[i] || 0;
+  }
+  if (isForest) {
+    return 70;
+  }
+  return 0;
+}
+
 function cellTraits(env, i, city, { h, vary, up, flat }) {
   const { w, lod } = env;
   const rel = w.relief[i], cv = w.cover[i];
   const elev = w.raw.elev[i];
   const isForest = cv === COVER.DECIDUOUS || cv === COVER.EVERGREEN || cv === COVER.MIXED;
-  const forestPct = w.pct?.forest ? w.pct.forest[i] || 0 : isForest ? 70 : 0;
+  const forestPct = forestShare(w, i, isForest);
   const barren = cv === COVER.BARREN;
   // Snow from absolute height against the latitude snowline: the highest sample in the hex
   // (world.json elev_max) catches ranges whose mean is held down by their valleys.
@@ -138,15 +149,39 @@ function addSpots(c, tops) {
   };
 }
 
+/** How many tree clumps a forest cell gets: more as the zoom grows and the forest thickens. */
+function clumpCount(lod, d) {
+  if (lod === "far") {
+    return d >= 0.45 ? 1 : 0;
+  }
+  if (lod === "mid") {
+    return d >= 0.6 ? 3 : 2;
+  }
+  if (lod === "near") {
+    if (d >= 0.6) {
+      return 4;
+    }
+    return d >= 0.4 ? 3 : 2;
+  }
+  return d >= 0.6 ? 5 : 3;
+}
+
+/** Clump kind from the cover; tall evergreen ground carries snow on its conifers. */
+function forestKind(cv, elev) {
+  if (cv === COVER.DECIDUOUS) {
+    return "decid";
+  }
+  if (cv === COVER.EVERGREEN) {
+    return elev > 2200 ? "conifsnow" : "conif";
+  }
+  return "mixed";
+}
+
 /** Forests on flat ground: clumps of trees, more and smaller as the zoom grows. */
 function planForest({ h, vary, up, cv, elev, forestPct, lod, close, spots }) {
   const d = forestPct / 100;
-  const n = lod === "far" ? (d >= 0.45 ? 1 : 0)
-    : lod === "mid" ? (d >= 0.6 ? 3 : 2)
-      : lod === "near" ? (d >= 0.6 ? 4 : d >= 0.4 ? 3 : 2)
-        : d >= 0.6 ? 5 : 3;
-  const kind = cv === COVER.DECIDUOUS ? "decid"
-    : cv === COVER.EVERGREEN ? (elev > 2200 ? "conifsnow" : "conif") : "mixed";
+  const n = clumpCount(lod, d);
+  const kind = forestKind(cv, elev);
   const L = CLUMPS[n] || [];
   const f = lod === "far" ? 1.3 : 1;
   L.forEach(([px, py], k) => {

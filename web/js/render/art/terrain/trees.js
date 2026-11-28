@@ -150,6 +150,14 @@ function conifTier(g, x, ya, yb, wd, h, pal, px) {
   g.fill();
 }
 
+/** Palette for one tree: conifers from CONIF, the rest from DECID (mixed woods use 5 shades). */
+export function treePalette(conif, kind, r) {
+  if (conif) {
+    return CONIF[Math.floor(r() * CONIF.length)];
+  }
+  return DECID[Math.floor(r() * (kind === "mixed" ? 5 : 4))];
+}
+
 export function paintClump(g, upx, v, kind) {
   const r = rng(v * 7919 + kind.length * 131 + 7);
   const px = 1 / upx;
@@ -162,8 +170,7 @@ export function paintClump(g, upx, v, kind) {
     trees.push({
       x: Math.cos(ang) * 0.3 * rad, y: Math.sin(ang) * 0.1 * rad, conif,
       h: conif ? 0.44 + r() * 0.14 : 0.36 + r() * 0.1,
-      pal: conif ? CONIF[Math.floor(r() * CONIF.length)]
-        : DECID[Math.floor(r() * (kind === "mixed" ? 5 : 4))],
+      pal: treePalette(conif, kind, r),
     });
   }
   trees.sort((p, q) => p.y - q.y);

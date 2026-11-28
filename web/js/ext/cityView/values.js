@@ -32,7 +32,11 @@ export function resourceValue(item, type, compact) {
   }
   const u = type?.unit || "";
   if (u === "MW") {
-    return v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} GW` : `${Math.round(v)} MW`;
+    if (v < 1000) {
+      return `${Math.round(v)} MW`;
+    }
+    const digits = v >= 10000 ? 0 : 1;
+    return `${(v / 1000).toFixed(digits)} GW`;
   }
   return `${compact(v)} ${u}`.trim();
 }

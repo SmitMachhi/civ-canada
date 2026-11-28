@@ -20,7 +20,10 @@ export function planRoads({ r, inHex, small, roads, bulbs }) {
     collector.push(along(-span + (2 * span * k) / 24));
   }
   roads.push(collector);
-  const nb = small ? 1 : 2 + (r() < 0.55 ? 1 : 0);
+  let nb = 1;
+  if (!small) {
+    nb = 2 + (r() < 0.55 ? 1 : 0);
+  }
   let sideSign = r() < 0.5 ? -1 : 1;
   for (let b = 0; b < nb; b++) {
     const t = small ? (r() - 0.5) * 0.3 : -0.5 + (1.0 * (b + 0.5)) / nb + (r() - 0.5) * 0.12;

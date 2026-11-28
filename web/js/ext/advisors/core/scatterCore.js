@@ -4,11 +4,25 @@ import { onWidth, sizeCanvas } from "./dom.js";
 import { M, drawScatter } from "./scatterDraw.js";
 import { estMark } from "../../../ui/estimate.js";
 
+/** A domain widened to a real span when it is empty or reversed (log: x0.5..x2, else +-1). */
+function fixDomain(d, log) {
+  if (d[1] > d[0]) {
+    return d;
+  }
+  if (log) {
+    return [d[0] / 2, d[0] * 2];
+  }
+  return [d[0] - 1, d[0] + 1];
+}
+
+/** A point's size value, 0 when it has none. */
+const sizeValue = (p) => (fin(p.s) ? p.s : 0);
+
 function axisScales(S, valid) {
   const o = S.o, xl = !!o.x?.log, yl = !!o.y?.log;
   const xd = o.x?.domain || extent(valid.map((p) => p.x)) || [0, 1];
   const yd = o.y?.domain || extent(valid.map((p) => p.y)) || [0, 1];
-  const fix = (d, log) => (d[1] > d[0] ? d : log ? [d[0] / 2, d[0] * 2] : [d[0] - 1, d[0] + 1]);
+  const fix = fixDomain;
   const dom = (axis, d, log, k) => (axis?.domain ? fix(d, log) : pad(fix(d, log), k, log));
   S.sx = scale(dom(o.x, xd, xl, 0.04), [M.l, S.W - M.r], { log: xl });
   S.sy = scale(dom(o.y, yd, yl, 0.05), [S.H - M.b, M.t], { log: yl });
@@ -21,10 +35,14 @@ export function layout(S) {
   const ok = (v, log) => fin(v) && (!log || v > 0);
   const valid = (o.points || []).filter((p) => ok(p.x, o.x?.log) && ok(p.y, o.y?.log));
   axisScales(S, valid);
-  const smax = o.size ? Math.max(1e-12, ...valid.map((p) => (fin(p.s) ? p.s : 0))) : 1;
+  const smax = o.size ? Math.max(1e-12, ...valid.map(sizeValue)) : 1;
   const rmax = o.size?.max ?? 13, rmin = o.size?.min ?? 2;
-  const rOf = (p) => (o.size ? rmin + (rmax - rmin) * Math.sqrt(clamp((fin(p.s) ? p.s : 0)
-    / smax, 0, 1)) : o.radius || 3);
+  const rOf = (p) => {
+    if (!o.size) {
+      return o.radius || 3;
+    }
+    return rmin + (rmax - rmin) * Math.sqrt(clamp(sizeValue(p) / smax, 0, 1));
+  };
   S.pts = valid.map((p) => ({ p, px: clamp(S.sx(p.x), M.l, S.W - M.r),
     py: clamp(S.sy(p.y), M.t, S.H - M.b), r: rOf(p) })).sort((a, b) => b.r - a.r);
   S.cv.setAttribute("aria-label", o.ariaLabel || `Scatter plot of ${valid.length} points: `

@@ -65,6 +65,24 @@ export function paintPatchworkTile(g, dpx) {
 // Squares per tile side: 256 km / 26 = 9.85 km, about a survey township (six miles).
 const SECTIONS = 26;
 
+function sectionSplit(t) {
+  if (t < 0.4) {
+    return 1;
+  }
+  return t < 0.75 ? 2 : 4;
+}
+
+// Field k of n in a section, as [u, v, width, height] in section units.
+function sectionRect(n, k, vert) {
+  if (n === 4) {
+    return [k % 2, k >> 1, 0.5, 0.5];
+  }
+  if (n === 2) {
+    return vert ? [k, 0, 0.5, 1] : [0, k, 1, 0.5];
+  }
+  return [0, 0, 1, 1];
+}
+
 /**
  * One seamless tile of the prairie survey grid: equal squares between straight road allowances,
  * each sown whole, in two half strips or in four quarters, with shelterbelts along a few roads.
@@ -79,10 +97,9 @@ export function paintSectionTile(g, dpx) {
   const breaks = [];
   for (let a = 0; a < SECTIONS; a++) {
     for (let b = 0; b < SECTIONS; b++) {
-      const t = r(), n = t < 0.4 ? 1 : t < 0.75 ? 2 : 4, vert = r() < 0.5;
+      const t = r(), n = sectionSplit(t), vert = r() < 0.5;
       for (let k = 0; k < n; k++) {
-        const q = n === 4 ? [k % 2, k >> 1, 0.5, 0.5]
-          : n === 2 ? (vert ? [k, 0, 0.5, 1] : [0, k, 1, 0.5]) : [0, 0, 1, 1];
+        const q = sectionRect(n, k, vert);
         const x = (a + q[0] * q[2]) * step, y = (b + q[1] * q[3]) * step;
         const fw = step * q[2], fh = step * q[3];
         paintField(g, r, x + lane / 2, y + lane / 2, fw - lane, fh - lane, px, furrows);

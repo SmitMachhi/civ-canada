@@ -57,6 +57,22 @@ const newCanvas = (wd, ht) => {
 const WAVE_TILE = 128, MOTTLE_TILE = 211;
 export let patterns = null; // {ctx, dpr, waves, mottle}
 
+/** Pattern opacity by zoom (px per hex radius): `far` under 6, `mid` under 10, else `near`. */
+export function zoomAlpha(Rpx, far, mid, near) {
+  if (Rpx < 6) {
+    return far;
+  }
+  return Rpx < 10 ? mid : near;
+}
+
+/** Wave mark kind from a 0 to 1 roll: 2 for the lowest 35%, 1 up to 70%, else 0. */
+function markKind(roll) {
+  if (roll < 0.35) {
+    return 2;
+  }
+  return roll < 0.7 ? 1 : 0;
+}
+
 function makeWaveTile(dpr) {
   const size = WAVE_TILE;
   const cv = newCanvas(Math.round(size * dpr), Math.round(size * dpr));
@@ -69,7 +85,7 @@ function makeWaveTile(dpr) {
     marks.push({
       x: hash01(k, 41) * size, y: hash01(k, 42) * size,
       len: 6 + hash01(k, 43) * 9, a: 0.07 + hash01(k, 44) * 0.09,
-      kind: hash01(k, 45) < 0.35 ? 2 : hash01(k, 45) < 0.7 ? 1 : 0,
+      kind: markKind(hash01(k, 45)),
     });
   }
   for (const pass of [0, 1]) {
@@ -159,7 +175,7 @@ export function drawOceanTexture(ctx, vp, opts = {}) {
   ctx.fillStyle = patterns.mottle;
   ctx.fillRect(0, 0, W, H);
   // Zoomed far out the marks are as big as a province: keep them quieter there.
-  ctx.globalAlpha = Rpx < 6 ? 0.55 : Rpx < 10 ? 0.75 : 1;
+  ctx.globalAlpha = zoomAlpha(Rpx, 0.55, 0.75, 1);
   patterns.waves.setTransform(new DOMMatrix([1, 0, 0, 1, ox, oy]));
   ctx.fillStyle = patterns.waves;
   ctx.fillRect(0, 0, W, H);

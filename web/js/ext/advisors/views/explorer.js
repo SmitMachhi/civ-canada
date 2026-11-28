@@ -12,6 +12,7 @@ import { extendData } from "../core/extend.js";
 import { rowsHighlight } from "../core/data.js";
 import { chart, chartControls, draw } from "./explorerChart.js";
 import { chips, filterBar, filtered } from "./explorerFilters.js";
+import { selectionLine } from "./explorerLine.js";
 import { loadState, saveState, savedAxes, savedCols } from "./explorerState.js";
 
 const DEFAULTS = {
@@ -118,10 +119,7 @@ function select(X, set) {
   if (!set) {
     X.scatter?.setSelected(null);
   }
-  X.line.set(sel.length ? `<b>${int(sel.length)}</b> ${esc(lv.label.toLowerCase())} selected · `
-    + `${count3(sel.reduce((a, r) => a + (r.v.population || 0), 0))} people <label
-    class="csl-check"><input type="checkbox" data-only${X.onlySel ? " checked" : ""}> Only show
-    the selection</label>` : "");
+  X.line.set(sel.length ? selectionLine(X, lv, sel) : "");
 }
 
 function tableSection(X) {

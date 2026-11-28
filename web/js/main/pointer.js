@@ -157,7 +157,12 @@ function clickAt(c, ev, lh, city, owner) {
 
 function onWheel(c, e) {
   e.preventDefault();
-  const delta = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+  let delta = e.deltaY;
+  if (e.deltaMode === 1) {
+    delta = e.deltaY * 30;
+  } else if (e.deltaMode === 2) {
+    delta = e.deltaY * 400;
+  }
   c.cam.zoomBy(e.clientX, e.clientY, Math.exp(-Math.max(-300, Math.min(300, delta)) * 0.0022));
   moved(c);
   c.requestDraw();

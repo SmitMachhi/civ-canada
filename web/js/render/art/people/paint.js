@@ -49,8 +49,12 @@ export function palette(def, variant, dim) {
   return p;
 }
 
-export const resolve = (c, pal, dim) => (c == null || c === "none" ? null : pal[c]
-    || (dim && c.startsWith("#") ? grey(c) : c));
+export function resolve(c, pal, dim) {
+  if (c == null || c === "none") {
+    return null;
+  }
+  return pal[c] || (dim && c.startsWith("#") ? grey(c) : c);
+}
 
 const pathCache = new Map();
 

@@ -56,7 +56,10 @@ export function citizenKind(id) {
     return null;
   }
   const k = String(id);
-  return CITIZEN_KINDS[k] ? k : ALIAS[k] && CITIZEN_KINDS[ALIAS[k]] ? ALIAS[k] : null;
+  if (CITIZEN_KINDS[k]) {
+    return k;
+  }
+  return ALIAS[k] && CITIZEN_KINDS[ALIAS[k]] ? ALIAS[k] : null;
 }
 
 /**

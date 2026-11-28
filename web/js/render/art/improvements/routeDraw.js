@@ -28,7 +28,12 @@ export function drawTradeRoutes(ctx, routes, vp, o, opts = {}) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const hl = opts.highlight;
-  const alphaOf = (rt) => (hl && hl !== rt ? 0.3 : rt.top || hl === rt ? 1 : 0.72);
+  const alphaOf = (rt) => {
+    if (hl && hl !== rt) {
+      return 0.3;
+    }
+    return rt.top || hl === rt ? 1 : 0.72;
+  };
   for (const rt of shown) {
     ctx.globalAlpha = alphaOf(rt);
     strokeRoute(ctx, rt, routeWidth(rt, Rpx), s);

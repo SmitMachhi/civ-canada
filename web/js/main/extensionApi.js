@@ -118,7 +118,12 @@ function viewApi(c) {
     },
     clearSelection: () => clearSelection(c),
     setLens(ref) {
-      const lens = ref == null ? null : typeof ref === "string" ? c.lensById.get(ref) || null : ref;
+      let lens = ref;
+      if (ref == null) {
+        lens = null;
+      } else if (typeof ref === "string") {
+        lens = c.lensById.get(ref) || null;
+      }
       if (lens !== c.state.lens) {
         setLens(c, lens);
       }

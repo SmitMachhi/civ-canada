@@ -11,6 +11,17 @@ import { dockState, isMobile } from "./framing.js";
 
 const SELECT_ANIM_MS = 33; // ~30 fps while a province's border highlight animates
 
+// Which way the view ran off the cached span: -1 low side, 1 high side, 0 neither.
+function edgeDir(lo, hi, cacheLo, cacheHi) {
+  if (lo < cacheLo) {
+    return -1;
+  }
+  if (hi > cacheHi) {
+    return 1;
+  }
+  return 0;
+}
+
 // Re-render the cache when it misses the view, when the zoom has settled, or when a zoom-in gets
 // too blurry. A pinch counts as moving: the scale changes every pointer event, and re-rendering
 // each one would stall.
@@ -24,8 +35,10 @@ function refreshCache(c, moving) {
   const settling = moving || c.gestureZoom;
   if (!covers || (!settling && Math.abs(ratio - 1) > 1e-3) || ratio > 2) {
     // A pure pan (same layer, same zoom) that ran off an edge: lead the new cache that way.
-    const pan = sameKey && cam.scale === cv.s && !c.gestureZoom
-      ? [v.x0 < cv.x0 ? -1 : v.x1 > cv.x1 ? 1 : 0, v.y0 < cv.y0 ? -1 : v.y1 > cv.y1 ? 1 : 0] : null;
+    let pan = null;
+    if (sameKey && cam.scale === cv.s && !c.gestureZoom) {
+      pan = [edgeDir(v.x0, v.x1, cv.x0, cv.x1), edgeDir(v.y0, v.y1, cv.y0, cv.y1)];
+    }
     renderStatic(c, pan);
     if (!settling) {
       scheduleWarm(c);

@@ -48,6 +48,14 @@ function drawPills(ctx, L, plaqueRects, obstacles) {
   }
 }
 
+// The height of the yield pill at this zoom: none when the hex is small, taller when large.
+function pillHeight(Rpx) {
+  if (Rpx < 18) {
+    return 0;
+  }
+  return Rpx >= 30 ? 16 : 13;
+}
+
 // Resource sites of the metro: a label per hex (the biggest site, "+N" more). Each label tries a
 // few spots around its hex (above, higher, below the yield pill) and takes the first one clear of
 // the plaques, the city's banner and the labels already placed; with no clear spot the name is left
@@ -62,7 +70,7 @@ function drawSiteLabels(ctx, L, obstacles) {
   if (focusCell >= 0 && m.siteCells.has(focusCell)) {
     cells.sort((a, b) => (b === focusCell) - (a === focusCell));
   }
-  const pillH = Rpx >= 18 ? (Rpx >= 30 ? 16 : 13) : 0;
+  const pillH = pillHeight(Rpx);
   for (const cell of cells) {
     const list = m.siteCells.get(cell);
     const [sx, sy0] = cam.toScreen(g.cx(cell), g.cy(cell));

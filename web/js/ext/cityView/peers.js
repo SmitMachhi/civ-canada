@@ -24,12 +24,17 @@ export function resourcesSection(m) {
   const n = m.sites.length;
   const mw = m.sites.filter((s) => s.type?.unit === "MW" && Number.isFinite(s.item.value))
     .reduce((a, s) => a + s.item.value, 0);
-  const cap = mw ? ` · ${mw >= 1000 ? `${(mw / 1000).toFixed(1)} GW` : `${Math.round(mw)} MW`} of `
-    + "mapped generating capacity" : "";
-  const summary = n
-    ? `<p class="cv-lead">${n} mapped site${n === 1 ? "" : "s"}${cap}. Click one to fly there.</p>`
-    : `<p class="muted cv-note">No mapped resource sites in this city. Only large sites are mapped
-      (each type has its rule).</p>`;
+  let cap = "";
+  if (mw) {
+    const power = mw >= 1000 ? `${(mw / 1000).toFixed(1)} GW` : `${Math.round(mw)} MW`;
+    cap = ` · ${power} of mapped generating capacity`;
+  }
+  let summary = `<p class="muted cv-note">No mapped resource sites in this city. Only large sites
+      are mapped (each type has its rule).</p>`;
+  if (n) {
+    const plural = n === 1 ? "" : "s";
+    summary = `<p class="cv-lead">${n} mapped site${plural}${cap}. Click one to fly there.</p>`;
+  }
   return `
   <section class="cv-sec" id="cv-resources" data-sec="resources" aria-labelledby="cv-h-resources">
     <h3 id="cv-h-resources">${icon("resources", "•", { size: 15 })}Resources</h3>
@@ -56,6 +61,14 @@ const COMPARE = {
   ],
 };
 
+// The bar colour of one compare cell: negative values warn, the city itself is gold.
+function barColor(v, k) {
+  if (v != null && v < 0) {
+    return "#f08a6a";
+  }
+  return k === 0 ? "#ecd08e" : "#8fa6bd";
+}
+
 export function compareTable(m, set = "size") {
   const rows = [m.city, ...m.peers];
   const cols = COMPARE[set];
@@ -69,7 +82,7 @@ export function compareTable(m, set = "size") {
       + `${esc(c.full)} in the City View">${esc(c.name)}</button>`);
   const cells = (c, k) => cols.map(([, f, fmt, est], j) => {
     const v = f(c);
-    const col = v != null && v < 0 ? "#f08a6a" : k === 0 ? "#ecd08e" : "#8fa6bd";
+    const col = barColor(v, k);
     const mark = v != null && est ? estMark(est(c), 11) : "";
     const len = v == null || unranked(est, c) ? 0 : Math.abs(v) / max[j];
     const why = unranked(est, c) ? m.nation.gdp_ranks?.unranked || "" : "";

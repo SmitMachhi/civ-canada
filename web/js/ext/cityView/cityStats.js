@@ -51,17 +51,34 @@ function tileLegend(m) {
   const items = LAND.filter((g) => counts.has(g.key)).map((g) => `<span class="cv-tl-i"><i `
     + `style="background:${esc(m.landColor(g.key))}"></i>${esc(g.label)} `
     + `<small>${counts.get(g.key)}</small></span>`).join("");
-  const note = m.tiles.length > 1
-    ? `On the map each city hex shows its <b>residents</b>${estMark(m.residentsEstimate)} and `
-      + "its <b>main land use</b> (share of the hex's land)"
-      + `${m.residentsSum > 0
-        ? `. Together the ${m.tiles.length} hexes hold ${compact(m.residentsSum)} people`
-          + estMark(m.residentsEstimate) : ""}.`
-    : `This city fits inside one map hex (about ${compact(m.hexArea)} km²), shown with its city.`;
+  const note = tileNote(m);
   return `<div class="cv-legend-tiles"><div class="cv-tl">${items}</div><p>${note}</p></div>`;
 }
 
-const densityText = (v) => (v == null ? "–" : v < 10 ? v.toFixed(v < 1 ? 2 : 1) : int(v));
+// What the map's city hexes show, with their combined residents when that is known.
+function tileNote(m) {
+  if (m.tiles.length <= 1) {
+    return `This city fits inside one map hex (about ${compact(m.hexArea)} km²), shown with `
+      + "its city.";
+  }
+  let together = "";
+  if (m.residentsSum > 0) {
+    together = `. Together the ${m.tiles.length} hexes hold ${compact(m.residentsSum)} people`
+      + estMark(m.residentsEstimate);
+  }
+  return `On the map each city hex shows its <b>residents</b>${estMark(m.residentsEstimate)} and `
+    + "its <b>main land use</b> (share of the hex's land)" + `${together}.`;
+}
+
+function densityText(v) {
+  if (v == null) {
+    return "–";
+  }
+  if (v < 10) {
+    return v.toFixed(v < 1 ? 2 : 1);
+  }
+  return int(v);
+}
 
 /** The city's census divisions (first four digits of its member CSDs). */
 export const cityDivisions = (c) => [...new Set(c.csds.map((s) => s.slice(0, 4)))];
@@ -101,14 +118,17 @@ export function citizensSection(m) {
   const st = series.at(-1)?.status ? ` <small class="cv-st" title="${esc(m.nation.descriptions
     ?.pop_status || "")}">${esc(series.at(-1).status)}${whyMark(m.nation.descriptions
       ?.pop_status || "", 11)}</small>` : "";
+  let change = "";
+  if (ch != null) {
+    change = `<span class="${ch >= 0 ? "good" : "bad"}">${signed(ch)}${st}</span>`;
+  }
   return `
   <section class="cv-sec" id="cv-citizens" data-sec="citizens" aria-labelledby="cv-h-citizens">
     <h3 id="cv-h-citizens">${icon("pop", "•", { size: 15 })}Citizens</h3>
     <div class="cv-citizens" data-citizens>${citizensHtml(m, undefined)}</div>
     <h4 class="cv-h4">Population</h4>
     <div class="cv-card">
-      <div class="cv-card-h"><span>Population ${span}${st}</span>${ch != null
-        ? `<span class="${ch >= 0 ? "good" : "bad"}">${signed(ch)}${st}</span>` : ""}</div>
+      <div class="cv-card-h"><span>Population ${span}${st}</span>${change}</div>
       ${sparkline(series, { fmt: (v) => popShort(v), title: `Population of ${c.name} by year` })}
       <p class="cv-note">Statistics Canada population estimates (July 1, 2021 boundaries). They
         differ from the 2021 Census count above.</p>

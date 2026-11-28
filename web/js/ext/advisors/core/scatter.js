@@ -81,8 +81,11 @@ function onKey(S, e) {
     }
     return;
   }
-  i = e.key === "ArrowRight" ? Math.min(byX.length - 1, i + 1)
-    : Math.max(0, (i < 0 ? byX.length : i) - 1);
+  if (e.key === "ArrowRight") {
+    i = Math.min(byX.length - 1, i + 1);
+  } else {
+    i = Math.max(0, (i < 0 ? byX.length : i) - 1);
+  }
   setHot(S, byX[i]);
 }
 

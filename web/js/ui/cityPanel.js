@@ -23,6 +23,17 @@ function provinceChips(city, ctx) {
     .join("");
 }
 
+// CMA or CA (cities.json `metro`); a fill city is one census subdivision (a 7-digit id).
+function censusUnit(city) {
+  if (city.metro) {
+    return ["CMA", "Census metropolitan area"];
+  }
+  if (String(city.id).length === 7) {
+    return ["CSD", "Census subdivision"];
+  }
+  return ["CA", "Census agglomeration"];
+}
+
 /**
  * ctx: {w, nation, onClose, onPedia, onProvince(provinceIndex)}
  */
@@ -35,9 +46,7 @@ export function openCityPanel(city, ctx) {
   const chips = provinces ? `<div class="chips">${provinces}</div>` : "";
 
   const growth = growthSpan(city, n);
-  // CMA or CA (cities.json `metro`); a fill city is one census subdivision (a 7-digit id).
-  const [unit, unitName] = city.metro ? ["CMA", "Census metropolitan area"]
-    : String(city.id).length === 7 ? ["CSD", "Census subdivision"] : ["CA", "Census agglomeration"];
+  const [unit, unitName] = censusUnit(city);
   const unitTag = ` · <abbr title="${unitName}">${unit}</abbr>`;
   const capIcon = icon("capital", "•", { size: 18 });
   const capTag = `<span class="cap" title="National capital">${capIcon}</span> `;

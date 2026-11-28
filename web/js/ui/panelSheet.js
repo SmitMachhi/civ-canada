@@ -5,6 +5,14 @@ import { icon } from "./icon.js";
 
 const panelEl = () => document.getElementById("city-panel");
 
+// The panel's spoken kind: City, Territory or Province.
+function panelKindName(spec) {
+  if (spec.kind === "city") {
+    return "City";
+  }
+  return spec.territory ? "Territory" : "Province";
+}
+
 /**
  * Fill and show the panel. spec: {kind: "city"|"province", territory?, stripe, title, sub,
  * headExtra, sections: [{title, html, id?}], foot, onClose, onPedia, wire(panel)}
@@ -12,7 +20,7 @@ const panelEl = () => document.getElementById("city-panel");
 export function showPanel(spec) {
   const panel = panelEl();
   panel.dataset.kind = spec.kind;
-  const kind = spec.kind === "city" ? "City" : spec.territory ? "Territory" : "Province";
+  const kind = panelKindName(spec);
   panel.setAttribute("aria-label", `${kind}: ${spec.title}`);
   const closeIcon = icon("close", "✕", { size: 13 });
   const sections = spec.sections.filter(Boolean)

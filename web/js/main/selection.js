@@ -82,14 +82,33 @@ function afterSelect(c) {
   c.requestDraw();
   c.url.schedule();
   const sp = state.selectedProvince;
-  const sig = state.selectedCity ? `c${state.selectedCity.id}` : sp != null ? `s${sp}` : "";
+  const sig = selectionSig(state, sp);
   if (sig === c.lastSelSig) {
     return;
   }
   c.lastSelSig = sig;
-  c.events.emit("select", state.selectedCity ? { kind: "city", city: state.selectedCity }
-    : sp != null ? {
+  c.events.emit("select", selectionEvent(c, sp));
+}
+
+function selectionSig(state, sp) {
+  if (state.selectedCity) {
+    return `c${state.selectedCity.id}`;
+  }
+  if (sp != null) {
+    return `s${sp}`;
+  }
+  return "";
+}
+
+function selectionEvent(c, sp) {
+  const { state } = c;
+  if (state.selectedCity) {
+    return { kind: "city", city: state.selectedCity };
+  }
+  if (sp != null) {
+    return {
       kind: "province", index: sp, province: c.provinces?.[sp] ?? null, info: c.w.raw.provinces[sp],
-    }
-      : null);
+    };
+  }
+  return null;
 }

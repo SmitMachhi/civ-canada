@@ -16,8 +16,12 @@ export const TABS = [
   ["compare", "Compare", "layers"],
 ];
 
-export const signed = (g, d = 1) => (g == null ? "–"
-  : `${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(d)}%`);
+export function signed(g, d = 1) {
+  if (g == null) {
+    return "–";
+  }
+  return `${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toFixed(d)}%`;
+}
 
 const rankCache = new WeakMap();
 export function countOf(cities, key) {
@@ -43,7 +47,12 @@ function rankBadge(rank, of, label, tip, mark = "") {
   if (rank == null) {
     return "";
   }
-  const tier = rank <= 10 ? "gold" : rank <= 50 ? "silver" : "bronze";
+  let tier = "bronze";
+  if (rank <= 10) {
+    tier = "gold";
+  } else if (rank <= 50) {
+    tier = "silver";
+  }
   const t = tip || `${label}: #${rank} of ${of} cities (1 = highest)`;
   return `<div class="cv-rank ${tier}" title="${esc(t)}"><span class="cv-medal">#${rank}</span>`
     + `<span class="cv-rank-l">${esc(label)}${mark}</span></div>`;

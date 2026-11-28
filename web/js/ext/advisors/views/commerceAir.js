@@ -32,6 +32,17 @@ function columns(T, mode) {
   col("pax"), col("cargo"), changeColumn(T)];
 }
 
+/** The change cell: the signed change, else why it is missing, else blank. */
+function changeText(a, change) {
+  if (fin(change)) {
+    return signedPct(change);
+  }
+  if (fin(a.enplaned) && !fin(a.enplaned_prev)) {
+    return missingText(a, "enplaned_prev", false);
+  }
+  return "";
+}
+
 /** Passengers enplaned against the year before (upstream's change on the year). With no
  * count this year the Boarding cell says why; with no count last year this cell does. */
 function changeColumn(T) {
@@ -39,9 +50,7 @@ function changeColumn(T) {
   const ch = (a) => (fin(a.enplaned) && fin(a.enplaned_prev) && a.enplaned_prev > 0
     ? a.enplaned / a.enplaned_prev - 1 : null);
   return { key: "chg", label: `vs ${prev}`, value: ch,
-    text: (a) => (fin(ch(a)) ? signedPct(ch(a)) : fin(a.enplaned) && !fin(a.enplaned_prev)
-      ? missingText(a, "enplaned_prev", false) : ""),
-    title: `Passengers enplaned, change on ${prev}` };
+    text: (a) => changeText(a, ch(a)), title: `Passengers enplaned, change on ${prev}` };
 }
 
 /** Airport circles sized by the rank-by metric; a count with no published figure draws none. */
