@@ -49,14 +49,20 @@ function truePeak(x) {
   for (let i = 0; i < x.length; i++) {
     pk = Math.max(pk, Math.abs(x[i]));
     // an inter-sample peak is never far above its neighbours: skip quiet stretches
-    if (Math.max(Math.abs(x[i]), Math.abs(x[i + 1] || 0)) < pk * 0.5) continue;
+    if (Math.max(Math.abs(x[i]), Math.abs(x[i + 1] || 0)) < pk * 0.5) {
+      continue;
+    }
     for (const ph of k) {
       let s = 0;
       for (let j = 0; j < ph.length; j++) {
         const idx = i + j - taps + 1;
-        if (idx >= 0 && idx < x.length) s += ph[j] * x[idx];
+        if (idx >= 0 && idx < x.length) {
+          s += ph[j] * x[idx];
+        }
       }
-      if (Math.abs(s) > pk) pk = Math.abs(s);
+      if (Math.abs(s) > pk) {
+        pk = Math.abs(s);
+      }
     }
   }
   return pk;
@@ -70,7 +76,9 @@ export function loudness(chs, sr = SR, withTruePeak = true) {
     let z = 0;
     for (const c of kw) {
       let e = 0;
-      for (let i = s; i < s + blk; i++) e += c[i] * c[i];
+      for (let i = s; i < s + blk; i++) {
+        e += c[i] * c[i];
+      }
       z += e / blk;
     }
     L.push(z);
@@ -81,7 +89,11 @@ export function loudness(chs, sr = SR, withTruePeak = true) {
   const rel = lk(mean(abs)) - 10;
   const gated = abs.filter((z) => lk(z) > rel);
   let sp = 0;
-  for (const c of chs) for (let i = 0; i < c.length; i++) sp = Math.max(sp, Math.abs(c[i]));
+  for (const c of chs) {
+    for (let i = 0; i < c.length; i++) {
+      sp = Math.max(sp, Math.abs(c[i]));
+    }
+  }
   return { lufs: gated.length ? lk(mean(gated)) : -Infinity, samplePeak: 20 * Math.log10(sp),
       truePeak: withTruePeak ? 20 * Math.log10(Math.max(...chs.map(truePeak))) : null };
 }
@@ -94,21 +106,34 @@ export function master(buffer) {
   // DC: remove any offset (there should be none, the high-pass sees to that)
   for (const c of out) {
     let m = 0;
-    for (let i = 0; i < c.length; i++) m += c[i];
+    for (let i = 0; i < c.length; i++) {
+      m += c[i];
+    }
     m /= c.length;
-    if (Math.abs(m) > 1e-6) for (let i = 0; i < c.length; i++) c[i] -= m;
+    if (Math.abs(m) > 1e-6) {
+      for (let i = 0; i < c.length; i++) {
+        c[i] -= m;
+      }
+    }
   }
   const src = out.map((c) => c.slice());
   const before = loudness(src, SR, false);
   let gainDb = TARGET_LUFS - before.lufs, ceiling = dbToGain(CEILING_DB - 0.25), maxGR = 0, after;
   for (let pass = 0; pass < 5; pass++) {
     const g = dbToGain(gainDb);
-    for (let k = 0; k < 2; k++) for (let i = 0; i < src[k].length; i++) out[k][i] = src[k][i] * g;
+    for (let k = 0; k < 2; k++) {
+      for (let i = 0; i < src[k].length; i++) {
+        out[k][i] = src[k][i] * g;
+      }
+    }
     maxGR = limit(out, ceiling);
     after = loudness(out);
     const off = TARGET_LUFS - after.lufs;
-    if (after.truePeak > CEILING_DB) ceiling *= dbToGain(CEILING_DB - after.truePeak - 0.05);
-    else if (Math.abs(off) < 0.05) break;
+    if (after.truePeak > CEILING_DB) {
+      ceiling *= dbToGain(CEILING_DB - after.truePeak - 0.05);
+    } else if (Math.abs(off) < 0.05) {
+      break;
+    }
     gainDb += off;
   }
   // did it converge? (a miss would otherwise only show if someone reads the numbers)
@@ -136,9 +161,13 @@ function limit(chs, ceiling) {
   const g1 = new Float32Array(n);
   const dq = [];
   for (let i = n - 1; i >= 0; i--) {
-    while (dq.length && need[dq[dq.length - 1]] >= need[i]) dq.pop();
+    while (dq.length && need[dq[dq.length - 1]] >= need[i]) {
+      dq.pop();
+    }
     dq.push(i);
-    while (dq[0] > i + W) dq.shift();
+    while (dq[0] > i + W) {
+      dq.shift();
+    }
     g1[i] = need[dq[0]];
   }
   const rel = 1 - Math.exp(-1 / (0.12 * SR));
@@ -154,27 +183,4 @@ function limit(chs, ceiling) {
     }
   }
   return maxGR;
-}
-
-/** 24-bit PCM WAV of an AudioBuffer. */
-export function toWav(buffer) {
-  const nch = buffer.numberOfChannels, n = buffer.length, bps = 3;
-  const data = new Uint8Array(44 + n * nch * bps);
-  const dv = new DataView(data.buffer);
-  const str = (o, s) => [...s].forEach((c, i) => (data[o + i] = c.charCodeAt(0)));
-  str(0, "RIFF"); dv.setUint32(4, 36 + n * nch * bps, true); str(8, "WAVE");
-  str(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, nch,
-      true);
-  dv.setUint32(24, buffer.sampleRate, true); dv.setUint32(28, buffer.sampleRate * nch * bps, true);
-  dv.setUint16(32, nch * bps, true); dv.setUint16(34, 24, true);
-  str(36, "data"); dv.setUint32(40, n * nch * bps, true);
-  const chs = [...Array(nch)].map((_, c) => buffer.getChannelData(c));
-  let p = 44;
-  for (let i = 0; i < n; i++) {
-    for (let c = 0; c < nch; c++) {
-      const v = Math.max(-8388608, Math.min(8388607, Math.round(chs[c][i] * 8388607)));
-      data[p++] = v & 255; data[p++] = (v >> 8) & 255; data[p++] = (v >> 16) & 255;
-    }
-  }
-  return new Blob([data], { type: "audio/wav" });
 }

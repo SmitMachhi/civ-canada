@@ -20,9 +20,8 @@ import { buildScore, toWav } from "./score.js";
 import { createFrames, motion, renderFrame, setSS } from "./frames.js";
 import { makeAudio } from "./audio.js";
 import { encodeVideo, muxAndCheck, muxInput, pickConfig } from "./encode.js";
+import { jpeg, post } from "./receiver.js";
 
-// Optional local receiver that writes POSTed files into the project's out/ folder (dev only).
-const RECEIVER = "http://127.0.0.1:8799/";
 const STILL_EVERY = 45; // frames (1.5 s) between review stills
 
 const $ = (id) => document.getElementById(id);
@@ -53,12 +52,6 @@ T.preview = (i) => {
   $("time").textContent = `${(i / sb.fps).toFixed(2)} s`;
 };
 
-async function post(name, blob) {
-  const r = await fetch(RECEIVER + name, { method: "POST", body: blob });
-  if (!r.ok) throw new Error(`receiver: ${name}: HTTP ${r.status}`);
-}
-const jpeg = (cv, q = 0.9) => new Promise((res) => cv.toBlob(res, "image/jpeg", q));
-
 /** Save a still of frame i to the receiver (for reviewing the look without encoding). */
 T.snap = async (i, name = `prev_${String(i).padStart(3, "0")}.jpg`) => {
   T.preview(i);
@@ -69,7 +62,9 @@ T.snap = async (i, name = `prev_${String(i).padStart(3, "0")}.jpg`) => {
 // Frames saved as review stills: every 1.5 s plus the first and last frame of each shot.
 function stillFrames() {
   const set = new Set();
-  for (let i = 0; i < sb.frames; i += STILL_EVERY) set.add(i);
+  for (let i = 0; i < sb.frames; i += STILL_EVERY) {
+    set.add(i);
+  }
   for (const s of sb.shots) {
     set.add(Math.min(sb.frames - 1, Math.round(s.t0 * sb.fps)));
     set.add(Math.min(sb.frames - 1, Math.round(s.t1 * sb.fps) - 1));
@@ -80,7 +75,9 @@ function stillFrames() {
 
 T.audio = async ({ save = false } = {}) => {
   const { buffer, stats } = await buildScore(sb);
-  if (save) await post("trailer_audio.wav", toWav(buffer));
+  if (save) {
+    await post("trailer_audio.wav", toWav(buffer));
+  }
   T.audioBuffer = buffer;
   say(`Score: ${stats.lufs} LUFS, true peak ${stats.truePeakDb} dBTP`
     + `${stats.masterOk ? "" : " · MASTERING MISSED ITS TARGETS"}`
@@ -109,7 +106,9 @@ async function video(config, save, t0) {
 async function saveAll(audio, uploads) {
   say("Saving trailer.mp4 and stills…");
   await Promise.all(uploads);
-  if (audio) await post("trailer_audio.wav", toWav(audio.buffer));
+  if (audio) {
+    await post("trailer_audio.wav", toWav(audio.buffer));
+  }
   await post("trailer.mp4", T.blob);
   T.state.saved = true;
 }
@@ -122,7 +121,9 @@ async function renderAll(save, sound, t0) {
   const muxIn = muxInput(sb, v, audio);
   T.lastMux = muxIn; // kept for checks in the console (re-muxing costs no re-render)
   const bytes = muxAndCheck(sb, muxIn);
-  if (audio) T.state.audio = audio.stats;
+  if (audio) {
+    T.state.audio = audio.stats;
+  }
   T.blob = new Blob([bytes], { type: "video/mp4" });
   T.state = {
     ...T.state, phase: "encoded", bytes: bytes.length,
@@ -130,7 +131,9 @@ async function renderAll(save, sound, t0) {
     mbps: +((bytes.length * 8) / sb.duration / 1e6).toFixed(2), colorSpace: v.colorSpace,
     ms: Math.round(performance.now() - t0),
   };
-  if (save) await saveAll(audio, uploads);
+  if (save) {
+    await saveAll(audio, uploads);
+  }
   T.state.phase = "done";
   const snd = audio ? ` + AAC ${audio.stats.lufs} LUFS` : " (silent)";
   say(`Done: ${(bytes.length / 1e6).toFixed(1)} MB, ${sb.frames} frames, ${config.codec}${snd}, `
@@ -138,7 +141,9 @@ async function renderAll(save, sound, t0) {
 }
 
 T.render = async ({ save = false, sound = $("opt-sound").checked } = {}) => {
-  if (T.state.phase === "rendering") throw new Error("already rendering");
+  if (T.state.phase === "rendering") {
+    throw new Error("already rendering");
+  }
   const t0 = performance.now();
   T.state = { phase: "rendering", frame: 0, frames: sb.frames, ss: F.SS, sound };
   $("btn-render").disabled = true;
@@ -165,7 +170,9 @@ function wireUi() {
     T.render({ save: new URLSearchParams(location.search).has("save") }).catch(() => {});
   });
   $("btn-download").addEventListener("click", () => {
-    if (!T.blob) return;
+    if (!T.blob) {
+      return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(T.blob);
     a.download = "trailer.mp4";

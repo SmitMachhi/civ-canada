@@ -20,7 +20,8 @@ import { master } from "./mastering.js";
 
 export { SR } from "./synth.js";
 export { MOTIF } from "./scorePlan.js";
-export { loudness, toWav } from "./mastering.js";
+export { loudness } from "./mastering.js";
+export { toWav } from "./wav.js";
 
 function buses(S, P, opts) {
   const b = {
