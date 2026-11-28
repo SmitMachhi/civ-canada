@@ -2,6 +2,7 @@
 // roof with a gabled bay, a tall round tower with a conical cap at one end and a square
 // battlemented tower at the other.
 import { plinthIso } from "./landmarkParts.js";
+import { drawFlag, FLAG_RED } from "../../../ui/flag.js";
 import { fillInk, ink, poly, roundTree } from "./paint.js";
 
 const STONE = "#cdc7ba", STONE_DARK = "#99938a", TILE = "#9e4631", TILE_DARK = "#743022";
@@ -170,11 +171,6 @@ function squareTower(g, upx) {
   ink(g, upx, 0.9);
   g.beginPath();
   g.rect(fx, fy - 0.34, 0.2, 0.1);
-  fillInk(g, upx, "#d52b1e", 0.7);
-  g.fillStyle = "#ffffff";
-  g.fillRect(fx + 0.05, fy - 0.335, 0.1, 0.09);
-  g.fillStyle = "#d52b1e";
-  g.beginPath();
-  g.arc(fx + 0.1, fy - 0.29, 0.026, 0, Math.PI * 2);
-  g.fill();
+  fillInk(g, upx, FLAG_RED, 0.7);
+  drawFlag(g, fx, fy - 0.34, 0.1);
 }
