@@ -34,7 +34,7 @@ function plateBox(F, city, sx, sy, m, tiered, badge0, shift = 0, lift = 0) {
       ptr = Math.round(Math.max(9, Math.min(width - 9, sx - x)));
     }
   }
-  // Full city tiles (towers, the capitol dome) stand taller than a dot: lift the plate clear.
+  // Full city tiles (towers, the Peace Tower) stand taller than a dot: lift the plate clear.
   const y = Math.round(sy - Math.max(10, Rpx * (cityIsDot(city, Rpx) ? 0.55 : 0.75)) - height
     - lift);
   const tab = tiered && badge0 ? TAB_H : 0;

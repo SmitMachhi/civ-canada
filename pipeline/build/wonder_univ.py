@@ -12,6 +12,7 @@ from .wonder_names import COUNCILS, name_joins
 from .wonder_parks import in_province
 from .wonder_rules import (MAIN_CAMPUS, N_UNIVERSITIES, TOP_UNMATCHED, TRI_AGENCY_ONLY,
                            norm)
+from .wonder_unmatched import distinctive_words, unmatched_row
 
 BC_PRUID = "59"  # the B.C. file covers British Columbia only
 
@@ -20,6 +21,7 @@ def council_sums(nserc: dict, sshrc: dict, cihr: dict):
     """(merged groups, name per key, joins) over Canadian recipients; SSHRC less tri-agency."""
     sums: dict = defaultdict(lambda: dict.fromkeys(COUNCILS, 0.0))
     names: dict = {}
+    meta: dict = defaultdict(lambda: {"pruids": set(), "cities": set(), "types": set()})
     recipients = []
     for council, doc in zip(COUNCILS, (nserc, sshrc, cihr)):
         for i in doc["institutions"]:
@@ -30,25 +32,35 @@ def council_sums(nserc: dict, sshrc: dict, cihr: dict):
             key = norm(i["name"])
             sums[key][council] += amount
             names.setdefault(key, i["name"])
+            meta[key]["pruids"].add(i["pruid"])
+            meta[key]["cities"] |= {i["city"]} if i.get("city") else set()
+            meta[key]["types"] |= {i["type"]} if i.get("type") else set()
             recipients.append((council, i["name"], i["pruid"]))
     groups, joins = name_joins(recipients)
     merged: dict = {}
     for group in sorted(set(groups.values())):
         keys = sorted(group)
         merged[keys[0]] = {"name": names[keys[0]], "keys": keys,
-                           **{c: sum(sums[k][c] for k in keys) for c in COUNCILS}}
+                           **{c: sum(sums[k][c] for k in keys) for c in COUNCILS},
+                           **{f: sorted(set().union(*(meta[k][f] for k in keys)))
+                              for f in ("pruids", "cities", "types")}}
     return merged, names, joins
 
 
 def unmatched(sums: dict, known: set) -> list[dict]:
-    """Groups in any council's top TOP_UNMATCHED that match no institution."""
+    """Groups in any council's top TOP_UNMATCHED that match no institution, typed and keyed for
+    the check (wonder_unmatched)."""
+    typed = [(t, any(m in known for m in s["keys"])) for s in sums.values() for t in s["types"]]
+    postsecondary = {t for t, _ in typed  # most recipients of the type join a postsecondary file
+                     if 2 * sum(j for u, j in typed if u == t) > sum(u == t for u, _ in typed)}
+    rare = distinctive_words([k for s in sums.values() for k in s["keys"]],
+                             [c for s in sums.values() for c in s["cities"]])
     reps = set()
     for council in COUNCILS:
         ranked = sorted(sums, key=lambda k: -sums[k][council])[:TOP_UNMATCHED]
         reps |= {k for k in ranked
                  if not any(m in known for m in sums[k]["keys"]) and sums[k][council] > 0}
-    rows = [{"name": sums[k]["name"], **{f"{c}_cad": round(sums[k][c]) for c in COUNCILS}}
-            for k in reps]
+    rows = [unmatched_row(sums[k], COUNCILS, postsecondary, rare) for k in reps]
     return sorted(rows, key=lambda r: -sum(r[f"{c}_cad"] for c in COUNCILS))
 
 

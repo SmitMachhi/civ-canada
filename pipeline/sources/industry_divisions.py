@@ -11,8 +11,8 @@ Interim shape:
     {"year": 2021, "universe": str, "industries": {code: title},   # code "5417", "31-33", "all"
      "nation": {code: int | null}, "provinces": {pruid: {...}}, "divisions": {cduid: {...}}}
 Every area has every code. A count the table leaves out is 0 (StatCan stores no zero-count rows;
-sectors add up to the total within rounding); a suppressed one ("x", "..", "...", "F") is null.
-Counts are randomly rounded to multiples of 5.
+every parent must add up to its children within rounding in every area, census_sums); a
+suppressed one ("x", "..", "...", "F") is null. Counts are randomly rounded to multiples of 5.
 """
 
 import csv
@@ -21,6 +21,7 @@ import re
 import urllib.parse
 
 from ..core.source import Source, SourceInfo
+from .census_sums import check_sums, code_groups
 
 CUBE = "https://www150.statcan.gc.ca/t1/tbl1/en/dtl!downloadDbLoadingData-nonTraduit.action?"
 NULL_STATUS = {"..", "...", "x", "F"}
@@ -128,6 +129,7 @@ class IndustryDivisions(Source):
                               LEVELS)
         if len(out["divisions"]) != 293 or len(out["provinces"]) != 13 or len(titles) < 400:
             raise ValueError("98-10-0592: expected 293 divisions, 13 provinces, 400+ industries")
+        check_sums("98-10-0592", out, code_groups(titles))
         return titles, out
 
     def process(self):

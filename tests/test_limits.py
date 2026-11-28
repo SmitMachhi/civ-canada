@@ -361,7 +361,8 @@ def load_baseline():
 
 def write_baseline(base):
     rows = [f"  {json.dumps(p)}: {json.dumps(base[p])}" for p in sorted(base)]
-    BASELINE.write_text("{\n" + ",\n".join(rows) + "\n}\n", encoding="utf-8")
+    text = "{\n" + ",\n".join(rows) + "\n}\n"
+    BASELINE.write_text(text, encoding="utf-8", newline="\n")
 
 
 def lowered(base, actual):
