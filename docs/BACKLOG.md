@@ -41,7 +41,7 @@ Every layer item (L*) is done only when: its sources are in `sources.json` with 
 - P1 Pipeline package: done
 - R0 Split art and icon files, pixel-identical: done
 - I1 Audit data fixes (17613df audit, integrator lane: items 1, 2, 5, 6, 8, 9, 10, 11, 12, 13, 17, 20, 22, 24, 30 and extras a-d): done
-- I2 Parity merges of 2026-11-27 (main at cdd4dbe): advisor parity for Culture, Land, Energy, Military, Commerce, Explorer and Economy; airport status and location; minerals, oil and disaster fixes; university name join; search, phone and dev fixes; each hex shows the division where most of its residents live; Disasters lens by census division; shared city ranks and population estimates; Parliament Hill on the capital tile; art brace expansion: done
+- I2 Parity merges of 2026-11-27 (main at c574caa): browser pass fixes (minerals sorted with their remainders, disaster bars and dates, phone and almanac fixes); advisor parity for Culture, Land, Energy, Military, Commerce, Explorer and Economy; airport status and location; minerals, oil and disaster fixes; university name join; search, phone and dev fixes; each hex shows the division where most of its residents live; Disasters lens by census division; shared city ranks and population estimates; Parliament Hill on the capital tile; art brace expansion: done
 - I3 Docs and checks leftovers: README source table generated from `sources.json` (`pipeline.readme`, `tests/test_readme.py`); contract drift fixed; census income described as 100% data; Census Profile codes checked against the publisher's codelist; census parts checked against their totals; unmatched award recipients grouped and typed by CIHR; text files stored with LF (`.gitattributes`): done
 
 ## D2 Trailer
