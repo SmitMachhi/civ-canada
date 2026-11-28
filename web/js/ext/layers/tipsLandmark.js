@@ -1,6 +1,6 @@
 // The tooltip of an editorial landmark site (landmarks.json): its name, what Wikidata says it is,
 // why it stands where it does when moved, the editorial note and the source.
-import { esc } from "../../format.js";
+import { esc, int } from "../../format.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
 
@@ -19,12 +19,13 @@ export function landmarkTip(x, m) {
   const abbr = m.w.raw.provinces.find((p) => p.pruid === x.province)?.abbr || "";
   const lines = [`<b>${esc(x.name)}</b> ${muted(esc(abbr))}`,
     `Wikidata: ${esc(x.label)} · ${esc((x.kinds || []).join(", "))}`,
-    `#${esc(x.rank)} of ${esc(doc.pool)} candidates: Wikipedia articles in `
-      + `<b>${esc(x.wikis)}</b> languages`];
+    `#${esc(x.rank)} of ${esc(doc.pool)} candidates: <b>${int(x.views)}</b> views of its `
+      + `English Wikipedia article in ${esc(doc.views_year)}`];
   if (x.snap_km > 0) {
     lines.push(movedNote(x));
   }
-  lines.push(muted(esc(doc.editorial || "")));
-  lines.push(muted(`Wikidata ${esc(x.qid)} (CC0), retrieved ${esc(doc.retrieved || "")}.`));
+  lines.push(muted(esc(doc.rules?.choice || "")));
+  lines.push(muted(`Wikidata ${esc(x.qid)} (CC0), retrieved ${esc(doc.retrieved || "")}; `
+    + `page views: Wikimedia Pageviews API, retrieved ${esc(doc.views_retrieved || "")}.`));
   return lines.join("<br>");
 }

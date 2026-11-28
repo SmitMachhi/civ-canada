@@ -18,7 +18,8 @@ from .landmark_rank import TOP
 
 QID = re.compile(r"^Q[0-9]+$")
 ART = re.compile(r"^[a-z][A-Za-z0-9]*$")
-KEYS = {"version", "editorial", "source", "retrieved", "vintage", "pool", "top", "rules",
+KEYS = {"version", "editorial", "source", "retrieved", "vintage", "pool", "top", "views_year",
+        "views_retrieved", "unranked", "rules",
         "signatures", "sites", "wonder_art", "left_out"}
 
 
@@ -96,11 +97,11 @@ def shape_errors(doc) -> list[str]:
 
 
 def ranking_errors(doc) -> list[str]:
-    """The drawn landmarks are the TOP of the pool: ranks 1..n, most Wikipedia editions first,
+    """The drawn landmarks are the TOP of the pool: ranks 1..n, most page views first,
     ties by pool order; n is TOP unless the pool ran out."""
     rows = doc["signatures"] + doc["sites"] + doc["wonder_art"]
-    if not all(is_int(r.get(k)) for r in rows for k in ("rank", "wikis", "pool")):
-        return ["every landmark needs an integer rank, wikis and pool"]
+    if not all(is_int(r.get(k)) for r in rows for k in ("rank", "views", "pool")):
+        return ["every landmark needs an integer rank, views and pool"]
     rows.sort(key=lambda r: r["rank"])
     pool = len(SIGNATURES) + len(SITES)
     out = []
@@ -111,11 +112,11 @@ def ranking_errors(doc) -> list[str]:
     if [r["rank"] for r in rows] != list(range(1, len(rows) + 1)):
         out.append("ranks are not 1..n")
     for a, b in zip(rows, rows[1:]):
-        if (-a["wikis"], a["pool"]) >= (-b["wikis"], b["pool"]):
+        if (-a["views"], a["pool"]) >= (-b["views"], b["pool"]):
             out.append(f"{a['qid']} and {b['qid']} are out of order")
-    last = (-rows[-1]["wikis"], rows[-1]["pool"]) if rows else None
+    last = (-rows[-1]["views"], rows[-1]["pool"]) if rows else None
     for r in doc["left_out"]:
-        if last is None or (-r["wikis"], r["pool"]) > last:
+        if last is None or (-r["views"], r["pool"]) > last:
             out.append(f"left-out {r['qid']} ranks below the last one drawn")
     return out
 

@@ -56,7 +56,8 @@ class ParseEntitiesTest(unittest.TestCase):
         self.assertEqual(list(out.keys()), ["Q1", "Q9"])
         self.assertEqual(out["Q1"]["label"], "One")
         self.assertEqual(out["Q9"], {"label": None, "description": None,
-                                     "lat": None, "lon": None, "kinds": [], "wikis": 0})
+                                     "lat": None, "lon": None, "kinds": [], "wikis": 0,
+                                     "article": None})
 
 
 class NewestDateTest(unittest.TestCase):

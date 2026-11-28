@@ -33,12 +33,12 @@ function landmarkPlace(C, r) {
   return r.wonder ? C.won.wonders.find((x) => x.id === r.wonder) : r;
 }
 
-/** The ten, by rank: Wikipedia language editions (landmarks.json). */
+/** The ten, by rank: English Wikipedia page views in a year (landmarks.json). */
 function landmarkRows(C) {
   const d = C.app.data.landmarks;
   const all = [...(d?.signatures || []), ...(d?.sites || []), ...(d?.wonder_art || [])];
   return all.sort((a, b) => a.rank - b.rank).map((r) => ({ key: `lm:${r.qid}`, label: r.name,
-    value: r.wikis, text: `${r.wikis} languages`, color: "#c8402e", w: landmarkPlace(C, r) }))
+    value: r.views, text: `${count3(r.views)} views`, color: "#c8402e", w: landmarkPlace(C, r) }))
     .filter((r) => r.w);
 }
 

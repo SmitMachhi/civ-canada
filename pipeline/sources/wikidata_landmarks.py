@@ -13,6 +13,7 @@ import time
 from ..core.fetch import read_manifest
 from ..core.source import Source, SourceInfo
 from ..landmark_list import SITES, SIGNATURES
+from .landmark_views import YEAR, enwiki_title, views_file, views_url, year_views
 from .wikidata_claims import coordinate, kind_ids, wiki_count
 
 PAUSE_S = 5  # Wikidata's API asked for about a minute's wait (HTTP 429) after a burst, 2026-11
@@ -67,7 +68,8 @@ def parse_entities(doc, wanted, classes):
         entity = doc.get("entities", {}).get(qid)
         if not entity or "missing" in entity:
             out[qid] = {"label": None, "description": None,
-                        "lat": None, "lon": None, "kinds": [], "wikis": 0}
+                        "lat": None, "lon": None, "kinds": [], "wikis": 0,
+                        "article": None}
             continue
         point = coordinate(entity)
         out[qid] = {
@@ -77,6 +79,7 @@ def parse_entities(doc, wanted, classes):
             "lon": point[1] if point else None,
             "kinds": kinds(entity, classes),
             "wikis": wiki_count(entity),
+            "article": enwiki_title(entity),
         }
     return out
 
@@ -110,8 +113,9 @@ class WikidataLandmarks(Source):
         license="CC0 1.0",
         license_url="https://creativecommons.org/publicdomain/zero/1.0/",
         attribution="Wikidata (CC0).",
-        description="Names, coordinates (P625), kinds (P31) and Wikipedia language editions "
-        "(sitelinks) of the landmarks in the map's editorial pool.",
+        description="Names, coordinates (P625), kinds (P31), Wikipedia language editions "
+        "(sitelinks) and English Wikipedia page views (Wikimedia Pageviews API, CC0) of "
+        "the landmarks in the map's editorial pool.",
         used_for=["Landmarks: names, positions, kinds and popularity"],
     )
 
@@ -137,6 +141,21 @@ class WikidataLandmarks(Source):
 
         for batch in batches(sorted(target_ids)):
             _download(class_url(batch), file_name("classes", batch))
+        self.fetch_views(entity_files, force)
+
+    def fetch_views(self, entity_files, force):
+        """One page-view request per candidate with an English article (5 s apart)."""
+        for rel in entity_files:
+            doc = json.loads((self.raw_dir / rel).read_text(encoding="utf-8"))
+            for qid, entity in sorted(doc["entities"].items()):
+                title = enwiki_title(entity)
+                if not title or ((self.raw_dir / views_file(qid)).exists() and not force):
+                    continue
+                time.sleep(5)
+                try:
+                    self.download(views_url(title), views_file(qid), force=force)
+                except Exception as exc:  # no views recorded: the item stays unranked
+                    print(f"      no page views for {qid} {title}: {exc}")
 
     def process(self):
         entity_files = [file_name("entities", b) for b in batches(qids())]
@@ -159,7 +178,13 @@ class WikidataLandmarks(Source):
             doc = json.loads((self.raw_dir / rel).read_text(encoding="utf-8"))
             items.update(parse_entities(doc, batch, classes))
 
+        views = []
+        for qid, it in items.items():
+            it["views"] = year_views(self.raw_dir / views_file(qid)) if it["article"] else None
+            views += [views_file(qid)] if it["views"] is not None else []
         files = sorted(entity_files) + sorted(class_files)
-        date = newest_date(read_manifest(self.id), files)
-        return {"vintage": f"Wikidata, retrieved {date}",
-                "_files": files, "retrieved": date, "items": items}
+        manifest = read_manifest(self.id)
+        date, vdate = newest_date(manifest, files), newest_date(manifest, views)
+        return {"vintage": f"Wikidata, retrieved {date}; page views {YEAR}, retrieved {vdate}",
+                "_files": files + sorted(views), "retrieved": date, "views_year": YEAR,
+                "views_retrieved": vdate, "items": items}

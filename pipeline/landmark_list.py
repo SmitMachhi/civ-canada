@@ -1,7 +1,7 @@
 """The owner's pool of iconic Canadian landmarks: the one hand-made list in the project.
 
 Which landmarks are candidates is an editorial choice by the project owner; the map draws the ten
-with the most Wikipedia language editions (build/landmark_rank.py).
+whose English Wikipedia articles had the most page views in a year (build/landmark_rank.py).
 Everything else about each one (its name on Wikidata, its position, what kind of thing it is)
 comes from Wikidata (CC0) through sources/wikidata_landmarks.py; the art is drawn in code
 (web/js/render/art). Here each row holds only the Wikidata item, the owner's short display name
@@ -16,9 +16,9 @@ element names the wonders.json wonder that is the same place: the wonder takes t
 """
 
 EDITORIAL = ("The pool of candidate landmarks is an editorial selection made by hand for this "
-             "map; the ten drawn are the candidates with articles in the most Wikipedia "
-             "languages. Names, positions, kinds and that count come from Wikidata; the art is "
-             "drawn for the map.")
+             "map; the ten drawn are the candidates whose English Wikipedia articles were read "
+             "the most in a year. Names, positions and kinds come from Wikidata, page views "
+             "from Wikimedia; the art is drawn for the map.")
 
 SIGNATURES = [
     ("505", "Q1589289", "Parliament Hill", "parliamentHill"),
@@ -77,7 +77,7 @@ SITES = [
     ("46", "Q795190", "Riding Mountain", "ridingMountain"),
     ("46", "Q178617", "Lower Fort Garry", "lowerFortGarry"),
     # Ontario
-    ("35", "Q1373778", "Niagara Falls", "niagaraFalls"),
+    ("35", "Q34221", "Niagara Falls", "niagaraFalls"),
     ("35", "Q4929499", "Blue Mountain", "blueMountain"),
     ("35", "Q636823", "Thousand Islands", "thousandIslands"),
     ("35", "Q1543478", "Algonquin Park", "algonquin"),
@@ -109,7 +109,7 @@ SITES = [
     # Nova Scotia
     ("12", "Q1821453", "Peggy's Cove Lighthouse", "peggysCove"),
     ("12", "Q540062", "Fortress of Louisbourg", "louisbourg"),
-    ("12", "Q105441", "Bluenose II at Lunenburg", "bluenose"),
+    ("12", "Q2714647", "Bluenose II", "bluenose"),
     ("12", "Q642700", "Cabot Trail", "cabotTrail", "park-cape-breton-highlands-national-park"),
     # Prince Edward Island
     ("11", "Q1109932", "Green Gables", "greenGables"),

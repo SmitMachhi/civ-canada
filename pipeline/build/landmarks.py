@@ -32,11 +32,16 @@ RULE_MERGE = (
     "A landmark that is the same place as a wonder chosen by data (named so in the list, or "
     "with the wonder's own name on Wikidata) is not drawn twice: the wonder keeps its figures "
     "and is drawn with the landmark's art.")
-def rule_choice(pool: int, retrieved: str) -> str:
+
+
+def rule_choice(pool: int, year: int, retrieved: str) -> str:
     return (f"An editorial pool of {pool} candidates, made by hand; the map draws the {TOP} "
-            "with the most Wikipedia language editions (articles in the most languages, "
-            f"from Wikidata, retrieved {retrieved}), ties broken by the pool's order. A "
-            "candidate that cannot be drawn is passed over and the next one is drawn.")
+            f"whose English Wikipedia articles had the most page views in {year} (Wikimedia "
+            f"Pageviews API, retrieved {retrieved}), ties broken by the pool's order. A "
+            "candidate whose Wikidata item is a town or other human settlement, or that has no "
+            "English article, is not ranked; one that cannot be drawn is passed over and the "
+            "next one is drawn. The national capital keeps Parliament Hill on its tile either "
+            "way.")
 
 
 RULE_SIGNATURE = (
@@ -54,21 +59,21 @@ def build() -> None:
     wonders = json.loads((WEB_DATA / "wonders.json").read_text(encoding="utf-8"))["wonders"]
     ports = json.loads((WEB_DATA / "infrastructure.json")
                        .read_text(encoding="utf-8"))["ports"]
-    order = ranked(SIGNATURES, SITES, data["items"])
+    order, unranked = ranked(SIGNATURES, SITES, data["items"])
     rows = lambda kind: [r for k, r, _, _ in order if k == kind]
     placed = assemble(rows("signature"), rows("site"), data["items"], world, names, cities,
                       wonders, ports)
-    signatures, sites, wonder_art, left_out = choose(order, *placed)
-    pool = len(order)
+    signatures, sites, wonder_art, left_out = choose(order, data["items"], *placed)
+    pool, year = len(SIGNATURES) + len(SITES), data["views_year"]
     write_web("landmarks.json", {
         "version": 1, "editorial": EDITORIAL, "source": "wikidata_landmarks",
         "retrieved": data["retrieved"], "vintage": payload["vintage"], "pool": pool,
-        "top": TOP,
-        "rules": {"choice": rule_choice(pool, data["retrieved"]),
+        "top": TOP, "views_year": year, "views_retrieved": data["views_retrieved"],
+        "rules": {"choice": rule_choice(pool, year, data["views_retrieved"]),
                   "placement": RULE_PLACEMENT, "merge": RULE_MERGE,
                   "signature": RULE_SIGNATURE},
         "signatures": signatures, "sites": sites, "wonder_art": wonder_art,
-        "left_out": left_out})
+        "left_out": left_out, "unranked": unranked})
     print(f"    {len(signatures)} signatures, {len(sites)} sites, "
           f"{len(wonder_art)} wonder art, {len(left_out)} left out")
 

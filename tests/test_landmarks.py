@@ -193,18 +193,19 @@ class PlacementTest(unittest.TestCase):
 
 
 TEN = [{"wonder": f"w{k}", "qid": f"Q{k + 1}", "name": f"N{k}", "label": f"N{k}",
-        "art": f"art{k}", "why": "same name", "wikis": 50 - k * 2, "rank": k + 1, "pool": k}
+        "art": f"art{k}", "why": "same name", "views": 5000 - k * 20, "rank": k + 1, "pool": k}
        for k in range(TOP)]
 
 
 def base_doc():
     return {"version": 1, "editorial": EDITORIAL, "source": "wikidata_landmarks",
             "retrieved": "2026-11-28", "vintage": "Wikidata, retrieved 2026-11-28",
-            "pool": len(SIGNATURES) + len(SITES), "top": TOP,
+            "pool": len(SIGNATURES) + len(SITES), "top": TOP, "views_year": 2025,
+            "views_retrieved": "2026-11-28",
             "rules": {"choice": "the ten", "placement": "placed like ports",
                       "merge": "merged by identity", "signature": "one per city"},
             "signatures": [], "sites": [], "wonder_art": [dict(r) for r in TEN],
-            "left_out": []}
+            "left_out": [], "unranked": []}
 
 
 def check_files(doc):
@@ -231,7 +232,7 @@ class CheckTest(unittest.TestCase):
 
     def test_out_of_order_fails(self):
         doc = base_doc()
-        doc["wonder_art"][3]["wikis"] = 99
+        doc["wonder_art"][3]["views"] = 99999
         self.assertIn("FAIL", check_files(doc))
 
     def test_duplicate_site_cells_fail(self):
@@ -240,20 +241,32 @@ class CheckTest(unittest.TestCase):
         self.assertIn("FAIL", check_files(doc))
 
 
+def rank_item(views, kinds=("waterfall",), article="A"):
+    return {"views": views, "kinds": list(kinds), "article": article, "wikis": 3}
+
+
 class RankTest(unittest.TestCase):
-    def test_most_editions_first_ties_by_pool(self):
-        items = {"Q1": {"wikis": 5}, "Q2": {"wikis": 9}, "Q3": {"wikis": 5}}
-        order = ranked([("c", "Q1", "A", "a")], [("24", "Q2", "B", "b"),
-                                                  ("24", "Q3", "C", "c")], items)
+    def test_most_viewed_first_ties_by_pool(self):
+        items = {"Q1": rank_item(5), "Q2": rank_item(9), "Q3": rank_item(5)}
+        order, _ = ranked([("c", "Q1", "A", "a")], [("24", "Q2", "B", "b"),
+                                                     ("24", "Q3", "C", "c")], items)
         self.assertEqual([r[1][1] for r in order], ["Q2", "Q1", "Q3"])
 
+    def test_settlement_and_no_article_unranked(self):
+        items = {"Q1": rank_item(99, kinds=("town",)), "Q2": rank_item(None, article=None),
+                 "Q3": rank_item(4)}
+        order, unranked = ranked([], [("24", f"Q{k}", "N", "a") for k in (1, 2, 3)], items)
+        self.assertEqual([r[1][1] for r in order], ["Q3"])
+        self.assertIn("human settlement", unranked[0]["reason"])
+        self.assertEqual(unranked[1]["reason"], "no English Wikipedia article")
+
     def test_choose_passes_over_undrawable(self):
-        items = {f"Q{k}": {"wikis": 100 - k} for k in range(1, 13)}
+        items = {f"Q{k}": rank_item(100 - k) for k in range(1, 13)}
         rows = [("24", f"Q{k}", f"N{k}", f"a{k}") for k in range(1, 13)]
-        order = ranked([], rows, items)
+        order, _ = ranked([], rows, items)
         sites = [{"qid": f"Q{k}"} for k in range(2, 13)]
         left = [{"qid": "Q1", "list": "site", "reason": "x"}]
-        _, kept, _, passed = choose(order, [], sites, [], left)
+        _, kept, _, passed = choose(order, items, [], sites, [], left)
         self.assertEqual([s["qid"] for s in kept], [f"Q{k}" for k in range(2, 12)])
         self.assertEqual([s["rank"] for s in kept], list(range(1, 11)))
         self.assertEqual([p["qid"] for p in passed], ["Q1"])
