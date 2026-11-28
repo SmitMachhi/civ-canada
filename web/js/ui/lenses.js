@@ -15,7 +15,7 @@ const DEFAULT_RECENT = ["density", "income", "bachelors"];
 
 /**
  * opts: {lenses (lenses.json), sources (sources.json list), w (prepared world), onPick(lens|null),
- * onBand(band|null), onPedia() (opens the Almanac's Lenses page)}
+ * onBand(band|null), onPedia(at?) (opens the Almanac's Lenses page, at element id `at`)}
  */
 export function initLensDock(opts) {
   const { lenses: lensFile, w } = opts;

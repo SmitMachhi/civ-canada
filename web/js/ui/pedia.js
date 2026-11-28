@@ -47,6 +47,8 @@ export function initPedia(data) {
       const on = b.dataset.page === name;
       b.classList.toggle("active", on);
       b.setAttribute("aria-current", on ? "page" : "false");
+      // a phone's nav is one scrolling row: bring the current page's tab out from under the close
+      if (on) b.scrollIntoView?.({ block: "nearest", inline: "center" });
     });
   };
   const buttons = Object.keys(PAGES).map((p) => `<button data-page="${esc(p)}">${esc(p)}</button>`);
@@ -67,10 +69,13 @@ export function initPedia(data) {
   trapTab(modal, card);
 
   return {
-    open(page = "About this map") {
+    // at: the id of an element on the page to scroll to (e.g. the lens picker's "Why ›")
+    open(page = "About this map", at = null) {
       if (modal.hidden) restoreFocus = document.activeElement;
       show(page);
       modal.hidden = false;
+      nav.querySelector("button.active")?.scrollIntoView?.({ block: "nearest", inline: "center" });
+      if (at) body.querySelector(`#${CSS.escape(at)}`)?.scrollIntoView({ block: "start" });
       (nav.querySelector("button.active") || card.querySelector("[data-close]"))?.focus();
     },
     close,
