@@ -110,8 +110,8 @@ LENSES = [
          ["#2a0d12", "#5c1f2a", "#94404a", "#c97a6c", "#e9b99a", "#f8ecd8"],
          "People aged 12 and over who have a regular health care provider (Canadian Community "
          "Health Survey 2021/2022, Table 13-10-0113), converted from health regions to census "
-         "divisions on the health region boundaries of the region's own code (2023, or 2015 "
-         "in N.L. and Sask.). Where a region cannot be placed, its divisions have no value.",
+         "divisions on the 2015 health region boundaries in N.L. and Sask. and the 2023 "
+         "boundaries elsewhere. Where a region cannot be placed, its divisions have no value.",
          "Survey estimates by health region, 2021/2022; a hole is a region not matched.",
          ["provider_regions"]),
     lens("faith", "faith", "faith", "Religion", "l-faith", "🕍",

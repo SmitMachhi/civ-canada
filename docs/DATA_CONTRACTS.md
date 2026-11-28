@@ -282,6 +282,8 @@ value and no text label; its tooltip text comes from `estimates.json`.
 ```jsonc
 {
   "version": 1,
+  "ranks": {"unranked": "not ranked: estimate", "rule": "…"},  // an estimate (row or field flag) is never
+                                                    // ranked; the label equals nation.json gdp_ranks.unranked
   "methods": {
     "even_spread": {
       "label": "Spread evenly over the division",      // short: the tooltip title
@@ -609,7 +611,8 @@ on a missing or mismatched values file, and runs every value check below on the 
     "note": "...",                 // optional: a short caveat the legend always shows
     "estimate": ["even_spread"]    // optional: estimates.json method ids ("Estimates")
   }],
-  "omitted": [{"id": "uninsured", "name": "Uninsured", "reason": "..."}]   // upstream lenses with no source
+  "omitted": [{"id": "uninsured", "name": "Uninsured", "reason": "..."}],  // upstream lenses with no source
+  "no_value": "not available"      // the legend's label for hexes with no value (drawn grey)
 }
 ```
 
