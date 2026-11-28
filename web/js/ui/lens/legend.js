@@ -92,7 +92,8 @@ function headHtml(D, l) {
   return `
       <div class="lg-head"><span class="lg-ic">${glyph(l, 18)}</span>`
     + `<span class="title">${esc(l.name)}${estMark(l.estimate, 14)}</span>
-        <button class="icon-btn lg-more" aria-expanded="${x}" aria-label="Show the full legend" `
+        <button class="icon-btn lg-more" aria-expanded="${x}" `
+    + `aria-label="${x ? "Hide the legend's details" : "Show the legend's details"}" `
     + `title="Details">${x ? "−" : "+"}</button>
         <button class="icon-btn lg-close" aria-label="Turn the lens off (back to terrain)" `
     + `title="Back to terrain">${icon("close", "✕", { size: 11 })}</button></div>
@@ -166,9 +167,17 @@ function scaleHtml(D, l) {
 
 export function renderLegend(D) {
   const { legend, active: l } = D;
+  if (!D.heightObserver) {
+    D.heightObserver = new ResizeObserver(() => {
+      const h = legend.hidden ? 0 : Math.round(legend.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--lens-legend-h", `${h}px`);
+    });
+    D.heightObserver.observe(legend);
+  }
   if (!l) {
     legend.hidden = true;
     legend.innerHTML = "";
+    document.documentElement.style.setProperty("--lens-legend-h", "0px");
     return;
   }
   if (isCategorical(l)) {

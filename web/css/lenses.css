@@ -126,8 +126,8 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 .hib { font-weight: 600; }
 .lg-hint { margin-top: 4px; font-size: 10.5px; color: rgba(185,171,136,.75); font-style: italic; }
 .lg-hint.on { color: var(--gold-bright); font-style: normal; }
-/* A lens's caveat (lens.note), e.g. what a religion count does and does not measure. Shown
-   everywhere, even on phones. */
+/* A lens's caveat (lens.note), e.g. what a religion count does and does not measure. On phones
+   it is behind the legend's details toggle (narrow.css). */
 .lg-note {
   margin: -2px 0 6px; padding: 4px 7px; border-left: 2px solid var(--gold);
   background: rgba(201,164,92,.08); color: var(--ink); font-size: 10.5px; line-height: 1.35;
