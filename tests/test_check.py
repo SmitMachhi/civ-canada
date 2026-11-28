@@ -67,7 +67,8 @@ def city(cid, name, cell, pop, ranks, peers):
             "x": 1.0, "y": 1.0, "cell": cell, "csds": ["1001519", "1001542"], **ECON,
             "population": pop, "footprint": sorted({cell, 13}), "ranks": ranks, "peers": peers,
             "pop_series": {"2016": 990, "2021": pop, "2022": pop},
-            "gdp_per_capita": round(ECON["gdp"] / pop), "pop_status": {"2022": "preliminary"}}
+            "gdp_per_capita": round(ECON["gdp"] / pop), "pop_status": {"2022": "preliminary"},
+            "missing": {}}
 
 
 def cities():

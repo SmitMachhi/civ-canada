@@ -2,6 +2,7 @@ import { css } from "../color.js";
 import { esc } from "../format.js";
 import { isCapital } from "../world.js";
 import { icon } from "./icon.js";
+import { whyMark } from "./whyMark.js";
 import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, totalIncomeRow }
   from "./infoPanel.js";
 import { showPanel, hidePanel } from "./panelSheet.js";
@@ -44,7 +45,8 @@ export function openCityPanel(city, ctx) {
   // A provincial or territorial seat of government (cities.json `seat`, nation.json rules.seat).
   const seatOf = w.raw.provinces.find((p) => p.pruid === city.seat)?.name;
   const seat = seatOf ? `<div class="seat" title="${esc(nation.rules?.seat || "")}">`
-    + `${icon("capital", "•", { size: 13 })} Seat of government of ${esc(seatOf)}</div>` : "";
+    + `${icon("capital", "•", { size: 13 })} Seat of government of ${esc(seatOf)}`
+    + `${whyMark(nation.rules?.seat || "")}</div>` : "";
   const gdp = nation.gdp_vintage ? `; GDP: ${esc(nation.gdp_vintage)}` : "";
 
   showPanel({

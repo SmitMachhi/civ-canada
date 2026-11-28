@@ -2,6 +2,7 @@
 // see panelSheet.js).
 import { compact, dollars, esc, int, money, pct, yieldValue } from "../format.js";
 import { estMark } from "./estimate.js";
+import { whyMark } from "./whyMark.js";
 import { icon, glyph } from "./icon.js";
 
 // Rent burden's name and caveat, one text for the panels, the City View and the advisors
@@ -51,7 +52,8 @@ export function statRow(ic, fallback, label, v, nv, fmt, higherIsGood, title = "
     const arrow = level ? "≈" : ratio > 1 ? "▲" : "▼";
     cmp = `<span class="cmp ${cls}">${arrow} Canada ${fmt(nv)}</span>`;
   }
-  const head = `<span class="sl">${icon(ic, fallback, { size: 14 })}${esc(label)}</span>`;
+  const head = `<span class="sl">${icon(ic, fallback, { size: 14 })}${esc(label)}`
+    + `${whyMark(title)}</span>`;
   const tip = title ? ` title="${esc(title)}"` : "";
   return `<div class="stat-row"${tip}>${head}<span><b>${fmt(v)}</b>${cmp}</span></div>`;
 }
@@ -131,8 +133,10 @@ export function gdpRow(o) {
   const mark = estMark(o.estimates?.gdp);
   const pp = gdpPerPerson(o);
   const per = pp != null ? `<span class="cmp">${money(pp)} per person</span>${mark}` : "";
+  const why = pp == null && o.missing?.gdp_per_capita ? o.missing.gdp_per_capita : "";
   return `<div class="stat-row"><span class="sl">${icon("y-gold", "💰", { size: 14 })}GDP${year}` +
-    `</span><span><b>${money(o.gdp)}</b>${mark}${per}</span></div>`;
+    `</span><span><b>${money(o.gdp)}</b>${mark}${per}</span></div>`
+    + (why ? `<p class="muted">${esc(why)}</p>` : "");
 }
 
 /** A city's total income (cities.json total_income): recipients × their average total income. */

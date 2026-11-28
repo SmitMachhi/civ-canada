@@ -32,6 +32,7 @@ function gdpBlock(c, nat, cities) {
   const perCap = c.gdp_per_capita, natPerCap = gdpPerPerson(n);
   const mark = estMark(c.estimates?.gdp);
   const pcTip = esc(nat.descriptions?.gdp_per_capita || "");
+  const pcWhy = perCap == null && c.missing?.gdp_per_capita ? esc(c.missing.gdp_per_capita) : "";
   return `<div class="cv-gdp">
     <div><span class="lbl">GDP (${c.gdp_year})</span><b>${money(c.gdp)}${mark}</b>
       <small>${gdpRank(c, "gdp", cities, nat)}</small></div>
@@ -39,6 +40,7 @@ function gdpBlock(c, nat, cities) {
       <b>${perCap == null ? "–" : money(perCap)}${perCap == null ? "" : mark}</b>
       <small class="${perCap == null ? "" : perCap >= natPerCap ? "good" : "bad"}">Canada
         ${money(natPerCap)}</small>
+      ${pcWhy ? `<small class="muted">${pcWhy}</small>` : ""}
     </div>
     <div><span class="lbl">Share of Canada's GDP</span><b>${pct(c.gdp / n.gdp, 2)}${mark}</b>
       <small>${pct(c.population / n.population, 2)} of people</small></div></div>`;

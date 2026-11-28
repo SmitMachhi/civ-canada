@@ -2,6 +2,7 @@
 import { esc, int, pct } from "../../format.js";
 import { compact, money, popShort } from "./fmt.js";
 import { estMark } from "../../ui/estimate.js";
+import { whyMark } from "../../ui/whyMark.js";
 import { icon, glyph } from "../../ui/icon.js";
 import { bar } from "./charts.js";
 import { resourceValue } from "./values.js";
@@ -71,17 +72,23 @@ export function compareTable(m, set = "size") {
     const col = v != null && v < 0 ? "#f08a6a" : k === 0 ? "#ecd08e" : "#8fa6bd";
     const mark = v != null && est ? estMark(est(c), 11) : "";
     const len = v == null || unranked(est, c) ? 0 : Math.abs(v) / max[j];
-    const why = unranked(est, c) ? ` title="${esc(m.nation.gdp_ranks?.unranked || "")}"` : "";
-    return `<span role="cell"${why}><em>${v == null ? "–" : esc(fmt(v))}${mark}</em>`
+    const why = unranked(est, c) ? m.nation.gdp_ranks?.unranked || "" : "";
+    return `<span role="cell"${why ? ` title="${esc(why)}"` : ""}><em>${v == null ? "–"
+      : esc(fmt(v))}${mark}${whyMark(why, 11)}</em>`
       + `${bar(len, col)}</span>`;
   }).join("");
+  // A city whose GDP has no GDP per person says why under the table (cities.json missing).
+  const missing = cols.some(([l]) => l === "GDP / person")
+    ? rows.filter((c) => c.gdp != null && c.gdp_per_capita == null && c.missing?.gdp_per_capita)
+      .map((c) => `<p class="muted cv-note">${esc(c.name)}: ${esc(c.missing.gdp_per_capita)}</p>`)
+    : [];
   return `<div class="cv-cmp" role="table" aria-label="${esc(m.city.name)} and its peers">
     <div class="cv-cmp-r cv-cmp-h" role="row"><span role="columnheader">City</span>
       ${cols.map(([l]) => `<span role="columnheader">${esc(l)}</span>`).join("")}</div>
     ${rows.map((c, k) => `<div class="cv-cmp-r${k === 0 ? " me" : ""}" role="row">
       <span role="cell">${name(c, k)}<small>${esc(c.provinces.map((p) => m.abbr.get(p))
         .join("–"))}</small></span>${cells(c, k)}</div>`).join("")}
-  </div>`;
+  </div>${missing.join("")}`;
 }
 
 export function compareSection(m) {

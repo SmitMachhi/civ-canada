@@ -429,7 +429,10 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   nation.json `descriptions.gdp_per_capita`. A province has no such field (no provincial rows in 17-10-0148), so
   its GDP per person stays GDP ÷ the 2021 Census count and says so. `check` FAILs on a city value that is not that
   quotient. The `gdp_per_capita` rank ranks this field. A field with no Canadian
-  source for an area is `null`, never `0`, and `check` accepts that null.
+  source for an area is `null`, never `0`, and `check` accepts that null. `missing` is an object on every city:
+  `{}` when nothing is missing; when `gdp` is present and `gdp_per_capita` is null it holds `"gdp_per_capita"` — a
+  short sentence built from the data (e.g. "No GDP per person: Table 17-10-0148 has no 2022 population estimate for
+  Iqaluit.") that the screens print where the value would be, never a bare dash.
 * **`total_income`** (`yields.total_income`), **`total_income_year`** (2020): every city's total income of people
   aged 15+ in private households = Census Profile 127 (number of total income recipients) × 128 (their average total
   income), from `income_metros` (CMA or CA, or Iqaluit's CSD), 25% sample. Plain arithmetic on two published cells,
@@ -1033,13 +1036,13 @@ country test). About 200 kB.
                 "passengers": … | null, "cargo_t": … | null, "year": 2025, "cargo_year": 2025,
                 "x": …, "y": …, "cell": …, "province": "35", "division": "3521", "cma": "535" | null,
                 "placed_by": "exact name|name words|name part",
+                "names": ["Toronto/Lester B Pearson International"],
                 "missing": {"cargo_t": {"status": "no row", "last_year": 2024 | null}}}],  // by enplaned, desc; ids unique
   "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null,
+                "names": ["Fort MacKay/Firebag"],
                 "missing": {"enplaned": {"status": "x", "last_year": null}}}]
-                "names": ["Toronto/Lester B Pearson International"],
 }
 ```
-                "names": ["Fort MacKay/Firebag"],
 
 * **Links** join **neighbouring** cells, at least one end on Canadian land (`owner >= 0`) and neither end foreign
   (`owner == -2`). Each CanVec segment in Canada (`ctry_en == "Canada"`) is sampled every 4 km; gaps are filled by a
@@ -1406,13 +1409,13 @@ map switch is first turned on.
   the point, land or water). Events published as a polygon or with no geometry have no point and are not drawn;
   nothing is placed by guess. disasters.json assigns no event to a census division: the Disasters lens does that
   by its own rule ("Division lenses (L6)").
-* **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
-  counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
-  `dead` = the published deaths of the events that name **only** that province (an epidemic naming all 13 publishes
 * **Abroad**: an event is `abroad` when it has a published point inside no 2021 province or territory boundary
   (`statcan_boundaries`) and names no province (e.g. Port-au-Prince 2010); one that names a province keeps it and is
   never abroad. Abroad events are counted once in `national.abroad`, stay out of `provinces`, and the app prints
   `labels.abroad` beside their place; `notes.abroad` states the rule.
+* **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
+  counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
+  `dead` = the published deaths of the events that name **only** that province (an epidemic naming all 13 publishes
   one national toll, which is never given to each; nulls skipped, a lower bound), `dead_unknown` = those
   single-province events that publish no death count, `since_2000` = events starting in 2000 or later.
   `national.dead_unknown` is their sum and `notes.provinces` states it; `labels.dead` is the qualifier every view

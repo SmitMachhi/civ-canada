@@ -4,6 +4,7 @@ import { dollars, esc, int, pct } from "../../format.js";
 import { compact, money, popShort } from "./fmt.js";
 import { icon } from "../../ui/icon.js";
 import { estMark } from "../../ui/estimate.js";
+import { whyMark } from "../../ui/whyMark.js";
 import { RENT_BURDEN } from "../../ui/infoPanel.js";
 import { sparkline, meter, bar } from "./charts.js";
 import { LAND } from "./model.js";
@@ -13,10 +14,10 @@ import { signed } from "./header.js";
 
 // sub: the small line beside the value; by default Canada's value, left out when there is none.
 function stat(ic, fb, label, v, nat, fmt, better, max,
-    sub = nat != null ? `Canada ${fmt(nat)}` : "", tick = nat) {
+    sub = nat != null ? `Canada ${fmt(nat)}` : "", tick = nat, why = "") {
   return `<div class="cv-stat"><div class="cv-stat-top"><span class="sl">`
     + `${icon(ic, fb, { size: 14 })}`
-    + `${esc(label)}</span><span class="sv"><b>${v == null ? "–" : fmt(v)}</b>`
+    + `${esc(label)}${whyMark(why)}</span><span class="sv"><b>${v == null ? "–" : fmt(v)}</b>`
     + `${sub ? `<small>${sub}</small>` : ""}</span></div>`
     + `${meter(v, tick, max ?? Math.max(v || 0, nat || 0) * 1.35, better)}</div>`;
 }
@@ -35,8 +36,8 @@ function stats(c, n, rentText) {
       n.median_rent, dollars, null)}
     ${stat("l-home", "•", "Median dwelling value", c.home_value, n.home_value, dollars, null)}
     ${stat("l-rent-burden", "•", RENT_BURDEN.label, c.rent_burden, n.rent_burden,
-      (x) => pct(x), "low").replace('class="cv-stat"',
-      `class="cv-stat" title="${esc(rentText)}"`)}
+      (x) => pct(x), "low", undefined, undefined, undefined, rentText)
+        .replace('class="cv-stat"', `class="cv-stat" title="${esc(rentText)}"`)}
   </div>`;
 }
 
@@ -98,7 +99,8 @@ export function citizensSection(m) {
   const span = series.length ? `${series[0].year}–${series.at(-1).year}` : "";
   // the latest year may be the publisher's preliminary figure: say so beside what uses it
   const st = series.at(-1)?.status ? ` <small class="cv-st" title="${esc(m.nation.descriptions
-    ?.pop_status || "")}">${esc(series.at(-1).status)}</small>` : "";
+    ?.pop_status || "")}">${esc(series.at(-1).status)}${whyMark(m.nation.descriptions
+      ?.pop_status || "", 11)}</small>` : "";
   return `
   <section class="cv-sec" id="cv-citizens" data-sec="citizens" aria-labelledby="cv-h-citizens">
     <h3 id="cv-h-citizens">${icon("pop", "•", { size: 15 })}Citizens</h3>

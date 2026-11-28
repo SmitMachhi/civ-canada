@@ -2,6 +2,7 @@
 import { esc, fin } from "./util.js";
 import { caretSvg } from "./dom.js";
 import { estMark } from "../../../ui/estimate.js";
+import { whyMark } from "../../../ui/whyMark.js";
 
 export const template = (cols, rank) => `${rank ? "26px " : ""}${cols.map((c) => c.width
   || (c.align === "l" ? "minmax(0,1.6fr)" : "minmax(0,1fr)")).join(" ")}`;
@@ -101,7 +102,7 @@ function rankCell(s, rank) {
   }
   const why = rank === "est" ? s.unranked : "";
   return `<span class="td r rk" role="cell"${why ? ` title="${esc(why)}" aria-label="${esc(why)}"`
-    : ""}>–</span>`;
+    : ""}>–${whyMark(why)}</span>`;
 }
 
 /** One absolutely placed row. s = {cols, rank, numbered, rowH, hot, sel, keyOf, unranked} */
