@@ -1,6 +1,6 @@
 # civ-canada: Canada as a strategy-game map, built from real public data
 
-A port of [usaciv](https://karpathy.ai/usaciv) by Andrej Karpathy (MIT) to Canada.
+A port to Canada of an MIT-licensed project by Andrej Karpathy.
 
 ![Canada drawn as a hex strategy map: painted terrain, the Arctic islands, province names and city banners](docs/images/hero.jpg)
 
@@ -286,7 +286,7 @@ and where the game metaphor stops.
 
 ## Licences and attributions
 
-The code is MIT-licensed (see [LICENSE](LICENSE)), like usaciv, of which this is a port. The licence
+The code is MIT-licensed (see [LICENSE](LICENSE)), like the upstream project, of which this is a port. The licence
 covers the code only, not the data. The data is mostly Canadian open data, which is licensed, not
 public domain:
 

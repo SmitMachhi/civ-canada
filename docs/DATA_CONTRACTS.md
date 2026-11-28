@@ -404,7 +404,7 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
 }
 ```
 
-* Economic fields keep upstream's keys and meaning (definitions: `git show usaciv-baseline:docs/DATA_CONTRACTS.md`,
+* Economic fields keep upstream's keys and meaning (definitions: `git show upstream-baseline:docs/DATA_CONTRACTS.md`,
   sections cities.json and states.json) (`employed`, `yields`, `jobs`, `median_income`, `median_rent`,
   `home_value`, `unemployment`, `rent_burden`, `gdp`, `gdp_year`, `growth`, `growth_years`, `pop_series`), money in CAD.
   C2 sources (cities, provinces and the nation alike): `census_profile` for `population`, `employed`, `jobs` (the
@@ -722,7 +722,7 @@ keep the `even_spread` estimate.
   from the data; a count of published events is not an estimate, so no flag.
 * Groups in order: people, prosperity, knowledge, life, faith, hazards, land. Icons (`l-income`,
   `l-home`, `l-low-income`, `l-age`, `l-immigrants`, `l-degrees`, `l-broadband`, `l-commute`,
-  `l-homeownership`, `l-wellbeing`, `l-provider` (usaciv's `l-uninsured` art), `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
+  `l-homeownership`, `l-wellbeing`, `l-provider` (upstream's `l-uninsured` art), `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
   their emoji. Every lens has a `note`; the legend shows the source's vintage beside it.
 * lenses.json gains `"omitted": [{"id", "name", "reason"}]`. `check` requires every lens above.
 

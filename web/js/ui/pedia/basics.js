@@ -41,7 +41,7 @@ export const aboutPage = (data) => `
       ? for all shortcuts · Esc to close.</p>
       <p>The address bar always holds a link to what you're looking at (lens, selection and view);
       use <i>Share</i> to copy it or to download a picture.</p>
-      <p class="muted">Based on usaciv by Andrej Karpathy (MIT).</p>`;
+      <p class="muted">Based on a project by Andrej Karpathy (MIT).</p>`;
 
 function yieldRow(y) {
   const color = esc(y.color);

@@ -8,7 +8,7 @@ Source workers, in parallel, add only new `pipeline/sources/<id>.py` modules and
 One browser-refactor worker at a time.
 
 Port: no commit mixes US and Canadian files in `web/data`; gates are green at every commit; checks and test expectations are never weakened.
-C2 removes every US layer it does not replace; each later item brings one layer back from `git show usaciv-baseline:<path>`, split to the size limits as it comes in.
+C2 removes every US layer it does not replace; each later item brings one layer back from `git show upstream-baseline:<path>`, split to the size limits as it comes in.
 Real data only: every figure in `web/data` traces to a download manifest entry. No hand-typed coordinates, rankings or landmark lists.
 Estimates (owner's rule): allowed only when marked by one small icon with a hover tooltip whose text comes from the data file; no text label. Contract: DATA_CONTRACTS.md "Estimates" (`estimates.json`, `estimate` flags, the `MODELLED` registry in `pipeline/build/estimates.py`, `ui/estimate.js` `estMark`). Done for residents per hex, the density spread and the wellbeing conversion. Decided: a published division figure shown on its division's hexes is real (no icon); the Canada low-income rate is the Census Profile's own.
 
@@ -16,7 +16,7 @@ Every layer item (L*) is done only when: its sources are in `sources.json` with 
 
 ## Done
 
-- T1 Import usaciv baseline: done
+- T1 Import upstream baseline: done
 - T2 Loop tooling: done
 - T3 Build staleness ties: done
 - C1 Canadian world model: done
@@ -51,7 +51,7 @@ Owns: `web/dev/trailer.html`, `web/dev/trailer/`. Done: `/dev/trailer.html` rend
 Goal: every file under the size limits. Owns: whatever `tests/limits_baseline.json` lists. Done: the baseline file is `{}`. Status: doing. Left: `web/index.html` long lines (browser worker).
 
 ## F1 Final parity
-Goal: feature by feature against the README at `usaciv-baseline`, zero US leftovers in code, data or text. Done: each README feature checked at serve; a US-term `git grep` over the repo shows only the usaciv credit. Status: todo
+Goal: feature by feature against the README at `upstream-baseline`, zero US leftovers in code, data or text. Done: each README feature checked at serve; a US-term `git grep` over the repo shows only the upstream credit. Status: todo
 
 ## H1 Hosting
 Decided: an assets-only Cloudflare Worker `civ-canada` on workers.dev (`wrangler.jsonc`). The site address is read from the first deploy, which waits for the owner's go-ahead. Status: todo

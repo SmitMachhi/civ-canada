@@ -6,7 +6,7 @@ web/js and web/dev no if/else/for/while body on its header's line.
 Scope: pipeline/*.py, web/**/*.{js,css,html} (not web/data) and tests/*.py.
 Tests are exempt from the file and function length limits only.
 
-tests/limits_baseline.json records the offenders at the usaciv import. A file
+tests/limits_baseline.json records the offenders at the upstream import. A file
 not in it must meet every limit. A recorded count may only go down, and when
 it does the baseline must go down in the same commit:
 
@@ -489,10 +489,10 @@ NOT_FUNCTIONS = {"web/dev/trailer/score.js": [347]}  # if (...) { inside timp()
 
 
 def baseline_file(path):
-    cmd = ["git", "show", f"usaciv-baseline:{path}"]
+    cmd = ["git", "show", f"upstream-baseline:{path}"]
     out = subprocess.run(cmd, cwd=ROOT, capture_output=True)
     if out.returncode:
-        raise unittest.SkipTest("tag usaciv-baseline is not available")
+        raise unittest.SkipTest("tag upstream-baseline is not available")
     return out.stdout.decode("utf-8")
 
 
