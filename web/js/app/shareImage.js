@@ -4,6 +4,7 @@ import { drawIcon, hasIcon } from "../icons.js";
 import { drawMapleLeaf } from "../ui/emblem.js";
 import { paintCredit } from "./shareCreditLine.js";
 import { drawEstIcon, estLabel } from "../ui/estimate.js";
+import { SANS, SERIF, fit, spaced } from "./shareText.js";
 
 // The published site's address, ending in "/": printed on shared images and the trailer's end
 // card, and what index.html's canonical, og:url, og:image and twitter:image must point at
@@ -15,19 +16,6 @@ export const SITE_LABEL = SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, ""
 export const IMG_W = 1600;
 export const IMG_H = 900;
 export const CAPTION_H = 150; // the strip: title, lens and selection, then the data credit
-const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
-const SANS = '-apple-system, "Segoe UI", system-ui, sans-serif';
-
-function spaced(ctx, px) {
-  if ("letterSpacing" in ctx) ctx.letterSpacing = px + "px";
-}
-
-function fit(ctx, text, maxW) {
-  if (ctx.measureText(text).width <= maxW) return text;
-  let t = text;
-  while (t.length > 3 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
-  return t + "…";
-}
 
 /** The map, rendered into its own canvas by info.renderMap and copied in on success. */
 function paintMap(ctx, info, mapH) {
@@ -42,7 +30,9 @@ function paintMap(ctx, info, mapH) {
   } catch (err) {
     console.warn("share: map render failed", err);
   }
-  if (ok) ctx.drawImage(map, 0, 0);
+  if (ok) {
+    ctx.drawImage(map, 0, 0);
+  }
 }
 
 /** The caption strip's background with its gold rule, from y0 down to imgH. */
@@ -109,7 +99,9 @@ function paintRamp(ctx, info, lens, rx, ry) {
 
 /** An estimated lens: the estimate icon after its title (x, width tw) and its method above. */
 function paintEstimate(ctx, lens, x, tw, cy) {
-  if (!drawEstIcon(ctx, lens?.estimate, x + tw + 14, cy - 16, 18)) return;
+  if (!drawEstIcon(ctx, lens?.estimate, x + tw + 14, cy - 16, 18)) {
+    return;
+  }
   ctx.font = `13px ${SANS}`;
   ctx.fillStyle = "#b9a6e8";
   ctx.fillText(fit(ctx, estLabel(lens.estimate), 420), x, cy - 36);
@@ -121,7 +113,9 @@ function paintLens(ctx, info, cy) {
   const lens = info.lens;
   const iconOk = (id) => id && hasIcon(id);
   const lensIcon = lens ? (iconOk(lens.icon) ? lens.icon : null) : "terrain";
-  if (lensIcon) drawIcon(ctx, lensIcon, mx + 20, cy - 16, 40, { shadow: true });
+  if (lensIcon) {
+    drawIcon(ctx, lensIcon, mx + 20, cy - 16, 40, { shadow: true });
+  }
   ctx.fillStyle = "#ecd08e";
   ctx.font = `24px ${SERIF}`;
   spaced(ctx, 1.5);

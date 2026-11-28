@@ -2,6 +2,7 @@
 // S = scatter state {o, W, H, sx, sy, pts: [{p, px, py, r}], hot, sel, brush, kept}.
 import { logTicks, ticks } from "./util.js";
 import { M, SANS, axisTitles, labels } from "./scatterLabels.js";
+import { refs } from "./scatterRefs.js";
 
 export { M };
 
@@ -19,7 +20,9 @@ function axes(c, S) {
   c.lineWidth = 1;
   for (const v of axisTicks(S, sx)) {
     const p = Math.round(sx(v)) + 0.5;
-    if (!(p >= M.l - 1 && p <= W - M.r + 1)) continue;
+    if (!(p >= M.l - 1 && p <= W - M.r + 1)) {
+      continue;
+    }
     c.beginPath();
     c.moveTo(p, M.t);
     c.lineTo(p, H - M.b);
@@ -29,7 +32,9 @@ function axes(c, S) {
   }
   for (const v of axisTicks(S, sy)) {
     const p = Math.round(sy(v)) + 0.5;
-    if (!(p >= M.t - 1 && p <= H - M.b + 1)) continue;
+    if (!(p >= M.t - 1 && p <= H - M.b + 1)) {
+      continue;
+    }
     c.beginPath();
     c.moveTo(M.l, p);
     c.lineTo(W - M.r, p);
@@ -38,59 +43,6 @@ function axes(c, S) {
     c.fillText((o.y?.fmt || String)(v), M.l - 5, p);
   }
   axisTitles(c, S);
-}
-
-function line(c, x0, y0, x1, y1) {
-  c.beginPath();
-  c.moveTo(x0, y0);
-  c.lineTo(x1, y1);
-  c.stroke();
-}
-
-/** Lines y = k·x (e.g. home value at k years of income), labelled where they leave the plot. */
-function ratioLines(c, S) {
-  const { W, H, sx, sy } = S;
-  const [x0, x1] = sx.domain, N = 24;
-  for (const rl of S.o.refLines || []) {
-    c.beginPath();
-    let last = null;
-    for (let i = 0; i <= N; i++) {
-      const xv = sx.log ? x0 * (x1 / x0) ** (i / N) : x0 + ((x1 - x0) * i) / N;
-      const px = sx(xv), py = sy(xv * rl.k);
-      if (px == null || py == null) continue;
-      if (i === 0) c.moveTo(px, py);
-      else c.lineTo(px, py);
-      if (py >= M.t && py <= H - M.b) last = [px, py];
-    }
-    c.stroke();
-    if (!last || !rl.label) continue;
-    c.textAlign = "right";
-    c.fillText(rl.label, Math.min(last[0] - 3, W - M.r - 3), Math.max(M.t + 8, last[1] - 7));
-  }
-}
-
-function refs(c, S) {
-  const { W, H, sx, sy, o } = S;
-  c.setLineDash([4, 4]);
-  c.strokeStyle = "rgba(236,208,142,.45)";
-  c.fillStyle = "rgba(236,208,142,.75)";
-  c.font = `10px ${SANS}`;
-  ratioLines(c, S);
-  for (const r of o.refX || []) {
-    const px = sx(r.v);
-    if (px == null) continue;
-    line(c, px, M.t, px, H - M.b);
-    c.textAlign = "left";
-    if (r.label) c.fillText(r.label, px + 3, M.t + 8);
-  }
-  for (const r of o.refY || []) {
-    const py = sy(r.v);
-    if (py == null) continue;
-    line(c, M.l, py, W - M.r, py);
-    c.textAlign = "right";
-    if (r.label) c.fillText(r.label, W - M.r - 3, py - 7);
-  }
-  c.setLineDash([]);
 }
 
 function points(c, S) {
@@ -111,14 +63,26 @@ function points(c, S) {
     c.stroke();
   };
   const sel = S.sel;
-  for (const q of S.pts) if (!sel || !sel.has(q.p.key)) dot(q, !!sel);
-  if (sel) for (const q of S.pts) if (sel.has(q.p.key)) dot(q, false);
+  for (const q of S.pts) {
+    if (!sel || !sel.has(q.p.key)) {
+      dot(q, !!sel);
+    }
+  }
+  if (sel) {
+    for (const q of S.pts) {
+      if (sel.has(q.p.key)) {
+        dot(q, false);
+      }
+    }
+  }
   c.globalAlpha = 1;
 }
 
 function rect(c, x0, y0, x1, y1, dashed) {
   c.save();
-  if (dashed) c.setLineDash([4, 3]);
+  if (dashed) {
+    c.setLineDash([4, 3]);
+  }
   c.fillStyle = dashed ? "rgba(236,208,142,.06)" : "rgba(236,208,142,.12)";
   c.strokeStyle = dashed ? "rgba(236,208,142,.75)" : "rgba(236,208,142,.9)";
   c.lineWidth = 1;
@@ -151,11 +115,19 @@ export function drawScatter(c, S) {
   c.clip();
   refs(c, S);
   points(c, S);
-  if (S.o.labels?.length) labels(c, S);
+  if (S.o.labels?.length) {
+    labels(c, S);
+  }
   c.restore();
   const h = S.hot != null ? S.pts.find((q) => q.p.key === S.hot) : null;
-  if (h) hotRing(c, h);
+  if (h) {
+    hotRing(c, h);
+  }
   const k = S.kept;
-  if (k && S.sel && !S.brush) rect(c, S.sx(k.x0), S.sy(k.y0), S.sx(k.x1), S.sy(k.y1), true);
-  if (S.brush) rect(c, S.brush.x0, S.brush.y0, S.brush.x1, S.brush.y1, false);
+  if (k && S.sel && !S.brush) {
+    rect(c, S.sx(k.x0), S.sy(k.y0), S.sx(k.x1), S.sy(k.y1), true);
+  }
+  if (S.brush) {
+    rect(c, S.brush.x0, S.brush.y0, S.brush.x1, S.brush.y1, false);
+  }
 }
