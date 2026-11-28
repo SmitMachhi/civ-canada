@@ -11,7 +11,7 @@ Interim shape (rules as education_divisions):
 """
 
 from ..core.source import Source, SourceInfo
-from .education_divisions import AGES, by_area
+from .education_divisions import AGES, by_area, check_levels
 from .industry_divisions import cube_rows, cube_url
 from .industry_metros import LEVELS
 
@@ -52,6 +52,7 @@ class EducationMetros(Source):
         if len(out["cities"]) != 152 or len(labels) != 15:
             raise ValueError(f"98-10-0384: {len(out['cities'])} CMAs and CAs (expected 152), "
                              f"{len(labels)} certificate levels (expected 15)")
+        check_levels("98-10-0384", labels, out)
         return labels, out
 
     def process(self):

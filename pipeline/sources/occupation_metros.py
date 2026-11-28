@@ -16,6 +16,7 @@ Absent counts are 0 (an area must have its all-occupations row); suppressed valu
 import re
 
 from ..core.source import Source, SourceInfo
+from .census_sums import check_sums, code_groups
 from .industry_divisions import count_areas, cube_rows, cube_url
 from .industry_metros import LEVELS
 
@@ -72,6 +73,7 @@ class OccupationMetros(Source):
         if len(out["cities"]) != 152 or len(titles) != len(MEMBERS):
             raise ValueError(f"98-10-0449: {len(out['cities'])} CMAs and CAs (expected 152), "
                              f"{len(titles)} occupations (expected {len(MEMBERS)})")
+        check_sums("98-10-0449", out, code_groups(titles))
         return titles, out
 
     def process(self):

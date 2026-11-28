@@ -13,11 +13,34 @@ Absent counts are 0 (each age needs its total row); suppressed values are null.
 """
 
 from ..core.source import Source, SourceInfo
+from .census_sums import check_sums
 from .industry_divisions import LEVELS, count_areas, cube_rows, cube_url
 
 FILE = "98100387.csv"
 AGES = ["25 to 64 years", "65 years and over"]
 TOTAL = "Total - Highest certificate, diploma or degree"
+POST, BELOW = "Postsecondary certificate, diploma or degree", \
+    "Postsecondary certificate or diploma below bachelor level"
+TRADES, DEGREE = "Apprenticeship or trades certificate or diploma", "Bachelor's degree or higher"
+BELOW_PARTS = [TRADES, "College, CEGEP or other non-university certificate or diploma",
+               "University certificate or diploma below bachelor level"]
+GROUPS = {  # the table's hierarchy, parent -> direct children (98-10-0384 has no BELOW row)
+    TOTAL: ["No certificate, diploma or degree",
+            "High (secondary) school diploma or equivalency certificate", POST],
+    TRADES: ["Non-apprenticeship trades certificate or diploma", "Apprenticeship certificate"],
+    DEGREE: ["Bachelor's degree", "University certificate or diploma above bachelor level",
+             "Degree in medicine, dentistry, veterinary medicine or optometry",
+             "Master's degree", "Earned doctorate"],
+}
+
+
+def check_levels(table: str, labels: list, out: dict) -> None:
+    """Every certificate parent against its children, per area and age (census_sums)."""
+    post = [BELOW, DEGREE] if BELOW in labels else [*BELOW_PARTS, DEGREE]
+    groups = {**GROUPS, POST: post, **({BELOW: BELOW_PARTS} if BELOW in labels else {})}
+    flat = {lv: {f"{code} {age}": counts for code, area in areas.items()
+                 for age, counts in area.items()} for lv, areas in out.items()}
+    check_sums(table, flat, groups)
 
 
 def by_area(rows: list[dict], levels: dict) -> tuple[list, dict]:
@@ -78,6 +101,7 @@ class EducationDivisions(Source):
         if len(out["divisions"]) != 293 or len(labels) != 16:
             raise ValueError(f"98-10-0387: {len(out['divisions'])} divisions (expected 293), "
                              f"{len(labels)} certificate levels (expected 16)")
+        check_levels("98-10-0387", labels, out)
         return labels, out
 
     def process(self):

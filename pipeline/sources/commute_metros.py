@@ -13,11 +13,22 @@ Interim shape (rules as commute_divisions):
 """
 
 from ..core.source import Source, SourceInfo
-from .commute_divisions import by_area
+from .commute_divisions import CAR, GREEN, by_area, check_modes
 from .industry_divisions import cube_rows, cube_url
 from .industry_metros import LEVELS
 
 FILE = "98100457.csv"
+DRIVER = "Car, truck or van - as a driver"
+GROUPS = {  # the table's hierarchy, parent -> direct children. Not public transit: in one city
+    # (566) its four listed kinds sum to 90 of its 135 riders, past any rounding
+    "Total - Main mode of commuting": [CAR, GREEN, "Motorcycle, scooter or moped",
+                                       "Other method"],
+    CAR: [DRIVER, "Car, truck or van - as a passenger"],
+    DRIVER: ["Driver (only worker in vehicle)", "Driver with 1 passenger",
+             "Driver with 2 or more passengers"],
+    GREEN: ["Public transit", "Active transportation"],
+    "Active transportation": ["Walked", "Bicycle"],
+}
 
 
 class CommuteMetros(Source):
@@ -56,6 +67,7 @@ class CommuteMetros(Source):
         if len(out["cities"]) != 152 or len(modes) != 21:
             raise ValueError(f"98-10-0457: {len(out['cities'])} CMAs and CAs (expected 152), "
                              f"{len(modes)} modes (expected 21)")
+        check_modes("98-10-0457", out, GROUPS)
         return modes, out
 
     def process(self):
