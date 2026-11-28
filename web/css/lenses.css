@@ -34,6 +34,15 @@ body.panel-open #lens-area { right: calc(394px + var(--dock-right, 0px)); }
 }
 .lens-more .caret { font-size: 10px; opacity: .8; }
 .lens-more[aria-expanded="true"] .caret { display: inline-block; transform: rotate(180deg); }
+/* The author's GitHub and X links: dock buttons, muted until hovered, set off by a divider. */
+.author-dock {
+  display: flex; align-self: stretch; gap: 4px; flex: none; padding-right: 8px; margin-right: 4px;
+  border-right: 1px solid var(--line);
+}
+.author-btn { color: var(--ink-dim); padding: 5px 7px; }
+.author-btn:hover, .author-btn:focus-visible {
+  color: var(--gold-bright); border-color: var(--gold);
+}
 .res-toggle { color: var(--ink-dim); margin-right: 4px; }
 .res-toggle.active { color: var(--gold-bright); border-color: var(--gold-bright); }
 
