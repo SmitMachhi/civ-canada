@@ -3,6 +3,7 @@
 import { resolveTables } from "../../terrain.js";
 import { esc } from "../../format.js";
 import { icon, glyph } from "../icon.js";
+import { authorLinks } from "../../app/author.js";
 
 const COVER_ICON = {
   forest_deciduous: "l-forest", forest_evergreen: "l-forest", forest_mixed: "l-forest",
@@ -41,7 +42,8 @@ export const aboutPage = (data) => `
       ? for all shortcuts · Esc to close.</p>
       <p>The address bar always holds a link to what you're looking at (lens, selection and view);
       use <i>Share</i> to copy it or to download a picture.</p>
-      <p class="muted">Based on a project by Andrej Karpathy (MIT).</p>`;
+      <p class="muted">Based on a project by Andrej Karpathy (MIT).</p>
+      ${authorLinks()}`;
 
 function yieldRow(y) {
   const color = esc(y.color);
