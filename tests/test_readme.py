@@ -6,7 +6,8 @@ from pipeline import readme
 
 SRC = {"id": "x", "title": "A | B", "publisher": "P", "homepage": "https://h",
        "license": "L1", "license_url": "https://l1", "attribution": "Credit.",
-       "used_for": ["One", "Two"], "more_licenses": [{"license": "L2", "license_url": "https://l2"}]}
+       "used_for": ["One", "Two"],
+       "more_licenses": [{"license": "L2", "license_url": "https://l2"}]}
 
 
 class ReadmeTableTest(unittest.TestCase):
