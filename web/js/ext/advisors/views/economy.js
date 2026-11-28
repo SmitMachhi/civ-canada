@@ -1,7 +1,7 @@
 // Economy advisor ("Treasurer"): GDP by industry for Canada and each province or territory
 // (Table 36-10-0487), city GDP on the map (36-10-0468, CMAs only), leaders, specialisation and
 // growth against output.
-import { esc, fin, ratio } from "../core/util.js";
+import { esc, fin } from "../core/util.js";
 import { money, pct } from "../core/fmt.js";
 import { barList } from "../core/bars.js";
 import { selectBox } from "../core/controls.js";
@@ -20,7 +20,7 @@ function headline(E) {
     { label: "Per person", value: money(gdpPerPerson(nat)),
       sub: `GDP ${nat.gdp_year} ÷ July 1, ${nat.gdp_year} population estimate` },
     { label: `Largest industry ${nat.gdp_industry_year}`,
-      value: top ? pct(top.v / nat.gdp_industry_total) : "–", sub: top ? top.name : "" },
+      value: top ? pct(nat.gdp_industry_share[top.code]) : "–", sub: top ? top.name : "" },
   ]));
 }
 
@@ -37,15 +37,15 @@ function topIndustry(E, geo) {
 
 /** The provinces where an industry is the largest share of GDP (top 4), for the map. */
 function provincesFor(E, code) {
-  return E.app.data.provinces.map((p, i) => ({ i, v: ratio(p.gdp_by_industry?.[code],
-    p.gdp_industry_total) })).filter((x) => fin(x.v)).sort((a, b) => b.v - a.v).slice(0, 4);
+  return E.app.data.provinces.map((p, i) => ({ i, v: p.gdp_industry_share?.[code] }))
+    .filter((x) => fin(x.v)).sort((a, b) => b.v - a.v).slice(0, 4);
 }
 
 function industryRows(E, geo) {
-  const by = geo.gdp_by_industry || {}, tot = geo.gdp_industry_total;
+  const by = geo.gdp_by_industry || {};
   return (E.nation.gdp_industries || []).filter((i) => fin(by[i.code]))
     .sort((a, b) => by[b.code] - by[a.code]).map((i) => ({ key: i.code, label: i.name,
-      value: by[i.code], text: money(by[i.code]), sub: pct(by[i.code] / tot),
+      value: by[i.code], text: money(by[i.code]), sub: pct(geo.gdp_industry_share?.[i.code]),
       icon: advIcon(GDP_ICON[i.code]), sector: i.sector, plain: i.sector ? null : i.no_sector }));
 }
 

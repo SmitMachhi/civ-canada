@@ -7,6 +7,22 @@ import { METRO_MIN, fin, gdpIcon, industryIcon, industryLabel, ratio } from "./s
 
 const GDP_ROWS = 8; // industries shown before "Show all"
 
+/** The GDP-by-industry rows of the Gold report, largest first, shares from the same table. */
+function goldRows(nation, n) {
+  return Object.entries(n.gdp_by_industry || {})
+    .filter(([, v]) => fin(v))
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => {
+      const { label, full } = industryLabel(nation, k, true);
+      const s = n.gdp_industry_share?.[k];
+      const sector = (nation.gdp_industries || []).find((i) => i.code === k)?.sector;
+      return {
+        label, full, iconId: gdpIcon(k), emoji: DISTRICT_ICON[sector] || "•", value: v,
+        text: money(v), sub: s != null ? pct(s) : "",
+      };
+    });
+}
+
 export function reportGold(rep, nation, n, st, metros) {
   const gdp = (o) => o.gdp ?? o.yields?.gold ?? null;
   // GDP (2022, Table 36-10-0468) and population (2021 Census) come from different years: say which.
@@ -24,20 +40,18 @@ export function reportGold(rep, nation, n, st, metros) {
     rep.context.push(`Year ${n.gdp_year}, current Canadian dollars`);
   }
 
-  const rows = Object.entries(n.gdp_by_industry || {})
-    .filter(([, v]) => fin(v))
-    .sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => {
-      const { label, full } = industryLabel(nation, k, true);
-      const s = ratio(v, rep.total);
-      const sector = (nation.gdp_industries || []).find((i) => i.code === k)?.sector;
-      return {
-        label, full, iconId: gdpIcon(k), emoji: DISTRICT_ICON[sector] || "•", value: v,
-        text: money(v), sub: s != null ? pct(s) : "",
-      };
-    });
+  const rows = goldRows(nation, n);
+  const industryTitle = n.gdp_industry_year ? `GDP by industry, ${n.gdp_industry_year}`
+    : "GDP by industry";
   if (rows.length) {
-    rep.breakdown = { title: "GDP by industry", groups: [{ rows }], collapseAfter: GDP_ROWS };
+    rep.breakdown = { title: industryTitle, groups: [{ rows }], collapseAfter: GDP_ROWS };
+  }
+  const totalVintage = nation.gdp_vintage;
+  const industryVintage = nation.gdp_industry_vintage;
+  if (totalVintage && industryVintage && totalVintage !== industryVintage) {
+    rep.source = `${totalVintage} (total); ${industryVintage} (by industry)`;
+  } else {
+    rep.source = totalVintage || industryVintage || rep.source;
   }
   const perPerson = (o) => ("gdp_per_capita" in o ? o.gdp_per_capita
     : ratio(gdp(o), o.population)); // a CMA: GDP ÷ the same year's population estimate
@@ -57,6 +71,17 @@ export function reportGold(rep, nation, n, st, metros) {
   ];
 }
 
+/** The Table 36-10-0487 row codes that are exactly one whole census industry sector. */
+function sectorCodes(nation, k) {
+  return (nation.gdp_industries || []).filter((i) => i.sector === k).map((i) => i.code);
+}
+
+/** The GDP a sector makes, or null when it has no codes or a code is not published. */
+function sectorValue(nation, n, k) {
+  const values = sectorCodes(nation, k).map((c) => n.gdp_by_industry?.[c]);
+  return values.length && values.every(fin) ? values.reduce((a, b) => a + b, 0) : null;
+}
+
 /** The context lines of a jobs report: share of the labour force, per 1,000, the GDP it makes. */
 function jobsContext(rep, inds, nation, n) {
   const lf = labourForce(n);
@@ -68,18 +93,24 @@ function jobsContext(rep, inds, nation, n) {
   if (per1k != null) {
     rep.context.push(`${Math.round(per1k * 1000)} per 1,000 residents`);
   }
-  const gdpOf = inds.map((k) => n.gdp_by_industry?.[k]);
-  if (inds.length && gdpOf.every(fin) && fin(n.gdp)) {
-    const sum = gdpOf.reduce((a, b) => a + b, 0);
+  const sums = inds.map((k) => sectorValue(nation, n, k));
+  const codes = inds.flatMap((k) => sectorCodes(nation, k));
+  const values = codes.map((c) => n.gdp_by_industry?.[c]);
+  const shares = codes.map((c) => n.gdp_industry_share?.[c]);
+  const showGdp = inds.length && sums.every(fin) && values.every(fin) && shares.every(fin);
+  if (showGdp) {
+    const sum = values.reduce((a, b) => a + b, 0);
+    const shareSum = shares.reduce((a, b) => a + b, 0);
     const who = inds.length > 1 ? "These industries produce" : "The industry produces";
-    const year = n.gdp_year ? `, ${n.gdp_year}` : "";
-    rep.context.push(`${who} ${money(sum)} of GDP (${pct(sum / n.gdp)}${year})`);
+    rep.context.push(`${who} ${money(sum)} of GDP (${pct(shareSum)}, ${n.gdp_industry_year})`);
   }
   // Labour-force counts are the census labour force (where people live); GDP is counted where
   // the work is done: credit both.
-  const gdpSource = nation.gdp_vintage && nation.gdp_vintage !== rep.source;
-  if (inds.some((k) => fin(n.gdp_by_industry?.[k])) && gdpSource) {
-    rep.source = `${rep.source ? `${rep.source} (labour force); ` : ""}${nation.gdp_vintage} (GDP)`;
+  const rowNote = inds.some((k, i) => fin(sums[i]) && fin(n.jobs?.[k]));
+  if ((showGdp || rowNote) && nation.gdp_industry_vintage
+      && nation.gdp_industry_vintage !== rep.source) {
+    rep.source = `${rep.source ? `${rep.source} (labour force); ` : ""}`
+      + `${nation.gdp_industry_vintage} (GDP)`;
   }
   return nShare;
 }
@@ -93,7 +124,7 @@ function jobRows(inds, nation, n) {
       }
       const { label, full } = industryLabel(nation, k);
       const s = ratio(v, labourForce(n));
-      const g = n.gdp_by_industry?.[k];
+      const g = sectorValue(nation, n, k);
       const share = s != null ? `${pct(s)} of the labour force` : "";
       const sub = [share, fin(g) ? `GDP ${money(g)}` : ""]
         .filter(Boolean).join(" · ");

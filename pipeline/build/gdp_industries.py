@@ -46,6 +46,10 @@ def industries(payload: dict) -> list[dict]:
 
 
 def fields(payload: dict, geo: dict) -> dict:
-    """The GDP-by-industry fields of one geography (payload["nation"] or a province)."""
-    return {"gdp_by_industry": geo["by_code"], "gdp_industry_total": geo["total"],
-            "gdp_industry_year": payload["year"]}
+    """The GDP-by-industry fields of one geography (payload["nation"] or a province), with
+    gdp_industry_share: each code's value as a share of the table's own total (5 decimals)."""
+    by, total = geo["by_code"], geo["total"]
+    share = {code: (round(value / total, 5) if value is not None else None)
+             for code, value in by.items()}
+    return {"gdp_by_industry": by, "gdp_industry_total": total,
+            "gdp_industry_share": share, "gdp_industry_year": payload["year"]}
