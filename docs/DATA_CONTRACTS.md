@@ -1354,6 +1354,59 @@ About 40 kB.
 * Not ported: R1 and medical-school flags, total R&D (no Canadian source), the merged National Mall, curated
   landmarks, `state_note`.
 
+### landmarks.json (core, optional)
+
+The editorial landmark list: the one hand-made list in the project (`pipeline/landmark_list.py`). Everything else
+about each landmark (its name on Wikidata, its position, what kind of thing it is) comes from Wikidata (CC0) through
+`sources/wikidata_landmarks.py`; the art is drawn in code. Built by `pipeline/build/landmarks.py` (helpers
+`landmark_place.py`, `landmark_check.py`) from `wikidata_landmarks`, `cities.json`, `wonders.json` and
+`infrastructure.json`. About 5 kB. The browser loads it with the core files (so the city tiles know their signature
+on the first frame) and treats a missing file as no landmarks.
+
+```jsonc
+{
+  "version": 1,
+  "editorial": "These landmarks are an editorial selection made by hand for this map, not chosen by data…",
+  "source": "wikidata_landmarks",
+  "retrieved": "2026-11-28",
+  "vintage": "Wikidata, retrieved 2026-11-28",
+  "rules": {"placement": "…", "merge": "…", "signature": "…"},   // plain-word sentences, shown in the app
+  "signatures": [{"id": "sig-505", "city": "505", "qid": "Q1144287", "name": "Parliament Hill",
+                  "label": "Parliament Hill", "description": "…", "kinds": ["…"], "art": "parliamentHill",
+                  "lon": …, "lat": …}],                          // drawn on the city's own tile, one per city
+  "sites": [{"id": "lm-q4152", "qid": "Q4152", "name": "Niagara Falls", "label": "Niagara Falls",
+             "description": "…", "kinds": ["…"], "art": "niagaraFalls", "province": "35", "lon": …, "lat": …,
+             "x": …, "y": …, "cell": …, "snap_km": …, "moved_by": … | null, "division": "3526"}],
+  "wonder_art": [{"wonder": "park-100014", "qid": "Q…", "name": "…", "label": "…", "art": "…",
+                  "why": "named in the list" | "same name"}],
+  "left_out": [{"qid": "Q…", "name": "…", "art": "…", "list": "signature" | "site", "reason": "…"}]
+}
+```
+
+* `signatures` are the `SIGNATURES` rows: one per city, drawn on the city's own tile. A signature is kept when
+  Wikidata's point lies on one of the city's `footprint` hexes or within two rings of the city's `cell`; else it is
+  left out with the distance in km from the city's hex centre. A city id missing from `cities.json` is left out too.
+* `sites` are the `SITES` rows, placed exactly like ports (reusing `infra_ports.city_hexes`, `shore`, `place`): a
+  site stands on the hex holding its Wikidata point when that is a free shore hex of its listed province or territory
+  (its land, or water beside its land) and holds no city marker, wonder or port; else on that province's or
+  territory's nearest free shore hex, at most 75 km from the point. `x`, `y` are the site's true projected point
+  (rounded 0.1 km), `cell` the hex it is drawn on, `snap_km` the distance moved (0.1 km, 0 when not moved), `moved_by`
+  null or the qid/name of the earlier site, "a city", "a wonder" or "a port" that held the hex at the point. A site
+  whose point lies on another province's or territory's land is left out (this catches a wrong item); a point on water
+  or outside the grid is fine. The app draws the site on `cell` and moves nothing.
+* `wonder_art` merges a site into a wonder by identity only, never by a shared hex: a site whose list row names a
+  wonder id (an optional fifth element of the row), or whose Wikidata label equals a wonder's `name` or `short` after
+  folding accents and case, is not drawn twice — the wonder keeps its data and takes the site's art. The first such
+  site gives a wonder its art; a later one is in `left_out`, naming the wonder and the site that gave it art.
+* An item with no Wikidata coordinate (`P625`), or missing from the fetched file, is in `left_out` with the reason.
+* `landmarks.py` defines `check(web_dir)`: site cells are ints within the grid and shore hexes of the stated province;
+  no two sites share a cell; no site's cell holds a city marker, wonder or port; `snap_km` ≤ 75; the national
+  capital's signature (the city with `capital` true) is present when the list names it; every `wonder_art` wonder id
+  exists in `wonders.json` and has one row; every signature city exists in `cities.json` and has one row; qids match
+  `^Q[0-9]+$` and art ids match `^[a-z][A-Za-z0-9]*$`; `editorial` is not empty; and the accounting holds that every
+  `SIGNATURES` and `SITES` (list, qid) appears exactly once across `signatures`, `sites`, `wonder_art` and `left_out`.
+  A NOTE lists the left-out names with reasons; a missing file is a NOTE (optional), never a FAIL.
+
 ### disasters.json (lazy)
 
 Disasters and serious incidents from the Canadian Disaster Database (`cdd`, Public Safety Canada), events from 1900
