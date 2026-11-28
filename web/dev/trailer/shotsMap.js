@@ -102,8 +102,9 @@ function improvementsPlan(B, L) {
   const IMP_T = T.CITY - T.IMP, ZI = 1.0;
   const STAGES = stagesOf(data);
   const layersAt = (n) => Object.assign({}, ...STAGES.slice(0, n).map((s) => s.on));
-  const a = { x: van.x - 55, y: van.y + 5, rpx: 62 };
-  const b = { x: van.x - 45, y: van.y - 5, rpx: 72 };
+  // the camera sits west of Vancouver: the pill column at top left lies over open water
+  const a = { x: van.x - 159, y: van.y + 5, rpx: 62 };
+  const b = { x: van.x - 135, y: van.y - 5, rpx: 72 };
   // the lens drift, km/s
   const v = { x: (L.lensB.x - L.lensA.x) / (L.LENS_T - ZO),
       y: (L.lensB.y - L.lensA.y) / (L.LENS_T - ZO) };
