@@ -14,6 +14,7 @@ import csv
 import io
 
 from ..core.source import Source, SourceInfo
+from .profile_names import fetch_codelist, verify
 
 API = "https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{}/A5..1.{}.1"
 NULL_FLAGS = {"1", "2", "4"}  # .. not available, ... not applicable, F too unreliable
@@ -28,7 +29,8 @@ CHARACTERISTICS = {  # Census Profile characteristic code -> label (CL_CHARACTER
     "39": "Average age of the population", "40": "Median age of the population",
     "229": "Median total income of household in 2020 ($)",
     "238": "Average total income of household in 2020 ($)",
-    "321": "Total - LIM low-income status in 2020 for the population in private households",
+    "321": "Total - LIM low-income status in 2020 for the population in private households - "
+        "100% data",
     "326": "In low income based on the Low-income measure, after tax (LIM-AT)",
     "331": "Prevalence of low income based on the Low-income measure, after tax (LIM-AT) (%)",
     "379": "Total - Mother tongue for the total population excluding institutional residents "
@@ -38,14 +40,16 @@ CHARACTERISTICS = {  # Census Profile characteristic code -> label (CL_CHARACTER
     "1388": "Total - Indigenous identity for the population in private households - 25% sample "
         "data",
     "1389": "Indigenous identity",
-    "1400": "Total - Private households by tenure", "1401": "Owner", "1402": "Renter",
+    "1400": "Total - Private households by tenure - 25% sample data",
+    "1401": "Owner", "1402": "Renter",
     "1403": "Dwelling provided by the local government, First Nation or Indian band",
     "1474": "Median value of dwellings ($)",
     "1480": "Median monthly shelter costs for rented dwellings ($)",
     "1513": "Total - Immigrant status and period of immigration for the population in private"
-        " households",
+        " households - 25% sample data",
     "1514": "Non-immigrants", "1515": "Immigrants", "1523": "Non-permanent residents",
-    "1935": "Total - Religion for the population in private households", "1936": "Buddhist",
+    "1935": "Total - Religion for the population in private households - 25% sample data",
+    "1936": "Buddhist",
     "1937": "Christian", "1938": "Christian, n.o.s.", "1939": "Anabaptist", "1940": "Anglican",
     "1941": "Baptist", "1942": "Catholic", "1943": "Christian Orthodox",
     "1944": "Jehovah's Witness", "1945": "Latter Day Saints", "1946": "Lutheran",
@@ -57,7 +61,7 @@ CHARACTERISTICS = {  # Census Profile characteristic code -> label (CL_CHARACTER
     "1958": "Other religions and spiritual traditions",
     "1959": "No religion and secular perspectives",
     "2014": "Total - Highest certificate, diploma or degree for the population aged 25 to 64 "
-        "years in private households",
+        "years in private households - 25% sample data",
     "2015": "No certificate, diploma or degree",
     "2016": "High (secondary) school diploma or equivalency certificate",
     "2017": "Postsecondary certificate, diploma or degree",
@@ -67,22 +71,23 @@ CHARACTERISTICS = {  # Census Profile characteristic code -> label (CL_CHARACTER
     "2021": "Apprenticeship certificate",
     "2022": "College, CEGEP or other non-university certificate or diploma",
     "2023": "University certificate or diploma below bachelor level",
-    "2024": "Bachelor's degree or higher", "2025": "Bachelor's degree",
+    "2024": "Bachelor’s degree or higher", "2025": "Bachelor's degree",
     "2026": "University certificate or diploma above bachelor level",
     "2027": "Degree in medicine, dentistry, veterinary medicine or optometry",
     "2028": "Master's degree", "2029": "Earned doctorate",
-    "2223": "Total - Population aged 15 years and over by labour force status",
+    "2223": "Total - Population aged 15 years and over by labour force status - 25% sample data",
     "2224": "In the labour force", "2225": "Employed", "2226": "Unemployed",
     "2230": "Unemployment rate",
-    "2593": "Total - Place of work status for the employed labour force aged 15 years and over",
+    "2593": "Total - Place of work status for the employed labour force aged 15 years and over"
+        " - 25% sample data",
     "2594": "Worked at home",
     "2603": "Total - Main mode of commuting for the employed labour force aged 15 years and "
-        "over with a usual place of work or no fixed workplace address",
+        "over with a usual place of work or no fixed workplace address - 25% sample data",
     "2604": "Car, truck or van", "2605": "Car, truck or van - as a driver",
     "2606": "Car, truck or van - as a passenger", "2607": "Public transit", "2608": "Walked",
     "2609": "Bicycle", "2610": "Other method",
     "2611": "Total - Commuting duration for the employed labour force aged 15 years and over "
-        "with a usual place of work or no fixed workplace address",
+        "with a usual place of work or no fixed workplace address - 25% sample data",
     "2612": "Less than 15 minutes", "2613": "15 to 29 minutes", "2614": "30 to 44 minutes",
     "2615": "45 to 59 minutes", "2616": "60 minutes and over",
 }
@@ -145,9 +150,11 @@ class ProfileDivisions(Source):
         except (ValueError, KeyError):
             self.discard("DF_CD.csv")
             raise
+        fetch_codelist(self, force)
 
     def process(self):
         geos = values((self.raw_dir / "DF_CD.csv").read_text(encoding="utf-8"))
-        return {"vintage": "2021 Census", "year": 2021, "_files": ["DF_CD.csv"],
+        checked = verify(self, CHARACTERISTICS)
+        return {"vintage": "2021 Census", "year": 2021, "_files": ["DF_CD.csv", *checked],
                 "characteristics": CHARACTERISTICS,
                 "divisions": divisions(geos, CHARACTERISTICS)}

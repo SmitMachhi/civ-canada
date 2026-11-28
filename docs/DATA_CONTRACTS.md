@@ -259,7 +259,10 @@ FAILs on an empty `attribution`.
   Canada (`2021A000011124`), each PR (`2021A0002` + pruid), each CMA (`2021S0503` + CMAUID) or CA (`2021S0504` +
   CMAUID), each CSD (`2021A0005` + CSDUID) and each population centre (`2021S0510` + PCUID); codes 1 population 2021, 2 population 2016 (2021 boundaries), 229 median household income, 1474 median
   dwelling value, 1480 median renter shelter cost, 2224/2225/2226 labour force / employed / unemployed, 2261 labour
-  force by industry (all), 2262..2281 its 20 NAICS 2017 sectors (`build/yields.py` `INDUSTRIES`). `metro_gdp`:
+  force by industry (all), 2262..2281 its 20 NAICS 2017 sectors (`build/yields.py` `INDUSTRIES`).
+  `characteristics` holds each code's published name, exactly: the Census Profile sources check it against the
+  API's codelist `CL_CHARACTERISTIC.xml` (`sources/profile_names.py`) and stop on a difference; a cache without
+  the codelist builds, and `check` WARNs. `metro_gdp`:
   `{year, nation, provinces: {pruid: CAD}, cmas: {CMAUID: CAD}}` (Ottawa - Gatineau's two parts added).
   `census_population`: `{nation, provinces, divisions, csds: {code: int|null}, names: {csduid: name}}`.
   `cma_estimates`: `{areas: {CMAUID: {year: int|null}}, canada: {year: int|null}, status: {year: "preliminary"},

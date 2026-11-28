@@ -22,6 +22,7 @@ import csv
 import io
 
 from ..core.source import Source, SourceInfo
+from .profile_names import fetch_codelist, verify
 
 API = "https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,{}/A5.{}.1.{}.1"
 CHARACTERISTICS = {
@@ -97,8 +98,10 @@ class IncomeMetros(Source):
             except (ValueError, KeyError):
                 self.discard(name)
                 raise
+        fetch_codelist(self, force)
 
     def process(self):
         texts = [(self.raw_dir / name).read_text(encoding="utf-8") for _, name in FILES.values()]
-        return {"vintage": "2021 Census", "_files": [name for _, name in FILES.values()],
+        files = [name for _, name in FILES.values()] + verify(self, CHARACTERISTICS)
+        return {"vintage": "2021 Census", "_files": files,
                 **income(*texts)}
