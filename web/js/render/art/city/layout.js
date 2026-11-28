@@ -1,6 +1,6 @@
 // The street-grid layout of a town or bigger: blocks, their types, the fringe outside the pad.
 import { hash01 } from "../../../hex.js";
-import { capitolExtent, reservedByCapitol } from "./capitol.js";
+import { hillExtent, reservedByHill } from "./parliamentHill.js";
 import { foot, hexRho, iso } from "./iso.js";
 import { LOT_MIN_PX } from "./size.js";
 
@@ -15,14 +15,14 @@ export function gridLayout(cls, seed, R, Rpx, capital) {
   const n = Math.ceil((R * 1.2) / L) + 1;
   const lots = [], fringe = [];
   const H = (id, salt) => hash01(seed * 7919 + id, salt);
-  const capR = capital ? capitolExtent(R, Rpx) : null;
+  const capR = capital ? hillExtent(R, Rpx) : null;
   for (let u = -n; u <= n; u++) {
     for (let v = -n; v <= n; v++) {
       const [x, y] = iso(u * L, v * L);
       const id = (u + 64) * 131 + (v + 64);
       const rho = Math.max(...foot(x, y, half, half).map((q) => hexRho(q[0], q[1], R)));
       const rc = hexRho(x, y, R);
-      const reserved = capR && reservedByCapitol(u * L, v * L, L, capR);
+      const reserved = capR && reservedByHill(u * L, v * L, L, capR);
       const cut = !reserved && rc > cls.extent * 0.68 && H(id, 10) < cls.ragged;
       if (rho <= cls.extent && !cut) {
         const c = Math.max(0, Math.min(1, 1 - rc / cls.extent + (H(id, 11) - 0.5) * 0.16));
