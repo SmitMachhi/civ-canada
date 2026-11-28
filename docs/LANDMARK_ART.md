@@ -2,8 +2,8 @@
 
 The map draws ten landmarks (`web/data/landmarks.json`, the top ten of the pool in
 `pipeline/landmark_list.py`); each has an art id. Canvas 2D code only: deterministic, no images
-or SVG files; photos for shape only. CN Tower and Château Frontenac are first drafts of city
-signatures; no site has art yet (each shows as a named placeholder in the gallery).
+or SVG files; photos for shape only. All ten have art, and Parliament Hill stands on the
+capital's tile; a landmark added later shows as a named placeholder in the gallery until drawn.
 
 ## Two kinds of piece
 | | Site (own hex, e.g. `mountLogan`) | City signature (city tile, e.g. `cnTower`) |
