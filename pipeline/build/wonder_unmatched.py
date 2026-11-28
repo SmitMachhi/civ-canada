@@ -46,7 +46,8 @@ def unmatched_row(group: dict, councils, postsecondary: set, rare: set) -> dict:
 
 
 def linked(a: dict, b: dict) -> bool:
-    place = a["city"] == b["city"] if a["city"] and b["city"] else a["province"] == b["province"]
+    both = a["city"] and b["city"]  # CIHR spells a city both ways: Montreal, Montréal
+    place = norm(a["city"]) == norm(b["city"]) if both else a["province"] == b["province"]
     return place and bool(set(a["words"]) & set(b["words"]))
 
 

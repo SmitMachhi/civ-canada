@@ -4,10 +4,12 @@ The 98-10 tables leave out a count of zero, so their sources read an absent row 
 cut short would read as zeros too, and would ship (a division with no Defence workers, say). So
 each such source checks, in every area, that a parent category and its direct children agree.
 Every count is randomly rounded to a multiple of 5, which moves it by at most 4, so a parent and
-its n children should differ by at most 4 × (n + 1). The published tables go one rounding step
-past that in a few dozen of some 60,000 groups, all small (a parent of 15 to 30 whose children
-round to 0: sample estimates rounded separately), so the allowed gap is 5 per count, and never
-under 20. Anything more stops the build.
+its n children should differ by at most 4 × (n + 1). The published industry tables go past that
+in 27 of some 60,000 groups (for example a parent of 15 to 30 whose children are all absent, or
+285 against parts summing to 265); why is not stated by the publisher. The largest of those gaps
+is one rounding step per count, or 20 for a parent of 20 with two absent children, so the
+allowed gap is 5 per count and never under 20 (fitted to the published tables, wider than the
+rounding bound). Anything more stops the build.
 
 One level at a time (a parent against its direct children only): summing deeper would let the
 tolerance swallow a missing row. Groups come from the table's own codes (code_groups) or, for

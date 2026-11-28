@@ -126,6 +126,9 @@ class CheckTest(unittest.TestCase):
                 urow("Split U South", 450, "University", "Laval")]
         fails = [m for lvl, m in run_check(univ_doc(0, both), world) if lvl == "FAIL"]
         self.assertTrue(any("Split U South" in m and "North" in m for m in fails), fails)
+        accents = [urow("Split U North", 500, "University", "Montreal"),
+                   urow("Split U South", 450, "University", "Montréal")]
+        self.assertTrue([1 for lvl, _ in run_check(univ_doc(0, accents), world) if lvl == "FAIL"])
         apart = [both[0], urow("Split U South", 450, "University", "Gatineau")]
         self.assertFalse([1 for lvl, _ in run_check(univ_doc(0, apart), world) if lvl == "FAIL"])
         other = [both[0], urow("Split Clinic", 450, words=("clinic",))]
