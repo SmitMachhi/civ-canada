@@ -10,7 +10,7 @@ from collections import defaultdict
 
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
-from .lenses import division_point
+from .residents import division_point
 from .placement import nearest_land
 
 
@@ -54,6 +54,7 @@ FIELDS = [
     field("faith", "Reports a religion", "pct", None, N, "census_religion", LENS),
     field("faith_tradition", "Largest religion", "text", None, N, "census_religion",
           "A category id of the Largest religion lens."),
+    field("disasters", "Disaster events", "int", "events", "bad", "cdd", LENS),
     field("forest", "Forest", "pct", None, N, "landcover_2020", COVER),
     field("crop", "Cropland", "pct", None, N, "landcover_2020", COVER),
     field("developed", "Built-up", "pct", None, N, "landcover_2020", COVER),

@@ -358,7 +358,13 @@ published ones; the browser never sums cities into them.
 
 Cover ids (append-only): 0 none · 1 forest_deciduous · 2 forest_evergreen · 3 forest_mixed · 4 scrub (Shrubland) ·
 5 grassland · 6 retired · 7 cropland · 8 wetland · 9 urban · 10 barren · 11 ice · 12 tundra. Mapping and the dominant
-rule: "8. Land cover" above. A cell's division must lie in its owner province: the centre sample if it does, else the most common in-province sample, else (a sliver hex along a border with no in-province sample) the most common division of its same-province neighbours. `check` FAILs on a Canadian land cell without a division or with one outside its province.
+rule: "8. Land cover" above. A cell's division (`ownership.pick_division`, built by `world.py` from `census_population`)
+is the division of its owner province where most of the cell's residents live, by the density lens's even spread
+(`residents.spread`: each division's 2021 population over its sample points, an unsampled division whole in its
+placed cell); on a tie or with no residents, the in-province division holding most of its 7 samples, then the centre
+sample, then the lowest index; else (a sliver hex along a border with no in-province sample) the most common
+division of its same-province neighbours. `check` FAILs on a Canadian land cell without a division or with one
+outside its province.
 
 ## cities.json
 
@@ -586,13 +592,17 @@ Built by `pipeline/build/division_lenses.py` (lens metadata and the value per he
 lens and its divisions.json column hold the same value. Appended after the four C2 lenses.
 
 **Value per hex**: a hex shows the figure of the one division it is assigned to, world.json `division` (the
-division its tooltip names: the division at its centre, or, if that one lies in another province, the province's
-division holding most of its samples; a sliver with neither takes its same-province neighbours' most common). No
-blending: a hex on a division border shows its assigned division's published figure, unrounded, and a null figure
-is a null hex. A categorical lens shows the index of its division's category. A division that holds no hex's centre
-(26 in 2021, among them Montréal 2466 and Laval 2465) shows on no hex; divisions.json and the advisors still list
-it. Division lenses therefore carry no estimate flag; each description states the rule. `wellbeing` is flagged
-`health_regions` (its division figures are converted, not published). `division_lenses.py` `check` FAILs on any
+division its tooltip names: of the hex's province's divisions, the one where most of the hex's residents live by the
+density lens's even spread; on a tie or with no residents, the one holding most of its 7 samples, then its centre;
+a sliver with neither takes its same-province neighbours' most common; see world.json above). No blending: a hex on
+a division border shows its assigned division's published figure, unrounded, and a null figure is a null hex. A
+categorical lens shows the index of its division's category. A division that has most of no hex's residents shows
+on no hex; divisions.json and the advisors still list it, and `check` NOTEs them with their combined population.
+The choice of division rests on the `even_spread` estimate, but the figure shown is published, so division lenses
+carry no estimate flag; each description states the rule and says so in one sentence. `wellbeing` is flagged
+`health_regions` and `provider` `provider_regions` (their division figures are converted, not published): their
+rule text names a converted figure and closes instead with a sentence saying that figure is itself an estimate and
+carries the mark (`division_meta.CLOSING`, chosen by the `estimate` key of `LENSES`). `division_lenses.py` `check` FAILs on any
 hex whose lens value differs from its division's divisions.json column. The `density` lens and City View residents
 keep the `even_spread` estimate.
 
@@ -631,10 +641,29 @@ keep the `even_spread` estimate.
   wellbeing rule (`division_health.by_division`). The method text (built from the same verification) says what was
   and was not verified: exact outlines are not (a small transfer of area passes both tests). 2021: 35 divisions
   and 23.9% of land hexes are null.
+* **Who the survey leaves out**: `cchs_health` reads the table's own coverage note from the zip's
+  `13100972_MetaData.csv` (the cube note saying who is "Excluded from the survey's coverage", note 4: people on
+  reserves and other Aboriginal settlements in the provinces, full-time members of the Canadian Forces, the
+  institutionalized population, and the Quebec health regions of Nunavik and Terres-Cries-de-la-Baie-James) into
+  interim `coverage` {table, note, text}; `process` fails without it. The `wellbeing` note and the divisions.json
+  descriptions of `health_fair_poor`, `mental_fair_poor` and `mood_disorder` end with it, verbatim. `health_provider`
+  reads 13-10-0113's metadata the same way; its notes state no coverage (`coverage: null`), so the `provider` note
+  says so and quotes 13-10-0972's note, attributed to that table (which covers adults 18+, 2023/2024).
 * **Removed, no Canadian source at this level** (listed in lenses.json `omitted` and the Almanac): `uninsured` (universal public coverage; no question), `veterans` (98-10-0142 has
-  no census division level; veterans are in military.json by province and by CMA or CA). `disasters`: disasters.json counts events by province or territory only; colouring every
-  hex of a province with its count would read as local exposure, so there is no disasters lens.
-* Groups in order: people, prosperity, knowledge, life, faith, land. Icons (`l-income`,
+  no census division level; veterans are in military.json by province and by CMA or CA).
+* **Disasters** (`division_disasters.py`, group `hazards`, `int`, unit `events`, higher bad, source `cdd`; also
+  divisions.json `disasters`): Canadian Disaster Database events of every category and group, each counted once in
+  the 2021 division holding the POINT the database publishes for it (`GEOG_OBJ`), when (1) it is a point, not an
+  area; (2) it falls inside a division outline (point in polygon on the division rings, not the hex's division);
+  (3) the event's `PLACE` text names a `cgndb` populated place (accents and case folded, whole words) within 25 km
+  (one hex radius) of that point; (4) the place is not just the name of a province or territory (`sgc_2021` names:
+  "Quebec" would pass (3) at Québec City). Tests (3) and (4) are what make the point the place: the database also
+  publishes regional points ("Prairie Provinces" at 105°W 50°N, "Canada" in Toronto, "Southern Ontario" in Halton),
+  which are left out; nothing is moved or snapped, so a port whose point lies just off the generalised outline
+  (Saint John, Dartmouth, Prince Rupert; 32 events in 2022's file) is not counted and the description says so. An event naming several places counts once, at its one
+  point. A 0 is no located event. The description states the year window and how many events each test leaves out,
+  from the data; a count of published events is not an estimate, so no flag.
+* Groups in order: people, prosperity, knowledge, life, faith, hazards, land. Icons (`l-income`,
   `l-home`, `l-low-income`, `l-age`, `l-immigrants`, `l-degrees`, `l-broadband`, `l-commute`,
   `l-homeownership`, `l-wellbeing`, `l-provider` (usaciv's `l-uninsured` art), `l-faith`, `l-faith-tradition`); `french` and `indigenous` use
   their emoji. Every lens has a `note`; the legend shows the source's vintage beside it.
@@ -1310,7 +1339,8 @@ map switch is first turned on.
   1914-11-15); nothing computes a duration or an order from `end`, and `check` NOTEs every such event.
 * **Map**: an event with a published point (`GEOG_OBJ` POINT) inside the map frame has `x`, `y` and `cell` (the hex at
   the point, land or water). Events published as a polygon or with no geometry have no point and are not drawn;
-  nothing is placed by guess, and no event is assigned to census divisions.
+  nothing is placed by guess. disasters.json assigns no event to a census division: the Disasters lens does that
+  by its own rule ("Division lenses (L6)").
 * **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
   counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
   `dead` = the published deaths of the events that name **only** that province (an epidemic naming all 13 publishes
@@ -1319,7 +1349,8 @@ map switch is first turned on.
   `national.dead_unknown` is their sum and `notes.provinces` states it; `labels.dead` is the qualifier every view
   shows beside `dead`. `check` FAILs when `dead_unknown` differs from a recount of the events, when the note leaves
   the national count out, or when `labels.dead` is empty.
-* Not ported: FEMA county declarations and the county `disasters` lens (no Canadian declaration file), NOAA's
+* Not ported: FEMA county declarations (no Canadian declaration file; the `disasters` lens counts CDD events by
+  division instead), NOAA's
   CPI-adjusted billion-dollar list (CDD costs are not adjusted and not limited by size).
 * `disasters.py` defines `check(web_dir)`: keys, all 13 provinces, cells in range, counts against the events, and
   counts by group and by province.

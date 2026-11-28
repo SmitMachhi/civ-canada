@@ -15,8 +15,13 @@ health region (2015A0007<hruid>).
 STATUS: "E" use with caution (value kept); "F" too unreliable, "x" suppressed, ".." not
 available (value null). The status of the percent is kept. Percents are crude.
 
+`coverage` is the table's own cube note on who the survey excludes, read from the metadata file
+as for cchs_health; this table has none (its notes do not state the survey's coverage), so it is
+null and the builder says so.
+
 Interim:
-    {"period": "2021/2022", "indicator": str, "nation": cell, "provinces": {pruid: cell},
+    {"period": "2021/2022", "indicator": str, "coverage": {"table", "note", "text"} | null,
+     "nation": cell, "provinces": {pruid: cell},
      "regions": {dguid: {"hruid", "name", "pruid", "terminated": bool, **cell}}}
 where cell = {"pct": float|null, "low": float|null, "high": float|null, "status": str,
                  "persons": float|null}.
@@ -27,10 +32,12 @@ import io
 import zipfile
 
 from ..core.source import Source, SourceInfo
+from .cchs_health import coverage
 
 URL = "https://www150.statcan.gc.ca/n1/tbl/csv/13100113-eng.zip"
 FILE = "13100113-eng.zip"
 MEMBER = "13100113.csv"
+META = "13100113_MetaData.csv"
 INDICATOR = "Has a regular healthcare provider"
 NULL = {"x", "..", "...", "F"}
 PARTS = {"Percent": "pct", "Low 95% confidence interval, percent": "low",
@@ -92,7 +99,11 @@ class HealthProvider(Source):
         self.download(URL, FILE, force=force)
 
     def process(self):
-        with zipfile.ZipFile(self.raw_dir / FILE) as z, z.open(MEMBER) as f:
-            out = provider(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline="")))
+        with zipfile.ZipFile(self.raw_dir / FILE) as z:
+            with z.open(MEMBER) as f:
+                out = provider(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig",
+                                                               newline="")))
+            note = coverage(z.read(META).decode("utf-8-sig"))
         assert out["nation"] and len(out["provinces"]) == 13, sorted(out["provinces"])
-        return {"vintage": f"CCHS {out['period']}", "_files": [FILE], **out}
+        return {"vintage": f"CCHS {out['period']}", "_files": [FILE],
+                "coverage": note and {"table": "13-10-0113-01", **note}, **out}

@@ -5,8 +5,9 @@ by province or territory. The database ends in December 2022.
 Costs are dollars as published: the file does not say they are inflation-adjusted, so they are
 not comparable across years. TOTAL_COST is the sum of the payment columns wherever it is above 0;
 it is 0 only where no payment column is above 0, including events whose comment describes damage,
-so a total of 0 means not reported and is left out (null). No event is placed by guess or
-assigned to census divisions.
+so a total of 0 means not reported and is left out (null). No event is placed by guess. The count
+per census division (the Disasters lens and divisions.json `disasters`) is division_disasters.py's,
+not this file's.
 """
 
 from __future__ import annotations

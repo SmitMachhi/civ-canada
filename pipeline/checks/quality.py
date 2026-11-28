@@ -55,7 +55,7 @@ def quality_divisions(r: Report, world_interim: dict | None, div_pop: dict, rati
     """Divisions with people that no hex sample hits. A group of them is a WARN unless the density
     lens conserves population to within the smaller of the tolerance and half that group's share:
     dropping the group would move the ratio by its whole share, so only then is the ratio evidence
-    that they are placed (lenses.py puts each in the hex nearest its centroid)."""
+    that they are placed (residents.py puts each in the hex nearest its centroid)."""
     if not world_interim or "division_samples" not in world_interim:
         r.note("division coverage: _world interim missing")
         return []
@@ -73,15 +73,16 @@ def quality_divisions(r: Report, world_interim: dict | None, div_pop: dict, rati
         f"division coverage: {len(unsampled)} divisions ({sample(c for c, _ in unsampled)}; "
         f"{un_pop:,.0f} people, {un_pop / total:.2%}) are hit by no sample; "
         + ("the density ratio is consistent with them being placed by their centroid" if placed
-           else "the density ratio cannot confirm they are placed (lenses.py must place them)"))
+           else "the density ratio cannot confirm they are placed (residents.py must place them)"))
     return unsampled
 
 
 def quality_centroids(r: Report, ctx: dict, world_interim: dict, unsampled: list, rings: dict,
                       ratio, total: float) -> None:
     """Whether each unsampled division's centroid (of its largest ring) is on a Canadian land
-    cell; lenses.py snaps it to the nearest one otherwise, which the density ratio must confirm."""
-    from ..build.lenses import division_point
+    cell; residents.py snaps it to the nearest one otherwise, which the density ratio must
+    confirm."""
+    from ..build.residents import division_point
     from ..core.geo import MapProjection
     from ..core.hexgrid import HexGrid
 
@@ -98,7 +99,7 @@ def quality_centroids(r: Report, ctx: dict, world_interim: dict, unsampled: list
     (r.note if placed else r.warn)(
         f"division coverage: {len(off)} unsampled divisions have their centroid off Canadian land "
         f"({sample(c for c, _ in off)}); " + ("the density ratio is consistent with them being "
-        "snapped onto land" if placed else "unless lenses.py snaps them they are dropped"))
+        "snapped onto land" if placed else "unless residents.py snaps them they are dropped"))
 
 
 def quality_cities(r: Report, ctx: dict, cities: list) -> None:

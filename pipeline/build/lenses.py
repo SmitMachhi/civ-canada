@@ -1,16 +1,13 @@
-"""Lenses = per-hex map overlays: population density from census divisions, and land cover.
+"""Lenses = per-hex map overlays: population density from census divisions, land cover, and the
+division lenses.
 
-Each Canadian land hex is sampled at 7 points (see ownership.py). A division's population is spread
-over the hexes in proportion to how many of all its sample points fall in each hex, so every
-division's people are counted exactly once. A division that no sample point hits goes in full to the
-Canadian land hex nearest the area-weighted centroid of its largest ring. Density = people ÷ the
-hex's land area (its share of samples in a division).
+Density = the hex's residents (residents.spread: each division's 2021 population spread evenly over
+its sample points) ÷ the hex's land area (its share of samples in a division).
 """
 
 from __future__ import annotations
 
 import math
-from collections import Counter
 
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
@@ -18,14 +15,15 @@ from ..core import lensfiles
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, load_interim_payload, write_web
 from .division_lenses import SOURCES as DIVISION_SOURCES, division_lenses
-from .placement import nearest_land
+from .residents import spread
 
 REQUIRES = ["_world", "statcan_boundaries", "census_population", *DIVISION_SOURCES]
 PRODUCES = ["lenses.json"]
 
 GROUPS = [{"id": "people", "name": "People"}, {"id": "prosperity", "name": "Prosperity"},
           {"id": "knowledge", "name": "Knowledge"}, {"id": "life", "name": "Daily life"},
-          {"id": "faith", "name": "Faith"}, {"id": "land", "name": "Land"}]
+          {"id": "faith", "name": "Faith"}, {"id": "hazards", "name": "Hazards"},
+          {"id": "land", "name": "Land"}]
 DOMAIN_NOTE = (" Colours span the 2nd–98th percentile of hexes; values beyond are drawn at the end "
                "colours.")
 LAND_LENSES = {  # id -> (world pct keys, metadata)
@@ -68,52 +66,15 @@ def percentile_domain(values: list, log: bool) -> list[float] | None:
     return [lo, hi] if hi > lo else [lo, nice(vals[-1], True)]
 
 
-def centroid(ring: list) -> tuple[float, float]:
-    """Area-weighted centroid of one ring (shoelace)."""
-    a = cx = cy = 0.0
-    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-        k = x0 * y1 - x1 * y0
-        a, cx, cy = a + k, cx + (x0 + x1) * k, cy + (y0 + y1) * k
-    return (cx / (3 * a), cy / (3 * a)) if a else ring[0]
-
-
-def division_point(proj, rings: list) -> tuple[float, float]:
-    """The area-weighted centroid of a division's largest ring, in map km."""
-    projected = [[proj(lon, lat) for lon, lat in r] for r in rings]
-    biggest = max(projected, key=lambda r: abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1)
-                                                   in zip(r, r[1:] + r[:1]))))
-    return centroid(biggest)
-
-
-def unsampled_cells(world, proj, grid, rings_of: dict, hits: Counter, pops: list) -> dict:
-    """cell -> [division index] for divisions with people that no sample point hits."""
-    out: dict[int, list[int]] = {}
-    index = {p: i for i, p in enumerate(world["provinces"])}
-    for k, cduid in enumerate(world["divisions"]):
-        if hits[k] or not pops[k]:
-            continue
-        x, y = division_point(proj, rings_of[cduid])
-        start = max(grid.cell_at(x, y), 0)
-        cell = nearest_land(grid, world["owner"], start, x, y, index[cduid[:2]])
-        assert cell >= 0, f"division {cduid}: no Canadian land within 8 rings of its centroid"
-        out.setdefault(cell, []).append(k)
-        print(f"    division {cduid} is hit by no sample: placed in hex {cell}")
-    return out
-
-
-def density(world, grid, pops: list, hits: Counter, small: dict) -> tuple[list, list]:
-    """(people per km² of land, people) per cell, from the even spread of each division."""
-    samples = world["division_samples"]
+def density(world, grid, spread: list[dict]) -> tuple[list, list]:
+    """(people per km² of land, people) per cell, from the even spread of each division
+    (residents.spread)."""
     hex_area = 1.5 * math.sqrt(3) * grid.radius**2
     out, people = [None] * grid.size, [None] * grid.size
-    for i, s in enumerate(samples):
-        if not s:
-            continue
-        mix = Counter(x for x in s if x >= 0)
-        parts = [pops[k] * n / hits[k] for k, n in mix.items() if pops[k]]
-        parts += [pops[k] for k in small.get(i, [])]
-        land = sum(mix.values()) or 1  # a hex whose samples all miss still counts its centre
-        if parts:
+    for i, s in enumerate(world["division_samples"]):
+        parts = list(spread[i].values())
+        land = sum(1 for x in s if x >= 0) or 1  # a hex whose samples all miss counts its centre
+        if s and parts:
             out[i] = round(sum(parts) / (hex_area * land / len(s)), 2)
             people[i] = round(sum(parts))
     return out, people
@@ -137,10 +98,8 @@ def build() -> None:
     proj, grid = MapProjection(**world["projection"]), HexGrid(**world["grid"])
     rings_of = {d["cduid"]: d["rings"] for d in load_interim("statcan_boundaries")["divisions"]}
     pops = [pop_payload["data"]["divisions"].get(c) for c in world["divisions"]]
-    hits = Counter(k for s in world["division_samples"] for k in s if k >= 0)
-    small = unsampled_cells(world, proj, grid, rings_of, hits, pops)
-    divs, omitted = division_lenses(world)
-    values, residents = density(world, grid, pops, hits, small)
+    divs, omitted = division_lenses(world, rings_of)
+    values, residents = density(world, grid, spread(world, proj, grid, rings_of, pops))
     lenses = [{
         "id": "density", "group": "people", "name": "Population", "icon": "l-people", "emoji": "👥",
         "unit": "people / km²", "format": "int", "scale": "log",

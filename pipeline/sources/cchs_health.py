@@ -4,13 +4,15 @@ sexes, the percent with its 95% confidence interval, for every indicator.
 
 The unit is the health region (HRUID, 2023 boundaries), not the census division: the published
 correspondence file is the separate source `health_regions_2023`. Nothing is converted here.
-Percents are crude (not age-standardised). The CCHS leaves out people on reserves, full-time
-members of the Canadian Armed Forces and people in institutions. STATUS: "E" use with caution
+Percents are crude (not age-standardised). Who the survey leaves out is the table's own coverage
+note, read from the zip's metadata file (`coverage`, the cube note naming the exclusions; process
+fails without it). STATUS: "E" use with caution
 (value kept), "F" too unreliable, "x" suppressed, ".." not available (value null); the status
 is kept beside the value. Health region DGUIDs come as 2023A0007<hruid> or A0007<hruid>.
 
 Interim:
     {"period": "2023/2024", "indicators": [{"id": slug, "name": str}],
+     "coverage": {"table": "13-10-0972-01", "note": "4", "text": str},
      "nation": {id: cell}, "provinces": {pruid: {id: cell}},
      "regions": {hruid: {"name": str, "pruid": str, "values": {id: cell}}}}
 where cell = {"pct": float|null, "low": float|null, "high": float|null, "status": str}.
@@ -26,6 +28,8 @@ from ..core.source import Source, SourceInfo
 URL = "https://www150.statcan.gc.ca/n1/tbl/csv/13100972-eng.zip"
 FILE = "13100972-eng.zip"
 MEMBER = "13100972.csv"
+META = "13100972_MetaData.csv"
+COVERAGE = "Excluded from the survey's coverage"  # how StatCan's coverage note names exclusions
 NULL = {"x", "..", "...", "F"}
 ADULTS = "Total, 18 years and over"
 PARTS = {"Percent": "pct", "Low 95% confidence interval, percent": "low",
@@ -47,6 +51,18 @@ def place(out: dict, r: dict) -> dict:
     hruid = dguid[-4:]
     region = {"name": r["GEO"].rsplit(", ", 1)[0], "pruid": hruid[:2], "values": {}}
     return out["regions"].setdefault(hruid, region)["values"]
+
+
+def coverage(meta: str) -> dict | None:
+    """{"note": id, "text": note} of the table's own coverage note: the cube note (a note listed
+    under "Cube Notes") that says who is excluded from the survey's coverage; None if none is."""
+    rows = list(csv.reader(io.StringIO(meta)))
+    cube = rows[1][rows[0].index("Cube Notes")].split(";")
+    start = rows.index(["Note ID", "Note"])
+    found = [{"note": r[0], "text": " ".join(r[1].split())} for r in rows[start + 1:]
+             if len(r) > 1 and r[0] in cube and COVERAGE in r[1]]
+    assert len(found) <= 1, found
+    return found[0] if found else None
 
 
 def health(rows) -> dict:
@@ -97,6 +113,12 @@ class CchsHealth(Source):
         self.download(URL, FILE, force=force)
 
     def process(self):
-        with zipfile.ZipFile(self.raw_dir / FILE) as z, z.open(MEMBER) as f:
-            out = health(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline="")))
-        return {"vintage": f"CCHS {out['period']}", "_files": [FILE], **out}
+        with zipfile.ZipFile(self.raw_dir / FILE) as z:
+            with z.open(MEMBER) as f:
+                out = health(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig",
+                                                             newline="")))
+            note = coverage(z.read(META).decode("utf-8-sig"))
+        if note is None:
+            raise ValueError(f"{META}: no cube note on the survey's coverage")
+        return {"vintage": f"CCHS {out['period']}", "_files": [FILE],
+                "coverage": {"table": "13-10-0972-01", **note}, **out}

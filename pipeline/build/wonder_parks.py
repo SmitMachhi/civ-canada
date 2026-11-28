@@ -12,7 +12,7 @@ import math
 from ..core.geo import Shape
 from ..sources.parks_attendance import lookup
 from .centres import area
-from .lenses import centroid
+from .residents import centroid
 from .placement import nearest_land
 from .wonder_rules import MARINE, N_LANDMARKS, N_PARKS, PARK_TYPES
 

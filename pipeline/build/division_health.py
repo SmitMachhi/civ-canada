@@ -50,6 +50,20 @@ def convert(cchs: dict, corr: dict, cduids: list[str]) -> dict:
     return out
 
 
+def coverage(cchs: dict) -> str:
+    """Who the survey leaves out, as the table's own coverage note states it."""
+    c = cchs["coverage"]
+    return f"Table {c['table']}, note {c['note']}: {c['text']}"
+
+
+def provider_coverage(hp: dict, cchs: dict) -> str:
+    """The provider table's coverage note, or, as it states none, the survey's newer table's."""
+    if hp.get("coverage"):
+        return coverage(hp)
+    return ("The provider table's own notes do not say who the survey leaves out. The same "
+            f"survey's newer table states it, for {cchs['period']}: " + coverage(cchs))
+
+
 def wellbeing(health: dict) -> tuple[dict, dict]:
     """cduid -> 100 - 10 * mean z over the three shares (z against the unweighted mean and SD of
     the divisions that have all three), and the {column: (mean, sd)} used."""

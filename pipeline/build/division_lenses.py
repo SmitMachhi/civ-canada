@@ -12,19 +12,22 @@ from pathlib import Path
 
 from ..core import lensfiles
 from ..core.store import load_interim
+from .division_disasters import counts as disaster_counts, describe as describe_disasters
 from .division_faith import categories, faith_figures
 from .division_fields import division_figures
-from .division_health import INDICATORS, convert, wellbeing
+from .division_health import INDICATORS, convert, coverage, provider_coverage, wellbeing
 from .division_meta import FAITH_TRADITION, LENSES, OMITTED, wellbeing_description
 from .division_provider import figures as provider_figures
 from .resource_check import load
 
 SOURCES = ["profile_divisions", "education_divisions", "commute_divisions", "census_religion",
-           "cchs_health", "health_regions_2023", "broadband", "health_provider"]
+           "cchs_health", "health_regions_2023", "broadband", "health_provider", "cdd", "cgndb",
+           "sgc_2021"]
 
 
-def division_metrics(cduids: list[str]) -> tuple[dict, dict, list]:
-    """cduid -> every L6 figure; the wellbeing stats; the faith categories."""
+def division_metrics(cduids: list[str], rings_of: dict) -> tuple[dict, dict, list]:
+    """cduid -> every L6 figure; what the lens texts state (wellbeing stats, disasters
+    summary); the faith categories. rings_of = cduid -> the division's 2021 rings."""
     src = {s: load_interim(s) for s in SOURCES}
     figs = division_figures(cduids, src["profile_divisions"], src["education_divisions"],
                             src["commute_divisions"], src["broadband"])
@@ -32,9 +35,13 @@ def division_metrics(cduids: list[str]) -> tuple[dict, dict, list]:
     index, stats = wellbeing(health)
     faith = faith_figures(src["census_religion"], cduids)
     provider = provider_figures(src["health_provider"], src["health_regions_2023"], cduids)
+    hazards, summary = disaster_counts(src["cdd"]["events"], src["cgndb"]["places"], rings_of,
+                                       cduids, [p["name"] for p in src["sgc_2021"]["provinces"]])
     for c in cduids:
-        figs[c].update({**health[c], **faith[c], "wellbeing": index[c], "provider": provider[c]})
-    return figs, stats, categories(src["census_religion"], cduids)
+        figs[c].update({**health[c], **faith[c], "wellbeing": index[c], "provider": provider[c],
+                        "disasters": hazards[c]})
+    return figs, {"wellbeing": stats, "disasters": summary}, categories(src["census_religion"],
+                                                                       cduids)
 
 
 def by_hex(division: list[int], vals: list) -> list:
@@ -42,10 +49,10 @@ def by_hex(division: list[int], vals: list) -> list:
     return [vals[k] if k >= 0 else None for k in division]
 
 
-def division_lenses(world: dict) -> tuple[list, list]:
+def division_lenses(world: dict, rings_of: dict) -> tuple[list, list]:
     """The L6 lenses in LENSES order, and the omitted upstream lenses."""
     cduids = world["divisions"]
-    figs, stats, cats = division_metrics(cduids)
+    figs, stats, cats = division_metrics(cduids, rings_of)
     out = []
     for meta in LENSES:
         lens = {**meta}
@@ -56,17 +63,26 @@ def division_lenses(world: dict) -> tuple[list, list]:
             vals = [None if v is None else ids.index(v) for v in vals]
             lens.update(FAITH_TRADITION(cats))
         lens["values"] = by_hex(world["division"], vals)
-        if lens["id"] == "wellbeing":
-            period = load_interim("cchs_health")["period"]
-            lens["description"] = wellbeing_description(stats, period)
-            lens["estimate"] = ["health_regions"]
-        if lens["id"] == "provider":
-            lens["estimate"] = ["provider_regions"]
-        if lens["id"] == "broadband":
-            lens["note"] += f" Reference date: {load_interim('broadband')['reference']}."
-        out.append(lens)
+        out.append(annotate(lens, stats))
     assert set(INDICATORS) <= set(figs[cduids[0]])
     return out, OMITTED
+
+
+def annotate(lens: dict, stats: dict) -> dict:
+    """The lens with the text that comes from its sources' files (period, coverage, reference,
+    the disasters counted and left out)."""
+    cchs = load_interim("cchs_health")
+    if lens["id"] == "wellbeing":
+        lens["description"] = wellbeing_description(stats["wellbeing"], cchs["period"])
+        lens["note"] += " " + coverage(cchs)
+    if lens["id"] == "provider":
+        lens["note"] += " " + provider_coverage(load_interim("health_provider"), cchs)
+    if lens["id"] == "broadband":
+        lens["note"] += f" Reference date: {load_interim('broadband')['reference']}."
+    if lens["id"] == "disasters":
+        desc, lens["note"] = describe_disasters(stats["disasters"])
+        lens["description"] = desc + lens["description"]  # + the meta's hex rule
+    return lens
 
 
 def mismatches(world: dict, divisions: dict, lens: dict, column: str) -> list[int]:
@@ -78,6 +94,16 @@ def mismatches(world: dict, divisions: dict, lens: dict, column: str) -> list[in
         vals = [None if v is None else ids.index(v) for v in vals]
     want = by_hex(world["division"], vals)
     return [i for i, (a, b) in enumerate(zip(lens["values"], want)) if a != b]
+
+
+def unshown(world: dict, divisions: dict) -> tuple[list[str], int]:
+    """(['cduid name (people)'] of the divisions no hex is assigned to, their combined people)."""
+    col = {c: j for j, c in enumerate(divisions["columns"])}
+    shown = set(world["division"])
+    rows = [r for k, r in enumerate(divisions["rows"]) if k not in shown]
+    rows.sort(key=lambda r: -(r[col["population"]] or 0))
+    return ([f"{r[0]} {r[col['name']]} ({r[col['population']] or 0:,})" for r in rows],
+            sum(r[col["population"]] or 0 for r in rows))
 
 
 def check(web_dir) -> list[tuple[str, str]]:
@@ -98,5 +124,8 @@ def check(web_dir) -> list[tuple[str, str]]:
         if bad:
             out.append(("FAIL", f"division lens {meta['id']}: {len(bad)} hexes differ from "
                                 f"their division's {meta['column']}, e.g. cells {bad[:3]}"))
-    return out or [("PASS", f"division lenses: all {n} show each hex's assigned division's "
-                            "divisions.json value")]
+    names, people = unshown(world, divisions)
+    note = ("NOTE", f"division lenses: {len(names)} divisions are on no hex ({people:,} people): "
+                    f"{'; '.join(names) or 'none'}")
+    return (out or [("PASS", f"division lenses: all {n} show each hex's assigned division's "
+                             "divisions.json value")]) + [note]

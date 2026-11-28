@@ -1,6 +1,7 @@
 """Who owns each hex: a province or territory, foreign land, or water; and its census division.
 
 Helper module (no build()): used by world.py, and by cities.py for the same seven sample points.
+A hex's division is the one of its province where most of its residents live (residents.spread).
 """
 
 from __future__ import annotations
@@ -86,8 +87,8 @@ def fix_slivers(grid: HexGrid, owner: list, water: list, mean_all, sea_share) ->
     return [i for i, _ in slivers]
 
 
-def assign_divisions(grid, owner, divisions: ShapeIndex, division_pr: list[str], pruids: list[str]):
-    """(division per cell, 7 division samples per Canadian land cell, cells that borrowed one)."""
+def sample_divisions(grid, owner, divisions: ShapeIndex) -> tuple[list[list[int]], list[int]]:
+    """(7 division samples per Canadian land cell, cells that borrowed a neighbour's)."""
     samples: list[list[int]] = [[] for _ in range(grid.size)]
     for i in range(grid.size):
         if owner[i] >= 0:
@@ -103,15 +104,37 @@ def assign_divisions(grid, owner, divisions: ShapeIndex, division_pr: list[str],
             if nb:
                 smp[0] = Counter(nb).most_common(1)[0][0]
                 borrowed.append(i)
-    # The hex's division must lie in its owner province: the centre if it does, else the most common
-    # in-province sample. A hex with no in-province sample (a sliver along a border) takes the most
-    # common division of its same-province neighbours. The samples keep every point, so lenses
-    # still area-weight across province lines.
-    division = [-1] * grid.size
+    return samples, borrowed
+
+
+def pick_division(smp: list[int], people: dict[int, float], mine) -> int:
+    """The hex's division among those `mine` accepts (its province's): the one with the most
+    residents in the hex; on a tie or with no residents, the one holding most of its sample points,
+    then the centre sample, then the lowest index; -1 when no sample point is in one."""
+    here = {k: n for k, n in people.items() if mine(k) and n > 0}
+    top = max(here.values(), default=0)
+    tied = [k for k, n in here.items() if n == top]
+    if len(tied) == 1:
+        return tied[0]
+    counts = Counter(k for k in smp if k >= 0 and mine(k))
+    most = max(counts.values(), default=0)
+    land = [k for k, n in counts.items() if n == most]
+    return -1 if not land else smp[0] if smp[0] in land else min(land)
+
+
+def assign_divisions(grid, owner, samples: list[list[int]], people: list[dict[int, float]],
+                     division_pr: list[str], pruids: list[str]) -> tuple[list[int], list[int]]:
+    """(division per cell, cells that took a neighbour's), from the samples and each cell's
+    residents per division (residents.spread)."""
+    # The hex's division must lie in its owner province (pick_division). A hex with no
+    # in-province sample (a sliver along a border) takes the most common division of its
+    # same-province neighbours. The samples keep every point, so the density lens still spreads
+    # people across province lines.
+    division, borrowed = [-1] * grid.size, []
     for i, smp in enumerate(samples):
-        pool = [k for k in smp if k >= 0 and division_pr[k] == pruids[owner[i]]]
-        if pool:
-            division[i] = smp[0] if smp[0] in pool else Counter(pool).most_common(1)[0][0]
+        if smp:
+            division[i] = pick_division(smp, people[i],
+                                        lambda k, p=pruids[owner[i]]: division_pr[k] == p)
     for i, smp in enumerate(samples):
         if smp and division[i] < 0:
             nb = [division[j] for j in grid.neighbours(i)
@@ -119,4 +142,4 @@ def assign_divisions(grid, owner, divisions: ShapeIndex, division_pr: list[str],
             assert nb, f"hex {i}: no division in its province, nor in a neighbour of that province"
             division[i] = Counter(nb).most_common(1)[0][0]
             borrowed.append(i)
-    return division, samples, borrowed
+    return division, borrowed

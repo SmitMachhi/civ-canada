@@ -9,7 +9,8 @@ export const DIVISION_LENS = {
   median_age: "age", immigrants: "immigrants", french: "french", indigenous: "indigenous",
   bachelors: "bachelors", broadband: "broadband", commute: "commute",
   homeownership: "homeownership", wellbeing: "wellbeing", provider: "provider", faith: "faith",
-  faith_tradition: "faith_tradition", forest: "forest", crop: "farmland", developed: "developed",
+  faith_tradition: "faith_tradition", disasters: "disasters", forest: "forest", crop: "farmland",
+  developed: "developed",
 };
 
 const GROUP = {
@@ -19,7 +20,8 @@ const GROUP = {
   broadband: "Knowledge", commute: "Daily life", wellbeing: "Wellbeing",
   health_fair_poor: "Wellbeing", mental_fair_poor: "Wellbeing", mood_disorder: "Wellbeing",
   provider: "Wellbeing",
-  faith: "Faith", faith_tradition: "Faith", forest: "Land", crop: "Land", developed: "Land",
+  faith: "Faith", faith_tradition: "Faith", disasters: "Hazards", forest: "Land", crop: "Land",
+  developed: "Land",
   land_km2: "Land",
   name: "Name", province: "Name", cma: "Name",
 };
