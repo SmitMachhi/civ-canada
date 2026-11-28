@@ -47,7 +47,9 @@ export function install(app) {
   const on = Object.fromEntries(TOGGLES.map((t) => [t.id, t.def]));
   const ids = new Set(TOGGLES.flatMap((t) => t.layers));
   const layers = makeLayers(model, on, { tips, app }).filter((l) => ids.has(l.id));
-  for (const l of layers) app.registerStaticLayer(l);
+  for (const l of layers) {
+    app.registerStaticLayer(l);
+  }
 
   // A toggle with a `vintage` key is added again once infrastructure.json names its source's date.
   const addToggle = (t, vintage) => app.ui.addMapToggle({
@@ -73,9 +75,12 @@ export function install(app) {
     app.requestDraw();
   };
   for (const name of DATA) {
-    if (app.data[name] !== undefined) apply(name, app.data[name]);
-    else app.loadData(name).then((d) => apply(name, d),
-      (err) => console.warn(`map layers: ${name} failed to load`, err));
+    if (app.data[name] !== undefined) {
+      apply(name, app.data[name]);
+    } else {
+      app.loadData(name).then((d) => apply(name, d),
+        (err) => console.warn(`map layers: ${name} failed to load`, err));
+    }
   }
 
   const disasters = installDisasters(app);

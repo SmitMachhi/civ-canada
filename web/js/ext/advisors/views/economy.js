@@ -33,7 +33,9 @@ function topIndustry(E, geo) {
   const by = geo.gdp_by_industry || {};
   let best = null;
   for (const i of E.nation.gdp_industries || []) {
-    if (fin(by[i.code]) && (!best || by[i.code] > best.v)) best = { ...i, v: by[i.code] };
+    if (fin(by[i.code]) && (!best || by[i.code] > best.v)) {
+      best = { ...i, v: by[i.code] };
+    }
   }
   return best;
 }
@@ -55,8 +57,12 @@ function industryRows(E, geo) {
 /** Why the plain rows have no city ranking: nation.json's reasons, each with its rows. */
 function plainNote(rows) {
   const by = new Map();
-  for (const r of rows.filter((x) => x.plain)) by.set(r.plain, [...(by.get(r.plain) || []), r]);
-  if (!by.size) return "";
+  for (const r of rows.filter((x) => x.plain)) {
+    by.set(r.plain, [...(by.get(r.plain) || []), r]);
+  }
+  if (!by.size) {
+    return "";
+  }
   const n = [...by.values()].flat().length;
   return `<details class="csl-why"><summary class="csl-note">Why ${n} industries have no city `
     + `ranking</summary>${[...by].map(([why, list]) => `<p class="csl-note"><b>${esc(list
@@ -71,13 +77,17 @@ function drawIndustries(E, host, geo) {
   E.indBars = barList(host, {
     rows, ariaLabel: "GDP by industry",
     onHover: (r) => {
-      if (!r) return E.link.hover(null);
+      if (!r) {
+        return E.link.hover(null);
+      }
       const top = provincesFor(E, r.key);
       E.link.hover({ provinces: new Set(top.map((x) => x.i)), dimOthers: true,
         label: `${r.label}: largest shares` });
     },
     onClick: (r) => {
-      if (!r.sector) return;
+      if (!r.sector) {
+        return;
+      }
       E.setIndustry(r.sector);
       E.specBody.scrollIntoView({ behavior: "smooth", block: "start" });
     },

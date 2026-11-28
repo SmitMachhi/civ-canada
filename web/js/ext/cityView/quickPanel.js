@@ -7,7 +7,9 @@ import { MODE, openCityView, show } from "./view.js";
 export function addOpenButton(V, city) {
   const panel = V.app.panels.element;
   const head = panel?.querySelector(".cp-head");
-  if (!head || head.querySelector(".cv-open")) return;
+  if (!head || head.querySelector(".cv-open")) {
+    return;
+  }
   const b = document.createElement("button");
   b.type = "button";
   b.className = "cv-open";
@@ -25,7 +27,9 @@ export function addOpenButton(V, city) {
 // and opens the Districts tab.
 function addDistrictsLink(V, panel, city) {
   const sec = panel.querySelector('.cp-section[data-sec="industries"]');
-  if (!sec || sec.querySelector(".cv-plink")) return;
+  if (!sec || sec.querySelector(".cv-plink")) {
+    return;
+  }
   const p = document.createElement("p");
   p.className = "cv-plink";
   p.innerHTML = "These are the labour force's industry sectors. The city's specialised districts, "

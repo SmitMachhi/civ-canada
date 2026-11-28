@@ -82,7 +82,9 @@ export function pill(ctx, sx, sy, t, full, colors) {
     drawIcon(ctx, "estimate", px + res.tw + 1 + res.em / 2, sy, res.em, o);
   }
   px += wRes - ic - 2 + gap;
-  if (t.land) pillLand(ctx, t, px, sy, ic, landTxt, colors);
+  if (t.land) {
+    pillLand(ctx, t, px, sy, ic, landTxt, colors);
+  }
 }
 
 export function siteLabelWidth(ctx, name, val, more) {

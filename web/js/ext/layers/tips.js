@@ -9,10 +9,16 @@ const num = (n, d = 1) => (n == null || !Number.isFinite(n) ? "–" : compact(n)
 const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "±");
 
 function cad(n) {
-  if (n == null || !Number.isFinite(n)) return "–";
+  if (n == null || !Number.isFinite(n)) {
+    return "–";
+  }
   const a = Math.abs(n);
-  if (a >= 1e9) return `$${(n / 1e9).toFixed(a >= 1e10 ? 1 : 2)} billion`;
-  if (a >= 1e6) return `$${(n / 1e6).toFixed(1)} million`;
+  if (a >= 1e9) {
+    return `$${(n / 1e9).toFixed(a >= 1e10 ? 1 : 2)} billion`;
+  }
+  if (a >= 1e6) {
+    return `$${(n / 1e6).toFixed(1)} million`;
+  }
   return `$${int(n)}`;
 }
 
@@ -25,7 +31,9 @@ const withheld = muted("withheld (suppressed by Statistics Canada)");
 /** The property's census division figure: people employed in defence services living there. */
 function defenceLine(f, m) {
   const d = m.data.military?.divisions?.[f.division];
-  if (!d) return "";
+  if (!d) {
+    return "";
+  }
   const name = m.w.raw.divisions.find((x) => x.cduid === f.division)?.name || f.division;
   const n = d.defence_employed == null ? withheld : `<b>${int(d.defence_employed)}</b>`;
   const shared = d.properties > 1 ? `shared by the ${int(d.properties)} properties there`
@@ -116,7 +124,9 @@ export const tips = {
     const lines = [`<b>${esc(f.name)}</b> ${muted(esc(where))}`,
       `National Defence · ${esc(tier[f.tier] || "")}`];
     const land = `${num2(f.area_km2)} km² of land (${esc(f.parcels)} parcels)`;
-    if (f.area_km2 != null) lines.push(land);
+    if (f.area_km2 != null) {
+      lines.push(land);
+    }
     lines.push(defenceLine(f, m));
     const ref = `Directory of Federal Real Property, no. ${esc(f.id)}.`;
     lines.push(muted(`${ref} ${esc(rule(m, "tier"))}`));
@@ -146,9 +156,13 @@ export const tips = {
         : esc(mt.type || "Parks Canada place");
       lines.push(`${what} · #${esc(x.rank)} by visits`);
       lines.push(`<b>${num(mt.visits)}</b> visits in fiscal year ${esc(mt.year)}`);
-      if (mt.area_km2 != null) lines.push(`${int(mt.area_km2)} km²`);
+      if (mt.area_km2 != null) {
+        lines.push(`${int(mt.area_km2)} km²`);
+      }
     }
-    if (rule?.text) lines.push(muted(esc(rule.text)));
+    if (rule?.text) {
+      lines.push(muted(esc(rule.text)));
+    }
     return lines.join("<br>");
   },
   route(rt, m) {
@@ -158,9 +172,13 @@ export const tips = {
     const com = t.commodities?.[r.top_commodity];
     const head = `<b>${esc(a)} ⇄ ${esc(b)}</b> ${muted(`trade route #${esc(r.rank)}`)}`;
     const lines = [head].concat(routeValue(r, t));
-    if (com) lines.push(`Top commodity group: ${esc(com)}`);
+    if (com) {
+      lines.push(`Top commodity group: ${esc(com)}`);
+    }
     const off = [undrawn(rt.a, t), undrawn(rt.b, t)].filter(Boolean);
-    if (off.length) lines.push(`Largest flows not drawn: ${off.join(" · ")}`);
+    if (off.length) {
+      lines.push(`Largest flows not drawn: ${off.join(" · ")}`);
+    }
     lines.push(muted(esc(t.scope || "")));
     lines.push(muted(esc(t.path_note || "")));
     return lines.join("<br>");

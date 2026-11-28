@@ -31,7 +31,9 @@ export function extendCitizens(data, cz) {
   for (const r of cities.rows) {
     const c = cz.cities?.[r.key];
     for (const [row, list] of rows) {
-      for (const g of list) r.v[`cz_${row}_${g.key}`] = c?.[row]?.shares?.[g.key] ?? null;
+      for (const g of list) {
+        r.v[`cz_${row}_${g.key}`] = c?.[row]?.shares?.[g.key] ?? null;
+      }
     }
     r.v.cz_median_age = c?.age?.median ?? null;
     r.v.cz_degree = c?.education?.bachelors_plus ?? null;

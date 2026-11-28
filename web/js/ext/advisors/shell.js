@@ -26,7 +26,9 @@ function headHtml() {
 }
 
 function onTabKeys(root, switchTo, e) {
-  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+    return;
+  }
   const tabs = [...root.querySelectorAll(".csl-tabs [role=tab]")];
   let i = tabs.indexOf(document.activeElement);
   const n = tabs.length;
@@ -41,18 +43,30 @@ function onTabKeys(root, switchTo, e) {
 export function dockRoot(app, h) {
   const dock = app.ui.dock("left", { width: dockW(), label: "Advisors" });
   const have = dock.querySelector(".csl-root");
-  if (have) return { dock, root: have };
+  if (have) {
+    return { dock, root: have };
+  }
   dock.innerHTML = "";
   dock.classList.add("csl-dock");
   const root = el("div", "csl-root", headHtml());
   dock.appendChild(root);
   root.addEventListener("click", (e) => {
     const t = e.target.closest("button");
-    if (!t) return;
-    if (t.classList.contains("csl-close")) return h.close();
-    if (t.dataset.adv) return h.switchTo(t.dataset.adv === "council" ? null : t.dataset.adv);
-    if (t.dataset.pedia) return app.pedia?.open?.(t.dataset.pedia);
-    if (t.hasAttribute("data-frame")) return h.frame();
+    if (!t) {
+      return;
+    }
+    if (t.classList.contains("csl-close")) {
+      return h.close();
+    }
+    if (t.dataset.adv) {
+      return h.switchTo(t.dataset.adv === "council" ? null : t.dataset.adv);
+    }
+    if (t.dataset.pedia) {
+      return app.pedia?.open?.(t.dataset.pedia);
+    }
+    if (t.hasAttribute("data-frame")) {
+      return h.frame();
+    }
   });
   root.querySelector(".csl-tabs").addEventListener("keydown", (e) =>
     onTabKeys(root, h.switchTo, e));

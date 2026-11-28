@@ -23,7 +23,9 @@ export function addBreakdowns(app, levels, typeById) {
     lv.addFields(jobs);
     for (const r of lv.rows) {
       const src = lv.id === "cities" ? r.ref : provinces[r.ref];
-      for (const k of keys) r.v[`jobs_${k}`] = src.jobs?.[k] ?? null;
+      for (const k of keys) {
+        r.v[`jobs_${k}`] = src.jobs?.[k] ?? null;
+      }
     }
   }
   const gdp = (nation.gdp_industries || []).map((i) => F(`gdp_${i.code}`, `GDP: ${i.name}`,
@@ -36,6 +38,8 @@ export function addBreakdowns(app, levels, typeById) {
     for (const i of nation.gdp_industries || []) {
       r.v[`gdp_${i.code}`] = p.gdp_by_industry?.[i.code] ?? null;
     }
-    for (const k of mwKeys) r.v[`mw_${k}`] = p.energy ? p.energy.by_type?.[k] ?? null : null;
+    for (const k of mwKeys) {
+      r.v[`mw_${k}`] = p.energy ? p.energy.by_type?.[k] ?? null : null;
+    }
   }
 }

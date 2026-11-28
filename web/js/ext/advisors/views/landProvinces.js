@@ -60,7 +60,9 @@ export function provinceMakeup(L) {
   const show = () => {
     tableHost.hidden = shape !== "table";
     gridHost.hidden = shape !== "grid";
-    if (shape === "grid") drawGrid(L, gridHost, rows, sortKey);
+    if (shape === "grid") {
+      drawGrid(L, gridHost, rows, sortKey);
+    }
   };
   segmented(ctl, { label: "Sort by", value: sortKey, options: LAND_KEYS.map((k) => ({ value: k,
     label: LAND_LABEL[k] })), onChange: (k) => {
@@ -80,6 +82,8 @@ export function provinceMakeup(L) {
   show();
   return { setHot: (k) => {
     table.setHot(k);
-    if (shape === "grid") L.grid?.setHot(k);
+    if (shape === "grid") {
+      L.grid?.setHot(k);
+    }
   } };
 }

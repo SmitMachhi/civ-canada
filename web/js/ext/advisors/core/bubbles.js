@@ -24,7 +24,9 @@ function drawItem(ctx, it, r, rpx, s, faded, alpha) {
   ctx.strokeStyle = faded ? "rgba(20,14,6,.35)" : "rgba(20,14,6,.85)";
   ctx.lineWidth = 1.2 / s;
   ctx.stroke();
-  if (faded || rpx <= 7) return;
+  if (faded || rpx <= 7) {
+    return;
+  }
   ctx.beginPath();
   ctx.arc(it.x, it.y, r - 1.6 / s, 0, Math.PI * 2);
   ctx.strokeStyle = withAlpha(it.color, 0.95);
@@ -56,12 +58,16 @@ function drawAll(b, ctx, cam) {
   const s = cam.scale, v = cam.view();
   for (const it of b.items) {
     const rpx = radius(b, it), r = rpx / s;
-    if (it.x + r < v.x0 || it.x - r > v.x1 || it.y + r < v.y0 || it.y - r > v.y1) continue;
+    if (it.x + r < v.x0 || it.x - r > v.x1 || it.y + r < v.y0 || it.y - r > v.y1) {
+      continue;
+    }
     ctx.lineWidth = 1.2 / s;
     drawItem(ctx, it, r, rpx, s, b.sel && !b.sel.has(it.key), b.o.alpha);
   }
   const h = b.hot != null ? b.items.find((x) => x.key === b.hot) : null;
-  if (h) drawHot(ctx, h, radius(b, h) / s, s);
+  if (h) {
+    drawHot(ctx, h, radius(b, h) / s, s);
+  }
 }
 
 /** The item under a screen point (css px), smallest first. */
@@ -88,11 +94,15 @@ export function createBubbles(app, id, opts = {}) {
     set(list, opt = {}) {
       b.items = [...list].sort((p, q) => (q.value || 0) - (p.value || 0)); // big ones underneath
       b.o = { ...b.o, ...opt };
-      if (!b.o.vMax) b.o.vMax = Math.max(1, ...b.items.map((x) => x.value || 0));
+      if (!b.o.vMax) {
+        b.o.vMax = Math.max(1, ...b.items.map((x) => x.value || 0));
+      }
       app.requestDraw();
     },
     setHot(key) {
-      if (key === b.hot) return;
+      if (key === b.hot) {
+        return;
+      }
       b.hot = key;
       app.requestDraw();
     },
@@ -129,7 +139,9 @@ export function createMapTip() {
       tip.style.top = `${Math.max(44, top)}px`;
     },
     hide() {
-      if (tip.hidden) return;
+      if (tip.hidden) {
+        return;
+      }
       tip.hidden = true;
       document.body.classList.remove("csl-tip-on");
     },

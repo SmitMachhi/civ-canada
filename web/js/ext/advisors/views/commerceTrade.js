@@ -96,9 +96,15 @@ export function routes(T) {
   body.append(T.modeHost, T.chipRow, T.routeHost, T.detail);
   modeMix(T, T.modeHost);
   body.addEventListener("click", (e) => {
-    if (e.target.closest("[data-clear-route]")) selectRoute(T, T.st.route);
-    if (e.target.closest("[data-clear-mode]")) setMode(T, T.st.mode);
-    if (e.target.closest("[data-clear-zone]")) setZone(T, T.st.zone);
+    if (e.target.closest("[data-clear-route]")) {
+      selectRoute(T, T.st.route);
+    }
+    if (e.target.closest("[data-clear-mode]")) {
+      setMode(T, T.st.mode);
+    }
+    if (e.target.closest("[data-clear-zone]")) {
+      setZone(T, T.st.zone);
+    }
   });
   T.drawRoutes = (vis) => drawRoutes(T, vis);
   const keys = (t.modes || []).map((m) => ({ key: m.id, label: m.name, color: MODE_COLOR[m.id] }));
@@ -109,7 +115,9 @@ export function routes(T) {
 /** The listed flows, one line per reason (each flow's own `reason` from trade.json). */
 function notDrawn(T) {
   const by = new Map();
-  for (const r of T.trade.listed || []) by.set(r.reason, [...(by.get(r.reason) || []), r]);
+  for (const r of T.trade.listed || []) {
+    by.set(r.reason, [...(by.get(r.reason) || []), r]);
+  }
   return [...by].map(([why, list]) => `<p class="csl-note">Not drawn (${esc(why)}): ${list
     .map((r) => `${esc(T.zone(r.a)?.short)} – ${esc(T.zone(r.b)?.short)} ${value(r)}`)
     .join(" · ")}.</p>`).join("");

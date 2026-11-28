@@ -18,14 +18,20 @@ export const LAND = [
 const HEX_AREA = (R) => (3 * Math.sqrt(3) / 2) * R * R; // km² of one hex
 
 function landOf(w, cell) {
-  if (!w.pct) return null;
+  if (!w.pct) {
+    return null;
+  }
   let best = null, tot = 0;
   for (const g of LAND) {
     const v = g.keys.reduce((a, k) => a + (w.pct[k]?.[cell] || 0), 0);
     tot += v;
-    if (!best || v > best.share) best = { ...g, share: v };
+    if (!best || v > best.share) {
+      best = { ...g, share: v };
+    }
   }
-  if (!best || tot <= 0) return null;
+  if (!best || tot <= 0) {
+    return null;
+  }
   return { ...best, share: best.share / 100 };
 }
 
@@ -42,15 +48,21 @@ function citySites(resources, city) {
   const typeById = new Map((resources?.types || []).map((t) => [t.id, t]));
   const sites = [];
   items.forEach((it, index) => {
-    if (it.cma === city.id) sites.push({ item: it, index, type: typeById.get(it.type) || null });
+    if (it.cma === city.id) {
+      sites.push({ item: it, index, type: typeById.get(it.type) || null });
+    }
   });
   const catRank = { energy: 0, mineral: 1, agri: 2 };
   sites.sort((a, b) => (catRank[a.type?.category] ?? 3) - (catRank[b.type?.category] ?? 3)
     || bySizeNullLast(a.item.value, b.item.value));
   const siteCells = new Map(); // cell -> [site]
   for (const s of sites) {
-    if (s.item.cell == null) continue;
-    if (!siteCells.has(s.item.cell)) siteCells.set(s.item.cell, []);
+    if (s.item.cell == null) {
+      continue;
+    }
+    if (!siteCells.has(s.item.cell)) {
+      siteCells.set(s.item.cell, []);
+    }
     siteCells.get(s.item.cell).push(s);
   }
   return { sites, siteCells };
@@ -142,8 +154,11 @@ export function placeDistricts(m, list) {
   m.placed = [];
   m.inCity = [];
   ds.forEach((d, k) => {
-    if (k < m.free.length) m.placed.push({ ...d, cell: m.free[k] });
-    else m.inCity.push(d);
+    if (k < m.free.length) {
+      m.placed.push({ ...d, cell: m.free[k] });
+    } else {
+      m.inCity.push(d);
+    }
   });
 }
 
@@ -151,7 +166,9 @@ export function placeDistricts(m, list) {
  * publisher's mark of the year (pop_status, e.g. "preliminary") or "". */
 export function popSeries(city) {
   const s = city.pop_series;
-  if (!s || typeof s !== "object") return [];
+  if (!s || typeof s !== "object") {
+    return [];
+  }
   return Object.entries(s)
     .filter(([, v]) => Number.isFinite(v))
     .map(([y, v]) => ({ year: +y, value: v, status: city.pop_status?.[y] || "" }))
@@ -161,14 +178,20 @@ export function popSeries(city) {
 /** How many cities have a non-null rank for this key (the "of N"). */
 export function rankCount(cities, key) {
   let n = 0;
-  for (const c of cities) if (c.ranks?.[key] != null) n++;
+  for (const c of cities) {
+    if (c.ranks?.[key] != null) {
+      n++;
+    }
+  }
   return n;
 }
 
 /** A resource value with its unit, short ("3.9 GW", "878 jobs"). */
 export function resourceValue(item, type, compact) {
   const v = item.value;
-  if (!Number.isFinite(v)) return "";
+  if (!Number.isFinite(v)) {
+    return "";
+  }
   const u = type?.unit || "";
   if (u === "MW") {
     return v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} GW` : `${Math.round(v)} MW`;

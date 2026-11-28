@@ -25,10 +25,14 @@ const measure = (w) => (w.kind === "university" ? money(w.metrics?.awards_cad)
 
 /** Fly to a wonder: frame its outline when it has one, else zoom to its point. */
 export function flyTo(C, w) {
-  if (!w) return;
+  if (!w) {
+    return;
+  }
   if (w.cells && w.cells.length > 2) {
     const b = C.app.highlightBounds({ cells: new Set(w.cells) });
-    if (b) return frameBox(C.app, b, { pad: 60, maxScale: 3 });
+    if (b) {
+      return frameBox(C.app, b, { pad: 60, maxScale: 3 });
+    }
   }
   focusPoint(C.app, w.x, w.y, siteScale(C.app, 3));
 }

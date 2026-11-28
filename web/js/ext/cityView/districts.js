@@ -52,9 +52,13 @@ export function cityDistricts(dd, id) {
 
 /** The city-type badge; undefined while districts.json is loading, null when there is none. */
 export function badgeOf(dd, id) {
-  if (!dd) return dd;
+  if (!dd) {
+    return dd;
+  }
   const row = dd.cities[id];
-  if (!row) return null;
+  if (!row) {
+    return null;
+  }
   if (!row.badge) {
     return { label: "Diversified", text: "No district passes the rule: no industry group stands "
       + "out.", color: "#6a7484", icon: null, district: null };
@@ -65,7 +69,9 @@ export function badgeOf(dd, id) {
 
 export function badgeHtml(m, dd) {
   const b = badgeOf(dd, m.city.id);
-  if (!b) return "";
+  if (!b) {
+    return "";
+  }
   return `<span class="cv-type${b.district ? "" : " plain"}" style="--tc:${esc(b.color)}" `
     + `title="City type: ${esc(b.text)} (${esc(dd.vintage)}, employed residents by where they `
     + `live)">`
@@ -74,7 +80,9 @@ export function badgeHtml(m, dd) {
 }
 
 function lqTag(lq, tip) {
-  if (lq == null) return "";
+  if (lq == null) {
+    return "";
+  }
   const cls = lq >= 1.25 ? "hi" : lq <= 0.75 ? "lo" : "mid";
   const t = tip || `Location quotient: ${lq.toFixed(2)}× Canada's share of employed residents`;
   return `<span class="cv-lq ${cls}" title="${esc(t)}">×${lq.toFixed(1)}</span>`;
@@ -113,7 +121,9 @@ function districtCard(d, mil) {
 }
 
 function topTable(row, dd) {
-  if (!row?.top.length) return "";
+  if (!row?.top.length) {
+    return "";
+  }
   const max = Math.max(...row.top.map((t) => t.lq), 1);
   const width = (lq) => ((Math.log(1 + lq) / Math.log(1 + max)) * 100).toFixed(1);
   return `<h4 class="cv-h4">Most specialised industries <span class="muted">by location
@@ -142,8 +152,12 @@ function lead(m, row, b, dd) {
 
 /** The Districts section body. dd: districts.json (undefined while loading, null when missing). */
 export function districtsHtml(m, dd, mil) {
-  if (dd === undefined) return `<p class="muted cv-note">Loading districts…</p>`;
-  if (!dd) return `<p class="muted cv-note">District data is not available.</p>`;
+  if (dd === undefined) {
+    return `<p class="muted cv-note">Loading districts…</p>`;
+  }
+  if (!dd) {
+    return `<p class="muted cv-note">District data is not available.</p>`;
+  }
   const row = dd.cities[m.city.id];
   const list = cityDistricts(dd, m.city.id);
   const cards = list.length ? `<div class="cv-dcs">${list.map((d) => districtCard(d, mil))

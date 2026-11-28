@@ -7,10 +7,14 @@ const UNITS = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]];
 
 /** Rounds n up to the next unit when its compact form would print 1000 of the current one. */
 function rollover(n, fmt) {
-  if (n == null || Number.isNaN(n)) return fmt(n);
+  if (n == null || Number.isNaN(n)) {
+    return fmt(n);
+  }
   const s = fmt(n);
   const m = /^-?1000(?:\.0+)?([KMB])$/.exec(s);
-  if (!m) return s;
+  if (!m) {
+    return s;
+  }
   const i = UNITS.findIndex(([, u]) => u === m[1]);
   return fmt(Math.sign(n) * UNITS[i - 1][0]);
 }

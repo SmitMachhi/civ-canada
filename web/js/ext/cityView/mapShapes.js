@@ -15,7 +15,9 @@ export function edgePath(grid, mask) {
     const x = grid.cx(i), y = grid.cy(i);
     for (let d = 0; d < 6; d++) {
       const j = grid.neighbour(i, d);
-      if (j >= 0 && mask.has(j)) continue;
+      if (j >= 0 && mask.has(j)) {
+        continue;
+      }
       p.moveTo(x + C[d][0], y + C[d][1]);
       p.lineTo(x + C[(d + 1) % 6][0], y + C[(d + 1) % 6][1]);
     }
@@ -29,7 +31,9 @@ export function fillPath(grid, mask) {
   for (const i of mask) {
     const x = grid.cx(i), y = grid.cy(i);
     p.moveTo(x + C[0][0], y + C[0][1]);
-    for (let k = 1; k < 6; k++) p.lineTo(x + C[k][0], y + C[k][1]);
+    for (let k = 1; k < 6; k++) {
+      p.lineTo(x + C[k][0], y + C[k][1]);
+    }
     p.closePath();
   }
   return p;
@@ -50,7 +54,11 @@ export function hexScreen(ctx, sx, sy, r) {
   for (let k = 0; k < 6; k++) {
     const a = ((60 * k - 30) * Math.PI) / 180;
     const x = sx + r * Math.cos(a), y = sy + r * Math.sin(a);
-    if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    if (k) {
+      ctx.lineTo(x, y);
+    } else {
+      ctx.moveTo(x, y);
+    }
   }
   ctx.closePath();
 }

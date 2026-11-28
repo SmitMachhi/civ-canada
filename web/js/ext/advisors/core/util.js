@@ -9,13 +9,17 @@ export function sum(list, f = (x) => x) {
   let a = 0;
   for (const x of list) {
     const v = f(x);
-    if (fin(v)) a += v;
+    if (fin(v)) {
+      a += v;
+    }
   }
   return a;
 }
 
 export function quantile(sorted, q) {
-  if (!sorted.length) return null;
+  if (!sorted.length) {
+    return null;
+  }
   const k = (sorted.length - 1) * q;
   const lo = Math.floor(k), hi = Math.ceil(k);
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (k - lo);
@@ -25,9 +29,15 @@ export function quantile(sorted, q) {
 export function extent(vals, positive = false) {
   let a = Infinity, b = -Infinity;
   for (const v of vals) {
-    if (!fin(v) || (positive && v <= 0)) continue;
-    if (v < a) a = v;
-    if (v > b) b = v;
+    if (!fin(v) || (positive && v <= 0)) {
+      continue;
+    }
+    if (v < a) {
+      a = v;
+    }
+    if (v > b) {
+      b = v;
+    }
   }
   return a <= b ? [a, b] : null;
 }
@@ -35,13 +45,17 @@ export function extent(vals, positive = false) {
 /** Robust domain: the [q, 1-q] quantiles of the finite values. */
 export function robustDomain(vals, q = 0.02, positive = false) {
   const s = vals.filter((v) => fin(v) && (!positive || v > 0)).sort((a, b) => a - b);
-  if (!s.length) return null;
+  if (!s.length) {
+    return null;
+  }
   let lo = quantile(s, q), hi = quantile(s, 1 - q);
   if (!(hi > lo)) {
     lo = s[0];
     hi = s[s.length - 1];
   }
-  if (!(hi > lo)) hi = lo + 1;
+  if (!(hi > lo)) {
+    hi = lo + 1;
+  }
   return [lo, hi];
 }
 
@@ -52,9 +66,13 @@ export function scale(domain, range, { log = false, clampOut = false } = {}) {
   const a = t(domain[0]), b = t(domain[1]);
   const f = (v) => {
     const tv = fin(v) ? t(v) : null;
-    if (tv == null) return null;
+    if (tv == null) {
+      return null;
+    }
     let k = b === a ? 0.5 : (tv - a) / (b - a);
-    if (clampOut) k = clamp(k, 0, 1);
+    if (clampOut) {
+      k = clamp(k, 0, 1);
+    }
     return r0 + k * (r1 - r0);
   };
   f.invert = (p) => {
@@ -69,7 +87,9 @@ export function scale(domain, range, { log = false, clampOut = false } = {}) {
 
 /** Nice linear ticks (about `n`). */
 export function ticks(d0, d1, n = 5) {
-  if (!(d1 > d0)) return [d0];
+  if (!(d1 > d0)) {
+    return [d0];
+  }
   const step0 = (d1 - d0) / Math.max(1, n);
   const mag = 10 ** Math.floor(Math.log10(step0));
   const err = step0 / mag;
@@ -83,14 +103,18 @@ export function ticks(d0, d1, n = 5) {
 
 /** Log ticks: powers of ten, plus 2 and 5 multiples when the range is short. */
 export function logTicks(d0, d1) {
-  if (!(d0 > 0) || !(d1 > d0)) return [d0];
+  if (!(d0 > 0) || !(d1 > d0)) {
+    return [d0];
+  }
   const e0 = Math.floor(Math.log10(d0)), e1 = Math.ceil(Math.log10(d1));
   const mult = e1 - e0 <= 2 ? [1, 2, 5] : e1 - e0 <= 4 ? [1, 3] : [1];
   const out = [];
   for (let e = e0; e <= e1; e++) {
     for (const m of mult) {
       const v = m * 10 ** e;
-      if (v >= d0 * 0.999 && v <= d1 * 1.001) out.push(v);
+      if (v >= d0 * 0.999 && v <= d1 * 1.001) {
+        out.push(v);
+      }
     }
   }
   return out.length >= 2 ? out : [d0, d1];

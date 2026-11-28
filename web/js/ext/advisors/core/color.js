@@ -16,7 +16,9 @@ const hex2rgb = (h) => {
 };
 
 export function rampColor(ramp, t) {
-  if (!fin(t)) return "#7d7466";
+  if (!fin(t)) {
+    return "#7d7466";
+  }
   t = clamp(t, 0, 1) * (ramp.length - 1);
   const i = Math.min(ramp.length - 2, Math.floor(t)), f = t - i;
   const a = hex2rgb(ramp[i]), b = hex2rgb(ramp[i + 1]);
@@ -24,15 +26,21 @@ export function rampColor(ramp, t) {
 }
 
 export function withAlpha(color, a) {
-  if (color.startsWith("#")) return `rgba(${hex2rgb(color).join(",")},${a})`;
+  if (color.startsWith("#")) {
+    return `rgba(${hex2rgb(color).join(",")},${a})`;
+  }
   const m = /rgba?\(([^)]+)\)/.exec(color);
-  if (!m) return color;
+  if (!m) {
+    return color;
+  }
   return `rgba(${m[1].split(",").slice(0, 3).join(",")},${a})`;
 }
 
 /** {type: "seq"|"div"|"cat", domain, ramp, log, mid, categories: Map} → fn(v) → css colour. */
 export function colorScale(spec) {
-  if (!spec) return () => "#d9c79a";
+  if (!spec) {
+    return () => "#d9c79a";
+  }
   if (spec.type === "cat") {
     const m = spec.categories instanceof Map ? spec.categories
       : new Map(Object.entries(spec.categories || {}));

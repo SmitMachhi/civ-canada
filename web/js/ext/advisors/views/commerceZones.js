@@ -12,8 +12,12 @@ const MCAD = 1e6;
 
 /** A zone's cells: its city's footprint, or a rest-of-province zone's province minus its CMAs. */
 function zoneCells(T, z) {
-  if (z.kind === "cma") return T.app.cityById.get(z.city)?.footprint || [];
-  if (z.kind === "province") return [];
+  if (z.kind === "cma") {
+    return T.app.cityById.get(z.city)?.footprint || [];
+  }
+  if (z.kind === "province") {
+    return [];
+  }
   const cut = new Set(T.trade.zones.filter((o) => o.kind === "cma" && o.province === z.province)
     .flatMap((o) => T.app.cityById.get(o.city)?.footprint || []));
   const ref = T.provIdx.get(z.province);
@@ -25,10 +29,18 @@ function zoneCells(T, z) {
 export function zoneHighlight(T, zones, label) {
   const cities = new Set(), provinces = new Set(), cells = new Set();
   for (const z of zones) {
-    if (!z) continue;
-    if (z.kind === "province") provinces.add(T.provIdx.get(z.province));
-    if (z.anchor?.city) cities.add(z.anchor.city);
-    for (const c of zoneCells(T, z)) cells.add(c);
+    if (!z) {
+      continue;
+    }
+    if (z.kind === "province") {
+      provinces.add(T.provIdx.get(z.province));
+    }
+    if (z.anchor?.city) {
+      cities.add(z.anchor.city);
+    }
+    for (const c of zoneCells(T, z)) {
+      cells.add(c);
+    }
   }
   return { cells, cities, provinces, dimOthers: true, label };
 }
@@ -40,12 +52,20 @@ export function zoneAt(T, cell, city) {
   if (!T.cmaOfCell) {
     T.cmaOfCell = new Map();
     for (const z of T.trade.zones) {
-      if (z.kind === "cma") for (const c of zoneCells(T, z)) T.cmaOfCell.set(c, z.id);
+      if (z.kind === "cma") {
+        for (const c of zoneCells(T, z)) {
+          T.cmaOfCell.set(c, z.id);
+        }
+      }
     }
   }
   // a city banner spans hexes outside its footprint: the city decides first
-  if (city) return T.trade.zones.find((z) => z.city === city.id)?.id ?? null;
-  if (cell >= 0 && T.cmaOfCell.has(cell)) return T.cmaOfCell.get(cell);
+  if (city) {
+    return T.trade.zones.find((z) => z.city === city.id)?.id ?? null;
+  }
+  if (cell >= 0 && T.cmaOfCell.has(cell)) {
+    return T.cmaOfCell.get(cell);
+  }
   const pruid = province != null ? T.app.data.provinces[province]?.pruid : null;
   const z = pruid && T.trade.zones.find((o) => o.province === pruid && o.kind !== "cma");
   return z ? z.id : null;
@@ -61,12 +81,16 @@ function partnerRows(T, z) {
 /** The selected zone: its partners (file order: by published value) and its drawn flows. */
 export function drawZone(T) {
   const z = T.st.zone ? T.zone(T.st.zone) : null;
-  if ((z?.id ?? null) === T.zoneDrawn) return;
+  if ((z?.id ?? null) === T.zoneDrawn) {
+    return;
+  }
   T.zoneDrawn = z?.id ?? null;
   T.link.hover(null); // the old partner rows never get their pointer leave
   T.zoneTable.setSelected(z ? new Set([z.id]) : null);
   T.zDetail.innerHTML = "";
-  if (!z) return;
+  if (!z) {
+    return;
+  }
   const n = visibleRoutes(T, { zone: z.id, mode: null }).length;
   T.zDetail.innerHTML = `<h4 class="csl-h4">${esc(z.name)}: largest partners</h4>`;
   barList(T.zDetail, { compact: true, rank: true, ariaLabel: "Largest partner zones",
@@ -100,6 +124,8 @@ export function zones(T) {
   T.zDetail.className = "csl-detail";
   body.appendChild(T.zDetail);
   T.zDetail.addEventListener("click", (e) => {
-    if (e.target.closest("[data-clear-zone]")) setZone(T, T.st.zone);
+    if (e.target.closest("[data-clear-zone]")) {
+      setZone(T, T.st.zone);
+    }
   });
 }

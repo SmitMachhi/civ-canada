@@ -19,25 +19,35 @@ export function mapArea(app) {
   const a = { ...(app.visibleArea?.() || { x0: 0, y0: 0, x1: cam.w, y1: cam.h }) };
   const open = (side) => ui?.isDockOpen?.(side);
   if (isPhone()) {
-    if (open("left") || open("right")) a.y1 = Math.min(a.y1, cam.h * 0.45);
+    if (open("left") || open("right")) {
+      a.y1 = Math.min(a.y1, cam.h * 0.45);
+    }
   } else {
     const dl = open("left") ? ui.dockWidth("left") || dockRect("left") : 0;
     const dr = open("right") ? ui.dockWidth("right") || dockRect("right") : 0;
     a.x0 = Math.max(a.x0, dl);
     a.x1 = Math.min(a.x1, cam.w - dr);
   }
-  if (a.x1 - a.x0 < 120) a.x0 = Math.max(0, a.x1 - 120);
-  if (a.y1 - a.y0 < 120) a.y1 = Math.min(cam.h, a.y0 + 120);
+  if (a.x1 - a.x0 < 120) {
+    a.x0 = Math.max(0, a.x1 - 120);
+  }
+  if (a.y1 - a.y0 < 120) {
+    a.y1 = Math.min(cam.h, a.y0 + 120);
+  }
   return a;
 }
 
 let land = null;
 export function landBox(app) {
-  if (land && land.w === app.w) return land.box;
+  if (land && land.w === app.w) {
+    return land.box;
+  }
   const g = app.w.grid, own = app.w.raw.owner;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < g.size; i++) {
-    if (!(own[i] >= 0)) continue;
+    if (!(own[i] >= 0)) {
+      continue;
+    }
     const x = g.cx(i), y = g.cy(i);
     x0 = Math.min(x0, x);
     x1 = Math.max(x1, x);
@@ -52,7 +62,9 @@ export function landBox(app) {
 
 /** Fly so that the km box fills the free map area (`pad` css px around it). */
 export function frameBox(app, box, { pad = 28, maxScale = 2.4, ms = 750 } = {}) {
-  if (!box || !app.fitBounds) return null;
+  if (!box || !app.fitBounds) {
+    return null;
+  }
   const a = app.visibleArea?.() || { x0: 0, y0: 0, x1: app.cam.w, y1: app.cam.h };
   const m = mapArea(app);
   return app.fitBounds(box.x0, box.y0, box.x1, box.y1, {
@@ -85,7 +97,9 @@ function destination(cam) {
 
 /** 0..1: how much of the box is off the free area (at the camera's destination). */
 export function hiddenShare(app, box) {
-  if (!box) return 0;
+  if (!box) {
+    return 0;
+  }
   const cam = app.cam, d = destination(cam), m = mapArea(app);
   const toW = (sx, sy) => [(sx - cam.w / 2) / d.s + d.x, (sy - cam.h / 2) / d.s + d.y];
   const [vx0, vy0] = toW(m.x0, m.y0), [vx1, vy1] = toW(m.x1, m.y1);
@@ -96,7 +110,9 @@ export function hiddenShare(app, box) {
 }
 
 export function frameIfHidden(app, box, k = 0.3, opts = {}) {
-  if (!box || hiddenShare(app, box) <= k) return false;
+  if (!box || hiddenShare(app, box) <= k) {
+    return false;
+  }
   frameBox(app, box, opts);
   return true;
 }
@@ -104,6 +120,8 @@ export function frameIfHidden(app, box, k = 0.3, opts = {}) {
 /** Frame the cells of a highlight (a province, a division) with some room around them. */
 export function frameCells(app, cells, { pad = 30, maxScale = 2.6 } = {}) {
   const b = app.highlightBounds({ cells: new Set(cells) });
-  if (b) frameBox(app, b, { pad, maxScale });
+  if (b) {
+    frameBox(app, b, { pad, maxScale });
+  }
   return !!b;
 }

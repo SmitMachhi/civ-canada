@@ -25,7 +25,9 @@ export function lensRow(X) {
   for (const k of [a.c, a.y, a.x]) {
     const f = k ? lv.field(k) : null;
     const lens = f?.lens ? X.app.lensById?.get(f.lens) : null;
-    if (!lens || seen.has(lens.id)) continue;
+    if (!lens || seen.has(lens.id)) {
+      continue;
+    }
     seen.add(lens.id);
     const wrap = el("span", "csl-lensitem");
     wrap.append(lensButton(X, f, lens));

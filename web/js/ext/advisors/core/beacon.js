@@ -68,7 +68,9 @@ function arrow(ctx, ax, ay, ang) {
 
 /** t = {box (km), label}; pulse 0..1 (the reduced-motion still frame is 0.35). */
 export function drawBeacon(ctx, app, t, pulse) {
-  if (!t) return;
+  if (!t) {
+    return;
+  }
   const cam = app.cam;
   const [sx0, sy0] = cam.toScreen(t.box.x0, t.box.y0);
   const [sx1, sy1] = cam.toScreen(t.box.x1, t.box.y1);
@@ -84,7 +86,9 @@ export function drawBeacon(ctx, app, t, pulse) {
   if (inside && Math.max(w, h) <= 64) {
     const r = Math.max(10, Math.hypot(w, h) / 2 + 5);
     ring(ctx, cx, cy, r, pulse);
-    if (t.label) label(ctx, t.label, cx, cy - r - 12, area);
+    if (t.label) {
+      label(ctx, t.label, cx, cy - r - 12, area);
+    }
   } else if (inside && t.label) {
     label(ctx, t.label, cx, Math.max(area.y0 + 14, sy0 - 12), area);
   } else if (t.label) {

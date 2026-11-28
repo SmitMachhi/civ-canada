@@ -36,7 +36,9 @@ export function provinceCard(M) {
   const p = prov && M.mil.provinces?.[prov.pruid];
   M.detail.innerHTML = !prov ? "" : p ? cardHtml(M, prov, p)
     : `<p class="csl-empty">No Defence figures for ${esc(prov.name)}.</p>`;
-  if (!p) return;
+  if (!p) {
+    return;
+  }
   const own = M.insts.filter((it) => it.province === prov.pruid)
     .sort((a, b) => (b.area_km2 || 0) - (a.area_km2 || 0));
   M.detail.querySelectorAll("[data-prop]").forEach((b) => {

@@ -51,7 +51,9 @@ export function selLine(parent, onClear) {
   const n = el("div", "csl-brushinfo");
   parent.appendChild(n);
   n.addEventListener("click", (e) => {
-    if (e.target.closest("[data-clear]")) onClear();
+    if (e.target.closest("[data-clear]")) {
+      onClear();
+    }
   });
   return {
     el: n,

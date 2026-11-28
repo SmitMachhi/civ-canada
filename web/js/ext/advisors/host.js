@@ -15,12 +15,16 @@ export function dispose(a) {
       console.error(err);
     }
   }
-  for (const b of a.bubbles.splice(0)) b.destroy();
+  for (const b of a.bubbles.splice(0)) {
+    b.destroy();
+  }
 }
 
 /** Save the app's value once, restore it when the view goes away. */
 function keep(a, key, read, restore) {
-  if (a[key]) return;
+  if (a[key]) {
+    return;
+  }
   a[key] = { v: read() };
   a.cleanup.push(() => restore(a[key].v));
 }
@@ -30,12 +34,16 @@ function setLens(app, a, ref) {
     a.lensSaved = { lens: app.state.lens, ours: new Set() };
     a.cleanup.push(() => {
       const cur = app.state.lens;
-      if (cur === a.lensSaved.lens || (cur && !a.lensSaved.ours.has(cur))) return;
+      if (cur === a.lensSaved.lens || (cur && !a.lensSaved.ours.has(cur))) {
+        return;
+      }
       app.setLens(a.lensSaved.lens || null);
     });
   }
   app.setLens(ref);
-  if (app.state.lens) a.lensSaved.ours.add(app.state.lens);
+  if (app.state.lens) {
+    a.lensSaved.ours.add(app.state.lens);
+  }
 }
 
 export function makeCtx(st, a, body, params) {
@@ -88,7 +96,9 @@ async function load(st, adv, main, my) {
 export async function mountView(st, adv, main, params) {
   const my = st.token;
   const mod = await load(st, adv, main, my);
-  if (!mod) return;
+  if (!mod) {
+    return;
+  }
   const body = main.querySelector(".csl-body");
   const loading = body.querySelector(".csl-loading");
   body.replaceChildren(...(loading ? [loading] : []));

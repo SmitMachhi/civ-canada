@@ -22,19 +22,27 @@ export const signed = (g, d = 1) => (g == null ? "–"
 const rankCache = new WeakMap();
 export function countOf(cities, key) {
   let m = rankCache.get(cities);
-  if (!m) rankCache.set(cities, (m = new Map()));
-  if (!m.has(key)) m.set(key, rankCount(cities, key));
+  if (!m) {
+    rankCache.set(cities, (m = new Map()));
+  }
+  if (!m.has(key)) {
+    m.set(key, rankCount(cities, key));
+  }
   return m.get(key);
 }
 
 /** "Census metropolitan area", "Census agglomeration" or, for a fill city, "Census subdivision". */
 export function areaKind(c) {
-  if (c.metro) return "Census metropolitan area";
+  if (c.metro) {
+    return "Census metropolitan area";
+  }
   return c.csds.length === 1 && c.csds[0] === c.id ? "Census subdivision" : "Census agglomeration";
 }
 
 function rankBadge(rank, of, label, tip, mark = "") {
-  if (rank == null) return "";
+  if (rank == null) {
+    return "";
+  }
   const tier = rank <= 10 ? "gold" : rank <= 50 ? "silver" : "bronze";
   const t = tip || `${label}: #${rank} of ${of} cities (1 = highest)`;
   return `<div class="cv-rank ${tier}" title="${esc(t)}"><span class="cv-medal">#${rank}</span>`
@@ -45,7 +53,9 @@ function rankBadge(rank, of, label, tip, mark = "") {
  * (nation.json gdp_ranks.unranked): an estimate is shown, never ranked. */
 function gdpBadge(m, key, label) {
   const c = m.city, est = estMark(c.estimates?.gdp, 10);
-  if (!c.estimates?.gdp) return rankBadge(c.ranks[key], countOf(m.cityList, key), label, "", est);
+  if (!c.estimates?.gdp) {
+    return rankBadge(c.ranks[key], countOf(m.cityList, key), label, "", est);
+  }
   const why = m.nation.gdp_ranks?.unranked || "";
   return `<div class="cv-rank none" title="${esc(`${label}: ${why}`)}">`
     + `<span class="cv-medal">–</span><span class="cv-rank-l">${esc(label)}${est}</span>`
@@ -54,7 +64,9 @@ function gdpBadge(m, key, label) {
 
 function growthHtml(c, n) {
   const g = Number.isFinite(c.growth) ? c.growth : null;
-  if (g == null) return "";
+  if (g == null) {
+    return "";
+  }
   const [y0, y1] = c.growth_years;
   return `<span class="cv-growth ${g >= 0 ? "good" : "bad"}" title="Population change ${y0}–${y1}`
     + `, census counts on 2021 boundaries. Canada: ${signed(n.growth)}">${g >= 0 ? "▲" : "▼"} `

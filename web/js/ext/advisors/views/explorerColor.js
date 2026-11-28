@@ -15,14 +15,18 @@ const NONE = "#6d665a";
 /** A positive column spanning more than 50× reads better on a log scale. */
 export function skewed(vals) {
   const v = vals.filter(fin);
-  if (!v.length || v.some((x) => x <= 0)) return false;
+  if (!v.length || v.some((x) => x <= 0)) {
+    return false;
+  }
   const d = robustDomain(v, 0, true);
   return !!d && d[1] / d[0] > 50;
 }
 
 function categorical(f, rows) {
   const n = new Map();
-  for (const r of rows) n.set(r.v[f.key] ?? null, (n.get(r.v[f.key] ?? null) || 0) + 1);
+  for (const r of rows) {
+    n.set(r.v[f.key] ?? null, (n.get(r.v[f.key] ?? null) || 0) + 1);
+  }
   const cats = [...n].filter(([k]) => k != null).sort((a, b) => b[1] - a[1]).slice(0, 12)
     .map(([k]) => k);
   const m = new Map(cats.map((c, i) => [c, PAL[i]]));
@@ -54,6 +58,8 @@ function numeric(f, rows) {
 
 /** {color(c) → css, fmt(c), legend: html} for colouring `rows` by field f; null for no field. */
 export function colourBy(f, rows) {
-  if (!f) return null;
+  if (!f) {
+    return null;
+  }
   return f.format === "text" ? categorical(f, rows) : numeric(f, rows);
 }

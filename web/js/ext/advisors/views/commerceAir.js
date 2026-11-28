@@ -100,10 +100,14 @@ export function airports(T) {
 /** The airports of the tables that are not drawn, each under its own `reason`. */
 function unplacedHtml(T) {
   const list = T.infra.unplaced || [];
-  if (!list.length) return "";
+  if (!list.length) {
+    return "";
+  }
   const abbr = new Map(T.app.data.provinces.map((p) => [p.pruid, p.abbr]));
   const by = new Map();
-  for (const u of list) by.set(u.reason, [...(by.get(u.reason) || []), u]);
+  for (const u of list) {
+    by.set(u.reason, [...(by.get(u.reason) || []), u]);
+  }
   const group = ([why, us]) => `<p class="csl-note"><b>${esc(why)}</b>: ${us.map((u) =>
     `${esc(u.name)} (${esc(abbr.get(u.province) || "")})`).join(" · ")}</p>`;
   return `<details class="csl-more"><summary class="csl-note">${int(list.length)} airports of `

@@ -54,7 +54,9 @@ export function filters(G) {
     data-g="none">None</button>`;
   quick.addEventListener("click", (e) => {
     const g = e.target.closest("[data-g]")?.dataset.g;
-    if (!g) return;
+    if (!g) {
+      return;
+    }
     G.st.on = g === "all" ? new Set(G.types.map((t) => t.id)) : g === "none" ? new Set()
       : new Set(G.groups.find((x) => x.id === g).types);
     G.typeChips.set(G.st.on);
@@ -63,7 +65,9 @@ export function filters(G) {
   slider(G, body);
   G.provChip = row(body);
   G.provChip.addEventListener("click", (e) => {
-    if (e.target.closest("[data-clear-prov]")) G.setProvince(null);
+    if (e.target.closest("[data-clear-prov]")) {
+      G.setProvince(null);
+    }
   });
   G.legendBox = el("div");
   body.appendChild(G.legendBox);

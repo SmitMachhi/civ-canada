@@ -7,7 +7,9 @@ import { icon, glyph } from "../../ui/icon.js";
 import { areaKind, countOf } from "./header.js";
 
 export function lqBadge(lq) {
-  if (lq == null) return "";
+  if (lq == null) {
+    return "";
+  }
   const tip = `Location quotient: this share is ${lq.toFixed(2)}× Canada's share`;
   const cls = lq >= 1.25 ? "hi" : lq <= 0.75 ? "lo" : "mid";
   return `<span class="cv-lq ${cls}" title="${esc(tip)}">×${lq.toFixed(1)}</span>`;
@@ -15,7 +17,9 @@ export function lqBadge(lq) {
 
 /** "#3 of 41", or for an estimated GDP the reason it has no rank (nation.json gdp_ranks). */
 function gdpRank(c, key, cities, nat) {
-  if (c.ranks[key] != null) return `#${c.ranks[key]} of ${countOf(cities, key)}`;
+  if (c.ranks[key] != null) {
+    return `#${c.ranks[key]} of ${countOf(cities, key)}`;
+  }
   return c.estimates?.gdp ? esc(nat.gdp_ranks?.unranked || "") : "";
 }
 

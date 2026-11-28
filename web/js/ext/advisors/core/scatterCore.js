@@ -41,14 +41,18 @@ function hitAt(S, mx, my) {
   for (const any of S.sel ? [false, true] : [true]) {
     for (let i = S.pts.length - 1; i >= 0; i--) {
       const q = S.pts[i];
-      if (!any && !S.sel.has(q.p.key)) continue;
+      if (!any && !S.sel.has(q.p.key)) {
+        continue;
+      }
       const d = Math.hypot(q.px - mx, q.py - my);
       if (d <= q.r + 4 && d - q.r < bd) {
         best = q;
         bd = d - q.r;
       }
     }
-    if (best) return best;
+    if (best) {
+      return best;
+    }
   }
   return best;
 }
@@ -89,7 +93,9 @@ function showTip(S, q) {
 
 export function setHot(S, q) {
   const key = q ? q.p.key : null;
-  if (key === S.hot) return;
+  if (key === S.hot) {
+    return;
+  }
   S.hot = key;
   draw(S);
   showTip(S, q);

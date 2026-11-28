@@ -70,7 +70,9 @@ function pick(X, ctl, key, label, none) {
     options: fieldOptions(X.lv(), none, key === "c"),
     onChange: (v) => {
       X.axes[key] = v || null;
-      if (key === "x" || key === "y") delete X.axes[`log${key}`];
+      if (key === "x" || key === "y") {
+        delete X.axes[`log${key}`];
+      }
       X.persist();
       draw(X);
     } });

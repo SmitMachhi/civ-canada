@@ -34,10 +34,14 @@ function api(C) {
       const own = h.cell >= 0 ? C.app.w.raw.owner[h.cell] : -1;
       C.disStacks?.setHot(own >= 0 ? C.app.data.provinces[own].pruid : null);
       C.faithProvs?.setHot(own >= 0 ? C.app.data.provinces[own].pruid : null);
-      if (h.item?.kind === "wonder") C.wonderBars?.setHot(h.item.data?.id ?? null);
+      if (h.item?.kind === "wonder") {
+        C.wonderBars?.setHot(h.item.data?.id ?? null);
+      }
     },
     onMapClick(ev) {
-      if (ev.item?.kind !== "wonder") return false;
+      if (ev.item?.kind !== "wonder") {
+        return false;
+      }
       flyTo(C, C.won.wonders.find((w) => w.id === ev.item.data?.id));
       return true;
     },

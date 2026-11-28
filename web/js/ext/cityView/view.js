@@ -14,15 +14,22 @@ export const MODE = "city";
 // that section.
 export function openCityView(V, city, opts = {}) {
   const { app, cv } = V;
-  if (!city) return;
+  if (!city) {
+    return;
+  }
   cv.section = opts.section || null;
-  if (app.mode === MODE) app.selectCity(city, { fly: false });
-  else app.setMode(MODE, { id: city.id });
+  if (app.mode === MODE) {
+    app.selectCity(city, { fly: false });
+  } else {
+    app.setMode(MODE, { id: city.id });
+  }
 }
 
 export function leave(V, restoreCam) {
   const { app } = V;
-  if (app.mode !== MODE) return;
+  if (app.mode !== MODE) {
+    return;
+  }
   V.cv.restoreCam = restoreCam;
   app.setMode(null);
 }
@@ -43,7 +50,9 @@ function handlers(V, m) {
     onPedia: () => app.pedia?.open?.("Yields"),
     loadData: (name) => app.loadData(name),
     onDistricts: (list) => {
-      if (cv.model !== m) return;
+      if (cv.model !== m) {
+        return;
+      }
       placeDistricts(m, list);
       app.requestDraw();
     },
@@ -67,10 +76,15 @@ function loadDensity(V, city) {
 // Where the dock opens: the section a link asked for (Districts ›), held through the refresh that
 // re-renders the dock when the density values arrive; else, on that refresh, the same scroll.
 function place(cv, fresh, keepTop) {
-  if (!fresh) cv.jump = cv.section ? { id: cv.section, until: performance.now() + 4000 } : null;
+  if (!fresh) {
+    cv.jump = cv.section ? { id: cv.section, until: performance.now() + 4000 } : null;
+  }
   cv.section = null;
-  if (cv.jump && performance.now() < cv.jump.until) goToSection(cv.dock, cv.jump.id);
-  else if (keepTop) cv.dock.scrollTop = keepTop;
+  if (cv.jump && performance.now() < cv.jump.until) {
+    goToSection(cv.dock, cv.jump.id);
+  } else if (keepTop) {
+    cv.dock.scrollTop = keepTop;
+  }
 }
 
 export function show(V, city, { fit = true, fresh = false } = {}) {
@@ -96,8 +110,33 @@ export function show(V, city, { fit = true, fresh = false } = {}) {
     render(cv.dock, m, handlers(V, m));
     installSwipe(cv.dock, app, () => leave(V, true));
   }
-  if (!same || cv.section) place(cv, fresh, keepTop);
+  if (!same || cv.section) {
+    place(cv, fresh, keepTop);
+  }
 
+  highlightCity(app, cv, m);
+  updateLegend(V, m);
+  // After the caller's own camera move (main.js selectCity(…, {fly: true}) flies to the city right
+  // after calling the panel), so the metro framing wins.
+  if (fit) {
+    queueMicrotask(() => {
+      if (cv.model === m) {
+        fitMetro(app, m);
+      }
+    });
+  }
+  app.hash.update();
+  app.requestDraw();
+  if (!cv.timer) {
+    startAnim(V);
+  }
+  if (!same) {
+    requestAnimationFrame(() => cv.dock?.querySelector(".cv-name")?.focus({ preventScroll: true }));
+  }
+}
+
+// The city's footprint and sites stand out of the dimmed map, in its province's colour.
+function highlightCity(app, cv, m) {
   cv.highlight = {
     cells: new Set(m.footprint),
     resources: new Set(m.sites.map((s) => s.index)),
@@ -105,21 +144,13 @@ export function show(V, city, { fit = true, fresh = false } = {}) {
     color: `rgb(${m.provinceRGB.map((v) => v | 0).join(",")})`,
   };
   app.setHighlight(cv.highlight);
-  updateLegend(V, m);
-  // After the caller's own camera move (main.js selectCity(…, {fly: true}) flies to the city right
-  // after calling the panel), so the metro framing wins.
-  if (fit) queueMicrotask(() => { if (cv.model === m) fitMetro(app, m); });
-  app.hash.update();
-  app.requestDraw();
-  if (!cv.timer) startAnim(V);
-  if (!same) {
-    requestAnimationFrame(() => cv.dock?.querySelector(".cv-name")?.focus({ preventScroll: true }));
-  }
 }
 
 function fitMetro(app, m) {
   const b = m.bbox;
-  if (!b) return;
+  if (!b) {
+    return;
+  }
   const R = app.w.grid.R;
   const mobile = app.isMobile();
   // Room for the city banner above, the lens dock below and the legend at the top left.
@@ -144,10 +175,16 @@ function flyToSite(V, s) {
 export function startAnim(V) {
   const { app, cv, layer } = V;
   stopAnim(V);
-  if (!layer.animates()) return;
+  if (!layer.animates()) {
+    return;
+  }
   cv.timer = setInterval(() => {
-    if (!document.hidden) app.requestDraw();
-    if (!layer.animates()) stopAnim(V);
+    if (!document.hidden) {
+      app.requestDraw();
+    }
+    if (!layer.animates()) {
+      stopAnim(V);
+    }
   }, 40);
 }
 

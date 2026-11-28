@@ -28,14 +28,20 @@ export function ordered(all, cols, sort, query, searchText) {
   const txt = searchText || ((r) => `${r.full || r.name || ""} ${r.name || ""} ${r.sub || ""}`);
   const view = q ? all.filter((r) => txt(r).toLowerCase().includes(q)) : [...all];
   const c = sort && cols.find((x) => x.key === sort.key);
-  if (!c) return view;
+  if (!c) {
+    return view;
+  }
   const dir = sort.dir === "asc" ? 1 : -1;
   const val = c.value || ((r) => r[c.key]);
   return view.sort((a, b) => {
     const va = val(a), vb = val(b);
-    if (isNull(va) || isNull(vb)) return isNull(va) === isNull(vb) ? 0 : isNull(va) ? 1 : -1;
+    if (isNull(va) || isNull(vb)) {
+      return isNull(va) === isNull(vb) ? 0 : isNull(va) ? 1 : -1;
+    }
     const ea = !!a.est?.[c.key], eb = !!b.est?.[c.key];
-    if (ea !== eb) return ea ? 1 : -1;
+    if (ea !== eb) {
+      return ea ? 1 : -1;
+    }
     if (typeof va === "string" || typeof vb === "string") {
       return dir * String(va).localeCompare(String(vb));
     }
@@ -87,8 +93,12 @@ function cellHtml(c, r) {
 /** The # cell: blank under a rankless sort, else the rank, or a dash; an estimate's dash says
  * why (s.unranked). */
 function rankCell(s, rank) {
-  if (!s.numbered) return `<span class="td r rk" role="cell"></span>`;
-  if (rank != null && rank !== "est") return `<span class="td r rk" role="cell">${rank}</span>`;
+  if (!s.numbered) {
+    return `<span class="td r rk" role="cell"></span>`;
+  }
+  if (rank != null && rank !== "est") {
+    return `<span class="td r rk" role="cell">${rank}</span>`;
+  }
   const why = rank === "est" ? s.unranked : "";
   return `<span class="td r rk" role="cell"${why ? ` title="${esc(why)}" aria-label="${esc(why)}"`
     : ""}>–</span>`;

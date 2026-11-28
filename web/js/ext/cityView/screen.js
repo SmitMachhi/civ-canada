@@ -28,7 +28,9 @@ const STOPS = ["wheel", "touchstart", "keydown", "pointerdown"];
  */
 export function goToSection(el, id) {
   const sec = el?.querySelector(`[data-sec="${id}"]`);
-  if (!sec) return false;
+  if (!sec) {
+    return false;
+  }
   const align = () => {
     const nav = el.querySelector(".cv-tabs");
     el.scrollTop = Math.max(0, sec.offsetTop - (nav?.offsetHeight || 0) - 4);
@@ -39,12 +41,24 @@ export function goToSection(el, id) {
   const stop = () => {
     ro?.disconnect();
     ro = null;
-    for (const t of STOPS) el.removeEventListener(t, stop);
+    for (const t of STOPS) {
+      el.removeEventListener(t, stop);
+    }
   };
-  for (const t of STOPS) el.addEventListener(t, stop, { passive: true });
+  for (const t of STOPS) {
+    el.addEventListener(t, stop, { passive: true });
+  }
   if (typeof ResizeObserver === "function") {
-    ro = new ResizeObserver(() => { if (sec.isConnected) align(); else stop(); });
-    for (const c of el.children) ro.observe(c);
+    ro = new ResizeObserver(() => {
+      if (sec.isConnected) {
+        align();
+      } else {
+        stop();
+      }
+    });
+    for (const c of el.children) {
+      ro.observe(c);
+    }
   }
   setTimeout(stop, 4000);
   return true;
@@ -62,8 +76,14 @@ function wireTabs(el) {
   const spy = () => {
     const y = el.scrollTop + nav.offsetHeight + 24;
     let k = 0;
-    secs.forEach((s, j) => { if (s.offsetTop <= y) k = j; });
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 4) k = secs.length - 1;
+    secs.forEach((s, j) => {
+      if (s.offsetTop <= y) {
+        k = j;
+      }
+    });
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 4) {
+      k = secs.length - 1;
+    }
     tabs.forEach((t, j) => t.classList.toggle("on", j === k));
   };
   el.onscroll = spy;
@@ -86,12 +106,16 @@ function wireStatic(el, m, h) {
   // Compare: metric sets and peer links (delegated, the table is re-rendered).
   const cmp = el.querySelector("[data-compare]");
   el.querySelectorAll("[data-set]").forEach((b) => (b.onclick = () => {
-    for (const x of el.querySelectorAll("[data-set]")) x.setAttribute("aria-pressed", x === b);
+    for (const x of el.querySelectorAll("[data-set]")) {
+      x.setAttribute("aria-pressed", x === b);
+    }
     cmp.innerHTML = compareTable(m, b.dataset.set);
   }));
   cmp.addEventListener("click", (e) => {
     const b = e.target.closest("[data-peer]");
-    if (b) h.onPeer(b.dataset.peer);
+    if (b) {
+      h.onPeer(b.dataset.peer);
+    }
   });
 }
 
@@ -99,21 +123,27 @@ function wireStatic(el, m, h) {
 function fillLazy(el, m, h) {
   const czHost = el.querySelector("[data-citizens]");
   h.loadData("citizens").then((data) => {
-    if (!czHost.isConnected) return;
+    if (!czHost.isConnected) {
+      return;
+    }
     czHost.innerHTML = citizensHtml(m, data);
     mountCitizens(czHost, m, data);
   });
   const dHost = el.querySelector("[data-districts]");
   const typeSlot = el.querySelector("[data-ctype]");
   Promise.all([h.loadData("districts"), h.loadData("military")]).then(([dd, mil]) => {
-    if (!dHost.isConnected) return;
+    if (!dHost.isConnected) {
+      return;
+    }
     dHost.innerHTML = districtsHtml(m, dd, mil);
     typeSlot.innerHTML = badgeHtml(m, dd);
     h.onDistricts(dd ? cityDistricts(dd, m.city.id) : []);
   });
   const host = el.querySelector("[data-divisions]");
   h.loadData("divisions").then((data) => {
-    if (host.isConnected) host.innerHTML = divisionsTable(m, data);
+    if (host.isConnected) {
+      host.innerHTML = divisionsTable(m, data);
+    }
   });
 }
 
