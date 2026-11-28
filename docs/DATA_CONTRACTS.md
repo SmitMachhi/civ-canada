@@ -1292,7 +1292,9 @@ About 40 kB.
   "unplaced": [{"rule": "landmark", "name": "Rogers Pass National Historic Site", "visits": 575259,
                 "reason": "no outline or Parks Canada property point has its name"}],
   "not_reported": [{"name": "Gros Morne National Park", "status": "UR"}],   // attendance rows with no count
-  "unmatched": [{"name": "University Health Network", "nserc_cad": 0, "sshrc_cad": 0, "cihr_cad": 5.4e7}],
+  "unmatched": [{"name": "University Health Network", "nserc_cad": 0, "sshrc_cad": 0, "cihr_cad": 5.4e7,
+                 "type": "Hospital" | null, "postsecondary": false | true | null,   // CIHR's type; null: CIHR pays it nothing
+                 "city": "Toronto" | null, "province": "35", "words": ["…"]}],   // city: CIHR's; words: distinctive
   "unmatched_places": ["Rogers Pass National Historic Site"],   // attendance rows no outline or property matches
   "name_joins": [{"council": "sshrc", "name": "Western University (The University of Western Ontario)",
                   "joins": [{"council": "nserc", "name": "The University of Western Ontario"}]}]
@@ -1337,9 +1339,16 @@ About 40 kB.
   cities.json city whose footprint holds the cell. Rules are quoted in the tooltips.
 * `wonders.py` defines `check(web_dir)`: keys, ranks 1..n per rule in value order, cells on Canadian land, kinds within
   their rule, references, every wonder's cell owned by its stated `province`, counts by rule and by province; a NOTE
-  listing every `name_joins` pair; and a FAIL for every `unmatched` row whose total awards reach the last
-  research-university line (the lowest `awards_cad` among the rule's wonders and `unplaced` rows, when those fill the
-  rule's count), on the grounds that a split name is the likely cause.
+  listing every `name_joins` pair; and a FAIL for every group of `unmatched` rows that may be one institution and
+  whose total awards together reach the last research-university line (the lowest `awards_cad` among the rule's
+  wonders and `unplaced` rows, when those fill the rule's count), a split name being the likely cause. A group
+  (`build/wonder_unmatched.py`): rows of the same council-published city when both have one (only CIHR publishes
+  cities), else of the same province or territory, sharing a distinctive word (in under 1% of all recipient names,
+  three letters or more, not a word of a council-published city), taken transitively; a single row is a group of
+  one. Rows whose CIHR `type` is not postsecondary are set aside: a type is postsecondary when most CIHR recipients
+  of that type join a postsecondary file (University and College; not Hospital or Research Institution), read from
+  the data, no hand list; a row CIHR pays nothing has no type and stays in. A NOTE lists the five groups nearest the
+  line with their gap, and the rows set aside by type with the largest of them.
 * Not ported: R1 and medical-school flags, total R&D (no Canadian source), the merged National Mall, curated
   landmarks, `state_note`.
 

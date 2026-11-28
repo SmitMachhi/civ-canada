@@ -9,6 +9,7 @@ from pipeline.build import wonder_check, wonder_univ
 from pipeline.build.resource_place import Placer
 from pipeline.build.wonder_names import bracket_key, name_joins
 from pipeline.build.wonder_rules import rules
+from pipeline.build.wonder_unmatched import distinctive_words
 
 PROJ = {"min_x": 0, "max_y": 0, "margin": 50, "lat1": 50, "lat2": 70, "lat0": 40, "lon0": -96}
 GRID = {"radius": 25, "cols": 6, "rows": 6}
@@ -82,7 +83,13 @@ class JoinTest(unittest.TestCase):
         self.assertEqual(joins, [])
 
 
-def univ_doc(total):
+def urow(name, total, kind=None, city=None, province="24", words=("split",)):
+    return {"name": name, "nserc_cad": total, "sshrc_cad": 0, "cihr_cad": 0, "type": kind,
+            "postsecondary": None if kind is None else kind == "University", "city": city,
+            "province": province, "words": list(words)}
+
+
+def univ_doc(total, rows=None):
     item = {"id": "univ-a-u", "name": "A U", "short": "A U", "kind": "university",
             "rule": "research_university", "rank": 1,
             "metrics": {"awards_cad": 1000, "nserc_cad": 1000, "sshrc_cad": 0, "cihr_cad": 0},
@@ -91,8 +98,8 @@ def univ_doc(total):
     unplaced = [{"rule": "research_university", "name": f"U {i}", "rank": i + 2,
                  "awards_cad": 900, "reason": "no point"} for i in range(19)]
     return {"version": 1, "vintage": {}, "sources": [], "rules": rules(YEARS),
-            "wonders": [item], "unplaced": unplaced, "not_reported": [], "unmatched": [
-                {"name": "Split U", "nserc_cad": total, "sshrc_cad": 0, "cihr_cad": 0}],
+            "wonders": [item], "unplaced": unplaced, "not_reported": [],
+            "unmatched": rows if rows is not None else [urow("Split U", total)],
             "unmatched_places": [], "name_joins": []}
 
 
@@ -108,6 +115,33 @@ class CheckTest(unittest.TestCase):
     def test_unmatched_above_the_line_fails(self):
         world = {"owner": [0, -1], "provinces": [{"pruid": "24"}]}
         fails = [m for lvl, m in run_check(univ_doc(900), world) if lvl == "FAIL"]
-        self.assertTrue(any("name split" in m for m in fails))
-        low = [m for lvl, m in run_check(univ_doc(899), world) if lvl == "FAIL"]
-        self.assertFalse(any("name split" in m for m in low))
+        self.assertTrue(any("several names" in m for m in fails))
+        low = run_check(univ_doc(899), world)
+        self.assertFalse(any("several names" in m for lvl, m in low if lvl == "FAIL"))
+        self.assertTrue(any("Split U $899 ($1 short)" in m for lvl, m in low if lvl == "NOTE"))
+
+    def test_unmatched_parts_of_one_institution_fail_together(self):
+        world = {"owner": [0, -1], "provinces": [{"pruid": "24"}]}
+        both = [urow("Split U North", 500, "University", "Laval"),
+                urow("Split U South", 450, "University", "Laval")]
+        fails = [m for lvl, m in run_check(univ_doc(0, both), world) if lvl == "FAIL"]
+        self.assertTrue(any("Split U South" in m and "North" in m for m in fails), fails)
+        apart = [both[0], urow("Split U South", 450, "University", "Gatineau")]
+        self.assertFalse([1 for lvl, _ in run_check(univ_doc(0, apart), world) if lvl == "FAIL"])
+        other = [both[0], urow("Split Clinic", 450, words=("clinic",))]
+        self.assertFalse([1 for lvl, _ in run_check(univ_doc(0, other), world) if lvl == "FAIL"])
+
+    def test_distinctive_words_are_rare_and_not_cities(self):
+        names = [f"university of place {i}" for i in range(200)] + ["triumf", "laval biotech"]
+        words = distinctive_words(names, ["Laval"])
+        self.assertIn("triumf", words)
+        self.assertIn("biotech", words)
+        self.assertNotIn("university", words)
+        self.assertNotIn("laval", words)
+        self.assertNotIn("of", words)
+
+    def test_a_hospital_is_set_aside_by_its_cihr_type(self):
+        world = {"owner": [0, -1], "provinces": [{"pruid": "24"}]}
+        out = run_check(univ_doc(0, [urow("Big Hospital", 5000, "Hospital")]), world)
+        self.assertFalse([m for lvl, m in out if lvl == "FAIL"])
+        self.assertTrue(any("{'Hospital': 1}" in m for lvl, m in out if lvl == "NOTE"))
