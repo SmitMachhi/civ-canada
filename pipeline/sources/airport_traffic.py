@@ -12,21 +12,20 @@ applicable; F too unreliable), "no value", or "no row" in that year's table with
 year that had a published value. An airport is listed when either table has a row for it in
 its newest year or the one before.
 
-Interim: {year, cargo_year, rule, generic, airports: [{name, province, enplaned, enplaned_prev,
-deplaned, passengers, cargo_t, missing: {count key: {status, last_year}}, icao, aerodrome, cls,
-lat, lon, placed_by}] sorted by enplaned, desc; unplaced: [{name, province, reason}];
-provinces: {province: {enplaned, cargo_t}}}.
+Interim: {year, cargo_year, rule, generic, airports: [{name, names, province, enplaned,
+enplaned_prev, deplaned, passengers, cargo_t, missing: {count key: {status, last_year}}, icao,
+aerodrome, cls, lat, lon, placed_by}] sorted by enplaned, desc; unplaced: [{name, names,
+province, reason}]; provinces: {province: {enplaned, cargo_t}}.
 
 The StatCan tables carry no airport codes: the join to CanVec aerodromes is by name.
 """
 
-import re
-import unicodedata
 import zipfile
 from collections import Counter
 
 from ..core.source import Source, SourceInfo
 from .airport_cells import current, series, values
+from .airport_names import AIRPORT, GENERIC, exactly, words
 from .canvec_transport import FILE as CANVEC, URL as CANVEC_URL, layer, aerodrome
 
 TABLES = {"pax": "23100253", "cargo": "23100254"}
@@ -35,16 +34,17 @@ PAX_KEYS = ("enplaned", "enplaned_prev", "deplaned", "passengers")
 MEASURES = {"Passengers enplaned": "enplaned", "Passengers deplaned": "deplaned",
             "Total, passengers enplaned and deplaned": "passengers",
             "Total, cargo loaded and unloaded": "cargo_t"}
-AIRPORT = {"airport", "aeroport"}
-GENERIC = AIRPORT | {"international", "de", "du", "des", "d", "l"}
 NOT_AIRPORTS = {"Seaplane Base", "Heliport", "Hospital Heliport"}
-RULE = ("Names only, folded to lower-case ASCII words. Among CanVec aerodromes other than "
-        "heliports and seaplane bases, an airport goes to the one whose name has the same words "
-        "once 'airport'/'aéroport' is dropped ('exact name'); failing that, to the one whose name "
-        "and community hold all of its words once the generic words are dropped ('name words'). "
-        "A placement stands only if no other airport of the tables picks that aerodrome. Any "
-        "other airport is listed as unplaced.")
-
+RULE = ("Names only, compared as lower-case ASCII words after folding accents and apostrophe, "
+        "dash and slash variants. A passenger row and a cargo row whose folded names match in "
+        "one province are one airport (the two tables sometimes spell it differently). Among "
+        "CanVec aerodromes other than heliports and seaplane bases, an airport goes to the one "
+        "whose name has the same words once 'airport', 'aéroport', 'regional', 'municipal' and "
+        "'aerodrome' are dropped ('exact name'; where that leaves several, the one that still "
+        "matches with 'regional', 'municipal' and 'aerodrome' kept); failing that, to the one "
+        "whose name and community hold all of its words once the generic words are dropped "
+        "('name words'). A placement stands only if no other airport of the tables picks that "
+        "aerodrome. Any other airport is listed as unplaced.")
 
 def table(text: str, dim: str) -> tuple[int, dict]:
     """(newest year, {GEO: {key: value|None, key + '_prev': ..., 'missing': {key: entry},
@@ -56,20 +56,14 @@ def table(text: str, dim: str) -> tuple[int, dict]:
                   for g, s in cells.items()}
 
 
-def words(name: str, drop: set = GENERIC) -> frozenset:
-    ascii_ = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    return frozenset(re.sub(r"[^a-z0-9]+", " ", ascii_).split()) - drop
-
-
 def place(geos: list[str], aerodromes: list[dict]) -> dict:
     """{GEO: aerodrome or reason string} by RULE; GEO is "<airport>, <province>"."""
     land = [a for a in aerodromes if a["cls"] not in NOT_AIRPORTS]
-    names = [words(a["name"], AIRPORT) for a in land]
     keys = [words(a["name"] + " " + (a["community"] or "")) for a in land]
     hits = {}
     for g in geos:
         name = g.rsplit(", ", 1)[0]
-        exact = [i for i, k in enumerate(names) if k == words(name, AIRPORT)]
+        exact = exactly(list(range(len(land))), lambda i: land[i]["name"], [name], AIRPORT)
         w = words(name)
         loose = [i for i, k in enumerate(keys) if w and w <= k]
         hits[g] = ("exact name", exact) if len(exact) == 1 else ("name words", loose)
@@ -102,20 +96,39 @@ def airports(pax: dict, cargo: dict, aerodromes: list[dict]) -> dict:
     """pax, cargo: table() of each; an airport is listed when either table has it currently."""
     now = {g for t in (pax, cargo) for g, v in t.items() if v["current"]}
     geos = sorted(g for g in now if ", " in g)
-    where = place(geos, aerodromes)
-    placed, unplaced = [], []
+    groups = {}  # (province, words(name)) -> [GEO ...], in geos (sorted) order
     for g in geos:
         name, province = g.rsplit(", ", 1)
-        a = where[g]
+        groups.setdefault((province, words(name)), []).append(g)
+    rows = []  # (names [spellings], province, pax GEO or None, cargo GEO or None)
+    for (province, _), members in groups.items():
+        gp = gc = None
+        if len(members) == 2:
+            a, b = members
+            if a in pax and b not in pax and a not in cargo and b in cargo:
+                gp, gc = a, b
+            elif b in pax and a not in pax and b not in cargo and a in cargo:
+                gp, gc = b, a
+        if gp is not None:
+            rows.append(([gp.rsplit(", ", 1)[0], gc.rsplit(", ", 1)[0]], province, gp, gc))
+        else:
+            for g in members:
+                rows.append(([g.rsplit(", ", 1)[0]], province, g, g))
+    where = place([r[2] for r in rows], aerodromes)
+    placed, unplaced = [], []
+    for names, province, gp, gc in rows:
+        a = where[gp]
         if isinstance(a, str):
-            unplaced.append({"name": name, "province": province, "reason": a})
+            unplaced.append({"name": names[0], "province": province, "reason": a,
+                             "names": names})
             a = {}
-        placed.append({"name": name, "province": province,
-                       **counts(pax.get(g, {}), cargo.get(g, {})),
+        placed.append({"name": names[0], "province": province, "names": names,
+                       **counts(pax.get(gp, {}), cargo.get(gc, {})),
                        "icao": a.get("icao"), "aerodrome": a.get("name"), "cls": a.get("cls"),
                        "lat": a.get("lat"), "lon": a.get("lon"),
                        "placed_by": a.get("placed_by")})
     placed.sort(key=lambda r: (r["enplaned"] is None, -(r["enplaned"] or 0), r["name"]))
+    unplaced.sort(key=lambda r: (r["name"], r["province"]))
     provinces = {g: {"enplaned": pax.get(g, {}).get("enplaned"),
                      "cargo_t": cargo.get(g, {}).get("cargo_t")}
                  for g in sorted(now) if ", " not in g}

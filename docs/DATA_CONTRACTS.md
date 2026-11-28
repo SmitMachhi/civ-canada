@@ -1036,8 +1036,10 @@ country test). About 200 kB.
                 "missing": {"cargo_t": {"status": "no row", "last_year": 2024 | null}}}],  // by enplaned, desc; ids unique
   "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null,
                 "missing": {"enplaned": {"status": "x", "last_year": null}}}]
+                "names": ["Toronto/Lester B Pearson International"],
 }
 ```
+                "names": ["Fort MacKay/Firebag"],
 
 * **Links** join **neighbouring** cells, at least one end on Canadian land (`owner >= 0`) and neither end foreign
   (`owner == -2`). Each CanVec segment in Canada (`ctry_en == "Canada"`) is sampled every 4 km; gaps are filled by a
@@ -1080,7 +1082,10 @@ country test). About 200 kB.
   second step: each part of its name split at "/" is matched the same way; among several aerodromes the one whose
   name has exactly those words wins, else the one of the highest CanVec policy class (National Airports System, Regional-Local, Arctic; other and
   small airports are never ranked against each other) if it is alone, and it is taken only
-  if no other unmatched airport wants the same aerodrome. `placed_by` names the step. No hand-typed table.
+  if no other unmatched airport wants the same aerodrome. `placed_by` names the step. No hand-typed table. A
+  passenger-only and a cargo-only row whose names match after the source's folding (accents, apostrophe, dash and
+  slash variants, dropped airport generics) in one province are one airport; `names` lists the source spellings it
+  was built from — one, or two when merged, the passenger spelling first.
   Anything still unmatched is in `unplaced` with its reason and is never drawn. `enplaned` (passengers enplaned: those
   boarding at the airport, as Statistics Canada counts them), `passengers` (enplaned + deplaned) and `cargo_t` (tonnes loaded + unloaded) are
   StatCan's newest year (`enplaned_prev` the year before); `0` is a published zero. A count with no published figure
