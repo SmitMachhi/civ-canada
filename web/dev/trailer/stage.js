@@ -67,6 +67,19 @@ function appSlice(data, w, cam, state, getLayers) {
   return { app, overlays };
 }
 
+// view.hideAt(x, y) → true drops the banner of every city whose tile is at that css-px spot (the
+// shots use it to keep banners from running under a caption).
+function hiddenCities(S, cam, hideAt) {
+  const g = S.w.grid;
+  return S.state.cities.filter((c) => {
+    if (c.cell == null) {
+      return true;
+    }
+    const [x, y] = cam.toScreen(g.cx(c.cell), g.cy(c.cell));
+    return !hideAt(x, y);
+  });
+}
+
 function draw(S, canvas, view, cv, lens) {
   const { w, cam, state, data, app, layers, overlays, R } = S;
   const st = {
@@ -81,6 +94,9 @@ function draw(S, canvas, view, cv, lens) {
   cam.x = view.x;
   cam.y = view.y;
   cam.fitScale = scale;
+  if (view.hideAt) {
+    st.cities = hiddenCities(S, cam, view.hideAt);
+  }
   const ctx = canvas.getContext("2d");
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = OCEAN_BG;

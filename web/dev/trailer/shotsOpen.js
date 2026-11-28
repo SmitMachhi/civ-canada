@@ -1,8 +1,8 @@
 // The trailer's opening shots: the title over all of Canada, the terrain of the Rockies between
 // Calgary and Kamloops, and the largest city.
-import { titleCard, caption, pulseRing, vignette, darken, win, smooth,
+import { titleCard, caption, pulseRing, vignette, darken, win, smooth, lerp,
     clamp01 } from "./overlays.js";
-import { camAt, between, glide } from "./moves.js";
+import { camAt, between, easeOutQ, glide } from "./moves.js";
 import { money, people, srcLabel } from "./facts.js";
 
 // 1. Title over the whole map, slow push-in. The map is already half lit on frame 0.
@@ -43,25 +43,32 @@ function terrainShot(B) {
 }
 
 // 3. Cities: along the corridor from Kingston into the largest city (cities.json is sorted by
-// population), which ends on the right third, vertically centred.
+// population). The push lands close on its tile, in the clear upper right of the frame, away from
+// the caption block at the bottom left.
 function citiesShot(B) {
   const { F, T, W, H, data, stage } = B;
   const big = data.cities[0];
   const start = F.city("Kingston");
   const CITY_T = T.LENS - T.CITIES;
-  const end = { x: big.x - 60, y: big.y + 10, rpx: 62 };
+  const end = { x: big.x - 83, y: big.y + 9, rpx: 96 };
   // a slow westward drift (km/s) under the whole move, so the camera never parks before the
   // pull-out
-  const DRIFT = -24;
+  const DRIFT = -10;
+  // the position settles early (the city is in place before its caption), the zoom keeps pushing
   const cam = (t) => {
-    const c = camAt({ x: start.x, y: start.y, rpx: 28 }, end, smooth(t / CITY_T));
-    return { ...c, x: c.x + DRIFT * (t - CITY_T) };
+    const k = easeOutQ(t / CITY_T), z = easeOutQ(t / CITY_T);
+    return { x: lerp(start.x, end.x, k) + DRIFT * (t - CITY_T), y: lerp(start.y, end.y, k),
+      rpx: Math.exp(lerp(Math.log(28), Math.log(end.rpx), z)) };
   };
+  const capA = (t) => win(t, 1.3, CITY_T - 0.05, 0.5, 0.4);
+  // while the caption is up, the banners of cities whose tiles lie under it (output px) are held
+  // back, so no plate runs through its words
+  const underCaption = (x, y) => x * stage.dpr < 1150 && y * stage.dpr > 800;
   B.shot({
     id: "cities", t0: T.CITIES, trans: "punch", t1: T.LENS,
-    render: (t) => [{ view: cam(t) }],
+    render: (t) => [{ view: { ...cam(t), hideAt: capA(t) > 0.02 ? underCaption : null } }],
     overlay(ctx, t, frame) {
-      const a = win(t, 1.3, CITY_T - 0.05, 0.5, 0.4);
+      const a = capA(t);
       const [sx, sy] = frame.toScreen(big.x, big.y);
       pulseRing(ctx, sx, sy, frame.cam.scale * stage.R * 1.5 * 2.2, a, t);
       caption(ctx, W, H, {
