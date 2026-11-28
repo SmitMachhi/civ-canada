@@ -1,8 +1,8 @@
-// The share image: the map with a caption strip (emblem and title, the lens and its ramp, the
+// The share image: the map with a caption strip (flag and title, the lens and its ramp, the
 // selection, the data credit and the site address) in a thin gold frame.
 import { drawIcon } from "../icons.js";
 import { kindCaption, lensIconId } from "./shareNames.js";
-import { drawMapleLeaf } from "../ui/emblem.js";
+import { drawFlag } from "../ui/flag.js";
 import { paintCredit } from "./shareCreditLine.js";
 import { drawEstIcon, estLabel } from "../ui/estimate.js";
 import { SANS, SERIF, fit, spaced } from "./shareText.js";
@@ -51,25 +51,22 @@ function paintStrip(ctx, y0, imgH) {
   ctx.fillRect(0, y0 + 7, IMG_W, 1);
 }
 
-/** Emblem and title on the caption's centre line cy. */
+/** The flag and title on the caption's centre line cy. */
 function paintTitle(ctx, cy) {
-  const ex = 64;
-  for (const [r, fill] of [[30, "#120d06"], [28, "#c9a45c"], [24.5, "#a5262c"]]) {
-    ctx.beginPath();
-    ctx.arc(ex, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
-  drawMapleLeaf(ctx, ex, cy, 34, "#f8f0d8");
+  const fh = 56, fx = 36, fy = cy - 34;
+  ctx.fillStyle = "#120d06"; // a dark keyline so the white square holds against the strip
+  ctx.fillRect(fx - 2, fy - 2, 2 * fh + 4, fh + 4);
+  drawFlag(ctx, fx, fy, fh);
+  const tx = fx + 2 * fh + 22;
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#ecd08e";
   ctx.font = `bold 36px ${SERIF}`;
   spaced(ctx, 5);
-  ctx.fillText("CANADA", 112, cy + 2);
+  ctx.fillText("CANADA", tx, cy + 2);
   spaced(ctx, 0);
   ctx.fillStyle = "#b9ab88";
   ctx.font = `italic 17px ${SERIF}`;
-  ctx.fillText("A strategy-map atlas of the real economy", 114, cy + 28);
+  ctx.fillText("A strategy-map atlas of the real economy", tx + 2, cy + 28);
 }
 
 /** The lens's colours: a ramp with its end values, or one band per category. */

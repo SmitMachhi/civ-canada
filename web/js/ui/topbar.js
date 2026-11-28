@@ -32,8 +32,8 @@ export function renderTopbar(nation) {
   document.getElementById("turn").innerHTML = turn;
 }
 
-// Phones scroll the whole bar sideways. Mark which ends have more to show (.more-l / .more-r) so
-// CSS can fade them: without a cue the yields look cut off after the second or third value.
+// The narrowest phones scroll the whole bar sideways. Mark which ends have more to show
+// (.more-l / .more-r) so CSS can fade them: without a cue the bar looks cut off.
 function watchBarOverflow(bar) {
   if (!bar || bar.dataset.overflowWatch) {
     return;
