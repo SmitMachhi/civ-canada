@@ -461,6 +461,14 @@ class CheckTest(unittest.TestCase):
             [k + 1 if k >= 1 else k for k in s] for s in wi["division_samples"]]
         interim["census_population"]["data"]["divisions"]["1002"] = pop
 
+    def test_city_on_another_province_fails(self):
+        """Cell 1 is land of province 11; the first city's principal CSD is in province 10."""
+        web, interim = dataset()
+        web["cities.json"][0]["cell"] = 1
+        web["cities.json"][0]["footprint"] = [1, 13]
+        fails = levels(run_check(web, interim, builder_checks_=[]), "FAIL")
+        self.assertTrue(any("another province than its principal" in m for m in fails))
+
     def test_capital_on_another_division_fails(self):
         """The capital keeps its province but shows a division that is not its principal CSD's."""
         web, interim = dataset()
