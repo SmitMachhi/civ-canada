@@ -8,13 +8,13 @@ import { drawPeaceTower } from "./peaceTower.js";
 
 /**
  * The hill's unit q and its ground: a square of half size `half` round the hex centre, and the
- * lawn ("mall") running from it along A (km).
+ * lawn running from it along A (km).
  */
 export function hillExtent(R, Rpx) {
   // grows a bit when zoomed out, to stay legible
   const q = R * 0.1 * Math.max(1, Math.min(1.5, 26 / Rpx));
   return {
-    q, half: q * 2.9, mallFrom: q * 2.9, mallTo: Math.min(R * 0.78, q * 8.5), mallHalf: q * 1.05,
+    q, half: q * 2.9, lawnFrom: q * 2.9, lawnTo: Math.min(R * 0.78, q * 8.5), lawnHalf: q * 1.05,
   };
 }
 
@@ -22,8 +22,8 @@ export function hillExtent(R, Rpx) {
 export function reservedByHill(u, v, L, C) {
   const h = L * 0.5;
   const inSq = Math.abs(u) - h < C.half && Math.abs(v) - h < C.half;
-  const inMall = u + h > C.mallFrom && u - h < C.mallTo && Math.abs(v) - h < C.mallHalf;
-  return inSq || inMall;
+  const inLawn = u + h > C.lawnFrom && u - h < C.lawnTo && Math.abs(v) - h < C.lawnHalf;
+  return inSq || inLawn;
 }
 
 /** Items to draw in depth order for the hill: [{y, draw()}]. */

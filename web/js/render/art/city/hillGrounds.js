@@ -13,18 +13,18 @@ export function paintHillGround(p, C) {
   const [bx, by] = iso(-C.half + bw / 2, 0);
   fillPoly(g, foot(bx, by, bw / 2, C.half), css(shade(P.park, -0.22)));
   // the lawn out to the street
-  const mu = (C.mallFrom + C.mallTo) / 2, mh = (C.mallTo - C.mallFrom) / 2;
+  const mu = (C.lawnFrom + C.lawnTo) / 2, mh = (C.lawnTo - C.lawnFrom) / 2;
   const [mx, my] = iso(mu, 0);
-  fillPoly(g, foot(mx, my, mh, C.mallHalf), css(P.lawn));
+  fillPoly(g, foot(mx, my, mh, C.lawnHalf), css(P.lawn));
   // the forecourt in front of the Centre Block and the walk on the axis
   const [fx, fy] = iso(q * 1.3, 0);
   fillPoly(g, foot(fx, fy, q * 0.3, q * 1.7), css(P.plazaInner));
-  line(p, [q * 1.5, 0], [C.mallTo, 0], Math.max(p.px(1), q * 0.28), css(P.path));
+  line(p, [q * 1.5, 0], [C.lawnTo, 0], Math.max(p.px(1), q * 0.28), css(P.path));
   if (p.detail >= 1) {
     // the low stone wall along the street, open at the gates on the axis
-    const w = Math.max(p.px(0.8), q * 0.1), u = C.mallTo - q * 0.1;
+    const w = Math.max(p.px(0.8), q * 0.1), u = C.lawnTo - q * 0.1;
     for (const sv of [-1, 1]) {
-      line(p, [u, sv * q * 0.25], [u, sv * C.mallHalf], w, css(P.kerb));
+      line(p, [u, sv * q * 0.25], [u, sv * C.lawnHalf], w, css(P.kerb));
     }
   }
 }
@@ -47,7 +47,7 @@ export function hillGroundItems(p, C) {
     const [x, y] = iso(u, v);
     items.push({ y, draw: () => draw(x, y) });
   };
-  const fu = C.mallFrom + (C.mallTo - C.mallFrom) * 0.35;
+  const fu = C.lawnFrom + (C.lawnTo - C.lawnFrom) * 0.35;
   at(fu, 0, (x, y) => drawFlame(p, x, y, q));
   if (p.detail < 1) {
     return items;
@@ -65,7 +65,7 @@ export function hillGroundItems(p, C) {
     for (const u of [-1.3, 0, 1.3, 2.4]) {
       at(u * q, sv * q * 2.72, (x, y) => p.tree(x, y, r));
     }
-    at(C.mallTo - q * 0.45, sv * C.mallHalf * 0.8, (x, y) => p.tree(x, y, r));
+    at(C.lawnTo - q * 0.45, sv * C.lawnHalf * 0.8, (x, y) => p.tree(x, y, r));
   }
   return items;
 }

@@ -6,9 +6,9 @@ import { P, fillPoly, foot, up } from "./iso.js";
 
 /** The tower standing on the ground at screen (x, y); q is the hill's unit (hillExtent). */
 export function drawPeaceTower(p, x, y, q) {
-  // about 1:6 slender, three times the height of the range; floors keep it a spike when far
-  const t = Math.max(q * 0.17, p.px(1.1)), H = Math.max(q * 2.7, p.px(8));
-  const hs = Math.max(q * 1.1, p.px(4.5));
+  // about 1:6 slender, three times the height of the range. Heights stay in q (no px floors) so
+  // the flag stays under the city's name plate when zoomed out (banner/place.js).
+  const t = Math.max(q * 0.17, p.px(1.1)), H = q * 2.7, hs = q * 1.1;
   const F = foot(x, y, t, t);
   p.shadow(F, H + hs * 0.5);
   const top = p.box(F, 0, H, P.sandstone);
@@ -69,8 +69,8 @@ function pinnacles(p, top, q) {
 /** The flagpole on the spire's tip and the flag: red, white with a red maple leaf, red. */
 function flag(p, tip, q) {
   const g = p.g;
-  const w = Math.max(q * 0.34, p.px(2.6)), h = w / 2;
-  const [fx, fy] = up(tip, Math.max(q * 0.1, p.px(0.6)) + h);
+  const w = Math.max(q * 0.34, p.px(2)), h = w / 2;
+  const [fx, fy] = up(tip, q * 0.1 + h);
   g.beginPath();
   g.moveTo(tip[0], tip[1] + p.px(0.5));
   g.lineTo(fx, fy);
