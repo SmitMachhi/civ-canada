@@ -354,7 +354,8 @@ published ones; the browser never sums cities into them. An estimated GDP is sho
                  "territory": false}],  // 13; postal: pipeline/build/postal.py
   "rules": {"postal": "…"},  // where the two-letter codes come from
   "divisions": [{"cduid": "1001", "name": "Division No.  1"}],   // 293, sorted by cduid
-  "rivers":   [{"name": "Mackenzie", "rank": 1, "pts": [x0, y0, x1, y1, ...]}]   // clipped to the map
+  "rivers":   [{"name": "Mackenzie" | null, "rank": 1, "pts": [x0, y0, x1, y1, ...]}]   // clipped to the map;
+                     // name null where Natural Earth names no river (10 of 80); the app draws no name
 }
 ```
 
@@ -539,7 +540,7 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   "banners": {"ranks": [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]], "lifts": 3},
   "economy_scatter": {"min_population": 250000},
   "gdp_ranks": {"keys": ["gdp", "gdp_per_capita", "gold"], "unranked": "not ranked: estimate"},
-  "descriptions": {"gdp_per_capita": "...", "pop_status": "..."},   // text of a field the browser shows, from the builder
+  "descriptions": {"gdp_per_capita": "...", "pop_status": "...", "rent_burden": "..."},   // text of a field the browser shows, from the builder
   "sources": ["statcan_boundaries", "sac_2021", "census_population", "cgndb", "…"]   // cities.json's too
 }
 ```
@@ -764,12 +765,12 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
 ```jsonc
 {
   "vintage": "2021 Census",
-  "fields": [{"key": "population", "label": "Population", "format": "int", "unit": "people",
+  "fields": [{"key": "population", "label": "Population", "format": "int", "unit": "people" | null,   // null: a share or text column
               "higher_is": "neutral", "source": "census_population", "description": "..."}],   // column order
   "columns": ["cduid", "name", "province", "population", "land_km2", "density", "income", "home_value",
               "low_income", "median_age", "immigrants", "french", "indigenous", "bachelors", "broadband", "commute",
               "homeownership", "wellbeing", "health_fair_poor", "mental_fair_poor", "mood_disorder", "provider", "faith",
-              "faith_tradition", "forest", "crop", "developed", "cma", "cell"],
+              "faith_tradition", "disasters", "forest", "crop", "developed", "cma", "cell"],
   "rows": [["1001", "Division No.  1", "10", 270348, 9198.6, 29.4, 87000, 290000, 0.112, ...]]
 }
 ```
@@ -779,7 +780,7 @@ Loaded on demand (`app.loadDivisions()`): the City View's division table and the
 * Each column that has a lens holds exactly the lens's per-division value ("Division lenses (L6)"): `income`,
   `home_value` (lens `home`), `low_income`, `median_age` (lens `age`), `immigrants`, `french`, `indigenous`,
   `bachelors`, `broadband`, `commute`, `homeownership`, `wellbeing` (with its three converted CCHS shares as 0..1), `faith`,
-  `faith_tradition` (the category id).
+  `faith_tradition` (the category id), `disasters` (located events counted in the division).
 * `provider` carries `"estimate": ["provider_regions"]`, the lens of that name's value.
 * The four health columns' `fields[j]` carry `"estimate": ["health_regions"]` ("Estimates"): they are converted
   from health regions.
@@ -977,11 +978,12 @@ Districts (fixed ids, in this order; NAICS 2017 codes as the census publishes th
   the strongest such). Label: the speciality's nickname (`labels[sub]`) when that speciality has LQ ≥ 3, else the
   district's: Knowledge city, Finance city, Factory town, Port city, Arts city, Resort city, Air hub, Government
   town, Military town, Utility town. A Government plaza in the national capital (cities.json `capital`) is "Capital
-  city". null when no district passes ("diversified").
+  city"; in a provincial or territorial seat of government (cities.json `seat`, nation.json `rules.seat`) whose
+  Government plaza is labelled by its provincial and territorial speciality (912), it is "Seat of government"
+  (upstream's state-capital label; six cities in 2021). null when no district passes ("diversified").
 * Not ported, no source: wages and average pay, year-over-year change, ownership (`own`; only the level of government
   exists, as codes), suppression fields (the table has no suppressed cells; a null count makes the value null),
-  "Seat of government" (upstream's hand-typed state capitals; no fetched file marks provincial capitals), the IPEDS
-  "College town" fallback (it covered BLS withholding, which this table does not do), "Space city".
+  the IPEDS "College town" fallback (it covered BLS withholding, which this table does not do), "Space city".
 * **Cities**: every cities.json id. A fill city (a CSD: Iqaluit) is **null**: no fetched table has 4-digit industry
   counts for a census subdivision (the Census Profile has the 20 sectors only).
 * **Divisions**: every cduid of world.json, same rule without the Harbour water test (`rule.division_note`).
@@ -1046,7 +1048,7 @@ country test). About 200 kB.
   (`classif_en == "Main"`), 1 = every
   other track whose owner class (`owncls_en`) is Class 1 Carrier, Passenger Carrier or Commuter Rail; short-line,
   regional and tourist railways are left out. The browser draws tier 1 only when zoomed in. The network is CanVec's
-  2019 file at 1:1M: map art, not traffic.
+  files of 2018-07-20 at 1:1M: map art, not traffic.
 * **Ports** (`infra_ports.py`, `rules.ports`): Natural Earth's 1:10m ports (public domain). Country test: a port is
   Canadian when it lies within 0.5 km of Canadian land (`statcan_boundaries`, 2021 cartographic boundaries) or nearer
   to it than to any other country's land (`natural_earth` 1:50m countries); the 0.5 km clause settles border rivers,
@@ -1072,8 +1074,8 @@ country test). About 200 kB.
   name has exactly those words wins, else the one of the highest CanVec policy class (National Airports System, Regional-Local, Arctic; other and
   small airports are never ranked against each other) if it is alone, and it is taken only
   if no other unmatched airport wants the same aerodrome. `placed_by` names the step. No hand-typed table.
-  Anything still unmatched is in `unplaced` with its reason and is never drawn. `enplaned` (passengers enplaned, the
-  FAA-enplanement equivalent), `passengers` (enplaned + deplaned) and `cargo_t` (tonnes loaded + unloaded) are
+  Anything still unmatched is in `unplaced` with its reason and is never drawn. `enplaned` (passengers enplaned: those
+  boarding at the airport, as Statistics Canada counts them), `passengers` (enplaned + deplaned) and `cargo_t` (tonnes loaded + unloaded) are
   StatCan's newest year (`enplaned_prev` the year before); `0` is a published zero. A count with no published figure
   is `null` and has an entry in `missing` (exactly the null counts; for `unplaced`, `enplaned` only):
   `{status, last_year}`, status = the publisher's symbol on that year's row (`x` suppressed, `..` not available, `...`
@@ -1081,7 +1083,8 @@ country test). About 200 kB.
   table has no row for it), and `last_year` = for `"no row"` only, the newest earlier year with a published value, else
   `null`. Only `x` reads "withheld"; the app says each other case as it is (`airportMissing.js`). An airport is listed
   when either table has a row for it in its newest year or the one before. `class` is
-  CanVec's airport class (no FAA hub equivalent exists).
+  CanVec's airport policy class; no Canadian table sizes airports by traffic, so upstream's hub tiers have no
+  counterpart.
 * An airport's `cell` is the Canadian land cell at its point, else the nearest within 2 rings (a port's: the rule
   above); `x`/`y` stay the true position. The hex is only where the site is drawn: `division` and `cma` describe the
   true point (`infra_where.py`). `division` = the 2021 census division of the site's own province or territory whose
@@ -1278,7 +1281,7 @@ About 40 kB.
                "kind": "natural|monument|coastal|university", "rule": "national_park", "rank": 1,
                "metrics": {"visits": 4558171, "year": "2025-26", "area_km2": 6641.0, "type": "National Park"},
                // landmark: {visits, year, type (outline type or null)}; university: {awards_cad, nserc_cad,
-               // sshrc_cad, cihr_cad, years, enrolment (PSIS total or null), enrolment_year}
+               // sshrc_cad, cihr_cad, years, enrolment (PSIS total or null), enrolment_year (null with it)}
                "x": …, "y": …, "cell": …, "cells": [..] | null,   // national parks: land hexes whose centre the
                                                                   // outline covers (protected land)
                "province": "48", "division": "4815", "cma": "…" | null,
