@@ -8,14 +8,9 @@ import { selectBox } from "../core/controls.js";
 import { section, sourcesHtml, tiles } from "../core/view.js";
 import { advIcon } from "../core/dom.js";
 import { gdpPerPerson } from "../../../ui/infoPanel.js";
+import { GDP_ICON } from "../../../ui/report/stats.js";
 import { cityMap, leaders } from "./economyCities.js";
 import { specialisation } from "./economySpec.js";
-
-const IND_ICON = { BS210: "i-mining", BS220: "i-utilities", BS3A0: "i-manufacturing",
-  BS410: "i-wholesale", BS4A0: "i-retail", BS4B0: "i-transportation", BS510: "i-information",
-  BS5B0: "i-finance", BS540: "i-professional", BS560: "i-admin", BS620: "i-health",
-  GS620: "i-health", BS720: "i-accommodation", BS810: "i-other", GS911: "i-public_admin",
-  GS912: "i-public_admin", GS913: "i-public_admin", GS914: "i-public_admin" };
 
 function headline(E) {
   const { nation, nat } = E;
@@ -51,7 +46,7 @@ function industryRows(E, geo) {
   return (E.nation.gdp_industries || []).filter((i) => fin(by[i.code]))
     .sort((a, b) => by[b.code] - by[a.code]).map((i) => ({ key: i.code, label: i.name,
       value: by[i.code], text: money(by[i.code]), sub: pct(by[i.code] / tot),
-      icon: advIcon(IND_ICON[i.code]), sector: i.sector, plain: i.sector ? null : i.no_sector }));
+      icon: advIcon(GDP_ICON[i.code]), sector: i.sector, plain: i.sector ? null : i.no_sector }));
 }
 
 /** Why the plain rows have no city ranking: nation.json's reasons, each with its rows. */

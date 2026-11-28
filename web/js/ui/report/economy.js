@@ -3,7 +3,7 @@
 import { compact, dollars, money, pct } from "../../format.js";
 import { DISTRICT_ICON, labourForce } from "../infoPanel.js";
 import { rank } from "./rank.js";
-import { METRO_MIN, fin, industryIcon, industryLabel, ratio } from "./stats.js";
+import { METRO_MIN, fin, gdpIcon, industryIcon, industryLabel, ratio } from "./stats.js";
 
 const GDP_ROWS = 8; // industries shown before "Show all"
 
@@ -30,8 +30,9 @@ export function reportGold(rep, nation, n, st, metros) {
     .map(([k, v]) => {
       const { label, full } = industryLabel(nation, k, true);
       const s = ratio(v, rep.total);
+      const sector = (nation.gdp_industries || []).find((i) => i.code === k)?.sector;
       return {
-        label, full, iconId: industryIcon(k), emoji: DISTRICT_ICON[k] || "•", value: v,
+        label, full, iconId: gdpIcon(k), emoji: DISTRICT_ICON[sector] || "•", value: v,
         text: money(v), sub: s != null ? pct(s) : "",
       };
     });
