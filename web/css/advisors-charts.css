@@ -48,7 +48,9 @@
 /* stacked bars */
 .csl-stack { display: flex; flex-direction: column; gap: 1px; }
 .csl-srow {
-  display: grid; grid-template-columns: 112px minmax(0, 1fr) 62px; gap: 8px; align-items: center;
+  /* --vl: a chart with longer values (events · dead) widens the value column for every row */
+  display: grid; grid-template-columns: 112px minmax(0, 1fr) var(--vl, 62px); gap: 8px;
+  align-items: center;
   width: 100%; text-align: left; background: none; border: 1px solid transparent;
   border-radius: 3px; color: var(--ink); padding: 2px 4px; cursor: pointer; font-size: 12px;
 }
@@ -63,7 +65,9 @@
 }
 .csl-srow .st i { display: block; height: 100%; box-shadow: inset -1px 0 0 rgba(0,0,0,.35); }
 .csl-srow .st i:hover { filter: brightness(1.35); }
-.csl-srow .vl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.csl-srow .vl {
+  text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap;
+}
 /* share bar */
 .csl-share-bar {
   display: flex; height: 18px; border-radius: 3px; overflow: hidden;
@@ -152,5 +156,7 @@
 /* phones: these base rules live here, after their base rule */
 @media (max-width: 700px) {
   .csl-swatches { grid-template-columns: 1fr; }
-  .csl-srow { grid-template-columns: 90px minmax(0, 1fr) 56px; }
+  .csl-srow { grid-template-columns: 90px minmax(0, 1fr) var(--vl, 56px); }
+  /* a long label wraps rather than cutting off its share (.sub) */
+  .csl-bar .lb { white-space: normal; overflow-wrap: anywhere; }
 }

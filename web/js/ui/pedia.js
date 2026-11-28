@@ -32,6 +32,11 @@ function trapTab(modal, card) {
   });
 }
 
+/**
+ * The Almanac → {open(page, at?), close, isOpen}. `at` is the id of an element on the page to
+ * scroll to (the lens picker's "Why ›"). A phone's nav is one scrolling row, so open() brings the
+ * current page's tab out from under the close button.
+ */
 export function initPedia(data) {
   const modal = document.getElementById("pedia");
   const card = modal.querySelector(".modal-card");
@@ -67,10 +72,12 @@ export function initPedia(data) {
   trapTab(modal, card);
 
   return {
-    open(page = "About this map") {
+    open(page = "About this map", at = null) {
       if (modal.hidden) restoreFocus = document.activeElement;
       show(page);
       modal.hidden = false;
+      nav.querySelector("button.active")?.scrollIntoView?.({ block: "nearest", inline: "center" });
+      if (at) body.querySelector(`#${CSS.escape(at)}`)?.scrollIntoView({ block: "start" });
       (nav.querySelector("button.active") || card.querySelector("[data-close]"))?.focus();
     },
     close,

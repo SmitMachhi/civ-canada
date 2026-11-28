@@ -135,7 +135,7 @@ export function wirePicker(D) {
     if (e.target.closest(".lp-close")) return closePicker(D);
     if (e.target.closest(".lp-why")) {
       closePicker(D, false);
-      return D.opts.onPedia?.();
+      return D.opts.onPedia?.("lens-omitted"); // the reasons, not the top of the Lenses page
     }
     const b = e.target.closest("button[data-id]");
     if (!b) return;

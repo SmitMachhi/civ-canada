@@ -59,21 +59,27 @@ export function wellbeing(C) {
 
 export function disasters(C, dis) {
   const provs = C.data.levels.provinces;
-  const body = section(C.el, { title: "Disasters", kicker: dis.vintage, note: Object.values(
-    dis.notes || {}).map((t) => esc(t)).join(" ") + " Click a province to open it." });
+  // the costs note is said once, in the Disaster costs section below
+  const notes = Object.entries(dis.notes || {}).filter(([k]) => k !== "costs");
+  const body = section(C.el, { title: "Disasters", kicker: dis.vintage, note: notes.map(
+    ([, t]) => esc(t)).join(" ") + " Click a province to open it." });
   const groups = (dis.groups || []).map((g, i) => ({ key: g.id, label: g.id,
     color: ["#4f9a86", "#c9a43a", "#c2463d"][i] || "#999" }));
-  const rows = provs.rows.map((r) => ({ key: r.key, label: r.name, row: r,
-    parts: dis.provinces?.[r.key]?.by_group || {}, total: dis.provinces?.[r.key]?.events,
-    text: `${int(dis.provinces?.[r.key]?.events)} · ${int(dis.provinces?.[r.key]?.dead)} `
-      + (dis.labels?.dead || "") }))
-    .filter((r) => fin(r.total)).sort((a, b) => b.total - a.total);
+  // the bar carries the short counts; what "dead" means is said once under the bars
+  const rows = provs.rows.map((r) => {
+    const p = dis.provinces?.[r.key];
+    return { key: r.key, label: r.name, row: r, parts: p?.by_group || {}, total: p?.events,
+      text: `${int(p?.events)} · ${int(p?.dead)} dead` };
+  }).filter((r) => fin(r.total)).sort((a, b) => b.total - a.total);
   C.disStacks = stackedBars(body, { rows, keys: groups, fmt: (v) => `${int(v)} events`,
     ariaLabel: "Disaster database events by province",
     onHover: (x) => C.link.hover(x ? rowsHighlight(provs, [x.row.row], { dim: true }) : null),
     onClick: (x) => provs.focus(x.row.row) });
+  C.disStacks.el.style.setProperty("--vl", "9.6em");
   const n = dis.national || {};
-  body.insertAdjacentHTML("beforeend", `<p class="csl-note">${int(n.events)} events in all, `
+  const dead = dis.labels?.dead ? `Each bar: events · ${esc(dis.labels.dead)}. ` : "";
+  body.insertAdjacentHTML("beforeend", `<p class="csl-note">${dead}${int(n.events)} events `
+    + "in all, "
     + `${int(n.mapped)} drawn at a published point (switch on Disasters in the Map menu); `
     + `${int(n.international)} abroad and ${int(n.no_province)} with no province.</p>`);
 }
