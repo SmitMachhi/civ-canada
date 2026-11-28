@@ -262,7 +262,8 @@ FAILs on an empty `attribution`.
   force by industry (all), 2262..2281 its 20 NAICS 2017 sectors (`build/yields.py` `INDUSTRIES`). `metro_gdp`:
   `{year, nation, provinces: {pruid: CAD}, cmas: {CMAUID: CAD}}` (Ottawa - Gatineau's two parts added).
   `census_population`: `{nation, provinces, divisions, csds: {code: int|null}, names: {csduid: name}}`.
-  `cma_estimates`: `{areas: {CMAUID: {year: int|null}}}`, whole CMAs (`2021S0503`) and CAs (`2021S0504`) only.
+  `cma_estimates`: `{areas: {CMAUID: {year: int|null}}, canada: {year: int|null}, status: {year: "preliminary"},
+  status_note}`, whole CMAs (`2021S0503`) and CAs (`2021S0504`), and Canada (`2021A00001124`) apart.
 
 ## Estimates
 
@@ -319,7 +320,8 @@ province's whole GDP shared among all its cities and rest) against their publish
 p90_abs_error, worst: [[name, error]]}`; the method text states the median and 90th percentile and the year gap (GDP
 2022, census 2021). The build refuses a median absolute error above 20%. `check` FAILs on a non-CMA city with GDP
 and no flag, a CMA (`metro`) with the flag, or totals that do not add up. National and provincial figures stay the
-published ones; the browser never sums cities into them.
+published ones; the browser never sums cities into them. An estimated GDP is shown, never ranked (nation.json
+`gdp_ranks`).
 
 ## world.json
 
@@ -394,15 +396,32 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   last job was in that sector), the four worker yields, `median_income` (household, income year 2020), `median_rent`
   (median monthly shelter cost of renters), `home_value` (median dwelling value), `unemployment` (unemployed ÷ labour
   force) and `rent_burden` (12 × the median shelter cost of renter households ÷ the median income of all
-  households, owners included: two medians of different households, so it is not renters' own burden);
+  households, owners included: two medians of different households, so it is not renters' own burden; and a year
+  apart, income in 2020 against shelter costs reported in the 2021 Census. The fetched Census Profile files carry
+  codes only, no definitions, so the text, nation.json `descriptions.rent_burden`, quotes the two characteristic
+  names and states the years);
   `metro_gdp` for `gdp`/gold (`gdp_year` 2022): published for the 41 CMAs; for every other city an estimate,
   method `gdp_share` (row flag `"estimates": {"gdp": ["gdp_share"]}`, "Estimates" below), which also covers the gold
-  yield, GDP per person, a share of Canada's GDP and the `gdp`/`gdp_per_capita` ranks derived from it. `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
+  yield, GDP per person and a share of Canada's GDP; such a city has no `gdp`, `gdp_per_capita` or `gold` rank
+  (nation.json `gdp_ranks`). `growth` = population 2021 ÷ population 2016 − 1, `growth_years` [2016, 2021] (both
   counts on 2021 boundaries); null beyond ±25%. `pop_series` (cities only): `{year (string): population}` of
   `cma_estimates` (Table 17-10-0148-01, July 1 estimates on 2021 boundaries, the whole CMA or CA row, all genders
   and ages) for every year from nation.json `year` (the census year) to the latest; a year with a null symbol is
   null; the field is null for an area the table does not publish. They are estimates, so the 2021 value is not the
-  census `population`. `gdp_by_industry` is null (no GDP by industry for CMAs). A field with no Canadian
+  census `population`. `pop_status` (null exactly when `pop_series` is): `{year: "preliminary"}` for the years
+  of the series the publisher marks preliminary, read from the table (a "p" STATUS symbol, empty in this release)
+  and from its metadata note ("… and preliminary postcensal for 2025"; `cma_estimates` `status`, the note quoted in
+  `status_note` and nation.json `descriptions.pop_status`); the build raises if no single note names those years
+  or the latest is not the table's latest year. A preliminary figure is published, not an estimate: no estimate
+  mark. The City View prints the word after the sparkline's last value and its tooltip, and beside the
+  population heading and growth figure that use it. `gdp_by_industry` is null (no GDP by industry for CMAs).
+* **`gdp_per_capita`** (cities and nation.json `nation`, `build/yields.py` `per_capita`): `gdp` ÷ the July 1
+  population estimate of `gdp_year` (`pop_series`, or `cma_estimates` `canada` for the nation), rounded to whole
+  dollars, as note 2 of Table 36-10-0468 advises (it names 17-10-0135, which 17-10-0148 replaces); null where that
+  year's estimate is missing (Iqaluit, a census subdivision), never divided by a count of another year. Text:
+  nation.json `descriptions.gdp_per_capita`. A province has no such field (no provincial rows in 17-10-0148), so
+  its GDP per person stays GDP ÷ the 2021 Census count and says so. `check` FAILs on a city value that is not that
+  quotient. The `gdp_per_capita` rank ranks this field. A field with no Canadian
   source for an area is `null`, never `0`, and `check` accepts that null.
 * **`total_income`** (`yields.total_income`), **`total_income_year`** (2020): every city's total income of people
   aged 15+ in private households = Census Profile 127 (number of total income recipients) × 128 (their average total
@@ -410,8 +429,12 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   so no estimate flag; null (never 0) when either cell is null or suppressed. `check` FAILs on a value that is not a
   positive int. Shown as "Total income" in the city panel, the City View economy section, the Economy advisor's
   leading cities table and the Explorer's cities level.
-* **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest, `null` where the value is null; the 5 cities
-  closest in population by |log(p / q)|).
+* **`ranks`**, **`peers`**: as upstream (rank among all cities, 1 = highest; equal values share a rank and the next
+  one skips, standard competition ranking, `build/ranking.py`, nation.json `rules.ranks`: census counts are
+  randomly rounded to a multiple of 5, so ties are common; `check` FAILs on a rank that is not 1 + the number of
+  higher values; `null` where the value is null, and for
+  nation.json `gdp_ranks.keys` also where the GDP is an estimate; the 5 cities closest in population by
+  |log(p / q)|).
 * Rules for `principal`, `x`/`y`, `cell`, `footprint`, `capital`: "5. Metro equivalent" above.
 * **`seat`** (`build/seats.py`, nation.json `rules.seat`): the 13 provincial and territorial capitals of Natural
   Earth's populated places (`natural_earth_places`, feature class "Admin-1 capital"). Each place takes the province or
@@ -426,7 +449,7 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
 ## provinces.json
 
 A list in world.json `provinces` order (13 rows), each with `pruid`, `abbr`, `name`, `territory`, the same economic
-fields as a city, the GDP-by-industry fields (nation.json "GDP by industry"), `growth`/`growth_years`, `ranks: {yieldKey: 1..13 | null}` (1 = largest), and `label: {x, y, angle,
+fields as a city, the GDP-by-industry fields (nation.json "GDP by industry"), `growth`/`growth_years`, `ranks: {yieldKey: 1..13 | null}` (1 = largest, competition ranks as cities.json), and `label: {x, y, angle,
 size}` (never null: every province owns land cells; the 14 km minimum may exceed PEI, so the frontend clamps). Also:
 
 ```jsonc
@@ -510,10 +533,13 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
               "unit": "labour_force|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
   "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "...",
-            "fill": "...", "centre": "...", "specialty": "...", "banners": "...", "economy_scatter": "..."},
+            "fill": "...", "centre": "...", "specialty": "...", "banners": "...", "economy_scatter": "...",
+            "seat": "...", "gdp_ranks": "...", "ranks": "..."},
   "specialty": {"min_share": 0.02, "min_lq": 1.15},   // the banner badge rule the browser applies
   "banners": {"ranks": [[5, 10], [8, 18], [14, 36], [24, 60], [40, 100], [70, 140]], "lifts": 3},
   "economy_scatter": {"min_population": 250000},
+  "gdp_ranks": {"keys": ["gdp", "gdp_per_capita", "gold"], "unranked": "not ranked: estimate"},
+  "descriptions": {"gdp_per_capita": "...", "pop_status": "..."},   // text of a field the browser shows, from the builder
   "sources": ["statcan_boundaries", "sac_2021", "census_population", "cgndb", "…"]   // cities.json's too
 }
 ```
@@ -530,6 +556,15 @@ falling step, `lifts` outside 0..5, a floor of 0 and a source id not in sources.
 panel and the Almanac show it. `specialty`: a city's badge is the industry with the highest location quotient (its
 share of the city's labour force over its share of Canada's) among industries of at least `min_share`, shown only
 when the quotient is at least `min_lq`; `check` FAILs unless `0 < min_share < 1` and `min_lq >= 1`.
+
+`gdp_ranks` (`build/city_ranks.py`, rule text `rules.gdp_ranks`): an estimated GDP may be shown, never ranked.
+`keys` are the cities.json `ranks` on GDP or derived from it; every rank, medal, leaderboard, top list, peer
+comparison and table order on them is among the cities with a published GDP only. A city with `estimates.gdp` has
+null for those ranks and the browser prints `unranked` where a rank would be, never a number; a table sorted by
+such a measure puts it after the ranked rows (before nulls), the peer table draws it no bar, and scatters draw it
+hollow. `check` FAILs on an estimated city with a non-null rank in `keys`, and on `gdp_ranks` not being exactly
+those keys with a label. The yield report's GDP leaderboards take only cities whose rank in `keys` is non-null,
+so that check covers them; the advisor tables order rows by the row flag in the browser, outside the check.
 
 **GDP by industry** (`gdp_industry`, Table 36-10-0487-01, `build/gdp_industries.py`), for the nation and each
 province or territory only: `gdp_by_industry` `{code: CAD | null}` (every `gdp_industries` code; null = no row
@@ -839,7 +874,10 @@ Categories (NOC and table member names as published; codes are the source interi
   healer "Health workers" = 3 − 30; service "Sales & service workers" = 6 − 60; clerk "Business, finance & office
   workers" = 1 − 10; farmer "Farm, forest, fishing & mine workers" = 8 − 80; builder "Trades, transport & equipment
   operators" = 7 − 70; maker "Manufacturing & utilities workers" = 9 − 90. They sum to all occupations (within the
-  census's random rounding).
+  census's random rounding). A difference (here and born elsewhere in Canada = born in Canada − born in this
+  province) is kept as computed, never clamped: both cells are randomly rounded, so a small one could fall below 0;
+  `check` lists every count below 0 by area, row and category in a NOTE (none in the 2021 data: 1,224 differences),
+  and the icon figures count it as 0.
 * **age** (98-10-0020, single years): child under 18, young 18-34, midlife 35-64, elder 65+; `median` = "Median age".
 * **commute** (98-10-0457 modes of commuters, plus "Worked at home" of the Census Profile's place of work status):
   drove_alone = driver, only worker in vehicle; carpool = drivers with passengers + passengers; transit = public

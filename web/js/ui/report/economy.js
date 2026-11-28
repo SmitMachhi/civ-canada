@@ -9,12 +9,15 @@ const GDP_ROWS = 8; // industries shown before "Show all"
 
 export function reportGold(rep, nation, n, st, metros) {
   const gdp = (o) => o.gdp ?? o.yields?.gold ?? null;
-  const pp = ratio(rep.total, n.population);
   // GDP (2022, Table 36-10-0468) and population (2021 Census) come from different years: say which.
+  // Canada and the cities carry GDP ÷ the same year's population estimate instead.
   const popYear = fin(nation.year) ? nation.year : null;
   const years = n.gdp_year && popYear && n.gdp_year !== popYear
     ? `${n.gdp_year} GDP ÷ ${popYear} residents` : "GDP ÷ residents";
-  if (pp != null) rep.context.push(`${money(pp)} per person (${years})`);
+  const same = "gdp_per_capita" in n;
+  const pp = same ? n.gdp_per_capita : ratio(rep.total, n.population);
+  const ppYears = same ? `${n.gdp_year} GDP ÷ July 1, ${n.gdp_year} population estimate` : years;
+  if (pp != null) rep.context.push(`${money(pp)} per person (${ppYears})`);
   if (n.gdp_year) rep.context.push(`Year ${n.gdp_year}, current Canadian dollars`);
 
   const rows = Object.entries(n.gdp_by_industry || {})
@@ -31,13 +34,20 @@ export function reportGold(rep, nation, n, st, metros) {
   if (rows.length) {
     rep.breakdown = { title: "GDP by industry", groups: [{ rows }], collapseAfter: GDP_ROWS };
   }
-  const perPerson = (o) => ratio(gdp(o), o.population);
+  const perPerson = (o) => ("gdp_per_capita" in o ? o.gdp_per_capita
+    : ratio(gdp(o), o.population)); // a CMA: GDP ÷ the same year's population estimate
   const o = { fmt: money, exact: dollars };
+  // Cities only where cities.json ranks them: an estimated GDP is never ranked
+  // (nation.json rules.gdp_ranks), so it can top no leaderboard.
+  const ranked = (key) => metros.filter((r) => r.o.ranks?.[key] != null);
   rep.boards.modes = [
-    { id: "abs", label: "Largest GDP", provinces: rank(st, gdp, o), metros: rank(metros, gdp, o) },
+    { id: "abs", label: "Largest GDP", provinces: rank(st, gdp, o),
+      metros: rank(ranked("gdp"), gdp, o) },
     {
-      id: "rel", label: "Per person", hint: `${years}; CMAs of ${compact(METRO_MIN)}+ people.`,
-      provinces: rank(st, perPerson, o), metros: rank(metros, perPerson, { ...o, min: METRO_MIN }),
+      id: "rel", label: "Per person", hint: `Provinces and territories: ${years}; CMAs of `
+        + `${compact(METRO_MIN)}+ people: ${nation.descriptions?.gdp_per_capita || ""}`,
+      provinces: rank(st, perPerson, o),
+      metros: rank(ranked("gdp_per_capita"), perPerson, { ...o, min: METRO_MIN }),
     },
   ];
 }

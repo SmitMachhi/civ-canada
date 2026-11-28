@@ -1,8 +1,9 @@
 """Provinces and territories: the same economic profile as a city (2021 Census Profile + GDP),
 growth, ranks, land-cover shares and a label anchor (see labels.py).
 
-Ranks are among the 13 (1 = largest). `energy` sums the MW of every plant of the downloaded
-NACEI files and every wind project (energy.energy_by_province); null where no file lists one.
+Ranks are among the 13 (1 = largest; equal values share a rank, nation.json rules.ranks).
+`energy` sums the MW of every plant of the downloaded NACEI files and every wind project
+(energy.energy_by_province); null where no file lists one.
 `faith` is the published share of residents reporting a religion (2021 Census, by province).
 """
 
@@ -17,6 +18,7 @@ from .energy import SOURCES as ENERGY_SOURCES, energy_by_province
 from . import province_output
 from .gdp_industries import fields as industry_fields
 from .division_faith import faith_share
+from .ranking import competition
 from .yields import YIELDS, economy
 
 REQUIRES = ["_world", "statcan_boundaries", "sgc_2021", "census_profile", "metro_gdp",
@@ -33,16 +35,13 @@ def land_shares(world: dict, s: int) -> dict:
 
 
 def add_ranks(rows: list[dict]) -> None:
+    """Competition ranks per yield (ranking.py: ties share a rank), null where it is null."""
     for r in rows:
         r["ranks"] = {}
     for y in YIELDS:
-        key = y["key"]
-        ranked = [r for r in rows if r["yields"][key] is not None]
-        ranked.sort(key=lambda r: -r["yields"][key])
-        for n, r in enumerate(ranked, 1):
-            r["ranks"][key] = n
-        for r in rows:
-            r["ranks"].setdefault(key, None)
+        got = competition({i: r["yields"][y["key"]] for i, r in enumerate(rows)})
+        for i, r in enumerate(rows):
+            r["ranks"][y["key"]] = got.get(i)
 
 
 def build() -> None:

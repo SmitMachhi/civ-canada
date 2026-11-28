@@ -83,7 +83,8 @@ function provinceSections(st, nation, count, hasEcon, cityRows) {
     '(provinces.json is missing).</p>';
   return [
     st.yields && { title: "Yields · rank among provinces and territories", html: grid },
-    hasEcon && { title: "Amenities &amp; Housing", html: amenities(st, n) + gdpRow(st) },
+    hasEcon && { title: "Amenities &amp; Housing",
+      html: amenities(st, n, nation.descriptions?.rent_burden) + gdpRow(st) },
     st.jobs && { title: "Top industries · labour force", html: industries(st, nation, 8) },
     { title: "Biggest cities", html: cityRows },
     hasEcon && energySection(st.energy),

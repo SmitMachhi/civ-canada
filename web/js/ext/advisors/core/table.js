@@ -4,10 +4,11 @@
 // opts: columns: [{key, label, value(row), text(row), html?(row), align: "l"|"r", width, bar?:
 //   {max, color}, title?, tip?(row), short?, hideBelow?: px, rankless?: true}], rows,
 //   rowKey(row) = row.key, sort: {key, dir}, maxHeight = 340, rowH = 28, search (placeholder),
-//   searchText(row), rank, onHover(row|null), onClick(row), caption, empty
+//   searchText(row), rank, unranked (the # cell's tip for a row whose sort value is an
+//   estimate: nation.json gdp_ranks.unranked), onHover(row|null), onClick(row), caption, empty
 import { esc } from "./util.js";
 import { onWidth, rafThrottle } from "./dom.js";
-import { headHtml, ordered, rowHtml, template } from "./tableRows.js";
+import { headHtml, ordered, rankNumbers, rowHtml, template } from "./tableRows.js";
 
 function shell(host, opts) {
   const root = document.createElement("div");
@@ -45,15 +46,16 @@ function renderRows(t, force = false) {
   t.drawn = { a, b };
   const s = { cols: t.cols, rank: t.opts.rank,
     numbered: !t.cols.find((c) => c.key === t.sort?.key)?.rankless,
-    rowH, hot: t.hot, sel: t.sel, keyOf: t.keyOf };
+    rowH, hot: t.hot, sel: t.sel, keyOf: t.keyOf, unranked: t.opts.unranked || "" };
   let html = "";
-  for (let i = a; i < b; i++) html += rowHtml(t.view[i], i, s);
+  for (let i = a; i < b; i++) html += rowHtml(t.view[i], i, s, t.ranks[i]);
   d.space.innerHTML = html || `<div class="csl-empty pad">${esc(t.opts.empty || "No rows.")}</div>`;
 }
 
 function compute(t) {
   const d = t.d;
   t.view = ordered(t.all, t.cols, t.sort, t.query, t.opts.searchText);
+  t.ranks = rankNumbers(t.view, t.cols, t.sort);
   if (d.cnt) {
     d.cnt.textContent = `${t.view.length.toLocaleString("en-CA")} of `
       + t.all.length.toLocaleString("en-CA");
@@ -153,7 +155,7 @@ export function createTable(host, opts) {
   const d = shell(host, opts);
   const t = { d, opts, rowH: opts.rowH || 28, keyOf: opts.rowKey || ((r) => r.key),
     allCols: opts.columns, width: Math.round(d.root.clientWidth) || 0, all: opts.rows || [],
-    view: [], sort: opts.sort || null, query: "", hot: null, sel: null, hovered: null,
+    view: [], ranks: [], sort: opts.sort || null, query: "", hot: null, sel: null, hovered: null,
     drawn: { a: -1, b: -1 } };
   t.cols = visibleCols(t);
   bind(t);

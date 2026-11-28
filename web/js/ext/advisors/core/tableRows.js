@@ -20,7 +20,9 @@ export function headHtml(cols, sort, rank) {
 
 const isNull = (v) => v == null || (typeof v === "number" && !fin(v));
 
-/** Filter by the query and sort by the sort column (nulls last either way). */
+/** Filter by the query and sort by the sort column: nulls last either way, and before them the
+ * rows whose value in that column is an estimate (r.est[key]): an estimate is never ranked
+ * (nation.json rules.gdp_ranks). */
 export function ordered(all, cols, sort, query, searchText) {
   const q = query.trim().toLowerCase();
   const txt = searchText || ((r) => `${r.full || r.name || ""} ${r.name || ""} ${r.sub || ""}`);
@@ -32,11 +34,35 @@ export function ordered(all, cols, sort, query, searchText) {
   return view.sort((a, b) => {
     const va = val(a), vb = val(b);
     if (isNull(va) || isNull(vb)) return isNull(va) === isNull(vb) ? 0 : isNull(va) ? 1 : -1;
+    const ea = !!a.est?.[c.key], eb = !!b.est?.[c.key];
+    if (ea !== eb) return ea ? 1 : -1;
     if (typeof va === "string" || typeof vb === "string") {
       return dir * String(va).localeCompare(String(vb));
     }
     return dir * (va - vb);
   });
+}
+
+/** The # column down a sorted view: equal values share a rank (1, 2, 2, 4); a row whose sort
+ * value is null has none, and one whose sort value is an estimate has "est" (never a number). */
+export function rankNumbers(view, cols, sort) {
+  const c = sort && cols.find((x) => x.key === sort.key);
+  const val = c ? c.value || ((r) => r[c.key]) : null;
+  const out = [];
+  let n = 0, prev, prevRank = 0;
+  for (const r of view) {
+    const v = val ? val(r) : null;
+    if (c && (r.est?.[c.key] || isNull(v))) {
+      out.push(isNull(v) ? null : "est");
+      continue;
+    }
+    n++;
+    const rank = n > 1 && val && v === prev ? prevRank : n;
+    out.push(rank);
+    prev = v;
+    prevRank = rank;
+  }
+  return out;
 }
 
 function cellHtml(c, r) {
@@ -58,12 +84,21 @@ function cellHtml(c, r) {
     ${tip ? ` title="${esc(tip)}"` : ""}>${inner}</span>`;
 }
 
-/** One absolutely placed row. s = {cols, rank, numbered, rowH, hot, sel, keyOf} */
-export function rowHtml(r, i, s) {
+/** The # cell: blank under a rankless sort, else the rank, or a dash; an estimate's dash says
+ * why (s.unranked). */
+function rankCell(s, rank) {
+  if (!s.numbered) return `<span class="td r rk" role="cell"></span>`;
+  if (rank != null && rank !== "est") return `<span class="td r rk" role="cell">${rank}</span>`;
+  const why = rank === "est" ? s.unranked : "";
+  return `<span class="td r rk" role="cell"${why ? ` title="${esc(why)}" aria-label="${esc(why)}"`
+    : ""}>–</span>`;
+}
+
+/** One absolutely placed row. s = {cols, rank, numbered, rowH, hot, sel, keyOf, unranked} */
+export function rowHtml(r, i, s, rank) {
   const k = String(s.keyOf(r));
   const cls = `csl-tr${k === String(s.hot) ? " hot" : ""}${s.sel?.has(s.keyOf(r)) ? " sel" : ""}`;
   return `<div class="${cls}" role="row" data-i="${i}" data-key="${esc(k)}" tabindex="-1"
-    style="top:${i * s.rowH}px;height:${s.rowH}px">${s.rank
-    ? `<span class="td r rk" role="cell">${s.numbered ? i + 1 : ""}</span>` : ""}${s.cols
+    style="top:${i * s.rowH}px;height:${s.rowH}px">${s.rank ? rankCell(s, rank) : ""}${s.cols
     .map((c) => cellHtml(c, r)).join("")}</div>`;
 }

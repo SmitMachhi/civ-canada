@@ -9,7 +9,8 @@ function sparkMarks(series, pts, X, H, lineCol, fmt) {
   const dots = pts.map(([x, y], k) =>
     `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${k === last ? 4 : 2.6}" `
     + `fill="${k === last ? lineCol : "#16212d"}" stroke="${lineCol}" stroke-width="1.6">`
-    + `<title>${series[k].year}: ${esc(fmt(series[k].value))}</title></circle>`).join("");
+    + `<title>${series[k].year}: ${esc(fmt(series[k].value))}${series[k].status
+      ? ` (${esc(series[k].status)})` : ""}</title></circle>`).join("");
   const anchor = (k) => (k === 0 ? "start" : k === series.length - 1 ? "end" : "middle");
   const years = series.map((p, k) =>
     `<text x="${X(k).toFixed(1)}" y="${H - 5}" text-anchor="${anchor(k)}" class="cv-ax">`
@@ -19,7 +20,8 @@ function sparkMarks(series, pts, X, H, lineCol, fmt) {
 
 /**
  * Population sparkline: area + line + a dot per year, first/last values labelled.
- * series = [{year, value}], fmt(value) → text. Width scales with the container (viewBox).
+ * series = [{year, value, status?}] (status: the publisher's mark, printed after the value),
+ * fmt(value) → text. Width scales with the container (viewBox).
  */
 export function sparkline(series, { fmt, color = "#ecd08e", height = 92, title = "" } = {}) {
   if (series.length < 2) return `<p class="muted cv-note">No yearly estimates for this city.</p>`;
@@ -57,7 +59,8 @@ export function sparkline(series, { fmt, color = "#ecd08e", height = 92, title =
     <text x="${pts[0][0].toFixed(1)}" y="${(pts[0][1] - 9).toFixed(1)}" class="cv-lab" `
     + `text-anchor="start">${esc(fmt(first.value))}</text>
     <text x="${pts.at(-1)[0].toFixed(1)}" y="${(pts.at(-1)[1] - 10).toFixed(1)}" `
-    + `class="cv-lab cv-lab-hi" text-anchor="end">${esc(fmt(last.value))}</text>
+    + `class="cv-lab cv-lab-hi" text-anchor="end">${esc(fmt(last.value))}${last.status
+      ? `<tspan class="cv-ax-st"> ${esc(last.status)}</tspan>` : ""}</text>
     ${years}
   </svg>`;
 }

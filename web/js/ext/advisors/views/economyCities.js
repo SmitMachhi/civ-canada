@@ -60,7 +60,7 @@ export function leaders(E) {
   const note = `GDP is published for the 41 CMAs; the other cities' GDP is an estimate. Growth `
     + `ranks cities of ${count3(CITY_MIN)}+ people (2021 Census against 2016, same boundaries). `
     + "Total income (2020, every city) is income recipients aged 15+ × their average total "
-    + "income.";
+    + `income. ${esc(E.nation.rules?.gdp_ranks || "")}`;
   const body = section(E.el, { title: "Leading cities", note });
   const withGdp = cities.rows.filter((r) => fin(r.v.gdp));
   const big = cities.rows.filter((r) => (r.v.population || 0) >= CITY_MIN);
@@ -86,6 +86,7 @@ export function leaders(E) {
   } });
   E.table = createTable(body, { caption: "Cities by GDP", columns: cols, rows: withGdp,
     sort: { key: "gdp", dir: "desc" }, rank: true, maxHeight: 280, search: "Search cities",
+    unranked: E.nation.gdp_ranks?.unranked,
     onHover: (r) => {
       link.hover(r ? rowsHighlight(cities, [r]) : null);
       E.circles.setHot(r ? r.key : null);

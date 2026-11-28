@@ -147,13 +147,14 @@ export function placeDistricts(m, list) {
   });
 }
 
-/** Population series [{year, value}] from pop_series (null years dropped). */
+/** Population series [{year, value, status}] from pop_series (null years dropped); status is the
+ * publisher's mark of the year (pop_status, e.g. "preliminary") or "". */
 export function popSeries(city) {
   const s = city.pop_series;
   if (!s || typeof s !== "object") return [];
   return Object.entries(s)
     .filter(([, v]) => Number.isFinite(v))
-    .map(([y, v]) => ({ year: +y, value: v }))
+    .map(([y, v]) => ({ year: +y, value: v, status: city.pop_status?.[y] || "" }))
     .sort((a, b) => a.year - b.year);
 }
 

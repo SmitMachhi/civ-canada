@@ -5,13 +5,14 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from .econ import ECON_KEYS, YIELD_KEYS, check_econ
+from .econ import ECON_KEYS, GDP_RANK_KEYS, YIELD_KEYS, check_econ
+from .ranks import competition_errors
 from .report import Report, is_int, is_num, sample
 
 CITY_RANK_BASE = ["population", "gdp", "gdp_per_capita", "growth"]
 PEERS = 5
 KEYS = ["id", "name", "full", "provinces", "metro", "capital", "principal", "x", "y", "cell",
-        "csds", "footprint"] + ECON_KEYS
+        "csds", "footprint", "gdp_per_capita", "pop_status"] + ECON_KEYS
 
 
 def check_place(r: Report, what: str, c: dict, ctx: dict | None) -> None:
@@ -54,11 +55,7 @@ def check_city_view(r: Report, what: str, c: dict, ctx: dict | None, ids: set) -
         owner = ctx["owner"] if ctx else None
         if owner and any(not 0 <= v < ctx["n"] or owner[v] < 0 for v in fp):
             r.fail(f"{what}: footprint has cells that are not Canadian land")
-    ps = c.get("pop_series")
-    if ps is not None and not (isinstance(ps, dict) and ps
-                               and all(re.fullmatch(r"\d{4}", str(y)) for y in ps)
-                               and all(v is None or (is_num(v) and v > 0) for v in ps.values())):
-        r.fail(f"{what}: pop_series must be null or {{year: positive number|null}}")
+    check_series(r, what, c)
     ti = c.get("total_income")
     if (ti is not None and not (is_int(ti) and ti > 0)) or (
             "total_income" in c and not is_int(c.get("total_income_year"))):
@@ -69,13 +66,44 @@ def check_city_view(r: Report, what: str, c: dict, ctx: dict | None, ids: set) -
         r.fail(f"{what}: peers must be {n_peers} distinct other city ids, got {peers!r}"[:200])
 
 
+def check_series(r: Report, what: str, c: dict) -> None:
+    """pop_series, its pop_status and the GDP per person divided by it."""
+    ps = c.get("pop_series")
+    if ps is not None and not (isinstance(ps, dict) and ps
+                               and all(re.fullmatch(r"\d{4}", str(y)) for y in ps)
+                               and all(v is None or (is_num(v) and v > 0) for v in ps.values())):
+        r.fail(f"{what}: pop_series must be null or {{year: positive number|null}}")
+        return
+    st = c.get("pop_status")
+    if (st is None) != (ps is None) or (st is not None and not (
+            isinstance(st, dict) and set(st) <= set(ps)
+            and all(v == "preliminary" for v in st.values()))):
+        r.fail(f"{what}: pop_status must be null with pop_series, else {{year of pop_series: "
+               f"\"preliminary\"}}, got {st!r}"[:200])
+    year, gdp = c.get("gdp_year"), c.get("gdp")
+    pop = (ps or {}).get(str(year)) if isinstance(ps, dict) else None
+    want = round(gdp / pop) if is_num(gdp) and is_num(pop) and pop else None
+    if c.get("gdp_per_capita") != want:
+        r.fail(f"{what}: gdp_per_capita must be gdp ÷ pop_series[gdp_year] ({want}), or null "
+               f"without that year's estimate, got {c.get('gdp_per_capita')!r}")
+
+
+def estimated_gdp_ranks(r: Report, rows: list) -> None:
+    """A city whose GDP is an estimate has no rank on GDP or anything derived from it (nation.json
+    rules.gdp_ranks), so it can top no GDP leaderboard."""
+    bad = [f"{c.get('name')} {k}" for c in rows if (c.get("estimates") or {}).get("gdp")
+           for k in GDP_RANK_KEYS if c["ranks"].get(k) is not None]
+    if bad:
+        r.fail(f"cities.json ranks: an estimated GDP carries a GDP-based rank ({sample(bad)})")
+
+
 def check_city_ranks(r: Report, cities: list, keys: list) -> None:
-    """ranks: exactly `keys`; per key the non-null ranks are a permutation of 1..N, null exactly
-    where the value is, 1 = highest."""
+    """ranks: exactly `keys`; per key competition ranks (1 + the number of higher values; ties
+    share a rank), null exactly where the value is null or (GDP_RANK_KEYS) the GDP is an
+    estimate."""
     def value(c, k):
-        if k == "gdp_per_capita":
-            ok = is_num(c.get("gdp")) and is_num(c.get("population")) and c["population"]
-            return c["gdp"] / c["population"] if ok else None
+        if k in GDP_RANK_KEYS and (c.get("estimates") or {}).get("gdp"):
+            return None  # shown with its mark, never ranked
         return c.get(k) if k in CITY_RANK_BASE else (c.get("yields") or {}).get(k)
 
     rows = [c for c in cities if isinstance(c, dict)]
@@ -84,16 +112,16 @@ def check_city_ranks(r: Report, cities: list, keys: list) -> None:
     if bad:
         r.fail(f"cities.json ranks: must have exactly {keys} ({sample(bad)})")
         return
+    estimated_gdp_ranks(r, rows)
     for k in keys:
         ranked = [(c["ranks"][k], value(c, k), c.get("id")) for c in rows]
         mismatch = [i for rk, v, i in ranked if (rk is None) != (v is None)]
-        have = sorted((rk, v) for rk, v, _ in ranked if is_int(rk) and is_num(v))
         if mismatch:
             r.fail(f"cities.json ranks.{k}: rank and value disagree on null for {sample(mismatch)}")
-        if [rk for rk, _ in have] != list(range(1, len(have) + 1)):
-            r.fail(f"cities.json ranks.{k}: not a permutation of 1..{len(have)}")
-        elif any(a[1] < b[1] - 1e-9 * abs(b[1]) for a, b in zip(have, have[1:])):
-            r.fail(f"cities.json ranks.{k}: rank order does not follow the value (1 = highest)")
+        off = competition_errors([x for x in ranked if is_num(x[1]) and x[0] is not None])
+        if off:
+            r.fail(f"cities.json ranks.{k}: not 1 + the number of higher values (equal values "
+                   f"share a rank) for {sample(off)}")
 
 
 def check_list(r: Report, cities: list) -> None:
@@ -151,4 +179,4 @@ def check_cities(r: Report, cities, ctx: dict | None, yield_keys=YIELD_KEYS) -> 
         hexes = sum(len(c.get("footprint") or []) for c in cities)
         r.ok(f"cities.json: {len(cities)} cities ({metro} CMAs, {len(cities) - metro - csd} CAs, "
              f"{csd} CSDs), every province or territory has one, "
-             f"footprints {hexes} hexes, ranks are 1..N permutations")
+             f"footprints {hexes} hexes, competition ranks, no estimated GDP ranked")

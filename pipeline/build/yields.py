@@ -64,6 +64,31 @@ YIELDS = [
 ]
 
 
+PER_CAPITA = (
+    "GDP per person: GDP ({year}, Table 36-10-0468) ÷ the July 1, {year} population estimate "
+    "(Table 17-10-0148, which replaces 17-10-0135), as note 2 of Table 36-10-0468 advises: both "
+    "for the same year. Null where Table 17-10-0148 has no {year} estimate for the area, never "
+    "a mix of years. A city whose GDP is an estimate carries its mark here too.")
+
+
+def rent_burden_text(names: dict, year: int) -> str:
+    """The rent-burden description, naming the two Census Profile characteristics it divides
+    (`names`: census_profile `characteristics`, code -> the publisher's name; `year`: the
+    census year, whose income question asks about the year before)."""
+    return (f"12 × the median monthly shelter cost of renter households ÷ the median total income "
+            f"of all households, owners included: Census Profile {RENT} \"{names[RENT]}\" ÷ "
+            f"{INCOME} \"{names[INCOME]}\". The income is for {year - 1} and the shelter costs "
+            f"are those reported in the {year} Census, a year apart; and they are medians of "
+            "different households, so this is not what renters themselves pay of their own "
+            "income.")
+
+
+def per_capita(gdp: float | None, series: dict | None, year: int) -> int | None:
+    """GDP ÷ the population estimate of the GDP's own year (dollars), or None."""
+    pop = (series or {}).get(str(year))
+    return round(gdp / pop) if gdp is not None and pop else None
+
+
 def ratio(num, den) -> float | None:
     return round(num / den, 4) if num is not None and den else None
 

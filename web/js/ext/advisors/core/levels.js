@@ -4,6 +4,7 @@
 //   row   = {key, name, sub, full?, level, ref, v: {fieldKey: value}}
 import { F, LAND_KEYS, cityFields, econFields, provinceFields } from "./fields.js";
 import { ratio } from "./util.js";
+import { gdpPerPerson } from "../../../ui/infoPanel.js";
 
 export function makeLevel(def) {
   const fieldByKey = new Map(def.fields.map((f) => [f.key, f]));
@@ -26,7 +27,7 @@ export function econValues(o, nation) {
   const workers = (nation.yields || []).filter((y) => y.unit === "labour_force");
   return {
     population: o.population ?? null, growth: o.growth ?? null, gdp: o.gdp ?? null,
-    gdp_pc: ratio(o.gdp, o.population), median_income: o.median_income ?? null,
+    gdp_pc: gdpPerPerson(o), median_income: o.median_income ?? null,
     median_rent: o.median_rent ?? null, home_value: o.home_value ?? null,
     affordability: ratio(o.home_value, o.median_income), rent_burden: o.rent_burden ?? null,
     unemployment: o.unemployment ?? null, employed: o.employed ?? null,
@@ -74,7 +75,7 @@ export function citiesLevel(app, idx) {
   return makeLevel({
     id: "cities", label: "Cities", noun: "city", rows,
     fields: [F("name", "City", "text", { group: "Name" }), ...cityFields(),
-      ...econFields(nation)],
+      ...econFields(nation, nation.descriptions?.gdp_per_capita)],
     highlight: (list, o = {}) => {
       const cells = new Set();
       for (const r of list) for (const c of r.ref.footprint || [r.ref.cell]) cells.add(c);

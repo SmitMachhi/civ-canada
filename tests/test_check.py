@@ -25,7 +25,7 @@ ECON = {"population": 1000, "employed": 500, "yields": YIELDS,
         "gdp_year": 2022, "growth": 0.031, "growth_years": [2016, 2021]}
 RULES = {k: "rule text"
          for k in ("cities", "principal", "point", "footprint", "capital", "fill", "centre",
-                   "specialty", "banners", "economy_scatter", "seat")}
+                   "specialty", "banners", "economy_scatter", "seat", "gdp_ranks", "ranks")}
 
 
 def owner_of(i):
@@ -64,15 +64,15 @@ def city(cid, name, cell, pop, ranks, peers):
             "capital": cid == "001", "principal": principal,
             "x": 1.0, "y": 1.0, "cell": cell, "csds": ["1001519", "1001542"], **ECON,
             "population": pop, "footprint": sorted({cell, 13}), "ranks": ranks, "peers": peers,
-            "pop_series": {"2016": 990, "2021": pop}}
+            "pop_series": {"2016": 990, "2021": pop, "2022": pop},
+            "gdp_per_capita": round(ECON["gdp"] / pop), "pop_status": {"2022": "preliminary"}}
 
 
 def cities():
-    # Equal values keep population order; Small has the higher GDP per person.
+    # Equal values share a rank; Small has the higher GDP per person and fewer people.
     ranks = {"population": 1, "gdp": 1, "gdp_per_capita": 2, "growth": 1,
              **{k: (None if v is None else 1) for k, v in YIELDS.items()}}
-    small = {k: (None if v is None else (1 if k == "gdp_per_capita" else 2))
-             for k, v in ranks.items()}
+    small = {**ranks, "population": 2, "gdp_per_capita": 1}
     big = city("001", "Big", 0, 1000, ranks, ["011"])
     lone = city("011", "Small", 14, 10, small, ["001"])
     lone["provinces"] = list(PRUIDS)  # so every province and territory has a city
@@ -151,6 +151,9 @@ def dataset():
               "specialty": {"min_share": 0.02, "min_lq": 1.15},
               "banners": {"ranks": [[5, 10], [70, 140]], "lifts": 3},
               "economy_scatter": {"min_population": 250000}, "sources": ["census_population"],
+              "gdp_ranks": {"keys": ["gdp", "gdp_per_capita", "gold"], "unranked": "estimate"},
+              "descriptions": {"gdp_per_capita": "GDP ÷ estimate", "pop_status": "note",
+                               "rent_burden": "medians"},
               "yields": [{"key": k, "icon": f"y-{k}", "emoji": "*", "label": k, "color": "#7fbf3f",
                           "unit": "cad" if k == "gold" else "labour_force", "description": "d"}
                          for k in YIELD_KEYS]}
@@ -279,6 +282,15 @@ CASES = {
     "city ranks against value": lambda w: (setp([C, 0, "ranks"], "gdp_per_capita", 1)(w),
                                            setp([C, 1, "ranks"], "gdp_per_capita", 2)(w)),
     "city rank on null yield": setp([C, 0, "ranks"], "culture", 1),
+    "estimated gdp ranked": setp([C, 1], "estimates", {"gdp": ["gdp_share"]}),
+    "equal values ranked apart": setp([C, 1, "ranks"], "food", 2),
+    "rank rule missing": lambda w: w[NAT]["rules"].pop("ranks"),
+    "gdp_ranks without its label": setp([NAT, "gdp_ranks"], "unranked", ""),
+    "gdp per person on the census count": setp([C, 0], "gdp_per_capita", 3.5e9 / 999),
+    "gdp per person from another year": setp([C, 0, "pop_series"], "2022", None),
+    "descriptions missing": lambda w: w[NAT].pop("descriptions"),
+    "pop_status missing beside a series": setp([C, 0], "pop_status", None),
+    "pop_status on a year outside the series": setp([C, 0, "pop_status"], "2030", "preliminary"),
     # provinces.json
     "province rows reversed": lambda w: w[P].reverse(),
     "province row missing": lambda w: w[P].pop(),
@@ -389,6 +401,14 @@ class CheckTest(unittest.TestCase):
         self.assertTrue(any("cities growth 2016→2021: 1 of 2" in m for m in levels(rep, "NOTE")))
         passes = levels(rep, "PASS")
         self.assertTrue(any(m.startswith("growth: one window 2016→2021") for m in passes))
+
+    def test_estimated_gdp_unranked_passes(self):
+        web, interim = dataset()
+        small, big = web["cities.json"][1], web["cities.json"][0]
+        small["estimates"] = {"gdp": ["gdp_share"]}
+        small["ranks"].update(gdp=None, gdp_per_capita=None, gold=None)
+        big["ranks"]["gdp_per_capita"] = 1
+        self.assertFalse(run_check(web, interim, builder_checks_=[]).failed)
 
     def test_quality_warnings(self):
         web, interim = dataset()

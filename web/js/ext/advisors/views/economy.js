@@ -7,6 +7,7 @@ import { barList } from "../core/bars.js";
 import { selectBox } from "../core/controls.js";
 import { section, sourcesHtml, tiles } from "../core/view.js";
 import { advIcon } from "../core/dom.js";
+import { gdpPerPerson } from "../../../ui/infoPanel.js";
 import { cityMap, leaders } from "./economyCities.js";
 import { specialisation } from "./economySpec.js";
 
@@ -21,8 +22,8 @@ function headline(E) {
   const top = topIndustry(E, nat);
   E.el.insertAdjacentHTML("beforeend", tiles([
     { label: `GDP ${nat.gdp_year}`, value: money(nat.gdp), sub: "basic prices, current dollars" },
-    { label: "Per person", value: money(ratio(nat.gdp, nat.population)),
-      sub: "GDP 2022 ÷ 2021 Census residents" },
+    { label: "Per person", value: money(gdpPerPerson(nat)),
+      sub: `GDP ${nat.gdp_year} ÷ July 1, ${nat.gdp_year} population estimate` },
     { label: `Largest industry ${nat.gdp_industry_year}`,
       value: top ? pct(top.v / nat.gdp_industry_total) : "–", sub: top ? top.name : "" },
   ]));
