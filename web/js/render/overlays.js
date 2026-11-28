@@ -21,10 +21,30 @@ export function invalidateHighlight() {
   version++;
 }
 
+function traceHex(grid, mask, dim, edge, i, x, y) {
+  const C = grid.corners;
+  dim.moveTo(x + C[0][0], y + C[0][1]);
+  for (let k = 1; k < 6; k++) {
+    dim.lineTo(x + C[k][0], y + C[k][1]);
+  }
+  dim.closePath();
+  for (let d = 0; d < 6; d++) {
+    const j = grid.neighbour(i, d);
+    if (j >= 0 && mask[j]) {
+      continue;
+    }
+    const [ax, ay] = C[d], [bx, by] = C[(d + 1) % 6];
+    edge.moveTo(x + ax, y + ay);
+    edge.lineTo(x + bx, y + by);
+  }
+}
+
 function geometry(w, h) {
   const sig = `${version}|${h.cells?.size ?? -1}|${h.provinces ? [...h.provinces].join(",") : ""}`;
   let g = cacheByHighlight.get(h);
-  if (g && g.sig === sig && g.w === w) return g;
+  if (g && g.sig === sig && g.w === w) {
+    return g;
+  }
   const { grid } = w;
   const owner = w.raw.owner;
   const mask = new Uint8Array(grid.size);
@@ -34,11 +54,15 @@ function geometry(w, h) {
     count++;
   };
   for (const i of h.cells || []) {
-    if (i >= 0 && i < grid.size && !mask[i]) add(i);
+    if (i >= 0 && i < grid.size && !mask[i]) {
+      add(i);
+    }
   }
   if (h.provinces && h.provinces.size) {
     for (let i = 0; i < grid.size; i++) {
-      if (!mask[i] && h.provinces.has(owner[i])) add(i);
+      if (!mask[i] && h.provinces.has(owner[i])) {
+        add(i);
+      }
     }
   }
   // Even-odd "everything but the group" path, and the group's outer edges.
@@ -47,19 +71,11 @@ function geometry(w, h) {
   const edge = new Path2D();
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < grid.size; i++) {
-    if (!mask[i]) continue;
-    const x = grid.cx(i), y = grid.cy(i);
-    const C = grid.corners;
-    dim.moveTo(x + C[0][0], y + C[0][1]);
-    for (let k = 1; k < 6; k++) dim.lineTo(x + C[k][0], y + C[k][1]);
-    dim.closePath();
-    for (let d = 0; d < 6; d++) {
-      const j = grid.neighbour(i, d);
-      if (j >= 0 && mask[j]) continue;
-      const [ax, ay] = C[d], [bx, by] = C[(d + 1) % 6];
-      edge.moveTo(x + ax, y + ay);
-      edge.lineTo(x + bx, y + by);
+    if (!mask[i]) {
+      continue;
     }
+    const x = grid.cx(i), y = grid.cy(i);
+    traceHex(grid, mask, dim, edge, i, x, y);
     x0 = Math.min(x0, x - grid.R); y0 = Math.min(y0, y - grid.R);
     x1 = Math.max(x1, x + grid.R); y1 = Math.max(y1, y + grid.R);
   }
@@ -80,7 +96,9 @@ export function highlightBounds(w, h) {
  */
 export function drawHighlight(ctx, cam, w, state, opts = {}) {
   const h = state.highlight;
-  if (!h) return;
+  if (!h) {
+    return;
+  }
   const s = cam.scale;
   const color = h.color || DEFAULT_COLOR;
   const g = geometry(w, h);
@@ -119,7 +137,9 @@ function drawRings(ctx, w, h, g, opts, s, color) {
     const byId = opts.cityById;
     for (const id of h.cities) {
       const city = byId ? byId.get(id) : null;
-      if (!city || city.cell == null) continue;
+      if (!city || city.cell == null) {
+        continue;
+      }
       if (h.dimOthers && !g.mask[city.cell]) {
         // Lift the city's own hex out of the dimming.
         hexPath(ctx, w.grid, city.cell, 1);
@@ -133,10 +153,15 @@ function drawRings(ctx, w, h, g, opts, s, color) {
     const placed = new Map((opts.resourceHits || []).map((p) => [p.item, p]));
     for (const idx of h.resources) {
       const it = opts.items[idx];
-      if (!it) continue;
+      if (!it) {
+        continue;
+      }
       const p = placed.get(it);
-      if (p) ring(p.x, p.y, p.r / s + 3 / s);
-      else if (it.cell != null && it.cell >= 0) ring(w.grid.cx(it.cell), w.grid.cy(it.cell), 9 / s);
+      if (p) {
+        ring(p.x, p.y, p.r / s + 3 / s);
+      } else if (it.cell != null && it.cell >= 0) {
+        ring(w.grid.cx(it.cell), w.grid.cy(it.cell), 9 / s);
+      }
     }
   }
 }
@@ -152,7 +177,9 @@ export function drawOverlays(ctx, cam, overlays, app, opts = {}) {
   const s = cam.scale;
   for (const o of overlays) {
     const z = o.z ?? 0;
-    if (z < zMin || z >= zMax || o.hidden) continue;
+    if (z < zMin || z >= zMax || o.hidden) {
+      continue;
+    }
     ctx.save();
     if (o.space === "screen") {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

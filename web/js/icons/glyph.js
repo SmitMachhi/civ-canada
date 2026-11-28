@@ -17,7 +17,9 @@ function compiled(key) {
 /** Fill or stroke the glyph's tone and/or main paths in `fill` (null: their own colours). */
 function glyphPass(c, paths, fill, mainFill, toneFill, { tone = true, main = true } = {}) {
   for (const p of paths) {
-    if (p.detail || (p.tone && !tone) || (!p.tone && !main)) continue;
+    if (p.detail || (p.tone && !tone) || (!p.tone && !main)) {
+      continue;
+    }
     c.globalAlpha = p.tone && fill === null ? TONE_ALPHA : 1;
     const style = fill ?? (p.tone ? toneFill : mainFill);
     if (p.stroke) {
@@ -30,6 +32,21 @@ function glyphPass(c, paths, fill, mainFill, toneFill, { tone = true, main = tru
     }
   }
   c.globalAlpha = 1;
+}
+
+// Engraved details (skipped when the glyph is too small to resolve them).
+function engrave(c, paths, gs, g) {
+  if (gs >= 10 && g.ink) {
+    c.strokeStyle = g.ink;
+    for (const p of paths) {
+      if (!p.detail) {
+        continue;
+      }
+      // never thinner than ~0.9 device px
+      c.lineWidth = Math.max(p.width, 0.9 * 24 / Math.max(gs, 1));
+      c.stroke(p.p2d);
+    }
+  }
 }
 
 /**
@@ -74,15 +91,6 @@ export function paintGlyph(c, key, x, y, gs, g) {
   c.shadowColor = 'transparent';
   c.shadowBlur = 0;
 
-  // Engraved details (skipped when the glyph is too small to resolve them).
-  if (gs >= 10 && g.ink) {
-    c.strokeStyle = g.ink;
-    for (const p of paths) {
-      if (!p.detail) continue;
-      // never thinner than ~0.9 device px
-      c.lineWidth = Math.max(p.width, 0.9 * 24 / Math.max(gs, 1));
-      c.stroke(p.p2d);
-    }
-  }
+  engrave(c, paths, gs, g);
   c.restore();
 }

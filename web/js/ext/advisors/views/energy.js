@@ -108,9 +108,24 @@ function setup(ctx, res) {
     G.stacks.setSelected(p);
     G.apply();
     const i = G.app.data.provinces.findIndex((x) => x.pruid === p);
-    if (p && fly) frameCells(G.app, G.data.levels.provinces.cellsOf({ ref: i }));
+    if (p && fly) {
+      frameCells(G.app, G.data.levels.provinces.cellsOf({ ref: i }));
+    }
   };
   return G;
+}
+
+// The national totals as tiles, and the summary's note.
+function headline(G, res) {
+  const nat = res.summary?.national || {};
+  const sum = (ids, k) => ids.reduce((a, t) => a + (nat[t]?.[k] || 0), 0);
+  G.el.insertAdjacentHTML("beforeend", tiles([
+    { label: "Mapped power", value: mw(sum(G.mwTypes.map((t) => t.id), "value")),
+      sub: `${int(sum(G.mwTypes.map((t) => t.id), "count"))} sites of 100 MW or more` },
+    { label: "Mines", value: int(sum(GROUPS[3].types, "count")), sub: "Map 900A, oil sands apart" },
+    { label: "Oil and gas", value: int(sum(GROUPS[4].types, "count")), sub: "fields and oil "
+      + "sands mines" },
+  ]) + `<p class="csl-callout">${esc(res.summary?.note || "")}</p>`);
 }
 
 export function mount(ctx) {
@@ -121,15 +136,7 @@ export function mount(ctx) {
   }
   const G = setup(ctx, res);
   ctx.setShowResources(true);
-  const nat = res.summary?.national || {};
-  const sum = (ids, k) => ids.reduce((a, t) => a + (nat[t]?.[k] || 0), 0);
-  G.el.insertAdjacentHTML("beforeend", tiles([
-    { label: "Mapped power", value: mw(sum(G.mwTypes.map((t) => t.id), "value")),
-      sub: `${int(sum(G.mwTypes.map((t) => t.id), "count"))} sites of 100 MW or more` },
-    { label: "Mines", value: int(sum(GROUPS[3].types, "count")), sub: "Map 900A, oil sands apart" },
-    { label: "Oil and gas", value: int(sum(GROUPS[4].types, "count")), sub: "fields and oil "
-      + "sands mines" },
-  ]) + `<p class="csl-callout">${esc(res.summary?.note || "")}</p>`);
+  headline(G, res);
   mix(G);
   filters(G);
   sites(G);
@@ -152,10 +159,14 @@ export function mount(ctx) {
   return {
     onMapHover(h) {
       const it = h.resource ? G.items[res.items.indexOf(h.resource)] : null;
-      if (it) G.table.setHot(it.key);
+      if (it) {
+        G.table.setHot(it.key);
+      }
     },
     onEscape() {
-      if (!G.st.prov) return false;
+      if (!G.st.prov) {
+        return false;
+      }
       G.setProvince(null);
       return true;
     },

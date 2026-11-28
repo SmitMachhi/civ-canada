@@ -21,24 +21,51 @@ const URBAN = new Set([at(10, 8), at(11, 7), at(11, 9), at(12, 8), at(12, 7), at
  */
 function sceneCell(c, r) {
   const i = at(r, c);
-  if (c <= 3) return { owner: -1, water: 1, elev: -3600 + c * 900 };
-  if (c === 4 || (c === 5 && (r < 4 || r > 13))) return { owner: -1, water: 2, elev: -60 };
-  if (r === ROWS - 1) return { owner: -2, cover: 0, relief: c > 20 ? 2 : 0, elev: 300 };
-  if (LAKE.has(i)) return { owner: 0, water: 3, elev: -20 };
+  if (c <= 3) {
+    return { owner: -1, water: 1, elev: -3600 + c * 900 };
+  }
+  if (c === 4 || (c === 5 && (r < 4 || r > 13))) {
+    return { owner: -1, water: 2, elev: -60 };
+  }
+  if (r === ROWS - 1) {
+    return { owner: -2, cover: 0, relief: c > 20 ? 2 : 0, elev: 300 };
+  }
+  if (LAKE.has(i)) {
+    return { owner: 0, water: 3, elev: -20 };
+  }
   const base = { owner: c < 16 ? 0 : 1, relief: 0, elev: 200 + c * 40 };
+  return landCell(c, r, i, base);
+}
+
+// A land cell by its band: tundra along the north edge, then west to east.
+function landCell(c, r, i, base) {
   if (r <= 1 && c <= 21) {
     return { ...base, cover: COVER.TUNDRA, pct: { tundra: 80 }, relief: (c + r) % 4 ? 0 : 1 };
   }
-  if (URBAN.has(i)) return { ...base, cover: COVER.URBAN, pct: { developed: 70, grass: 20 } };
-  if (CITY_CELLS.has(i)) return { ...base, cover: COVER.URBAN, pct: { developed: 80 } };
-  if (c <= 6) return { ...base, cover: COVER.WETLAND, pct: { wetland: 70, forest: 20 } };
-  if (c <= 8) return { ...base, cover: COVER.CROP, pct: { crop: 80 } };
-  if (c === 9) return { ...base, cover: COVER.SCRUB, pct: { shrub: 70, forest: 20 } };
+  if (URBAN.has(i)) {
+    return { ...base, cover: COVER.URBAN, pct: { developed: 70, grass: 20 } };
+  }
+  if (CITY_CELLS.has(i)) {
+    return { ...base, cover: COVER.URBAN, pct: { developed: 80 } };
+  }
+  if (c <= 6) {
+    return { ...base, cover: COVER.WETLAND, pct: { wetland: 70, forest: 20 } };
+  }
+  if (c <= 8) {
+    return { ...base, cover: COVER.CROP, pct: { crop: 80 } };
+  }
+  if (c === 9) {
+    return { ...base, cover: COVER.SCRUB, pct: { shrub: 70, forest: 20 } };
+  }
   if (c <= 11) {
     return { ...base, cover: r % 3 ? COVER.DECIDUOUS : COVER.MIXED, pct: { forest: 85 } };
   }
-  if (c <= 13) return { ...base, cover: COVER.GRASS, pct: { grass: 80 } };
-  if (c <= 15) return { ...base, cover: COVER.SCRUB, pct: { shrub: 80 }, elev: 900 };
+  if (c <= 13) {
+    return { ...base, cover: COVER.GRASS, pct: { grass: 80 } };
+  }
+  if (c <= 15) {
+    return { ...base, cover: COVER.SCRUB, pct: { shrub: 80 }, elev: 900 };
+  }
   if (c <= 17) {
     const cover = r % 4 ? COVER.SCRUB : COVER.BARREN;
     return { ...base, cover, pct: { shrub: 50 }, relief: r % 2, elev: 1200 };
@@ -92,7 +119,9 @@ export function renderScene() {
     const ctx = makeCanvas(tierBlock(sec, tierName(Rpx), note), cssW, cssH);
     const vp = { ...crop, s, dpr: DPR, cssW, cssH };
     drawStatic(ctx, vp, w, { lens: null, showResources: false, edgeFog: false, labels: true });
-    if (opts.outline) outlineCells(ctx, w, crop, s);
+    if (opts.outline) {
+      outlineCells(ctx, w, crop, s);
+    }
   }
 }
 
@@ -103,7 +132,9 @@ function outlineCells(ctx, w, crop, s) {
   for (let i = 0; i < grid.size; i++) {
     const x = grid.cx(i), y = grid.cy(i);
     ctx.moveTo(x + grid.corners[0][0], y + grid.corners[0][1]);
-    for (let k = 1; k < 6; k++) ctx.lineTo(x + grid.corners[k][0], y + grid.corners[k][1]);
+    for (let k = 1; k < 6; k++) {
+      ctx.lineTo(x + grid.corners[k][0], y + grid.corners[k][1]);
+    }
     ctx.closePath();
   }
   ctx.strokeStyle = "rgba(255,240,200,.35)";

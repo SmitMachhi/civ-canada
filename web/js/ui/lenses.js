@@ -13,17 +13,20 @@ export { formatLensTick, formatLensValue, lensValueAt } from "./lens/format.js";
 
 const DEFAULT_RECENT = ["density", "income", "bachelors"];
 
-/**
- * opts: {lenses (lenses.json), sources (sources.json list), w (prepared world), onPick(lens|null),
- * onBand(band|null), onPedia(at?) (opens the Almanac's Lenses page, at element id `at`)}
- */
-export function initLensDock(opts) {
-  const { lenses: lensFile, w } = opts;
-  const lenses = lensFile?.lenses || [];
-  const byId = new Map(lenses.map((l) => [l.id, l]));
+// The saved recent lenses (or the defaults), topped up to 3 in file order.
+function startRecent(lenses, byId) {
   let recent = (loadRecent() || DEFAULT_RECENT).filter((id) => byId.has(id));
-  for (const l of lenses) if (recent.length < 3 && !recent.includes(l.id)) recent.push(l.id);
-  const D = {
+  for (const l of lenses) {
+    if (recent.length < 3 && !recent.includes(l.id)) {
+      recent.push(l.id);
+    }
+  }
+  return recent;
+}
+
+// The dock's shared state and its DOM hosts.
+function dockState(opts, lensFile, lenses, w, byId, recent) {
+  return {
     opts, lensFile, lenses, w, byId, sources: opts.sources || [],
     quick: document.getElementById("lens-quick"),
     moreBtn: document.getElementById("btn-lenses"),
@@ -32,6 +35,18 @@ export function initLensDock(opts) {
     active: null, band: null, recent: recent.slice(0, 3), restoreFocus: null,
     histCache: new Map(), legendExpanded: false, loading: null,
   };
+}
+
+/**
+ * opts: {lenses (lenses.json), sources (sources.json list), w (prepared world), onPick(lens|null),
+ * onBand(band|null), onPedia(at?) (opens the Almanac's Lenses page, at element id `at`)}
+ */
+export function initLensDock(opts) {
+  const { lenses: lensFile, w } = opts;
+  const lenses = lensFile?.lenses || [];
+  const byId = new Map(lenses.map((l) => [l.id, l]));
+  let recent = startRecent(lenses, byId);
+  const D = dockState(opts, lensFile, lenses, w, byId, recent);
   wirePicker(D);
   window.addEventListener("resize", () => drawHist(D));
 
@@ -41,12 +56,16 @@ export function initLensDock(opts) {
       D.active = lens;
       D.band = b;
       renderQuick(D);
-      if (!D.picker.hidden) renderPicker(D);
+      if (!D.picker.hidden) {
+        renderPicker(D);
+      }
       renderLegend(D);
       showBand(D);
     },
     remember(id) {
-      if (!byId.has(id) || D.recent.includes(id)) return;
+      if (!byId.has(id) || D.recent.includes(id)) {
+        return;
+      }
       D.recent = [id, ...D.recent].slice(0, 3);
       saveRecent(D.recent);
       renderQuick(D);
@@ -55,7 +74,9 @@ export function initLensDock(opts) {
     setLoading(lens) {
       D.loading = lens?.id ?? null;
       renderQuick(D);
-      if (!D.picker.hidden) renderPicker(D);
+      if (!D.picker.hidden) {
+        renderPicker(D);
+      }
     },
     openPicker: () => openPicker(D),
     closePicker: (restore) => closePicker(D, restore),
