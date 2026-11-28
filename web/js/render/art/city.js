@@ -1,5 +1,5 @@
 // City-tile art: the city-centre hex (a village, or a pseudo-isometric street grid that grows from
-// a small town into a dense skyline), the capital's domed landmark, the small marker used for
+// a small town into a dense skyline), a city's signature landmark, the small marker used for
 // cities when hexes are too small for a tile, and the suburban-fringe art that terrain.js can stamp
 // on urban cells.
 //
@@ -43,11 +43,11 @@
 //   Buildings are boxes with a lit top, a half-lit south-west face and a shaded south-east face
 //   (light from the upper left), cast shadows to the lower right (one fill, so overlaps don't
 //   darken twice), gable roofs, set-backs, crowns in the province colour, a spire on the tallest
-//   tower, windows at close zoom. The capital gets Parliament Hill (city/parliamentHill.js): the
-//   Centre Block, the Peace Tower and the Library of Parliament on a lawn above the river bluff,
-//   with a low skyline around it.
+//   tower, windows at close zoom. A city named in landmarks.json `signatures` gets its landmark on
+//   the tile (city/signature.js): Ottawa Parliament Hill, Toronto the CN Tower, Québec the
+//   Château Frontenac.
 //
-// Every tile is painted once into an offscreen sprite keyed by (city seed, class, colour, capital,
+// Every tile is painted once into an offscreen sprite keyed by (city seed, class, colour, landmark,
 // zoom bucket, device scale) and blitted with drawImage afterwards; an LRU with a pixel budget
 // bounds the memory. Close-zoom tiles (over 220 device px of hex radius) have their own smaller
 // LRU; past 480 px they are painted directly.
@@ -58,8 +58,10 @@ import {
   BIG_KEEP_MS, MAX_BIG_RPX, MAX_SPRITE_RPX, SX, SY0, SY1, bigSpriteCache, bucket, getSprite,
   spriteCache,
 } from "./city/spriteCache.js";
+import { signatureId } from "./city/signature.js";
 import { paintTile } from "./city/tile.js";
 
+export { setCitySignatures } from "./city/signature.js";
 export { CITY_CLASSES, cityClass, cityIsDot, cityTileVisible, metroSpill } from "./city/size.js";
 export { clearCitySprites } from "./city/spriteCache.js";
 export { SUBURB_ART } from "./city/suburb.js";
@@ -75,7 +77,7 @@ export function drawCityTile(ctx, city, x, y, R, opts = {}) {
   }
   const lod = opts.lod ?? lodFor(Rpx);
   const detail = lod === "close" ? 2 : lod === "near" ? 1 : 0;
-  const capital = isCapital(city);
+  const sig = signatureId(city);
   const RpxB = bucket(Rpx, 4); // layout zoom bucket (css px)
   const m = ctx.getTransform ? ctx.getTransform() : null;
   const kDev = m && m.a > 0 ? m.a : s; // device px per km
@@ -95,16 +97,16 @@ export function drawCityTile(ctx, city, x, y, R, opts = {}) {
   const kS = isBig ? kDev : kB;
   let sp = null;
   if (flat && R * kS <= MAX_BIG_RPX) {
-    const key = `${seed}|${cityClass(city.population).id}|${col.join(",")}|${capital ? 1 : 0}`
+    const key = `${seed}|${cityClass(city.population).id}|${col.join(",")}|${sig || 0}`
       + `|${RpxB.toFixed(3)}|${detail}|${kS.toFixed(4)}|${R}`;
-    const paint = (g, k) => paintTile(g, city, R, RpxB, k, detail, col, seed, capital);
+    const paint = (g, k) => paintTile(g, city, R, RpxB, k, detail, col, seed, sig);
     sp = isBig ? getSprite(bigSpriteCache, key, kS, R, paint, BIG_KEEP_MS)
       : getSprite(spriteCache, key, kS, R, paint);
   }
   if (!sp) {
     ctx.save();
     ctx.translate(x, y);
-    paintTile(ctx, city, R, RpxB, kDev, detail, col, seed, capital);
+    paintTile(ctx, city, R, RpxB, kDev, detail, col, seed, sig);
     ctx.restore();
     return;
   }

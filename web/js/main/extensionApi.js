@@ -66,7 +66,7 @@ function drawingApi(c) {
     data: {
       world: c.world, cities: c.cities, provinces: c.provinces, nation: c.nation,
       lenses: c.lensFile, resources: c.resources, sources: c.sources || [], divisions: null,
-      estimates: c.estimates,
+      estimates: c.estimates, landmarks: c.landmarks,
     },
     loadData,
     loadDivisions: () => loadData("divisions"),
