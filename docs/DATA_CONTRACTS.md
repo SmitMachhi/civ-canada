@@ -1083,7 +1083,7 @@ country test). About 200 kB.
   table has no row for it), and `last_year` = for `"no row"` only, the newest earlier year with a published value, else
   `null`. Only `x` reads "withheld"; the app says each other case as it is (`airportMissing.js`). An airport is listed
   when either table has a row for it in its newest year or the one before. `class` is
-  CanVec's airport policy class; no Canadian table sizes airports by traffic, so upstream's hub tiers have no
+  CanVec's airport policy class; Canada publishes no official hub tiers by share of passengers, so upstream's have no
   counterpart.
 * An airport's `cell` is the Canadian land cell at its point, else the nearest within 2 rings (a port's: the rule
   above); `x`/`y` stay the true position. The hex is only where the site is drawn: `division` and `cma` describe the
