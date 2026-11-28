@@ -11,6 +11,7 @@ from pathlib import Path
 from pipeline import check
 from pipeline.core import lensfiles
 from pipeline.checks.econ import YIELD_KEYS
+from pipeline.build.ownership import DIVISION_RULE
 from pipeline.build.postal import POSTAL
 from pipeline.checks.world import COVER_KEYS, GRID, PCT_KEYS, PRUIDS
 
@@ -52,7 +53,8 @@ def world():
                       for i, k in COVER_KEYS.items()]},
         "provinces": [{"pruid": p, "abbr": f"P{p}", "postal": POSTAL[p], "name": f"Province {p}",
                        "territory": p >= "60"} for p in PRUIDS],
-        "rules": {"postal": "Two-letter codes: an identifier standard."},
+        "rules": {"postal": "Two-letter codes: an identifier standard.",
+                  "division": DIVISION_RULE},
         "divisions": [{"cduid": f"{p}01", "name": f"Division {p}"} for p in PRUIDS],
         "rivers": [{"name": "Big", "rank": 1, "pts": [1.0, 1.0, 50.0, 30.0]}],
     }

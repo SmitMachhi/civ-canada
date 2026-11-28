@@ -52,10 +52,8 @@ function lensGroup(data, g) {
 export const lensesPage = (data) => `
       ${h2("layers", "▤", "Lenses")}
       <p>Lenses recolour the map by one measure, built from census division data
-      (${esc(data.lenses.vintage)}). Each hex is sampled at 7 points. A division covering some of
-      them is assumed to cover that share of the hex. A small division that no sample hits is
-      added to the hex nearest its centre. The other division figures are averaged over the
-      divisions in a hex, weighted by their people in it. Each legend states its lens's caveat.</p>
+      (${esc(data.lenses.vintage)}). Each legend states its lens's caveat.</p>
+      <p>${esc(data.world.rules?.division || "")}</p>
       ${HOVER}
       ${(data.lenses.groups || [{ id: null, name: "" }]).map((g) => lensGroup(data, g)).join("")}
       ${(data.lenses.omitted || []).length ? `<h3 class="grp" id="lens-omitted">Not available for

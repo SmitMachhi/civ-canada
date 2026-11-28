@@ -355,7 +355,10 @@ published ones; the browser never sums cities into them. An estimated GDP is sho
   },
   "provinces": [{"pruid": "10", "abbr": "N.L.", "postal": "NL", "name": "Newfoundland and Labrador",
                  "territory": false}],  // 13; postal: pipeline/build/postal.py
-  "rules": {"postal": "…"},  // where the two-letter codes come from
+  "rules": {"postal": "…",    // where the two-letter codes come from
+            "province": "…",  // which province or territory owns a hex (ownership.OWNER_RULE)
+            "division": "…"}, // which division a hex shows (ownership.DIVISION_RULE); every
+                              // division lens description holds the same clause
   "divisions": [{"cduid": "1001", "name": "Division No.  1"}],   // 293, sorted by cduid
   "rivers":   [{"name": "Mackenzie" | null, "rank": 1, "pts": [x0, y0, x1, y1, ...]}]   // clipped to the map;
                      // name null where Natural Earth names no river (10 of 80); the app draws no name

@@ -113,3 +113,17 @@ def check_lenses(r: Report, doc, ctx: dict | None, source_ids: set | None) -> No
             check_values(r, what, lens, ctx)
     if r.count("FAIL") == fails_before:
         r.ok(f"lenses.json: {len(doc['lenses'])} lenses in {len(groups)} groups ({doc['vintage']})")
+
+
+def check_division_rule(r: Report, lenses: dict, world: dict) -> None:
+    """world.json rules.division states ownership.DIVISION_PICK, and so does every lens whose
+    description says how a hex reads a division (division_meta.hex_rule): one rule, two copies."""
+    from ..build.ownership import DIVISION_PICK, DIVISION_RULE
+
+    if (world.get("rules") or {}).get("division") != DIVISION_RULE:
+        r.fail("world.json: rules.division must be ownership.DIVISION_RULE")
+    told = [x for x in lenses.get("lenses") or [] if "A hex shows the" in x.get("description", "")]
+    off = [x.get("id") for x in told if DIVISION_PICK not in x["description"]]
+    if off:
+        r.fail(f"lenses.json: division lenses whose rule differs from world.json rules.division "
+               f"(ownership.DIVISION_PICK): {off}")
