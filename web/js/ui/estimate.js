@@ -53,15 +53,6 @@ export function initEstimates(doc, sources) {
 
 const list = (ids) => (Array.isArray(ids) ? ids : [ids]).filter((id) => methods[id]);
 
-/** The tooltip's plain text: each method's label, then what it is, inputs and vintage. */
-export function estText(ids) {
-  return list(ids).map((id) => {
-    const m = methods[id];
-    const by = [...new Set(m.inputs.map((s) => publisher.get(s)).filter(Boolean))].join("; ");
-    return `${m.label}. ${m.method} Sources: ${by}; ${m.vintage}.`;
-  }).join(" ");
-}
-
 function tipHtml(ids) {
   return list(ids).map((id) => {
     const m = methods[id];

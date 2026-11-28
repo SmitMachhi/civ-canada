@@ -41,8 +41,11 @@ function setLens(app, a, ref) {
     });
   }
   app.setLens(ref);
-  if (app.state.lens) {
-    a.lensSaved.ours.add(app.state.lens);
+  // app.setLens loads a lens's values first (main/lens.js), so app.state.lens can still be the
+  // previous lens here: remember the lens asked for.
+  const lens = typeof ref === "string" ? app.lensById?.get(ref) : ref;
+  if (lens) {
+    a.lensSaved.ours.add(lens);
   }
 }
 

@@ -42,6 +42,18 @@ def check_geo(r: Report, what: str, o: dict, codes: list[str]) -> bool:
     if not all(v is None or is_num(v) for v in by.values()):
         r.fail(f"{what}: gdp_by_industry values must be numbers or null")
         return False
+    share = o.get("gdp_industry_share")
+    if not (isinstance(share, dict) and set(share) == set(codes)):
+        r.fail(f"{what}: gdp_industry_share must have exactly the gdp_industries codes")
+        return False
+    for code in codes:
+        value, s = by[code], share[code]
+        if (value is None) != (s is None):
+            r.fail(f"{what}: gdp_industry_share {code} must be null exactly when the value is")
+            return False
+        if value is not None and (not is_num(s) or abs(s - value / total) > 0.00001):
+            r.fail(f"{what}: gdp_industry_share {code} is not the value divided by the total")
+            return False
     if None not in by.values() and abs(sum(by.values()) - total) > SHARE_TOLERANCE * total:
         r.fail(f"{what}: gdp_by_industry sums to {sum(by.values()):.0f}, total is {total:.0f}")
         return False
