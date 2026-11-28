@@ -94,10 +94,15 @@ def city_shapes(proj, parts: list[dict]) -> dict[str, Shape]:
 
 def place(cities, world, shapes) -> None:
     grid, owner = HexGrid(**world["grid"]), world["owner"]
-    index = {p: i for i, p in enumerate(world["provinces"])}
-    log = placement.banner_cells(grid, owner, cities, lambda c: (
-        index[c["provinces"][0]], {index[p] for p in c["provinces"]}))
     feet = placement.footprints(grid, owner, shapes)
+    prov_idx = {p: i for i, p in enumerate(world["provinces"])}
+    div_idx = {d: i for i, d in enumerate(world["divisions"])}
+
+    def home(c):
+        return prov_idx[c["principal"]["csduid"][:2]], div_idx[c["principal"]["csduid"][:4]]
+
+    touched = placement.footprints(grid, owner, shapes, need=1)  # the "cell" rule's city area
+    log = placement.banner_cells(grid, owner, world["division"], cities, home, touched)
     log["one-hex footprint"] = []
     for c in cities:
         cells = feet.get(c["id"], set())

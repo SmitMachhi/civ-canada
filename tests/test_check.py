@@ -24,8 +24,9 @@ ECON = {"population": 1000, "employed": 500, "yields": YIELDS,
         "home_value": 300000, "unemployment": 0.05, "rent_burden": 0.24, "gdp": 3.5e9,
         "gdp_year": 2022, "growth": 0.031, "growth_years": [2016, 2021]}
 RULES = {k: "rule text"
-         for k in ("cities", "principal", "point", "footprint", "capital", "fill", "centre",
-                   "specialty", "banners", "economy_scatter", "seat", "gdp_ranks", "ranks")}
+         for k in ("cities", "principal", "point", "footprint", "cell", "capital", "fill",
+                   "centre", "specialty", "banners", "economy_scatter", "seat", "gdp_ranks",
+                   "ranks")}
 
 
 def owner_of(i):
@@ -275,6 +276,8 @@ CASES = {
     "footprint without own cell": setp([C, 0], "footprint", [13]),
     "footprint unsorted": setp([C, 0], "footprint", [13, 0]),
     "footprint on water": setp([C, 0], "footprint", [0, 100]),
+    "city on a hex of another province": lambda w: (setp([C, 0], "cell", 1)(w),
+                                                    setp([C, 0], "footprint", [1, 13])(w)),
     "city missing footprint": lambda w: w[C][0].pop("footprint"),
     "pop_series negative": setp([C, 0, "pop_series"], "2021", -5),
     "pop_series bad year": setp([C, 0, "pop_series"], "y2", 5),
@@ -457,6 +460,24 @@ class CheckTest(unittest.TestCase):
         wi["division_samples"] = [
             [k + 1 if k >= 1 else k for k in s] for s in wi["division_samples"]]
         interim["census_population"]["data"]["divisions"]["1002"] = pop
+
+    def test_city_on_another_province_fails(self):
+        """Cell 1 is land of province 11; the first city's principal CSD is in province 10."""
+        web, interim = dataset()
+        web["cities.json"][0]["cell"] = 1
+        web["cities.json"][0]["footprint"] = [1, 13]
+        fails = levels(run_check(web, interim, builder_checks_=[]), "FAIL")
+        self.assertTrue(any("another province than its principal" in m for m in fails))
+
+    def test_capital_on_another_division_fails(self):
+        """The capital keeps its province but shows a division that is not its principal CSD's."""
+        web, interim = dataset()
+        self.add_unsampled_division(web, interim, 0)
+        web["cities.json"][0]["cell"] = 13
+        web["world.json"]["division"][13] = 1  # cell 13 is province 10: division 1002
+        rep = run_check(web, interim, builder_checks_=[])
+        fails = levels(rep, "FAIL")
+        self.assertTrue(any("whose census division is not its principal" in m for m in fails))
 
     def test_unsampled_division_placed_is_noted(self):
         """The lens carries the unsampled division's people (ratio exactly 1): only a NOTE."""
