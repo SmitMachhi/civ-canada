@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import math
 
-from .ranking import competition
+from .ranking import UNRANKED, competition
 
 PEERS = 5
 GDP_KEYS = ["gdp", "gdp_per_capita", "gold"]  # ranks on GDP or derived from it
-GDP_RANKS = {"keys": GDP_KEYS, "unranked": "not ranked: estimate"}
+GDP_RANKS = {"keys": GDP_KEYS, "unranked": UNRANKED}
 GDP_RANK_RULE = (
     "GDP ranks: every rank, medal, leaderboard, top list, peer comparison and table order on GDP "
     "or on anything derived from it (GDP per person, share of Canada's GDP, the Gold yield) is "

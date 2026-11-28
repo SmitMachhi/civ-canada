@@ -15,6 +15,7 @@ from pathlib import Path
 from ..core.paths import WEB_DATA
 from ..core.store import load_interim, load_interim_payload, write_web
 from . import division_provider, gdp_shares
+from .ranking import ESTIMATE_RULE, UNRANKED
 
 REQUIRES = ["census_population", "statcan_boundaries", "cchs_health", "health_regions_2023",
             "census_profile", "metro_gdp", "cities.json", "health_provider", "world.json",
@@ -82,7 +83,9 @@ def build() -> None:
                                         load_interim("health_regions_2015"), abbr)
     all_methods = {**methods(period), gdp_shares.METHOD: gdp_method(test, totals, gdp["year"]),
                    "provider_regions": provider}
-    write_web("estimates.json", {"version": 1, "methods": all_methods})
+    write_web("estimates.json", {"version": 1,
+                                 "ranks": {"unranked": UNRANKED, "rule": ESTIMATE_RULE},
+                                 "methods": all_methods})
 
 
 def method_error(m, known: set) -> str | None:
@@ -139,13 +142,23 @@ def check(web_dir: Path) -> list[tuple[str, str]]:
     p = web_dir / "estimates.json"
     if not p.exists():
         return [("NOTE", "estimates.json: not built")]
-    ms = json.loads(p.read_text(encoding="utf-8")).get("methods", {})
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    ms = doc.get("methods", {})
     src = web_dir / "sources.json"
     known = set()
     if src.exists():
         known = {s["id"] for s in json.loads(src.read_text(encoding="utf-8"))}
     out = [("FAIL", f"estimates.json: method {k}: {e}") for k, m in ms.items()
            if (e := method_error(m, known))]
+    ranks = doc.get("ranks")
+    if not (isinstance(ranks, dict) and isinstance(ranks.get("unranked"), str)
+            and ranks["unranked"] and isinstance(ranks.get("rule"), str) and ranks["rule"]):
+        out.append(("FAIL", "estimates.json ranks: needs a non-empty unranked label and rule"))
+    elif (nat := web_dir / "nation.json").exists():
+        gdp = json.loads(nat.read_text(encoding="utf-8")).get("gdp_ranks") or {}
+        if gdp.get("unranked") != ranks["unranked"]:
+            out.append(("FAIL", "estimates.json ranks.unranked differs from nation.json "
+                                "gdp_ranks.unranked: one label"))
     seen = flags(web_dir)
     for where, flag in seen.items():
         if flag is not None and (not isinstance(flag, list) or not flag
