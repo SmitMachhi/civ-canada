@@ -11,18 +11,19 @@ const TAIGA = "#7d8f5c";
 const at = (e, s) => plinthIso((e + s) / 2, (s - e) / 2);
 // the shore, clockwise from the end of Smith Arm (west): Dease Arm (north-east), McTavish Arm
 // (east), McVicar Arm (south), Keith Arm (south-west)
-const SHORE = [[-1.14, -0.34], [-0.9, -0.62], [-0.5, -0.66], [-0.18, -0.8], [0.2, -1.02],
-  [0.6, -1.04], [0.8, -0.9], [0.62, -0.7], [0.5, -0.56], [0.78, -0.6], [1, -0.68],
-  [1.2, -0.42], [1.12, 0.02], [0.98, 0.36], [0.66, 0.42], [0.48, 0.52], [0.3, 0.8],
-  [0.04, 1.08], [-0.22, 1.02], [-0.1, 0.66], [-0.02, 0.46], [-0.16, 0.6], [-0.36, 0.88],
-  [-0.7, 0.9], [-0.78, 0.56], [-0.46, 0.34], [-0.34, 0.16], [-0.66, 0.16], [-0.56, 0],
-  [-0.84, 0.02], [-1.1, 0]];
+const SHORE = [[-1.15, -0.4], [-0.85, -0.66], [-0.45, -0.68], [-0.15, -0.8], [0.25, -1.04],
+  [0.58, -1.02], [0.78, -0.9], [0.66, -0.74], [0.42, -0.5], [0.8, -0.62], [1.05, -0.66],
+  [1.18, -0.4], [1.14, 0], [0.95, 0.32], [0.66, 0.3], [0.5, 0.3], [0.42, 0.7], [0.2, 1.06],
+  [-0.02, 1.02], [0.04, 0.7], [0, 0.36], [-0.3, 0.4], [-0.42, 0.7], [-0.6, 0.92], [-0.9, 0.8],
+  [-0.86, 0.5], [-0.55, 0.3], [-0.3, 0.06], [-0.75, -0.08], [-1.1, -0.1]];
+// the deep middle of the lake
+const DEEP_WATER = [[-0.2, -0.4], [0.5, -0.42], [0.95, -0.2], [0.5, 0.1], [0, 0]];
 // ice floes [east, south, size]
-const FLOES = [[0.34, -0.22, 0.13], [0.7, 0.04, 0.1], [-0.1, -0.4, 0.07], [-0.74, -0.3, 0.06],
-  [0.12, 0.14, 0.06]];
+const FLOES = [[0.3, -0.2, 0.13], [0.78, -0.08, 0.1], [-0.12, -0.44, 0.07], [-0.72, -0.36, 0.07],
+  [-0.62, 0.6, 0.06]];
 // stunted spruce on the south shore [east, south, height]
-const SPRUCE = [[-1.02, 0.4, 0.13], [-0.9, 0.3, 0.1], [0.66, 0.74, 0.13], [0.84, 0.62, 0.1],
-  [0.5, 0.94, 0.12], [-0.5, 1.06, 0.11], [1.1, 0.42, 0.1]];
+const SPRUCE = [[-1.05, 0.5, 0.12], [-0.16, 0.74, 0.13], [-0.24, 0.92, 0.1], [0.72, 0.68, 0.13],
+  [0.88, 0.56, 0.1], [0.56, 0.92, 0.12], [1.06, 0.44, 0.1]];
 
 export function paintGreatBearLake(g, upx) {
   g.save();
@@ -31,7 +32,7 @@ export function paintGreatBearLake(g, upx) {
   g.fillStyle = TUNDRA;
   g.fillRect(-1, 0, 2, 0.8);
   // the treeline: taiga south of the lake
-  poly(g, [at(-1.5, 0.1), at(-0.6, 0.3), at(0.5, 0.5), at(1.5, 0.3), at(1.5, 1.4),
+  poly(g, [at(-1.5, -0.1), at(-0.5, 0.15), at(0.5, 0.45), at(1.5, 0.35), at(1.5, 1.4),
     at(-1.5, 1.4)].flat());
   g.fillStyle = TAIGA;
   g.fill();
@@ -42,8 +43,7 @@ export function paintGreatBearLake(g, upx) {
   g.strokeStyle = ROCK;
   g.stroke();
   fillInk(g, upx, WATER, 0.8);
-  smoothPath(g, [at(-0.3, -0.36), at(0.5, -0.4), at(0.9, -0.1), at(0.4, 0.14),
-    at(-0.1, -0.06)]);
+  smoothPath(g, DEEP_WATER.map(([e, s]) => at(e, s)));
   g.fillStyle = DEEP;
   g.fill();
   for (const [e, s, r] of FLOES) {
@@ -63,5 +63,7 @@ function floe(g, upx, x, y, r) {
   g.fillStyle = "#9cc3e6";
   g.fill();
   poly(g, pan(0));
-  fillInk(g, upx, "#f6f9fc", 0.6);
+  g.fillStyle = "#f6f9fc";
+  g.fill();
+  ink(g, upx, 0.6, "#7fa8d4");
 }
