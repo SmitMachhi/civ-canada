@@ -121,16 +121,24 @@ The public address is still to be set, and the app does not link to the source z
 Once it is, set the address in `web/index.html` (the social-card tags) and in `SITE_URL` in
 `web/js/app/shareImage.js`; until then share images print no address.
 
-`web/og-image.png`, the 1200×630 social card, is the home view drawn by the Share image code.
-Remake it after the data or the map art changes: run `uv run python -m pipeline serve`, open
-`http://127.0.0.1:8765/dev/og.html`, wait for "Done", then save the canvas (no download needed),
-for example from a browser-use script on that tab:
+`web/og-image.png`, the 1200×630 social card, has its own composition (`web/dev/og.js` and
+`web/dev/og/`): the app's terrain map across the whole card, the capital and the three largest
+cities on the app's banner plates, and one caption with the flag and a data credit counted from
+`sources.json`. Remake it after the data or the map art changes: run
+`uv run python -m pipeline serve`, open `http://127.0.0.1:8765/dev/og.html`, wait for "Done", then
+save the canvas (no download needed), for example from a browser-use script on that tab:
 
 ```python
 import base64
+assert js("window.ogCard.checks.pass")  # the map fills the card, no plate covers the caption
 png = base64.b64decode(js("window.ogCard.dataUrl").split(",", 1)[1])
+assert len(png) < 2**20  # under 1 MiB
 open("web/og-image.png", "wb").write(png)
 ```
+
+The page also shows the card at 600×315, about the size of a link preview. A browser that adds
+noise to canvas readback (a fingerprinting protection) changes the last bit of a few hundred
+pixels from one save to the next; the drawing itself is the same for the same data.
 
 ## How it works
 

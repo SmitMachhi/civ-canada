@@ -12,15 +12,16 @@
     h1 { margin: 0 0 6px; font: normal 17px Georgia, serif; letter-spacing: .14em;
       text-transform: uppercase; color: #ecd08e; }
     #status { color: #b9ab88; margin: 0 0 10px; }
-    /* The app at the card's own size: its home view is framed for this box. */
+    /* The app, loaded for its data and drawing code; the card has its own framing. */
     #app { display: block; width: 1200px; height: 630px; border: 0; margin-bottom: 12px; }
-    #card { display: block; border: 1px solid rgba(201,164,92,.4); }
+    #card, #half { display: block; margin-bottom: 12px; }
   </style>
 </head>
 <body>
   <h1>Social card</h1>
   <p id="status">Loading the map…</p>
   <canvas id="card" width="1200" height="630"></canvas>
+  <canvas id="half" width="600" height="315"></canvas>
   <iframe id="app" title="The app at 1200×630"></iframe>
   <script type="module" src="og.js"></script>
 </body>
