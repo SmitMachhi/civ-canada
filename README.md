@@ -127,6 +127,7 @@ Remake it after the data or the map art changes: run `uv run python -m pipeline 
 for example from a browser-use script on that tab:
 
 ```python
+import base64
 png = base64.b64decode(js("window.ogCard.dataUrl").split(",", 1)[1])
 open("web/og-image.png", "wb").write(png)
 ```
