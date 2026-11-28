@@ -23,6 +23,7 @@ from pathlib import Path
 
 from .checks import quality
 from .checks.cities import check_cities
+from .checks.city_hex import check_city_hexes
 from .checks.econ import YIELD_KEYS, check_growth, check_nation
 from .checks.gdp_industry import check_gdp_industry
 from .checks.lenses import check_division_rule, check_lenses
@@ -107,6 +108,8 @@ def contracts(r: Report, docs: dict):
         yield_keys = check_nation(r, docs["nation.json"])
     if docs["cities.json"] is not None:
         check_cities(r, docs["cities.json"], ctx, yield_keys)
+    if docs["cities.json"] is not None and ctx is not None:
+        check_city_hexes(r, docs["cities.json"], ctx)
     if docs["provinces.json"] is not None:
         check_provinces(r, docs["provinces.json"], ctx, yield_keys)
     if docs["lenses.json"] is not None:

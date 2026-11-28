@@ -78,7 +78,10 @@
   .map-layers-pop { margin: 0 8px; width: auto; align-self: stretch; }
   .ml-row { min-height: 42px; }
   .legend { width: auto; margin: 0 8px; }
-  .legend .desc { display: none; }
+  /* The details toggle folds the long description, caveat, source line and hint on phones; the
+     scale (with its histogram and ticks) and the categories stay. */
+  .lg-more { display: inline-grid; place-items: center; width: 28px; height: 28px; }
+  #legend:not(.expanded) :is(.desc, .lg-note, .lg-meta, .lg-hint) { display: none; }
   .lens-picker { width: auto; margin: 0 8px; max-height: 60vh; }
   .lp-body { grid-template-columns: 1fr; }
 

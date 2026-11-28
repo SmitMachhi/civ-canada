@@ -25,6 +25,14 @@ RULES = {
     "CMA or CA boundary; if there is none, the point stays.",
     "footprint": "A city covers the Canadian land hexes where at least 4 of 7 sample points fall "
     "inside its CMA or CA boundary, plus the hex of its banner.",
+    "cell": "A city stands on a land hex of its principal census subdivision's province, within "
+    "2 rings of the hex under its point (8 if none of those is in that province). If a hex of "
+    "that province touching its CMA or CA boundary, or under its point, shows the principal "
+    "subdivision's census division, it takes the nearest hex showing that division; otherwise "
+    "the hex nearest its point. Bigger cities choose first. A city whose hex is taken goes to "
+    "its best free hex, and trades with the bigger city holding its first choice when neither "
+    "then loses its province or its own division, the bigger city's new hex centre is within "
+    "one hex radius of its point, and their summed distance to their points falls.",
     "capital": "Ottawa - Gatineau is the capital region.",
     "fill": "A province or territory with no CMA or CA gets one city: its most populous census "
     "subdivision in the 2021 Census. That city's figures are the census subdivision's own Census "

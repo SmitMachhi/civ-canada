@@ -44,6 +44,11 @@
     font-size: 11px; }
   .cv-maplegend { top: calc(var(--topbar-h) + 6px); left: 6px; max-width: calc(100vw - 12px);
     padding: 4px 5px 4px 8px; }
+  /* The lens legend is a strip under the top bar while a dock is open, so the City View legend
+     goes below it. */
+  body.dock-open .cv-maplegend {
+    top: calc(var(--topbar-h) + 14px + var(--lens-legend-h, 0px));
+  }
   .cv-ml-sch { display: none; }
   .cv-ml-body { width: min(228px, calc(100vw - 30px)); }
   .cv-ml-i { width: 22px; height: 22px; font-size: 12px; line-height: 20px;

@@ -179,6 +179,7 @@ def check_world(r: Report, w) -> dict | None:
         r.ok(f"world.json: {g['cols']}×{g['rows']} grid, {land} Canadian land cells, "
              f"{len(w['provinces'])} provinces and territories, {len(w['divisions'])} divisions, "
              f"{len(w['rivers'])} rivers")
-    return {"n": n, "grid": g, "owner": owner, "provinces": w.get("provinces") or [],
-            "divisions": w.get("divisions") or [], "width": w.get("width"),
-            "height": w.get("height"), "rivers": w.get("rivers") or []}
+    return {"n": n, "grid": g, "owner": owner, "division": w.get("division") or [],
+            "provinces": w.get("provinces") or [], "divisions": w.get("divisions") or [],
+            "width": w.get("width"), "height": w.get("height"),
+            "rivers": w.get("rivers") or []}

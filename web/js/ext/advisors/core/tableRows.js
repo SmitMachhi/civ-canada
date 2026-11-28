@@ -1,7 +1,7 @@
 // The HTML and the ordering of table.js: header cells, sorted and filtered rows, row cells.
 import { esc, fin } from "./util.js";
 import { caretSvg } from "./dom.js";
-import { estMark } from "../../../ui/estimate.js";
+import { estMark, unrankedLabel } from "../../../ui/estimate.js";
 import { whyMark } from "../../../ui/whyMark.js";
 
 export const template = (cols, rank) => `${rank ? "26px " : ""}${cols.map((c) => c.width
@@ -43,9 +43,14 @@ function nullsLast(va, vb) {
   return -1;
 }
 
+// A value is an estimate when its row flags it (r.est) or its whole column is flagged
+// (column `estimate`, from the field's flag).
+const isEst = (c, r) => !!(r.est?.[c.key] || (Array.isArray(c.estimate)
+  ? c.estimate.length : c.estimate));
+
 /** Filter by the query and sort by the sort column: nulls last either way, and before them the
- * rows whose value in that column is an estimate (r.est[key]): an estimate is never ranked
- * (nation.json rules.gdp_ranks). */
+ * rows whose value in that column is an estimate (row or column flag): an estimate is never
+ * ranked (estimates.json ranks). */
 export function ordered(all, cols, sort, query, searchText) {
   const q = query.trim().toLowerCase();
   const txt = searchText || ((r) => `${r.full || r.name || ""} ${r.name || ""} ${r.sub || ""}`);
@@ -61,7 +66,7 @@ export function ordered(all, cols, sort, query, searchText) {
     if (isNull(va) || isNull(vb)) {
       return nullsLast(va, vb);
     }
-    const ea = !!a.est?.[c.key], eb = !!b.est?.[c.key];
+    const ea = isEst(c, a), eb = isEst(c, b);
     if (ea !== eb) {
       return ea ? 1 : -1;
     }
@@ -73,7 +78,8 @@ export function ordered(all, cols, sort, query, searchText) {
 }
 
 /** The # column down a sorted view: equal values share a rank (1, 2, 2, 4); a row whose sort
- * value is null has none, and one whose sort value is an estimate has "est" (never a number). */
+ * value is null has none, and one whose sort value is an estimate (row or column flag) has "est"
+ * (never a number; estimates.json ranks). */
 export function rankNumbers(view, cols, sort) {
   const c = sort && cols.find((x) => x.key === sort.key);
   const val = c ? c.value || ((r) => r[c.key]) : null;
@@ -81,7 +87,7 @@ export function rankNumbers(view, cols, sort) {
   let n = 0, prev, prevRank = 0;
   for (const r of view) {
     const v = val ? val(r) : null;
-    if (c && (r.est?.[c.key] || isNull(v))) {
+    if (c && (isEst(c, r) || isNull(v))) {
       out.push(isNull(v) ? null : "est");
       continue;
     }
@@ -138,7 +144,7 @@ function cellHtml(c, r) {
 }
 
 /** The # cell: blank under a rankless sort, else the rank, or a dash; an estimate's dash says
- * why (s.unranked). */
+ * why (s.unranked, else estimates.json ranks.unranked). */
 function rankCell(s, rank) {
   if (!s.numbered) {
     return `<span class="td r rk" role="cell"></span>`;
@@ -146,7 +152,7 @@ function rankCell(s, rank) {
   if (rank != null && rank !== "est") {
     return `<span class="td r rk" role="cell">${rank}</span>`;
   }
-  const why = rank === "est" ? s.unranked : "";
+  const why = rank === "est" ? s.unranked || unrankedLabel() : "";
   return `<span class="td r rk" role="cell"${why ? ` title="${esc(why)}" aria-label="${esc(why)}"`
     : ""}>–${whyMark(why)}</span>`;
 }

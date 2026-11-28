@@ -1,6 +1,7 @@
 // The lens legend: a ramp with ticks over a histogram of hex values, or a row of category
 // swatches, with the lens's description, note and source. D is the dock state initLensDock makes.
-import { esc } from "../../format.js";
+import { esc, int } from "../../format.js";
+import { NO_DATA_CSS } from "../../world.js";
 import { icon, glyph } from "../icon.js";
 import { same, setBand, wireScale } from "./band.js";
 import { formatLensTick } from "./format.js";
@@ -49,6 +50,40 @@ function catCounts(D, l) {
   D.histCache.set(key, counts);
   return counts;
 }
+function nullCount(D, l) {
+  const key = `null:${l.id}`;
+  if (D.histCache.has(key)) {
+    return D.histCache.get(key);
+  }
+  const owner = D.w.raw.owner;
+  let n = 0, of = 0;
+  for (let i = 0; i < l.values.length; i++) {
+    if (owner[i] < 0) {
+      continue;
+    }
+    of++;
+    if (l.values[i] == null) {
+      n++;
+    }
+  }
+  const out = { n, of };
+  D.histCache.set(key, out);
+  return out;
+}
+function noValueHtml(D, l) {
+  const label = D.lensFile?.no_value;
+  if (!label) {
+    return "";
+  }
+  const { n, of } = nullCount(D, l);
+  if (n === 0) {
+    return "";
+  }
+  const share = Math.round(100 * n / of) + "%";
+  const shown = n > 0 && share === "0%" ? "<1%" : share;
+  return `<div class="lg-none"><i style="background:${NO_DATA_CSS}"></i><span>${esc(label)}</span>`
+    + `<span class="lg-none-n">${int(n)} of ${int(of)} hexes (${shown})</span></div>`;
+}
 const noteHtml = (l) => (l.note ? `<div class="lg-note">${esc(l.note)}</div>` : "");
 
 /** The legend head (glyph, name, expand and close buttons), description and note. */
@@ -57,7 +92,8 @@ function headHtml(D, l) {
   return `
       <div class="lg-head"><span class="lg-ic">${glyph(l, 18)}</span>`
     + `<span class="title">${esc(l.name)}${estMark(l.estimate, 14)}</span>
-        <button class="icon-btn lg-more" aria-expanded="${x}" aria-label="Show the full legend" `
+        <button class="icon-btn lg-more" aria-expanded="${x}" `
+    + `aria-label="${x ? "Hide the legend's details" : "Show the legend's details"}" `
     + `title="Details">${x ? "−" : "+"}</button>
         <button class="icon-btn lg-close" aria-label="Turn the lens off (back to terrain)" `
     + `title="Back to terrain">${icon("close", "✕", { size: 11 })}</button></div>
@@ -90,6 +126,7 @@ function renderCategoricalLegend(D, l) {
   legend.innerHTML = `${headHtml(D, l)}
       <div class="lg-cats" role="group" aria-label="${esc(l.name)} categories: click one to show `
     + `only it">${sw}</div>
+      ${noValueHtml(D, l)}
       <div class="lg-meta"><span class="src">${sourceLine(D, l)}</span></div>
       <div class="lg-hint" aria-live="polite">Click a category to show only it</div>`;
   wireHead(D);
@@ -121,6 +158,7 @@ function scaleHtml(D, l) {
       </div>
       <div class="ticks">${ticks}</div>
       ${l.unit ? `<div class="lg-unit">${esc(l.unit)}</div>` : ""}
+      ${noValueHtml(D, l)}
       <div class="lg-meta">${hib}<span class="src">${l.unit ? esc(l.unit) + " · " : ""}`
     + `${sourceLine(D, l)}</span></div>
       <div class="lg-hint" aria-live="polite">`
@@ -129,9 +167,17 @@ function scaleHtml(D, l) {
 
 export function renderLegend(D) {
   const { legend, active: l } = D;
+  if (!D.heightObserver) {
+    D.heightObserver = new ResizeObserver(() => {
+      const h = legend.hidden ? 0 : Math.round(legend.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--lens-legend-h", `${h}px`);
+    });
+    D.heightObserver.observe(legend);
+  }
   if (!l) {
     legend.hidden = true;
     legend.innerHTML = "";
+    document.documentElement.style.setProperty("--lens-legend-h", "0px");
     return;
   }
   if (isCategorical(l)) {

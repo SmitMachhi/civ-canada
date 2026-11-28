@@ -29,16 +29,20 @@ def add(pairs: dict, key: tuple, pop: int | None) -> None:
     pairs[key] = pop if had is None else had if pop is None else had + pop
 
 
-def correspondence(rows) -> dict:
-    """{regions, csds, divisions} from the correspondence CSV rows (dicts)."""
+COLUMNS = {"hr": "HRUID2023", "csd": "CSDUID2021", "name": "ENGNAME", "pop": "DBPOP2021"}
+
+
+def correspondence(rows, cols: dict = COLUMNS) -> dict:
+    """{regions, csds, divisions} from the correspondence CSV rows (dicts); `cols` names the
+    region code, census subdivision, English name and block population columns of the edition."""
     regions: dict = {}
     csds: dict = {}
     divisions: dict = {}
     for r in rows:
-        hr, csd = r["HRUID2023"], r["CSDUID2021"]
+        hr, csd = r[cols["hr"]], r[cols["csd"]]
         assert len(hr) == 4 and len(csd) == 7, (hr, csd)
-        regions.setdefault(hr, {"name": r["ENGNAME"], "pruid": hr[:2]})
-        pop = int(r["DBPOP2021"]) if r["DBPOP2021"].strip() else None
+        regions.setdefault(hr, {"name": r[cols["name"]], "pruid": hr[:2]})
+        pop = int(r[cols["pop"]]) if r[cols["pop"]].strip() else None
         add(csds, (hr, csd), pop)
         add(divisions, (hr, csd[:4]), pop)
     if not regions:
