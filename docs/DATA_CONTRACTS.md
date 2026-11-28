@@ -116,8 +116,15 @@ City economic fields come from three sources (C2):
   DF_POPCNTR, 2021 population) whose centroid lies inside its CMA/CA polygon; none: the point stays. C4 measured: 28
   of 152 move; Wood Buffalo 110.2 km to Fort McMurray, every other move 1.2..26.5 km (Kawartha Lakes → Lindsay),
   and the 4 banner cells that change (Belleville, Cape Breton, Kawartha Lakes, Port Hope) move to a neighbour.
-- `cell`: upstream's banner rule with "US land" read as Canadian land (`owner >= 0`): the point's cell, else the nearest
-  land cell within 8 rings preferring the principal CSD's province; then a free cell within 2 rings, bigger cities first.
+- `cell` (`rules.cell`, `placement.py`): a Canadian land cell of the **principal CSD's province** within 2 rings of the
+  point's cell (8 if none is in that province). If a cell of that province touching the CMA/CA polygon (any of its 7
+  sample points inside) or under the point shows the principal CSD's division (`csduid[:4]`), the nearest cell showing
+  that division; else the nearest cell. Bigger cities first; a displaced city takes its best free cell and trades with
+  the holder of its first choice when neither loses its province or own division, the holder's new cell centre is
+  within 25 km of its point, and the summed distance falls. Upstream's rule kept a cell in any member state, so
+  Ottawa - Gatineau stood on a Quebec hex reading "Gatineau"; the trade puts Ingersoll east of London.
+  `check` FAILs when a city's cell is not in its principal CSD's province, or the capital's cell does not show its
+  principal CSD's division. Hex ownership is unchanged: a hex's province is the land's, whoever its residents are.
 - `footprint`: Canadian land cells where at least 4 of the 7 sample points (world.py offsets) fall inside the area's
   polygon (all REST parts with that `CMAUID`), plus the city's own `cell`.
 - `capital`: `CAPITAL_CMA = "505"` (Ottawa - Gatineau), the only hard-coded id, like upstream's Washington.
@@ -537,7 +544,8 @@ size}` (never null: every province owns land cells; the 14 km minimum may exceed
   "yields": [{"key": "food", "icon": "y-food", "emoji": "🌾", "label": "Food", "color": "#7fbf3f",
               "unit": "labour_force|cad", "description": "..."}],
   "industries": {"...": "..."},         // NAICS 2017 labels (C2)
-  "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "capital": "...",
+  "rules": {"cities": "...", "principal": "...", "point": "...", "footprint": "...", "cell": "...",
+            "capital": "...",
             "fill": "...", "centre": "...", "specialty": "...", "banners": "...", "economy_scatter": "...",
             "seat": "...", "gdp_ranks": "...", "ranks": "..."},
   "specialty": {"min_share": 0.02, "min_lq": 1.15},   // the banner badge rule the browser applies

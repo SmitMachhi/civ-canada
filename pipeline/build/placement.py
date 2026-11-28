@@ -8,9 +8,11 @@ from __future__ import annotations
 import math
 
 from ..core.hexgrid import HexGrid
-from .ownership import OFFSETS
+from .ownership import HEX_RADIUS_KM, OFFSETS
 
 FOOTPRINT_MAJORITY = 4  # of a cell's 7 sample points
+FREE_RINGS = 2  # how far a city looks for a banner before widening its search
+SNAP_RINGS = 8  # how far it reaches when no near hex is in its principal province
 
 
 def ring_search(grid: HexGrid, start: int, max_rings: int):
@@ -47,53 +49,112 @@ def nearest_land(grid: HexGrid, owner: list[int], cell: int, x: float, y: float,
     return best[1] if best else -1
 
 
-def free_cell(grid: HexGrid, owner, taken: set, cell: int, x: float, y: float, prov: int,
-              max_rings=2):
-    """Nearest untaken land cell within `max_rings`, preferring `prov`; None if there is none."""
-    best = None
-    for _, c in ring_search(grid, cell, max_rings):
-        if owner[c] < 0 or c in taken:
-            continue
-        cx, cy = grid.center(*grid.col_row(c))
-        score = (owner[c] != prov, math.hypot(cx - x, cy - y))
-        if best is None or score < best[0]:
-            best = (score, c)
-    return best[1] if best else None
+def city_rank(grid: HexGrid, owner: list, division: list, city: dict, home, areas: dict):
+    """A closure ranking cells for one city (lower is better): in its principal CSD's province
+    first; then, when some hex of the city's area (city_area) in that province shows the
+    principal CSD's division, a hex showing that division; then distance to the city's point;
+    then the cell index, so the order is stable."""
+    prov, div = home(city)
+    x, y = city["x"], city["y"]
+    own = any(owner[k] == prov and division[k] == div for k in city_area(grid, areas, city))
+
+    def rank(k):
+        cx, cy = grid.center(*grid.col_row(k))
+        return (owner[k] != prov, own and division[k] != div, math.hypot(cx - x, cy - y), k)
+    return rank
 
 
-def banner_cells(grid: HexGrid, owner: list, cities: list[dict], prov_of) -> dict[str, list]:
-    """Give each city (biggest first) a Canadian land cell, one city per cell where possible.
-    `prov_of(city)` is (province index of the principal CSD, set of its province indices).
-    Returns {what happened: [city names]} for the build log."""
+def pool_for(grid: HexGrid, owner: list, start: int, prov: int):
+    """Land cells within FREE_RINGS of `start`, widened to SNAP_RINGS if none is in `prov`.
+
+    Returns (pool in ring-search order, widened)."""
+    pool = [k for _, k in ring_search(grid, start, FREE_RINGS) if owner[k] >= 0]
+    if any(owner[k] == prov for k in pool):
+        return pool, False
+    return [k for _, k in ring_search(grid, start, SNAP_RINGS) if owner[k] >= 0], True
+
+
+def would_swap(grid, owner, division, home, holder, city, held: int, free: int) -> bool:
+    """True when `holder` (bigger, on `held`) and `city` (smaller, given `free`) should trade:
+    neither then stands outside its principal CSD's province or off a hex showing its division
+    that it stood on, the holder's new hex centre stays within one hex radius of its point, and
+    their summed distances to their points fall."""
+    def kind(c, k):
+        prov, div = home(c)
+        return (owner[k] != prov, division[k] != div)
+
+    def km(c, k):
+        cx, cy = grid.center(*grid.col_row(k))
+        return math.hypot(cx - c["x"], cy - c["y"])
+    return (kind(holder, free) <= kind(holder, held) and kind(city, held) <= kind(city, free)
+            and km(holder, free) <= HEX_RADIUS_KM
+            and km(holder, free) + km(city, held) < km(holder, held) + km(city, free))
+
+
+def city_area(grid: HexGrid, areas: dict, city: dict) -> set[int]:
+    """The hexes the "cell" rule counts as the city's area: those touching its CMA or CA boundary
+    (`areas`: any of a hex's 7 sample points inside), plus the hex under its point."""
+    start = max(grid.cell_at(city["x"], city["y"]), 0)
+    return areas.get(city["id"], set()) | {start}
+
+
+def displaced(grid: HexGrid, owner: list, division: list, city: dict, best: int, pool: list,
+              rank, taken: set, placed: dict, home, log) -> None:
+    """Give `city` the best free cell of its pool when `best` is taken (none: it shares `best`),
+    then trade with the bigger city holding `best` when would_swap says so."""
+    free = [k for k in pool if k not in taken]
+    if not free:
+        city["cell"] = best
+        log["shared"].append(city["name"])
+        return
+    f = min(free, key=rank)
+    taken.add(f)
+    placed[f] = city
+    city["cell"] = f
+    log["moved"].append(city["name"])
+    holder = placed.get(best)
+    if holder is not None and would_swap(grid, owner, division, home, holder, city, best, f):
+        holder["cell"], city["cell"] = f, best
+        placed[f], placed[best] = holder, city
+        log["swapped"].append(f"{holder['name']} <-> {city['name']}")
+
+
+def banner_cells(grid: HexGrid, owner: list, division: list, cities: list[dict], home, areas
+                 ) -> dict[str, list]:
+    """Give each city (biggest first) a Canadian land cell by the "cell" rule (metros.RULES).
+
+    `home(city)` is the (province index, division index) of its principal CSD; `areas` maps a city
+    id to the cells touching its CMA or CA boundary (may be missing). Returns {what happened:
+    [city names]} for the build log."""
     taken: set[int] = set()
-    log: dict[str, list] = {"snapped": [], "pulled": [], "moved": [], "shared": []}
+    placed: dict[int, dict] = {}
+    log: dict[str, list] = {"snapped": [], "far": [], "moved": [], "swapped": [], "shared": []}
     for c in cities:
-        prov, own = prov_of(c)
-        cell = grid.cell_at(c["x"], c["y"])
-        if cell < 0 or owner[cell] < 0:
-            cell = nearest_land(grid, owner, max(cell, 0), c["x"], c["y"], prov)
+        start = grid.cell_at(c["x"], c["y"])
+        if start < 0 or owner[start] < 0:
             log["snapped"].append(c["name"])
-        elif owner[cell] not in own:
-            # A border city whose point falls just across the line: pull it back into its
-            # province if that province has a free cell within 2 rings (the same reach as below).
-            alt = free_cell(grid, owner, taken, cell, c["x"], c["y"], prov)
-            if alt is not None and owner[alt] == prov:
-                cell = alt
-                log["pulled"].append(c["name"])
-        if cell in taken:
-            alt = free_cell(grid, owner, taken, cell, c["x"], c["y"], prov)
-            if alt is None:
-                log["shared"].append(c["name"])
-            else:
-                cell = alt
-                log["moved"].append(c["name"])
-        taken.add(cell)
-        c["cell"] = cell
+        start = max(start, 0)
+        pool, widened = pool_for(grid, owner, start, home(c)[0])
+        if widened:
+            log["far"].append(c["name"])
+        if not pool:
+            c["cell"] = start
+            log["shared"].append(c["name"])
+            continue
+        rank = city_rank(grid, owner, division, c, home, areas)
+        best = min(pool, key=rank)
+        if best not in taken:
+            taken.add(best)
+            placed[best] = c
+            c["cell"] = best
+        else:
+            displaced(grid, owner, division, c, best, pool, rank, taken, placed, home, log)
     return log
 
 
-def footprints(grid: HexGrid, owner: list, shapes: dict) -> dict[str, set[int]]:
-    """CMAUID -> Canadian land cells with at least FOOTPRINT_MAJORITY of 7 points in its shape."""
+def footprints(grid: HexGrid, owner: list, shapes: dict,
+               need: int = FOOTPRINT_MAJORITY) -> dict[str, set[int]]:
+    """CMAUID -> Canadian land cells with at least `need` of their 7 points in its shape."""
     out: dict[str, set[int]] = {}
     for cell in range(grid.size):
         if owner[cell] < 0:
@@ -104,6 +165,6 @@ def footprints(grid: HexGrid, owner: list, shapes: dict) -> dict[str, set[int]]:
             if not (x0 - 25 <= cx <= x1 + 25 and y0 - 25 <= cy <= y1 + 25):
                 continue
             n = sum(shape.contains(cx + dx, cy + dy) for dx, dy in OFFSETS)
-            if n >= FOOTPRINT_MAJORITY:
+            if n >= need:
                 out.setdefault(code, set()).add(cell)
     return out
