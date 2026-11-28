@@ -20,6 +20,7 @@
 // fades the rest.
 //
 // Each banner is painted once into an offscreen sprite (banner/sprites.js) and then blitted.
+import { inFocus } from "./banner/focus.js";
 import { measure } from "./banner/measure.js";
 import { leader, placeBanner } from "./banner/place.js";
 import { paintBanner } from "./banner/plate.js";
@@ -34,24 +35,13 @@ const TIER_MAX = 7;
 const TIER_AREA = 250000; // ...and one per this many square px of screen: a laptop gets about five
 const FOCUS_FADE = 0.35; // alpha of the other banners while state.bannerFocus is set
 
-/**
- * Is `city` one of state.bannerFocus: true (the selected city), a city, an id, or an array / Set?
- */
-function inFocus(focus, city, sel) {
-  if (focus === true) return city === sel;
-  if (focus instanceof Set) return focus.has(city) || focus.has(city.id);
-  if (Array.isArray(focus)) {
-    return focus.some((f) => f === city || f === city.id || (f && f.id === city.id));
-  }
-  if (typeof focus === "object") return focus === city || focus.id === city.id;
-  return focus === city.id;
-}
-
 const badgeRGB = new Map(); // "#rrggbb" → [r, g, b]
 /** The city's type badge from state.cityBadges, with its colour as rgb; null when it has none. */
 function badgeFor(badges, city) {
   const b = badges.get?.(city.id);
-  if (!b || !b.label) return null;
+  if (!b || !b.label) {
+    return null;
+  }
   let rgb = badgeRGB.get(b.color);
   if (!rgb) {
     const n = /^#[0-9a-f]{6}$/i.test(b.color || "") ? parseInt(b.color.slice(1), 16) : 0x6a7484;
@@ -110,7 +100,9 @@ function paintPlaced(F, city, m, p, focused) {
   const key = `${city.id}|${L.name}|${tiered ? 1 : 0}|${selected ? 1 : 0}|${scale}|${col.join(",")}`
     + `|${width}|${ptr ?? ""}|${badge ? `${badge.label}|${badge.color}` : ""}`;
   const sp = bannerSprite(key, m, L, col, width, height, scale, flags);
-  if (alpha < 1) ctx.globalAlpha = alpha;
+  if (alpha < 1) {
+    ctx.globalAlpha = alpha;
+  }
   if (sp) {
     let dx = x - PAD, dy = y - PAD - tab;
     if (t && t.b === 0 && t.c === 0 && t.a > 0 && t.d > 0) {
