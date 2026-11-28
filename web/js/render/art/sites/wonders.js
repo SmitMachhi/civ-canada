@@ -1,6 +1,7 @@
 // Wonder tiles: kinds, motifs and the wonder stamp on its plinth.
 import { paintHistoric, paintUniversity } from "./campus.js";
 import { paintCoast } from "./coast.js";
+import { LANDMARK_ART } from "./landmarks.js";
 import { TAU, groundShadow, ink, stamp, star } from "./paint.js";
 import { paintForest, paintPeak } from "./parks.js";
 
@@ -8,6 +9,8 @@ export const WONDER_KINDS = {
   natural: { name: "Natural wonder", ring: "#8fd07a", base: "#3f6a34", icon: "w-park" },
   university: { name: "Great university", ring: "#8fb8ec", base: "#2c4a78", icon: "w-university" },
   landmark: { name: "Landmark", ring: "#ecc46a", base: "#6a4a1c", icon: "w-landmark" },
+  // the owner's editorial landmarks (landmarks.json): a red plinth with a white rim
+  iconic: { name: "Iconic landmark", ring: "#f4efe4", base: "#8e2a22", icon: "w-landmark" },
 };
 
 /**
@@ -72,9 +75,11 @@ function paintWonder(g, upx, kind, motif, top) {
   }
 }
 
+// The data-chosen motifs, then the landmark art by its art id (sites/landmarks.js).
 const MOTIF_PAINT = {
   peak: paintPeak, forest: paintForest, coast: paintCoast, historic: paintHistoric,
   hall: (g, upx) => paintUniversity(g, upx, 0),
   redhall: (g, upx) => paintUniversity(g, upx, 1),
   spire: (g, upx) => paintUniversity(g, upx, 2),
+  ...LANDMARK_ART,
 };
