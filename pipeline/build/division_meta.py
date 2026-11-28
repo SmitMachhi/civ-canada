@@ -61,7 +61,7 @@ LENSES = [
          P, ["#00224e", "#35456c", "#666970", "#948e77", "#c8b866", "#fee838"],
          "Median age of the population, 2021.", "2021 Census, 100% data."),
     lens("immigrants", "immigrants", "people", "Immigrants", "l-immigrants", "🌍",
-         "share of residents", "pct", "neutral", P,
+         "share in private households", "pct", "neutral", P,
          ["#0b0405", "#382a54", "#395d9c", "#3497a9", "#60ceac", "#def5e5"],
          "Immigrants (people who are or have been landed immigrants or permanent residents) "
          "among residents of private households, 2021.",
@@ -72,7 +72,7 @@ LENSES = [
          "People whose mother tongue is French, alone or with English or another language, "
          "2021.", "Mother tongue is the first language learned at home and still understood."),
     lens("indigenous", "indigenous", "people", "Indigenous identity", "l-indigenous", "◆",
-         "share of residents", "pct", "neutral", P,
+         "share in private households", "pct", "neutral", P,
          ["#1a0f08", "#4a2a14", "#7f4a22", "#b37a3a", "#dbb072", "#f8ecd2"],
          "People who identify as First Nations, Métis or Inuk (Inuit), private households, "
          "2021.", "Self-identification. Incompletely enumerated reserves are not in the counts."),
@@ -114,7 +114,8 @@ LENSES = [
          "divisions have no value.",
          "Survey estimates by health region, 2021/2022; a hole is a region not matched.",
          ["provider_regions"]),
-    lens("faith", "faith", "faith", "Religion", "l-faith", "🕍", "share of residents", "pct",
+    lens("faith", "faith", "faith", "Religion", "l-faith", "🕍",
+         "share in private households", "pct",
          "neutral", "census_religion",
          ["#1a1033", "#3d2466", "#6b3d8f", "#a5649c", "#d99a8f", "#f7dca0"],
          "Residents of private households who report a religion (all but 'no religion and "

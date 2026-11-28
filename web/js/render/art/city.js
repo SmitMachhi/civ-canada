@@ -43,8 +43,9 @@
 //   Buildings are boxes with a lit top, a half-lit south-west face and a shaded south-east face
 //   (light from the upper left), cast shadows to the lower right (one fill, so overlaps don't
 //   darken twice), gable roofs, set-backs, crowns in the province colour, a spire on the tallest
-//   tower, windows at close zoom. The capital gets a domed capitol on a stone plaza at the head of
-//   a tree-lined mall with an obelisk, and a low skyline around it.
+//   tower, windows at close zoom. The capital gets Parliament Hill (city/parliamentHill.js): the
+//   Centre Block, the Peace Tower and the Library of Parliament on a lawn above the river bluff,
+//   with a low skyline around it.
 //
 // Every tile is painted once into an offscreen sprite keyed by (city seed, class, colour, capital,
 // zoom bucket, device scale) and blitted with drawImage afterwards; an LRU with a pixel budget
@@ -164,7 +165,7 @@ export function drawCityDot(ctx, x, y, R, { Rpx, s, capital = false, population 
 }
 
 /**
- * The capital marker used with dots: a small gold star (the full tile has the domed capitol
+ * The capital marker used with dots: a small gold star (the full tile has Parliament Hill
  * instead).
  */
 export function drawCapitalLandmark(ctx, x, y, R, { s = 1 } = {}) {

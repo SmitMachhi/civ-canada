@@ -136,7 +136,9 @@ class Cdd(Source):
         "since 1900: type, dates, place, people killed, injured and evacuated, costs and "
         "payments as published (the file does not say whether they are adjusted for "
         "inflation), and the provinces affected.",
-        used_for=["Disasters layer and lens"],
+        used_for=["Disasters map layer",
+                  "Disasters lens and divisions table (located events by census division)",
+                  "Culture advisor (events, deaths and costs by province and territory)"],
     )
 
     def fetch(self, force=False):

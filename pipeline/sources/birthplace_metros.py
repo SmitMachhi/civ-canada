@@ -5,7 +5,7 @@ CAs: for them only immigrant status is published (see profile_citizens).
 One filtered download: all citizenships, all ages, total gender, Count, all immigrant statuses,
 and the place-of-birth members Total, Inside Canada, the 13 provinces and territories, Outside
 Canada. "Outside Canada" includes Canadian citizens by birth born abroad (there is no separate
-"native born abroad" group, unlike the ACS).
+"born abroad to Canadian parents" group in this table).
 
 Interim shape:
     {"year": 2021, "places": [label],
