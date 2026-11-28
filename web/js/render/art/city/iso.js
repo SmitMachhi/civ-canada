@@ -11,7 +11,9 @@ export const P = {
   roofs: [[170, 78, 56], [124, 82, 60], [92, 98, 112], [184, 110, 66], [70, 82, 100]],
   stone: [[208, 196, 172], [188, 178, 160], [168, 98, 74], [196, 188, 176], [150, 118, 96]],
   glass: [[118, 160, 190], [96, 128, 158], [150, 178, 196], [196, 170, 112], [128, 170, 176]],
-  marble: [240, 236, 224], dome: [246, 244, 236], white: [244, 240, 230],
+  white: [244, 240, 230],
+  // Parliament Hill: Nepean sandstone walls and oxidised copper roofs
+  sandstone: [226, 208, 164], copper: [96, 154, 128],
 };
 
 // Iso ground axes (screen units per km along each axis); the up vector is (0, -1).

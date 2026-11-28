@@ -1,4 +1,4 @@
-// City tiles by population class, plus the national capital.
+// City tiles by population class, plus the national capital (Parliament Hill).
 import { PROVINCE_PALETTE } from "../../js/color.js";
 import { cityClass, cityIsDot, cityTileVisible, drawCityTile } from "../../js/render/art/city.js";
 import { lodFor } from "../../js/render/art/lod.js";
@@ -21,7 +21,7 @@ export function renderCities() {
     label: `${cityClass(p).id} · ${fmtPop(p)}`,
   }));
   specs.push({
-    id: "cap", name: "Capital", population: 6.3e6, capital: true, label: "Capital (6.3M)",
+    id: "cap", name: "Capital", population: 6.3e6, capital: true, label: "Parliament Hill · 6.3M",
   });
   for (const Rpx of TIERS) drawTier(sec, specs, Rpx);
 }

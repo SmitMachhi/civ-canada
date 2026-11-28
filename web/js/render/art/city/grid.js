@@ -1,7 +1,8 @@
 // A town-or-bigger tile: lawn base, paved street grid and block surfaces, then the standing items.
 import { hash01 } from "../../../hex.js";
 import { css, mix, shade } from "../../../color.js";
-import { capitolExtent, capitolItems, paintCapitolGround } from "./capitol.js";
+import { paintHillGround } from "./hillGrounds.js";
+import { hillExtent, hillItems } from "./parliamentHill.js";
 import { fringeItems, lotItems } from "./gridItems.js";
 import { P, foot, hexPath, iso, poly } from "./iso.js";
 import { gridLayout } from "./layout.js";
@@ -19,9 +20,9 @@ export function paintGrid(p, cls, seed, Rpx, capital) {
   if (p.detail >= 2 && ci >= 2) {
     gridAvenues(p, lay.L, pad);
   }
-  const C = capital ? capitolExtent(R, Rpx) : null;
+  const C = capital ? hillExtent(R, Rpx) : null;
   if (C) {
-    paintCapitolGround(p, C);
+    paintHillGround(p, C);
   }
   // 5. Everything that stands up.
   const r0 = (id, salt) => hash01(seed * 7919 + id, salt);
@@ -30,7 +31,7 @@ export function paintGrid(p, cls, seed, Rpx, capital) {
   // Fringe: houses and trees on the lawn outside the pad.
   items.push(...fringeItems(p, lay, r0));
   if (C) {
-    items.push(...capitolItems(p, C));
+    items.push(...hillItems(p, C));
   }
   return items;
 }
