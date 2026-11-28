@@ -20,7 +20,9 @@ let selAnim = { key: null, t0: 0 };
 
 /** True while the overlay animates (the selected border); main's draw loop keeps drawing. */
 export function isAnimating(state) {
-  if (state?.selectedProvince == null || reducedMotion.matches) return false;
+  if (state?.selectedProvince == null || reducedMotion.matches) {
+    return false;
+  }
   // A selection the overlay has not drawn yet starts its animation on the next frame.
   return selAnim.key !== state.selectedProvince
     || performance.now() - selAnim.t0 < SELECT_ANIM_MS;
@@ -32,10 +34,14 @@ export function drawOverlay(ctx, cam, w, state, now = performance.now()) {
   const s = cam.scale;
   const key = state.selectedProvince, si = key != null ? provinceIndex(w, key) : -1;
   // now === 0 (share images) draws the still frame and leaves the live animation's clock alone.
-  if (now && selAnim.key !== key) selAnim = { key, t0: now };
+  if (now && selAnim.key !== key) {
+    selAnim = { key, t0: now };
+  }
   const t = now && !reducedMotion.matches && si >= 0
     ? Math.min(SELECT_ANIM_MS, Math.max(0, now - selAnim.t0)) : -1;
-  if (si >= 0) drawSelectedProvince(ctx, cam, w, si, t);
+  if (si >= 0) {
+    drawSelectedProvince(ctx, cam, w, si, t);
+  }
   if (state.selectedCity && state.selectedCity.cell != null) {
     const i = state.selectedCity.cell;
     hexPath(ctx, grid, i, 1.0);

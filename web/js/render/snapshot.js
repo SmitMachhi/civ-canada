@@ -73,13 +73,17 @@ export function renderToCanvas(target, cam, w, state, nation, opts = {}) {
     }
   }
   const overlays = opts.overlays || [];
-  if (overlays.length) drawOverlays(ctx, tmp, overlays, app, { dpr, zMax: 100 });
+  if (overlays.length) {
+    drawOverlays(ctx, tmp, overlays, app, { dpr, zMax: 100 });
+  }
   let hits = [];
   if (banners) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     hits = drawBanners(ctx, tmp, w, state, nation?.yields ?? [], nation ?? state.nation);
   }
-  if (overlays.length) drawOverlays(ctx, tmp, overlays, app, { dpr, zMin: 100 });
+  if (overlays.length) {
+    drawOverlays(ctx, tmp, overlays, app, { dpr, zMin: 100 });
+  }
   ctx.restore();
   return { cam: tmp, hits };
 }

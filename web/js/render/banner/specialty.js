@@ -11,12 +11,24 @@ const INDUSTRY_BG = {
 };
 const nationShares = new WeakMap(); // nation object -> {industry: share}
 function sharesOf(jobs) {
-  if (!jobs) return null;
+  if (!jobs) {
+    return null;
+  }
   let tot = 0;
-  for (const v of Object.values(jobs)) if (Number.isFinite(v)) tot += v;
-  if (!(tot > 0)) return null;
+  for (const v of Object.values(jobs)) {
+    if (Number.isFinite(v)) {
+      tot += v;
+    }
+  }
+  if (!(tot > 0)) {
+    return null;
+  }
   const out = {};
-  for (const [k, v] of Object.entries(jobs)) if (Number.isFinite(v)) out[k] = v / tot;
+  for (const [k, v] of Object.entries(jobs)) {
+    if (Number.isFinite(v)) {
+      out[k] = v / tot;
+    }
+  }
   return out;
 }
 
@@ -27,23 +39,31 @@ function sharesOf(jobs) {
 export function specialty(city, nation) {
   const nj = nation?.nation?.jobs ?? nation?.jobs;
   const rule = nation?.specialty;
-  if (!nj || !rule || !city.jobs) return null;
+  if (!nj || !rule || !city.jobs) {
+    return null;
+  }
   let ns = nationShares.get(nj);
   if (ns === undefined) {
     ns = sharesOf(nj);
     nationShares.set(nj, ns);
   }
   const cs = sharesOf(city.jobs);
-  if (!ns || !cs) return null;
+  if (!ns || !cs) {
+    return null;
+  }
   let best = null;
   for (const [k, share] of Object.entries(cs)) {
-    if (share < rule.min_share || !(ns[k] > 0)) continue;
+    if (share < rule.min_share || !(ns[k] > 0)) {
+      continue;
+    }
     if (!hasIcon(`i-${k}`)) {
       continue;
     }
     const icon = [`i-${k}`, INDUSTRY_BG[k] || "#3a4a5e"];
     const lq = share / ns[k];
-    if (!best || lq > best.lq) best = { key: k, lq, icon: icon[0], bg: icon[1] };
+    if (!best || lq > best.lq) {
+      best = { key: k, lq, icon: icon[0], bg: icon[1] };
+    }
   }
   return best && best.lq >= rule.min_lq ? best : null;
 }

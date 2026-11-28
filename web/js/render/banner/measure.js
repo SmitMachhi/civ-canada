@@ -6,8 +6,12 @@ import { specialty } from "./specialty.js";
 /** city.growth as a fraction (a number, a percent > 1.5, or {rate|pct|value}); null if absent. */
 function growthOf(city) {
   let g = city.growth;
-  if (g && typeof g === "object") g = g.rate ?? (g.pct != null ? g.pct / 100 : g.value);
-  if (!Number.isFinite(g)) return null;
+  if (g && typeof g === "object") {
+    g = g.rate ?? (g.pct != null ? g.pct / 100 : g.value);
+  }
+  if (!Number.isFinite(g)) {
+    return null;
+  }
   return Math.abs(g) > 1.5 ? g / 100 : g;
 }
 
@@ -23,8 +27,11 @@ function smallCapRuns(name) {
     // spaces and punctuation stay with the run they follow, so a run boundary never falls on a
     // space
     const big = letter ? ch === ch.toUpperCase() : last ? last.big : true;
-    if (last && last.big === big) last.t += big ? ch : ch.toUpperCase();
-    else runs.push({ t: big ? ch : ch.toUpperCase(), big });
+    if (last && last.big === big) {
+      last.t += big ? ch : ch.toUpperCase();
+    } else {
+      runs.push({ t: big ? ch : ch.toUpperCase(), big });
+    }
   }
   return runs;
 }
@@ -36,7 +43,9 @@ export function measure(ctx, city, yields, nation, L) {
   const key = `${city.id}|${L.name}`;
   let m = metrics.get(key);
   const ref = city.name + city.population;
-  if (m && m.nation === nation && m.yields === yields && m.cityRef === ref) return m;
+  if (m && m.nation === nation && m.yields === yields && m.cityRef === ref) {
+    return m;
+  }
   ctx.save();
   const runs = smallCapRuns(city.name);
   let nameW = 0;
@@ -46,7 +55,9 @@ export function measure(ctx, city, yields, nation, L) {
     nameW += r.w;
   }
   const capital = isCapital(city);
-  if (capital) nameW += L.star + 3;
+  if (capital) {
+    nameW += L.star + 3;
+  }
   ctx.font = L.pop;
   const pop = popShort(city.population);
   const popW = ctx.measureText(pop).width;

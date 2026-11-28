@@ -20,7 +20,9 @@ export function drawBorders(ctx, w, s, Rpx, lens) {
   // The smoothed shore (render/art/water.js drawShore) draws the waterline; a stroke along the hex
   // edges here would bring the hex staircase back, so it is only drawn when hexes are too small
   // for the shore pass's lobes.
-  if (Rpx < 4) strokeSegs(ctx, w.coastLines, "rgba(240,226,180,.5)", 1.1 / s);
+  if (Rpx < 4) {
+    strokeSegs(ctx, w.coastLines, "rgba(240,226,180,.5)", 1.1 / s);
+  }
   const provinceW = Math.max(0.8, Math.min(2, Rpx * 0.08)) / s;
   strokeSegs(ctx, w.provinceLines, "rgba(15,10,5,.55)", provinceW);
   const nationW = Math.max(1.2, Math.min(3, Rpx * 0.12)) / s;
@@ -30,7 +32,9 @@ export function drawBorders(ctx, w, s, Rpx, lens) {
 export function drawEdgeFog(ctx, vp, W, H) {
   const band = 260;
   const v = vp;
-  if (v.x0 > band && v.y0 > band && v.x1 < W - band && v.y1 < H - band) return;
+  if (v.x0 > band && v.y0 > band && v.x1 < W - band && v.y1 < H - band) {
+    return;
+  }
   // Beyond the map: misty deep ocean (not grey), so tall/portrait screens read as open sea.
   const fog = (a) => `rgba(24,48,74,${a})`;
   // Outside the rectangle: solid sea mist.

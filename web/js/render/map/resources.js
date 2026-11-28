@@ -24,13 +24,17 @@ export function resourceIconSize(Rpx, norm = 0) {
 
 /** A predicate for app.state.resourceFilter ({types?: Set<typeId>, minValue?: number}), or null. */
 export function resourcePredicate(f) {
-  if (!f || (!f.types && !(f.minValue > 0))) return null;
+  if (!f || (!f.types && !(f.minValue > 0))) {
+    return null;
+  }
   return (it) => (!f.types || f.types.has(it.type))
     && (!(f.minValue > 0) || (Number.isFinite(it.value) && it.value >= f.minValue));
 }
 /** A string that changes whenever the filter's effect changes (for cache keys). */
 export function resourceFilterSig(f) {
-  if (!f) return "";
+  if (!f) {
+    return "";
+  }
   return `${f.types ? [...f.types].sort().join(",") : "*"}|${f.minValue ?? ""}`;
 }
 
@@ -45,12 +49,18 @@ function resourceCells(w, r0, r1, c0, c1, overview, filter) {
       const i = r * grid.cols + c;
       if (overview) {
         const it = overview.get(i);
-        if (it) cells.push([i, [it]]);
+        if (it) {
+          cells.push([i, [it]]);
+        }
         continue;
       }
       let list = byCell.get(i);
-      if (list && filter) list = list.filter(filter);
-      if (list && list.length) cells.push([i, list]);
+      if (list && filter) {
+        list = list.filter(filter);
+      }
+      if (list && list.length) {
+        cells.push([i, list]);
+      }
     }
   }
   const prio = overview ? (it) => -(norm?.get(it) ?? 0)
@@ -82,19 +92,25 @@ function placeResources(vp, w, cells, Rpx, overview) {
       const it = list[k];
       const size = resourceIconSize(Rpx, norm?.get(it) ?? 0);
       const [sx, sy] = toS(grid.cx(i) + slots[k][0] * R, grid.cy(i) + slots[k][1] * R);
-      if (!free(sx, sy, size / 2)) continue;
+      if (!free(sx, sy, size / 2)) {
+        continue;
+      }
       placed.push([sx, sy, size / 2]);
       draws.push({ it, sx, sy, size, dim: w.dim && w.dim[i] });
       shown++;
       last = [sx, sy, size];
     }
-    if (badges && last && list.length > shown) extras.push([last, list.length - shown]);
+    if (badges && last && list.length > shown) {
+      extras.push([last, list.length - shown]);
+    }
   }
   return { draws, extras };
 }
 
 export function drawResources(ctx, vp, w, r0, r1, c0, c1, Rpx, filterSpec = null) {
-  if (Rpx < RESOURCE_OVERVIEW_MIN_RPX) return [];
+  if (Rpx < RESOURCE_OVERVIEW_MIN_RPX) {
+    return [];
+  }
   const filter = resourcePredicate(filterSpec);
   const overview = Rpx < RESOURCE_MIN_RPX
     ? overviewItems(w, filter, resourceFilterSig(filterSpec)) : null;
@@ -114,7 +130,9 @@ function drawIcons(ctx, w, draws) {
   for (let k = draws.length - 1; k >= 0; k--) {
     const { it, sx, sy, size, dim } = draws[k];
     const t = typeById.get(it.type);
-    if (dim) ctx.globalAlpha = 0.45;
+    if (dim) {
+      ctx.globalAlpha = 0.45;
+    }
     // medallions carry their own soft cast shadow; the value-pip ring shows the site's size
     // within its type
     const id = t.icon || `r-${t.id}`;

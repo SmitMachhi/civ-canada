@@ -41,7 +41,9 @@ export function paintTab(ctx, ox, oy, W, badge) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const dark = luminance(col) > 0.36;
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "0.5px";
+  if ("letterSpacing" in ctx) {
+    ctx.letterSpacing = "0.5px";
+  }
   const ty = y + 1.2 + (TAB_H - 1.2) / 2 + 0.3;
   liftedText(ctx, txt, x + tw / 2, ty, dark ? "#17110a" : "#fff8e6", dark);
   ctx.restore();

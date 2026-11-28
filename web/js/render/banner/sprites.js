@@ -7,8 +7,12 @@ const SPRITE_MAX = 500;
 const sprites = new Map(); // key -> {m, canvas, cssW, cssH}
 
 function newCanvas(w, h) {
-  if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h);
-  if (typeof document === "undefined") return null;
+  if (typeof OffscreenCanvas !== "undefined") {
+    return new OffscreenCanvas(w, h);
+  }
+  if (typeof document === "undefined") {
+    return null;
+  }
   const cv = document.createElement("canvas");
   cv.width = w;
   cv.height = h;
@@ -27,11 +31,15 @@ export function bannerSprite(key, m, L, col, W, H, scale, flags) {
   const cssW = W + PAD * 2, cssH = H + PAD * 2 + POINTER + top;
   const canvas = newCanvas(Math.ceil(cssW * scale), Math.ceil(cssH * scale));
   const c = canvas && canvas.getContext("2d");
-  if (!c) return null;
+  if (!c) {
+    return null;
+  }
   c.scale(scale, scale);
   paintBanner(c, PAD, PAD + top, W, m, L, col, flags);
   sp = { m, canvas, cssW, cssH };
   sprites.set(key, sp);
-  if (sprites.size > SPRITE_MAX) sprites.delete(sprites.keys().next().value);
+  if (sprites.size > SPRITE_MAX) {
+    sprites.delete(sprites.keys().next().value);
+  }
   return sp;
 }

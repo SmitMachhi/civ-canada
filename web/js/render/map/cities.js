@@ -10,8 +10,12 @@ export function drawCityTiles(ctx, w, Rpx, s, lod, selectedCity, vp) {
   const m = 3 * R;
   const off = (x, y) => x < vp.x0 - m || x > vp.x1 + m || y < vp.y0 - m || y > vp.y1 + m;
   for (const [cell, city] of w.cityByCell) {
-    if (!cityTileVisible(city, Rpx)) continue;
-    if (vp && off(grid.cx(cell), grid.cy(cell))) continue;
+    if (!cityTileVisible(city, Rpx)) {
+      continue;
+    }
+    if (vp && off(grid.cx(cell), grid.cy(cell))) {
+      continue;
+    }
     const provinceColor = w.provinceColor[w.raw.owner[cell]] || [200, 200, 200];
     drawCityTile(ctx, city, grid.cx(cell), grid.cy(cell), R, {
       Rpx, s, lod, provinceColor, seed: cell, selected: city === selectedCity,
@@ -24,7 +28,9 @@ export function drawCityTiles(ctx, w, Rpx, s, lod, selectedCity, vp) {
       continue;
     }
     const x = grid.cx(cell), y = grid.cy(cell);
-    if (vp && off(x, y)) continue;
+    if (vp && off(x, y)) {
+      continue;
+    }
     const provinceColor = w.provinceColor[w.raw.owner[cell]] || [200, 200, 200];
     drawCityTile(ctx, spill, x, y, R, { Rpx, s, lod, provinceColor, seed: cell });
   }

@@ -66,7 +66,9 @@ function staticFrame(ctx, vp, w, opts) {
   const T = opts.timings; // optional {section: ms} for profiling
   let tMark = T ? performance.now() : 0;
   const lap = (name) => {
-    if (!T) return;
+    if (!T) {
+      return;
+    }
     const t = performance.now();
     T[name] = (T[name] || 0) + t - tMark;
     tMark = t;
@@ -118,14 +120,20 @@ export function drawStatic(ctx, vp, w, opts) {
   upTo(Z.LAND);
   drawTiles(ctx, w, cells, s, false);
   lap("land");
-  if (w.dim) drawBandEdge(ctx, w, r0, r1, c0, c1, s);
+  if (w.dim) {
+    drawBandEdge(ctx, w, r0, r1, c0, c1, s);
+  }
   // 3. Hex grid lines once hexes are big enough to read.
   upTo(Z.GRID);
-  if (Rpx > 11) drawGridLines(ctx, w, cells, s, Rpx);
+  if (Rpx > 11) {
+    drawGridLines(ctx, w, cells, s, Rpx);
+  }
   // 4. Biome + relief glyphs (terrain view only, readable sizes only).
   lap("grid");
   upTo(Z.GLYPHS);
-  if (!opts.lens && Rpx > GLYPHS_MIN_RPX) drawTerrainGlyphs(ctx, cells, w, { Rpx, s, lod });
+  if (!opts.lens && Rpx > GLYPHS_MIN_RPX) {
+    drawTerrainGlyphs(ctx, cells, w, { Rpx, s, lod });
+  }
   lap("glyphs");
   // 5. Rivers and borders, clipped to the world rectangle.
   upTo(Z.RIVERS_BORDERS);
@@ -143,7 +151,9 @@ export function drawStatic(ctx, vp, w, opts) {
   lap("cities");
   // 7. Sea mist around the edges of the known world.
   upTo(Z.FOG);
-  if (opts.edgeFog !== false) drawEdgeFog(ctx, vp, f.W, f.H);
+  if (opts.edgeFog !== false) {
+    drawEdgeFog(ctx, vp, f.W, f.H);
+  }
   lap("fog");
   drawScreenSpace(ctx, vp, w, opts, f);
 }
@@ -156,11 +166,15 @@ function drawScreenSpace(ctx, vp, w, opts, f) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const placed = opts.showResources && w.resources
     ? drawResources(ctx, vp, w, r0, r1, c0, c1, Rpx, opts.resourceFilter) : [];
-  if (opts.hits) opts.hits.resources = placed;
+  if (opts.hits) {
+    opts.hits.resources = placed;
+  }
   lap("resources");
   upTo(Z.LABELS);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (opts.labels !== false) drawProvinceLabels(ctx, vp, w, Rpx);
+  if (opts.labels !== false) {
+    drawProvinceLabels(ctx, vp, w, Rpx);
+  }
   lap("labels");
   upTo(Infinity);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

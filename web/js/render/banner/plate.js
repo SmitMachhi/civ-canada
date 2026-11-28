@@ -146,13 +146,17 @@ function plateFace(ctx, inner, ox, oy, W, m, L, col, selected, showYields) {
 export function paintBanner(ctx, ox, oy, W, m, L, col, flags) {
   const { selected, showYields, ptr = null, badge = null } = flags;
   const NH = L.h;
-  if (badge) paintTab(ctx, ox, oy, W, badge); // first: the plate covers its foot
+  if (badge) {
+    paintTab(ctx, ox, oy, W, badge); // first: the plate covers its foot
+  }
   const metal = selected ? GOLD : BRONZE;
   const tierH = showYields && m.parts.length ? L.yieldH : 0;
   const bottom = oy + NH + (tierH ? tierH - 2 : 0);
   plateShadow(ctx, ox, oy, W, NH, tierH, m, selected);
   pointer(ctx, ox + (ptr == null ? W / 2 : ptr), bottom, metal);
-  if (tierH) paintYieldTier(ctx, ox, oy, W, NH, tierH, m, L, metal);
+  if (tierH) {
+    paintYieldTier(ctx, ox, oy, W, NH, tierH, m, L, metal);
+  }
   // upper tier: the plate
   const inner = bevelFrame(ctx, ox, oy, W, NH, 5, metal, ["#2b3849", "#18212d", "#0e141b"]);
   ctx.save();

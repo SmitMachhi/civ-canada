@@ -11,7 +11,11 @@ export function provinceLabelAlpha(lbl, Rpx, s) {
 function provinceCells(w) {
   if (!w._provinceCells) {
     const n = new Int32Array(w.raw.provinces.length);
-    for (const o of w.raw.owner) if (o >= 0) n[o]++;
+    for (const o of w.raw.owner) {
+      if (o >= 0) {
+        n[o]++;
+      }
+    }
     w._provinceCells = n;
   }
   return w._provinceCells;
@@ -28,18 +32,24 @@ export function drawProvinceLabels(ctx, vp, w, Rpx) {
   const placed = [];
   for (const lbl of order) {
     let a = provinceLabelAlpha(lbl, Rpx, s);
-    if (a < 0.02) continue;
+    if (a < 0.02) {
+      continue;
+    }
     let px = Math.min(lbl.size * s, 110);
     const abbr = lbl.abbr; // the province's PREABBR (N.L., P.E.I.), set by world.js
     if (abbr) {
       // Small provinces (P.E.I., N.S., N.B.): a modest abbreviation that must fit on screen.
       const extent = Math.sqrt(cells[lbl.province] || 1) * Rpx * 1.6;
       px = Math.min(px, 15, extent * 0.42);
-      if (px < 9) continue;
+      if (px < 9) {
+        continue;
+      }
       a = Math.min(a, smoothstep(9, 11, px));
     }
     const sx = (lbl.x - vp.x0) * s, sy = (lbl.y - vp.y0) * s;
-    if (sx < -600 || sy < -200 || sx > vp.cssW + 600 || sy > vp.cssH + 200) continue;
+    if (sx < -600 || sy < -200 || sx > vp.cssW + 600 || sy > vp.cssH + 200) {
+      continue;
+    }
     // Axis-aligned box of the rotated text (approximate width from the em estimate).
     const tw = px * (lbl.text.length * 0.78 + LABEL_SPACING * (lbl.text.length - 1)), th = px * 0.8;
     const c = Math.abs(Math.cos(lbl.angle)), sn = Math.abs(Math.sin(lbl.angle));
