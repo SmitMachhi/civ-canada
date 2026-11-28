@@ -20,7 +20,11 @@ export function prng(seed) {
 function clock(sb) {
   const S = Object.fromEntries(sb.shots.map((s) => [s.id, s]));
   const need = ["title", "rockies", "cities", "lenses", "improvements", "city", "trade", "end"];
-  for (const id of need) if (!S[id]) throw new Error(`score: storyboard has no "${id}" shot`);
+  for (const id of need) {
+    if (!S[id]) {
+      throw new Error(`score: storyboard has no "${id}" shot`);
+    }
+  }
   // where a transition actually lands on screen: a dip is darkest half-way, a punch cuts at 40% of
   // its length
   const hit = (id) => {

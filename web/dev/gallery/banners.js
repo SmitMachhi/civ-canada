@@ -22,12 +22,16 @@ export async function renderBanners() {
     return;
   }
   const pick = pickCities(cities);
-  for (const Rpx of [6, 16, 30]) drawTier(sec, pick, nation, Rpx);
+  for (const Rpx of [6, 16, 30]) {
+    drawTier(sec, pick, nation, Rpx);
+  }
 }
 
 async function loadJson(name) {
   const r = await fetch(`../data/${name}.json`);
-  if (!r.ok) throw new Error(`data/${name}.json: HTTP ${r.status}`);
+  if (!r.ok) {
+    throw new Error(`data/${name}.json: HTTP ${r.status}`);
+  }
   return r.json();
 }
 

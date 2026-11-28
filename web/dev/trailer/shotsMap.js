@@ -18,7 +18,9 @@ function lensPlan(B, prev) {
   const lensB = { x: land.cx + 150, y: land.cy, rpx: homeRpx * 1.14 };
   // the pull-out starts with the city shot's drift and hands it over to the zoom
   const cam = (t) => {
-    if (t >= ZO) return camAt(lensA, lensB, clamp01((t - ZO) / (LENS_T - ZO)));
+    if (t >= ZO) {
+      return camAt(lensA, lensB, clamp01((t - ZO) / (LENS_T - ZO)));
+    }
     const c = camZoom(prev.end, lensA, smooth(t / ZO));
     return { ...c, x: c.x + prev.DRIFT * t * (1 - smooth(t / ZO)) };
   };
@@ -51,7 +53,9 @@ function lensesShot(B, prev) {
       }
       const { i, k } = L.at(t);
       const out = [{ view: { ...cam, lens: LENSES[i].id, ...WIDE } }];
-      if (k > 0) out.push({ view: { ...cam, lens: LENSES[i + 1].id, ...WIDE }, alpha: k });
+      if (k > 0) {
+        out.push({ view: { ...cam, lens: LENSES[i + 1].id, ...WIDE }, alpha: k });
+      }
       return out;
     },
     overlay(ctx, t) {
@@ -104,7 +108,9 @@ function improvementsPlan(B, L) {
   const v = { x: (L.lensB.x - L.lensA.x) / (L.LENS_T - ZO),
       y: (L.lensB.y - L.lensA.y) / (L.LENS_T - ZO) };
   const cam = (t) => {
-    if (t >= ZI) return camAt(a, b, glide((t - ZI) / (IMP_T - ZI + 0.35)));
+    if (t >= ZI) {
+      return camAt(a, b, glide((t - ZI) / (IMP_T - ZI + 0.35)));
+    }
     const c = camZoom(L.lensB, a, smooth(t / ZI)), d = t * (1 - smooth(t / ZI));
     return { ...c, x: c.x + v.x * d, y: c.y + v.y * d };
   };
@@ -126,7 +132,9 @@ function improvementsShot(B, L) {
           alpha: 1 - smooth((t - 0.15) / (ZI - 0.3)) }];
       }
       let n = 0;
-      while (n < STAGES.length && t >= STAGES[n].at + 0.45) n++;
+      while (n < STAGES.length && t >= STAGES[n].at + 0.45) {
+        n++;
+      }
       const out = [{ view: { ...cam, layers: layersAt(n) } }];
       if (n < STAGES.length && t > STAGES[n].at) {
         out.push({ view: { ...cam, layers: layersAt(n + 1) },
@@ -139,7 +147,9 @@ function improvementsShot(B, L) {
       let y = 70;
       for (const s of STAGES) {
         const a = win(t, s.at, IMP_T - 0.1, 0.4, 0.3);
-        if (a > 0) chip(ctx, 80 - (1 - smooth((t - s.at) / 0.4)) * 40, y, s.chip, a, { size: 0.9 });
+        if (a > 0) {
+          chip(ctx, 80 - (1 - smooth((t - s.at) / 0.4)) * 40, y, s.chip, a, { size: 0.9 });
+        }
         y += 86;
       }
     },

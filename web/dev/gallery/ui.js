@@ -72,7 +72,9 @@ export function hexPathAt(ctx, grid, i, f = 1) {
   const x = grid.cx(i), y = grid.cy(i);
   ctx.beginPath();
   ctx.moveTo(x + grid.corners[0][0] * f, y + grid.corners[0][1] * f);
-  for (let k = 1; k < 6; k++) ctx.lineTo(x + grid.corners[k][0] * f, y + grid.corners[k][1] * f);
+  for (let k = 1; k < 6; k++) {
+    ctx.lineTo(x + grid.corners[k][0] * f, y + grid.corners[k][1] * f);
+  }
   ctx.closePath();
 }
 

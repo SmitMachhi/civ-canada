@@ -6,7 +6,9 @@ function helpers(grid) {
   const at = (r, c) => r * grid.cols + c;
   const walk = (start, dirs) => {
     const cells = [start];
-    for (const d of dirs) cells.push(grid.neighbour(cells[cells.length - 1], d));
+    for (const d of dirs) {
+      cells.push(grid.neighbour(cells[cells.length - 1], d));
+    }
     return cells.filter((c) => c >= 0);
   };
   const links = (cells, cls, name) => cells.slice(1).map((b, k) => {

@@ -39,7 +39,9 @@ async function encodeAac(chs) {
   let asc = null, err = null;
   const enc = new AudioEncoder({
     output(c, meta) {
-      if (meta?.decoderConfig?.description && !asc) asc = bytesOf(meta.decoderConfig.description);
+      if (meta?.decoderConfig?.description && !asc) {
+        asc = bytesOf(meta.decoderConfig.description);
+      }
       const d = new Uint8Array(c.byteLength);
       c.copyTo(d);
       out.push({ d, ts: c.timestamp });
@@ -47,13 +49,23 @@ async function encodeAac(chs) {
     error(e) { err = e; },
   });
   enc.configure(aacConfig());
-  feed(enc, chs, () => { if (err) throw err; });
+  feed(enc, chs, () => {
+    if (err) {
+      throw err;
+    }
+  });
   await enc.flush();
   enc.close();
-  if (err) throw err;
-  if (!asc) throw new Error("AAC encoder gave no AudioSpecificConfig");
+  if (err) {
+    throw err;
+  }
+  if (!asc) {
+    throw new Error("AAC encoder gave no AudioSpecificConfig");
+  }
   for (let i = 1; i < out.length; i++) {
-    if (out[i].ts < out[i - 1].ts) throw new Error("AAC encoder output out of order");
+    if (out[i].ts < out[i - 1].ts) {
+      throw new Error("AAC encoder output out of order");
+    }
   }
   return { asc, chunks: out.map((o) => o.d) };
 }
@@ -77,10 +89,15 @@ async function decodeAac(asc, chunks) {
   })));
   await dec.flush();
   dec.close();
-  if (err) throw err;
+  if (err) {
+    throw err;
+  }
   const all = new Float32Array(parts.reduce((a, f) => a + f.length, 0));
   let p = 0;
-  for (const f of parts) { all.set(f, p); p += f.length; }
+  for (const f of parts) {
+    all.set(f, p);
+    p += f.length;
+  }
   return all;
 }
 
@@ -89,14 +106,20 @@ async function decodeAac(asc, chunks) {
  *  encoder on macOS: 2112.) */
 let primingCache = null;
 async function aacPriming() {
-  if (primingCache != null) return primingCache;
+  if (primingCache != null) {
+    return primingCache;
+  }
   const n = 12000, at = 3000;
   const L = new Float32Array(n), R = new Float32Array(n);
   L[at] = R[at] = 0.8;
   const { asc, chunks } = await encodeAac([L, R]);
   const y = await decodeAac(asc, chunks);
   let mi = 0;
-  for (let i = 0; i < y.length; i++) if (Math.abs(y[i]) > Math.abs(y[mi])) mi = i;
+  for (let i = 0; i < y.length; i++) {
+    if (Math.abs(y[i]) > Math.abs(y[mi])) {
+      mi = i;
+    }
+  }
   const p = mi - at;
   if (!(p >= 0 && p < 5000)) {
     throw new Error(`could not measure the AAC encoder's priming (got ${p})`);

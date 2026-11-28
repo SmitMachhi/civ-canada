@@ -27,16 +27,24 @@ export function renderTerrain() {
       + "cells that are 35% forest. Hex shading is switched off so every specimen is lit the "
       + "same.");
   const w = specimenWorld();
-  for (const Rpx of TIERS) drawTier(sec, w, Rpx);
+  for (const Rpx of TIERS) {
+    drawTier(sec, w, Rpx);
+  }
 }
 
 function specimenWorld() {
   const world = synthWorld(COVERS.length, ROWS.length, (c, r) => {
     const cv = COVERS[c], rs = ROWS[r], elev = RELIEF_ELEV[rs.relief];
-    if (cv === "foreign") return { owner: -2, cover: 0, relief: rs.relief, elev };
+    if (cv === "foreign") {
+      return { owner: -2, cover: 0, relief: rs.relief, elev };
+    }
     const key = PCT_KEY[cv], pct = {};
-    if (key) pct[key] = rs.forest ? 55 : 85;
-    if (rs.forest) pct.forest = key === "forest" ? 90 : rs.forest;
+    if (key) {
+      pct[key] = rs.forest ? 55 : 85;
+    }
+    if (rs.forest) {
+      pct.forest = key === "forest" ? 90 : rs.forest;
+    }
     return { owner: 0, cover: cv, relief: rs.relief, elev, pct };
   });
   const w = prepareWorld(world, []);
@@ -50,7 +58,9 @@ function coverLines(cv, tables) {
   const name = cv === "foreign" ? "Foreign land" : tables.cover.find((t) => t.id === cv).name;
   const words = name.split(" ");
   const half = Math.ceil(words.length / 2);
-  if (words.length < 2 || name.length <= 12) return [name];
+  if (words.length < 2 || name.length <= 12) {
+    return [name];
+  }
   return [words.slice(0, half).join(" "), words.slice(half).join(" ")];
 }
 
@@ -76,7 +86,9 @@ function drawTier(sec, w, Rpx) {
         ctx.lineWidth = 1 / s;
         ctx.stroke();
       }
-      if (Rpx > GLYPHS_MIN_RPX) drawTerrainGlyphs(ctx, [i], w, { Rpx, s, lod: lodFor(Rpx) });
+      if (Rpx > GLYPHS_MIN_RPX) {
+        drawTerrainGlyphs(ctx, [i], w, { Rpx, s, lod: lodFor(Rpx) });
+      }
     });
   });
 }

@@ -18,12 +18,16 @@ function along(pts, len, t) {
  * toScreen(x, y) → output px. sec = shot time (s). reveal 0..1 grows each route from its start.
  */
 export function caravans(ctx, routes, toScreen, sec, alpha, kpx = 1) {
-  if (alpha <= 0 || !routes?.length) return;
+  if (alpha <= 0 || !routes?.length) {
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.globalCompositeOperation = "lighter";
   for (const rt of routes) {
-    if (!rt.pts || !(rt.len > 0)) continue;
+    if (!rt.pts || !(rt.len > 0)) {
+      continue;
+    }
     const r = (rt.top ? 4.5 : 3.2) * kpx * (0.8 + 0.4 * (rt.weight ?? 0.5));
     const spacingKm = 420;
     const n = Math.max(1, Math.round(rt.len / spacingKm));
@@ -31,7 +35,9 @@ export function caravans(ctx, routes, toScreen, sec, alpha, kpx = 1) {
     for (let i = 0; i < n; i++) {
       for (const dir of [1, -1]) {
         let f = ((sec * speed) / rt.len + i / n + (dir < 0 ? 0.5 / n : 0)) % 1;
-        if (dir < 0) f = 1 - f;
+        if (dir < 0) {
+          f = 1 - f;
+        }
         const [x, y] = along(rt.pts, rt.len, f);
         const [sx, sy] = toScreen(x, y);
         const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 2.6);
@@ -48,14 +54,20 @@ export function caravans(ctx, routes, toScreen, sec, alpha, kpx = 1) {
 
 /** A glowing, pulsing stroke along one route (the one a caption names). */
 export function routeGlow(ctx, rt, toScreen, sec, alpha, widthPx = 8) {
-  if (alpha <= 0 || !rt?.pts) return;
+  if (alpha <= 0 || !rt?.pts) {
+    return;
+  }
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.beginPath();
   for (let k = 0; k < rt.pts.length; k += 2) {
     const [x, y] = toScreen(rt.pts[k], rt.pts[k + 1]);
-    if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    if (k) {
+      ctx.lineTo(x, y);
+    } else {
+      ctx.moveTo(x, y);
+    }
   }
   const pulse = 0.75 + 0.25 * Math.sin(sec * 5);
   ctx.globalCompositeOperation = "lighter";

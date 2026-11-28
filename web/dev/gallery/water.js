@@ -23,7 +23,9 @@ export function renderWater() {
       + "(1 = biggest) over land. Coast foam is visible in the landscape above.");
   const world = synthWorld(KINDS.length, 1, (c) => {
     const k = KINDS[c];
-    if (k.water) return { owner: -1, water: k.water, elev: k.elev };
+    if (k.water) {
+      return { owner: -1, water: k.water, elev: k.elev };
+    }
     return { owner: 0, cover: COVER.GRASS, elev: k.elev, pct: { grass: 80 } };
   }, { provinces: 1 });
   const w = prepareWorld(world, []);

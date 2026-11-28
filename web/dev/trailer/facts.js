@@ -2,8 +2,12 @@
 // dollars), short source labels and the facts every shot shares (the land's extent, the whole-map
 // zoom, sources and cities by name).
 export const money = (v) => {
-  if (v >= 1e12) return `$${(v / 1e12).toFixed(2)} trillion`;
-  if (v >= 1e9) return `$${(v / 1e9).toFixed(1)} billion`;
+  if (v >= 1e12) {
+    return `$${(v / 1e12).toFixed(2)} trillion`;
+  }
+  if (v >= 1e9) {
+    return `$${(v / 1e9).toFixed(1)} billion`;
+  }
   return `$${(v / 1e6).toFixed(0)} million`;
 };
 export const moneyShort = (v) => (v >= 1e12 ? `$${(v / 1e12).toFixed(2)}T`
@@ -15,8 +19,12 @@ export const peopleShort = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M`
 export const int = (v) => Math.round(v).toLocaleString("en-CA");
 
 export function oneIn(share) {
-  if (!(share > 0)) return "none";
-  if (share >= 0.3) return `${Math.round(share * 10)} in 10`;
+  if (!(share > 0)) {
+    return "none";
+  }
+  if (share >= 0.3) {
+    return `${Math.round(share * 10)} in 10`;
+  }
   return `1 in ${Math.round(1 / share)}`;
 }
 
@@ -35,7 +43,9 @@ export function gatherFacts(stage, W, H) {
   const g = w.grid;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < g.size; i++) {
-    if (w.raw.owner[i] < 0) continue;
+    if (w.raw.owner[i] < 0) {
+      continue;
+    }
     const x = g.cx(i), y = g.cy(i);
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
   }
@@ -48,7 +58,9 @@ export function gatherFacts(stage, W, H) {
   const src = new Map(data.sources.map((s) => [s.id, s]));
   const city = (name) => {
     const c = data.cities.find((x) => x.name === name && x.metro);
-    if (!c) throw new Error(`trailer: no census metropolitan area named ${name}`);
+    if (!c) {
+      throw new Error(`trailer: no census metropolitan area named ${name}`);
+    }
     return c;
   };
   return { land, homeRpx, src, city, css };

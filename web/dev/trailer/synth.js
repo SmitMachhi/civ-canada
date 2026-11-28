@@ -8,7 +8,9 @@ export const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 /** Raised-cosine ramp from a to b (click-free envelope segment). */
 export function rc(a, b, n = 64) {
   const c = new Float32Array(n);
-  for (let i = 0; i < n; i++) c[i] = a + (b - a) * (0.5 - 0.5 * Math.cos((Math.PI * i) / (n - 1)));
+  for (let i = 0; i < n; i++) {
+    c[i] = a + (b - a) * (0.5 - 0.5 * Math.cos((Math.PI * i) / (n - 1)));
+  }
   return c;
 }
 /** A held note's envelope: rise over att from t0, hold, fall over rel from t1 (always back to
@@ -56,13 +58,21 @@ function makeIR(ctx, rnd, seconds = 3.2) {
     }
     // fade the last 30% to exactly zero; remove DC; then unit energy
     const f0 = Math.round(n * 0.7);
-    for (let i = f0; i < n; i++) d[i] *= 0.5 + 0.5 * Math.cos((Math.PI * (i - f0)) / (n - f0));
-    for (let i = 0; i < n; i++) e += d[i] * d[i];
+    for (let i = f0; i < n; i++) {
+      d[i] *= 0.5 + 0.5 * Math.cos((Math.PI * (i - f0)) / (n - f0));
+    }
+    for (let i = 0; i < n; i++) {
+      e += d[i] * d[i];
+    }
     let m = 0;
-    for (let i = 0; i < n; i++) m += d[i];
+    for (let i = 0; i < n; i++) {
+      m += d[i];
+    }
     m /= n;
     const s = 1 / Math.sqrt(e);
-    for (let i = 0; i < n; i++) d[i] = (d[i] - m) * s;
+    for (let i = 0; i < n; i++) {
+      d[i] = (d[i] - m) * s;
+    }
   }
   return ir;
 }
@@ -92,7 +102,9 @@ export class Synth {
     // white noise, shared by the percussion
     const nb = ctx.createBuffer(1, SR * 2, SR);
     const nd = nb.getChannelData(0);
-    for (let i = 0; i < nd.length; i++) nd[i] = rnd() * 2 - 1;
+    for (let i = 0; i < nd.length; i++) {
+      nd[i] = rnd() * 2 - 1;
+    }
     this.noise = nb;
     this.count = 0;
   }
@@ -100,7 +112,9 @@ export class Synth {
   bus(points, send, dry = 1) {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(points[0][1], 0);
-    for (const [t, v] of points.slice(1)) g.gain.linearRampToValueAtTime(v, t);
+    for (const [t, v] of points.slice(1)) {
+      g.gain.linearRampToValueAtTime(v, t);
+    }
     const d = this.ctx.createGain();
     d.gain.value = dry;
     g.connect(d).connect(this.mix);

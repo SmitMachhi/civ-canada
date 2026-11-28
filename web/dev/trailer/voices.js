@@ -120,7 +120,9 @@ export function bell(S, dest, m, t, vel, decay = 1) {
   const parts = [[1, 1, 2.4], [1.0009, 0.5, 2.4], [2.0, 0.28, 1.4], [2.76, 0.32, 0.95], [4.07,
       0.14, 0.55], [5.43, 0.07, 0.35]];
   for (const [r, a, tau0] of parts) {
-    if (f * r > 14000) continue;
+    if (f * r > 14000) {
+      continue;
+    }
     const tau = tau0 * decay;
     const len = Math.min(6, tau * 6);
     const o = S.osc("sine", f * r, t, t + len + 0.02);

@@ -14,7 +14,9 @@ function videoSamples() {
   for (let i = 0; i < N; i++) {
     const len = 20 + ((i * 37) % 300);
     const data = new Uint8Array(len);
-    for (let j = 0; j < len; j++) data[j] = (i * 7 + j) & 255;
+    for (let j = 0; j < len; j++) {
+      data[j] = (i * 7 + j) & 255;
+    }
     samples.push({ data, duration: i === N - 1 ? 512 : 1000, key: i % 30 === 0 });
   }
   return samples;
@@ -56,7 +58,9 @@ function checkVideo(eq, samples) {
   let p = off[0], bad = 0;
   samples.forEach((s, i) => {
     const got = bytes.subarray(p, p + sz.sizes[i]);
-    if (got.length !== s.data.length || got.some((v, j) => v !== s.data[j])) bad++;
+    if (got.length !== s.data.length || got.some((v, j) => v !== s.data[j])) {
+      bad++;
+    }
     p += sz.sizes[i];
   });
   eq("sample bytes", bad, 0);
@@ -79,7 +83,9 @@ function audioSamples(an) {
   for (let i = 0; i < an; i++) {
     const l = 6 + ((i * 53) % 500);
     const data = new Uint8Array(l);
-    for (let j = 0; j < l; j++) data[j] = (i * 13 + j * 3 + 1) & 255;
+    for (let j = 0; j < l; j++) {
+      data[j] = (i * 13 + j * 3 + 1) & 255;
+    }
     aud.push({ data, duration: 1024 });
   }
   return aud;
@@ -127,7 +133,9 @@ function checkChunks(chk, av, at, tracks) {
       for (let k = 0; k < e[1]; k++, si++) {
         const got = av.subarray(q, q + sizes[si]);
         if (got.length !== src[si].data.length || got.some((v,
-            j) => v !== src[si].data[j])) badAV++;
+            j) => v !== src[si].data[j])) {
+          badAV++;
+        }
         q += sizes[si];
       }
       spans.push([off, q]);
@@ -170,7 +178,9 @@ export function runMp4SelfTest() {
   const fails = [];
   const eq = (name, a, b) => {
     const ok = JSON.stringify(a) === JSON.stringify(b);
-    if (!ok) fails.push(`${name}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
+    if (!ok) {
+      fails.push(`${name}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
+    }
   };
   const samples = videoSamples();
   const checks = checkVideo(eq, samples) + checkAudio(eq, samples);

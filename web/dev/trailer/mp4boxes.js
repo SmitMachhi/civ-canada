@@ -32,7 +32,10 @@ export class Writer {
   out() {
     const o = new Uint8Array(this.len);
     let p = 0;
-    for (const b of this.parts) { o.set(b, p); p += b.length; }
+    for (const b of this.parts) {
+      o.set(b, p);
+      p += b.length;
+    }
     return o;
   }
 }
@@ -41,9 +44,13 @@ export class Writer {
 export function box(type, ...body) {
   const w = new Writer();
   let n = 8;
-  for (const b of body) n += b.length;
+  for (const b of body) {
+    n += b.length;
+  }
   w.u32(n).str(type);
-  for (const b of body) w.bytes(b);
+  for (const b of body) {
+    w.bytes(b);
+  }
   return w.out();
 }
 /** A full box: version + flags, then the body. */
@@ -52,7 +59,13 @@ export function fullBox(type, version, flags, ...body) {
   return box(type, vf, ...body);
 }
 const MATRIX = [0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000];
-const matrix = () => { const w = new Writer(); for (const v of MATRIX) w.u32(v); return w.out(); };
+const matrix = () => {
+  const w = new Writer();
+  for (const v of MATRIX) {
+    w.u32(v);
+  }
+  return w.out();
+};
 
 export function ftyp() {
   return box("ftyp",
@@ -99,7 +112,9 @@ export function avc1(width, height, avcC, colr) {
   name.set(nm, 1);
   w.bytes(name).u16(0x0018).i16(-1); // depth, pre_defined
   const kids = [box("avcC", avcC)];
-  if (colr) kids.push(colr);
+  if (colr) {
+    kids.push(colr);
+  }
   kids.push(box("pasp", new Writer().u32(1).u32(1).out()));
   return box("avc1", w.out(), ...kids);
 }
@@ -107,9 +122,13 @@ export function avc1(width, height, avcC, colr) {
 /** An MPEG-4 descriptor: tag, size (one byte; everything here is < 128 bytes), body. */
 function desc(tag, ...body) {
   const n = body.reduce((a, b) => a + b.length, 0);
-  if (n > 127) throw new Error("muxMp4: descriptor too long");
+  if (n > 127) {
+    throw new Error("muxMp4: descriptor too long");
+  }
   const w = new Writer().u8(tag).u8(n);
-  for (const b of body) w.bytes(b);
+  for (const b of body) {
+    w.bytes(b);
+  }
   return w.out();
 }
 
@@ -141,9 +160,13 @@ const TRANSFER = { bt709: 1, smpte170m: 6, iec61966_2_1: 13, "iec61966-2-1": 13,
     hlg: 18 };
 const MATRIXC = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6, bt2020_ncl: 9 };
 export function colrBox(cs) {
-  if (!cs) return null;
+  if (!cs) {
+    return null;
+  }
   const p = PRIMARIES[cs.primaries], t = TRANSFER[cs.transfer], m = MATRIXC[cs.matrix];
-  if (p == null || t == null || m == null) return null;
+  if (p == null || t == null || m == null) {
+    return null;
+  }
   return box("colr", new Writer().str("nclx").u16(p).u16(t).u16(m).u8(cs.fullRange ? 0x80
       : 0).out());
 }

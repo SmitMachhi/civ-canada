@@ -11,7 +11,9 @@ const dec = new TextDecoder();
 function rows(r, first, step, fields) {
   const n = r.u32(first - 4);
   const out = [];
-  for (let i = 0; i < n; i++) out.push(fields.map((f) => r.u32(first + i * step + f)));
+  for (let i = 0; i < n; i++) {
+    out.push(fields.map((f) => r.u32(first + i * step + f)));
+  }
   return out;
 }
 
@@ -39,13 +41,16 @@ function esds(b, r) {
       const tag = bytes[q++];
       let len = 0, c;
       do { c = bytes[q++]; len = (len << 7) | (c & 127); } while (c & 128);
-      if (tag === 3) walk(q + 3, q + len);
-      else if (tag === 4) {
+      if (tag === 3) {
+        walk(q + 3, q + len);
+      } else if (tag === 4) {
         b.objectType = bytes[q];
         b.streamType = bytes[q + 1] >> 2;
         b.avgBitrate = dv.getUint32(q + 9);
         walk(q + 13, q + len);
-      } else if (tag === 5) b.asc = [...bytes.subarray(q, q + len)];
+      } else if (tag === 5) {
+        b.asc = [...bytes.subarray(q, q + len)];
+      }
       q += len;
     }
   };
@@ -86,7 +91,11 @@ const FIELDS = {
     const n = r.u32(8);
     b.sampleSize = r.u32(4);
     b.sizes = [];
-    if (!b.sampleSize) for (let i = 0; i < n; i++) b.sizes.push(r.u32(12 + i * 4));
+    if (!b.sampleSize) {
+      for (let i = 0; i < n; i++) {
+        b.sizes.push(r.u32(12 + i * 4));
+      }
+    }
     b.count = n;
   },
   stco: (b, r) => { b.offsets = rows(r, 8, 4, [0]).map((x) => x[0]); },
@@ -105,13 +114,20 @@ export function parseBoxes(bytes, start = 0, end = bytes.length) {
     if (size === 1) {
       size = dv.getUint32(p + 8) * 2 ** 32 + dv.getUint32(p + 12);
       hdr = 16;
-    } else if (size === 0) size = end - p;
-    if (size < hdr || p + size > end) throw new Error(`parseBoxes: bad size for ${type} at ${p}`);
+    } else if (size === 0) {
+      size = end - p;
+    }
+    if (size < hdr || p + size > end) {
+      throw new Error(`parseBoxes: bad size for ${type} at ${p}`);
+    }
     const b = { type, start: p, size };
     const body = p + hdr;
     const r = { bytes, dv, body, end: p + size, u32: (o) => dv.getUint32(body + o) };
-    if (CONTAINERS.has(type)) b.children = parseBoxes(bytes, body, p + size);
-    else FIELDS[type]?.(b, r);
+    if (CONTAINERS.has(type)) {
+      b.children = parseBoxes(bytes, body, p + size);
+    } else {
+      FIELDS[type]?.(b, r);
+    }
     out.push(b);
     p += size;
   }
@@ -129,11 +145,15 @@ export function tracksOf(top) {
 /** Depth-first find of the first box of `type`. */
 export function findBox(boxes, type) {
   for (const b of boxes) {
-    if (b.type === type) return b;
+    if (b.type === type) {
+      return b;
+    }
     const kids = b.children || b.entry;
     if (kids) {
       const f = findBox(kids, type);
-      if (f) return f;
+      if (f) {
+        return f;
+      }
     }
   }
   return null;

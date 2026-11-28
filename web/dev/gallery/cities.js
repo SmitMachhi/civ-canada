@@ -23,7 +23,9 @@ export function renderCities() {
   specs.push({
     id: "cap", name: "Capital", population: 1.5e6, capital: true, label: "Parliament · 1.5M",
   });
-  for (const Rpx of TIERS) drawTier(sec, specs, Rpx);
+  for (const Rpx of TIERS) {
+    drawTier(sec, specs, Rpx);
+  }
 }
 
 function drawTier(sec, specs, Rpx) {
