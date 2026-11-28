@@ -1,5 +1,6 @@
 // Keyboard & mouse cheat-sheet.
 import { icon } from "../ui/icon.js";
+import { authorLinks } from "./author.js";
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 const MOD = isMac ? "⌘" : "Ctrl";
@@ -34,7 +35,8 @@ const FOOT = `<p class="help-foot">Every number traces back to public data: open
       The link in the address bar always reopens this exact view.
       Based on a project by Andrej Karpathy (MIT).
       <span data-source hidden>Source code: <a href="${SOURCE_ZIP}" download>${SOURCE_ZIP}</a>
-      (MIT; run it with uv, see its README).</span></p>`;
+      (MIT; run it with uv, see its README).</span></p>
+  ${authorLinks()}`;
 
 function showSourceLink(card) {
   fetch(SOURCE_ZIP, { method: "HEAD" }).then((r) => {
@@ -89,8 +91,9 @@ export function initHelp() {
     if (e.key !== "Tab") {
       return;
     }
-    e.preventDefault(); // focus cycles through the close button and the source link, if shown
-    const f = [...card.querySelectorAll("[data-close], [data-source]:not([hidden]) a")];
+    e.preventDefault(); // focus cycles through the close button and the links shown
+    const f = [...card.querySelectorAll(
+      "[data-close], [data-source]:not([hidden]) a, [data-author] a")];
     const i = f.indexOf(document.activeElement);
     f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
   });

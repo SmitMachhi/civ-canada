@@ -12,6 +12,7 @@ import { MILITARY_ICONS } from './military.js';
 import { WONDER_ICONS } from './wonders.js';
 import { IMPROVEMENT_ICONS } from './improvements.js';
 import { DIVISION_LENS_ICONS } from './divisionLenses.js';
+import { PROFILE_ICONS } from './profiles.js';
 
 export const RAW = {
   ...YIELD_ICONS,
@@ -26,6 +27,7 @@ export const RAW = {
   ...WONDER_ICONS,
   ...IMPROVEMENT_ICONS,
   ...DIVISION_LENS_ICONS,
+  ...PROFILE_ICONS,
 };
 
 // Aliases: id variants used by data files or other modules.

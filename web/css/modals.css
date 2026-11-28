@@ -98,6 +98,11 @@
 .help-row .keys { display: flex; flex-wrap: wrap; gap: 4px; }
 .help-foot { margin: 14px 0 0; font-size: 12px; color: var(--ink-dim); }
 .help-foot a { color: var(--gold-bright); }
+/* The author's profile icons: the app's round icon button, 36 px to tap, 8 px apart. */
+.author-links { display: flex; gap: 8px; margin: 10px 0 0; }
+.author-link { width: 36px; height: 36px; }
+#pedia-body .author-link { color: var(--ink-dim); }
+#pedia-body .author-link:hover { color: var(--gold-bright); }
 
 #loading {
   position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; background: #0c2238;

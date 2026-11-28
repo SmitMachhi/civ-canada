@@ -2,6 +2,7 @@
 // layer switches (app.ui.addMapToggle), kept in the hash (layers=).
 import { icon } from "../ui/icon.js";
 import { createMapToggles } from "../app/api.js";
+import { authorDock } from "../app/author.js";
 
 function initResourcesButton(c) {
   const { state } = c;
@@ -39,7 +40,16 @@ function initMinimapButton(c) {
   };
 }
 
+// The author's GitHub and X icons open the dock, before the Resources toggle.
+function initAuthorLinks() {
+  const dock = document.getElementById("lens-dock");
+  if (dock) {
+    dock.insertAdjacentHTML("afterbegin", authorDock());
+  }
+}
+
 export function initMapButtons(c) {
+  initAuthorLinks();
   c.resBtn = initResourcesButton(c);
   initMinimapButton(c);
   const { url, ui } = c;
