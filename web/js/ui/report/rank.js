@@ -22,20 +22,21 @@ export function areas(provinces, cities) {
   return { st, metros };
 }
 
-// Top TOP rows by valueOf(o); null values are skipped. opts: {asc, min (population), fmt, exact
-// (full-precision text for the row's tooltip), subOf}
+// Top TOP rows by valueOf(o); null values are skipped. A row's rank is shared on a tie, as the
+// data's ranks are (nation.json rules.ranks, pipeline/build/ranking.py): 1 + the number of
+// rows with a better value, so census counts rounded to 5 can read 1, 2, 2, 4. opts: {asc, min
+// (population), fmt, exact (full-precision text for the row's tooltip), subOf}
 export function rank(list, valueOf, opts = {}) {
   const { asc = false, min = 0, fmt = count3, exact = int, subOf = null } = opts;
-  return list
+  const rows = list
     .filter((r) => !min || (r.o.population ?? 0) >= min)
     .map((r) => ({ r, v: valueOf(r.o) }))
     .filter((x) => fin(x.v))
-    .sort((a, b) => (asc ? a.v - b.v : b.v - a.v))
-    .slice(0, TOP)
-    .map(({ r, v }, i) => ({
-      rank: i + 1, kind: r.kind, ref: r.ref, name: r.name, sub: subOf ? subOf(r.o) : r.sub,
-      value: v, text: fmt(v), exact: exact ? exact(v) : "",
-    }));
+    .sort((a, b) => (asc ? a.v - b.v : b.v - a.v));
+  return rows.slice(0, TOP).map(({ r, v }) => ({
+    rank: 1 + rows.findIndex((x) => x.v === v), kind: r.kind, ref: r.ref, name: r.name,
+    sub: subOf ? subOf(r.o) : r.sub, value: v, text: fmt(v), exact: exact ? exact(v) : "",
+  }));
 }
 
 // Which rows the "Provinces" rankings cover (provinces.json: all 13 are on the map); when the

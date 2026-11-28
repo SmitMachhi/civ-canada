@@ -13,6 +13,7 @@ Interim shape (parsing rules as industry_divisions):
 """
 
 from ..core.source import Source, SourceInfo
+from .census_sums import check_sums, code_groups
 from .industry_divisions import by_area, cube_rows, cube_url
 
 FILE = "98100448.csv"
@@ -56,6 +57,7 @@ class IndustryMetros(Source):
         if len(out["cities"]) != 152 or len(out["provinces"]) != 13 or len(titles) < 400:
             raise ValueError("98-10-0448: expected 152 CMAs and CAs, 13 provinces, 400+ "
                              "industries")
+        check_sums("98-10-0448", out, code_groups(titles))
         return titles, out
 
     def process(self):

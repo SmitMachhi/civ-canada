@@ -14,12 +14,27 @@ null; a suppressed value ("x", "..", "...", "F") is null.
 """
 
 from ..core.source import Source, SourceInfo
+from .census_sums import check_sums
 from .industry_divisions import LEVELS, cube_rows, cube_url
 
 FILE = "98100458.csv"
 MODE = "Main mode of commuting"
 DURATION = "Commuting duration"
 AVERAGE = "Average commuting duration (in minutes)"
+CAR, GREEN, SHARED = "Car, truck or van", "Sustainable transportation", \
+    "2 or more persons shared the ride to work"
+GROUPS = {  # the table's hierarchy, parent -> direct children
+    "Total - Main mode of commuting": [CAR, GREEN, "Other method"],
+    CAR: ["Driver (only worker in vehicle)", "Passenger (only worker in vehicle)", SHARED],
+    SHARED: ["Driver with 1 or more workers", "Passenger with 2 or more workers"],
+    GREEN: ["Public transit", "Active transportation"],
+}
+
+
+def check_modes(table: str, out: dict, groups: dict) -> None:
+    """Every mode parent against its children, per area (census_sums)."""
+    flat = {lv: {code: a["commuters"] for code, a in areas.items()} for lv, areas in out.items()}
+    check_sums(table, flat, groups)
 
 
 def by_area(rows: list[dict], levels: dict = LEVELS) -> tuple[list, dict]:
@@ -79,6 +94,7 @@ class CommuteDivisions(Source):
         modes, out = by_area(cube_rows((self.raw_dir / FILE).read_text(encoding="utf-8")))
         if len(out["divisions"]) != 293 or len(out["provinces"]) != 13 or len(modes) != 11:
             raise ValueError("98-10-0458: expected 293 divisions, 13 provinces, 11 modes")
+        check_modes("98-10-0458", out, GROUPS)
         return modes, out
 
     def process(self):

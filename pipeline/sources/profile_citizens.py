@@ -16,6 +16,7 @@ Null rules as profile_divisions (empty, "..", "...", "F" or absent: null).
 
 from ..core.source import Source, SourceInfo
 from .profile_divisions import url, values
+from .profile_names import fetch_codelist, verify
 
 FLOWS = ("DF_PR", "DF_CMACA", "DF_CSD")
 LEVELS = {"2021A0000": "nation", "2021A0002": "provinces", "2021S0503": "cities",
@@ -23,12 +24,14 @@ LEVELS = {"2021A0000": "nation", "2021A0002": "provinces", "2021S0503": "cities"
           "2021A0005": "csds"}
 CHARACTERISTICS = {  # Census Profile characteristic code -> label (CL_CHARACTERISTIC)
     "1513": "Total - Immigrant status and period of immigration for the population in private "
-            "households",
+            "households - 25% sample data",
     "1514": "Non-immigrants", "1515": "Immigrants", "1523": "Non-permanent residents",
-    "1651": "Total - Generation status for the population in private households",
+    "1651": "Total - Generation status for the population in private households - 25% "
+            "sample data",
     "1652": "First generation", "1653": "Second generation",
     "1654": "Third generation or more",
-    "2593": "Total - Place of work status for the employed labour force aged 15 years and over",
+    "2593": "Total - Place of work status for the employed labour force aged 15 years and over"
+            " - 25% sample data",
     "2594": "Worked at home", "2595": "Worked outside Canada",
     "2596": "No fixed workplace address", "2597": "Usual place of work",
 }
@@ -78,13 +81,15 @@ class ProfileCitizens(Source):
                 self.discard(f"{flow}.csv")
                 raise
         by_level(geos)
+        fetch_codelist(self, force)
 
     def process(self):
         geos = {}
         for flow in FLOWS:
             geos.update(values((self.raw_dir / f"{flow}.csv").read_text(encoding="utf-8")))
         out = by_level(geos)
-        return {"vintage": "2021 Census", "year": 2021, "_files": [f"{f}.csv" for f in FLOWS],
+        files = [f"{f}.csv" for f in FLOWS] + verify(self, CHARACTERISTICS)
+        return {"vintage": "2021 Census", "year": 2021, "_files": files,
                 "characteristics": CHARACTERISTICS, "nation": out["nation"]["11124"],
                 "provinces": out["provinces"], "cities": out["cities"], "parts": out["parts"],
                 "csds": out["csds"]}

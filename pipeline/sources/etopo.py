@@ -40,7 +40,10 @@ class Etopo(Source):
         publisher="NOAA National Centers for Environmental Information (via ERDDAP)",
         homepage="https://www.ncei.noaa.gov/products/etopo-global-relief-model",
         license="Public domain (U.S. Government work)",
-        license_url="https://coastwatch.pfeg.noaa.gov/erddap/info/etopo180/index.html",
+        # NCEI's record of ETOPO1; its constraints read "Not subject to copyright protection
+        # within the United States" (the ERDDAP page the file comes from is a dataset page).
+        license_url="https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/"
+        "gov.noaa.ngdc.mgg.dem:316/html",
         attribution="Amante, C. and B. W. Eakins, ETOPO1 1 Arc-Minute Global Relief Model: "
         "Procedures, Data Sources and Analysis. NOAA Technical Memorandum NESDIS NGDC-24, 19 pp, "
         "March 2009.",

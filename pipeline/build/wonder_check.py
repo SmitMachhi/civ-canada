@@ -9,6 +9,7 @@ from collections import Counter
 
 from ..checks.report import is_int, is_num
 from .resource_check import load
+from .wonder_unmatched import clusters, total
 
 KEYS = {"version", "vintage", "sources", "rules", "wonders", "unplaced", "not_reported",
         "unmatched", "unmatched_places", "name_joins"}
@@ -95,13 +96,28 @@ def line_for_unmatched(items, unplaced, count) -> float:
     return min(rows) if len(rows) == count else 0
 
 
-def unmatched_above_line(unmatched, line, count) -> list[str]:
+def unmatched_lines(unmatched, line, count) -> list[tuple[str, str]]:
+    """FAIL for a group of unmatched recipients that may be one institution (wonder_unmatched)
+    and together reach the #count line; NOTE the nearest groups and those set aside by type."""
+    pool = [u for u in unmatched if u["postsecondary"] is not False]
+    groups = sorted(clusters(pool), key=lambda g: -sum(map(total, g)))
     out = []
-    for u in unmatched:
-        total = u["nserc_cad"] + u["sshrc_cad"] + u["cihr_cad"]
-        if total >= line:
-            out.append(f"wonders.json: unmatched recipient \"{u['name']}\" (${total:,}) "
-                       f"would rank inside the top {count}: a name split?")
+    for g in groups:
+        names = " + ".join(f"\"{u['name']}\"" for u in g)
+        if sum(map(total, g)) >= line:
+            out.append(("FAIL", f"wonders.json: unmatched {names} (${sum(map(total, g)):,}) "
+                                f"would rank inside the top {count}: one institution under "
+                                "several names?"))
+    near = "; ".join(f"{' + '.join(u['name'] for u in g)} ${sum(map(total, g)):,} "
+                     f"(${line - sum(map(total, g)):,} short)" for g in groups[:5])
+    set_aside = [u for u in unmatched if u["postsecondary"] is False]
+    aside = Counter(u["type"] for u in set_aside)
+    top = max(set_aside, key=total, default=None)
+    biggest = (f" (largest {top['name']} ${total(top):,}, a {top['type']}, "
+               f"${line - total(top):,} short)" if top else "")
+    out.append(("NOTE", f"wonders.json: nearest unmatched recipients to the #{count} line "
+                        f"(${line:,}): {near or 'none'}; set aside by CIHR type: "
+                        f"{dict(sorted(aside.items()))}{biggest}"))
     return out
 
 
@@ -129,7 +145,8 @@ def check_wonders(web_dir) -> list[tuple[str, str]]:
         return out
     rule = rules["research_university"]["count"]
     line = line_for_unmatched(items, doc["unplaced"], rule)
-    out += [("FAIL", m) for m in unmatched_above_line(doc["unmatched"], line, rule)]
+    found = unmatched_lines(doc["unmatched"], line, rule)
+    out += [x for x in found if x[0] == "FAIL"]
     per = Counter(it["rule"] for it in items)
     provs = Counter(it["province"] for it in items)
     out.append(("PASS", f"wonders.json: {len(items)} wonders {dict(per)}; "
@@ -138,6 +155,7 @@ def check_wonders(web_dir) -> list[tuple[str, str]]:
                         f"{len(doc['unmatched'])} unmatched recipients"))
     out.append(("NOTE", f"wonders.json: by province {dict(sorted(provs.items()))}"))
     out.append(join_note(doc["name_joins"]))
+    out += [x for x in found if x[0] == "NOTE"]
     out.append(("NOTE", f"wonders.json: {len(doc['unmatched_places'])} attendance rows match no "
                         f"Parks Canada outline or property point: "
                         f"{'; '.join(doc['unmatched_places'])}"))

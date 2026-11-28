@@ -41,6 +41,8 @@ Every layer item (L*) is done only when: its sources are in `sources.json` with 
 - P1 Pipeline package: done
 - R0 Split art and icon files, pixel-identical: done
 - I1 Audit data fixes (17613df audit, integrator lane: items 1, 2, 5, 6, 8, 9, 10, 11, 12, 13, 17, 20, 22, 24, 30 and extras a-d): done
+- I2 Parity merges of 2026-11-27 (main at c574caa): browser pass fixes (minerals sorted with their remainders, disaster bars and dates, phone and almanac fixes); advisor parity for Culture, Land, Energy, Military, Commerce, Explorer and Economy; airport status and location; minerals, oil and disaster fixes; university name join; search, phone and dev fixes; each hex shows the division where most of its residents live; Disasters lens by census division; shared city ranks and population estimates; Parliament Hill on the capital tile; art brace expansion: done
+- I3 Docs and checks leftovers: README source table generated from `sources.json` (`pipeline.readme`, `tests/test_readme.py`); contract drift fixed; census income described as 100% data; Census Profile codes checked against the publisher's codelist; census parts checked against their totals; unmatched award recipients grouped and typed by CIHR; text files stored with LF (`.gitattributes`): done
 
 ## D2 Trailer
 Owns: `web/dev/trailer.html`, `web/dev/trailer/`. Done: `/dev/trailer.html` renders a Canadian 30 s MP4. Status: done
@@ -77,6 +79,18 @@ Source: `natural_earth_places` (Natural Earth populated places, Admin-1 capital)
 
 ## G8 City economy
 Source: `income_metros` (census recipients x average income, 2021 boundaries) shown as "Total income" for every city. GDP for cities outside the 41 CMAs is an estimate (`gdp_share`, row flag): the province's non-CMA GDP row of 36-10-0468 shared out by employed residents (the table has no industry breakdown for that row, so no industry weighting; P.E.I. and the territories use the province total); sums to the published total per province; back-test on the 41 CMAs: median absolute error 15.4%, 90th percentile 47.9%. Status: done
+
+## Q1 One-line conditionals
+Goal: no one-line `if`/loop bodies (skill-issues.md: "Do not one-line loops or conditionals") outside `web/js/render/art`, which is done. Left: about 1,000 lines of `if (…) statement;` in some 200 files of `web/js` and `web/dev` (a regex count, so approximate), and about 47 one-line `if`/`for` bodies in 36 `pipeline` files. One browser-refactor worker at a time, pixel-identical. Status: todo
+
+## H2 Social card and site address
+At the first deploy (H1): the social card image and its tags in `web/index.html`, and `SITE_URL` in `web/js/app/shareImage.js`, from the address the deploy gives; the README then names it. Status: todo (waits for H1)
+
+## L10 Iconic landmarks
+The owner asked for iconic landmarks (as upstream's monuments) beyond the Parks Canada rules. Needs a real public source that ranks or lists them; no hand-typed landmark list. Status: todo
+
+## Census codelist
+The Census Profile sources now cache the API's `CL_CHARACTERISTIC.xml` with their data; caches made before that build without it and `check` WARNs. Left: one online `pipeline fetch census_profile profile_divisions profile_citizens income_metros` on the main data folder. Status: todo
 
 ## Needs user
 
