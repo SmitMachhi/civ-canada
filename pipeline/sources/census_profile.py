@@ -67,7 +67,9 @@ class CensusProfile(Source):
         "(income year 2020), median dwelling value, median monthly shelter cost of renters, "
         "labour force status and the labour force by industry (NAICS 2017 sectors, by place of "
         "residence) for Canada, each province and territory, CMA, CA, census subdivision and "
-        "population centre. Income, labour and housing come from the 25% long-form sample.",
+        "population centre. Population and median household income are 100% data (the "
+        "profile files household income under 'Income statistics for private households - "
+        "100% data'); labour and housing come from the 25% long-form sample.",
         used_for=["City, province and nation figures", "Yields (labour force by industry)",
                   "Growth"],
     )
