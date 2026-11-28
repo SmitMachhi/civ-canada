@@ -25,13 +25,13 @@ export function titleCard(ctx, W, H, cfg, alpha, k = 1) {
   ctx.restore();
 }
 
-export function endCard(ctx, W, H, cfg, lines, alpha, k = 1) {
+export function endCard(ctx, W, H, cfg, alpha, k = 1) {
   if (alpha <= 0) {
     return;
   }
   ctx.save();
   ctx.globalAlpha = alpha;
-  const cy = H * 0.42;
+  const cy = H * 0.46;
   emblem(ctx, W / 2, cy - 160, 36);
   goldText(ctx, cfg.name, W / 2, cy, 104, { track: 0.06 });
   ornament(ctx, W / 2, cy + 40, 340);
@@ -39,12 +39,10 @@ export function endCard(ctx, W, H, cfg, lines, alpha, k = 1) {
     plainText(ctx, cfg.subtitle, W / 2, cy + 102, `italic 42px ${SERIF}`, INK,
         { track: 0.4 });
   }
-  ctx.globalAlpha = alpha * smooth(k * 2);
-  plainText(ctx, lines.facts, W / 2, cy + 196, `600 38px ${SANS}`, GOLD_HI, { track: 1.5 });
-  const cta = cfg.url || lines.fallback;
+  const cta = cfg.url || cfg.cta;
   if (cta) {
     ctx.globalAlpha = alpha * smooth(k * 2 - 0.4);
-    plainText(ctx, cta, W / 2, cy + 290, `600 ${cfg.url ? 54 : 44}px ${SANS}`, "#ffffff",
+    plainText(ctx, cta, W / 2, cy + 200, `600 ${cfg.url ? 54 : 44}px ${SANS}`, "#ffffff",
         { track: cfg.url ? 1 : 3 });
   }
   ctx.restore();

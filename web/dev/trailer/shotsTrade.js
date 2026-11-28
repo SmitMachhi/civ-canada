@@ -68,7 +68,7 @@ function tradeShot(B) {
 // The end card: the camera keeps settling on the whole map as the trade arcs fade and the card
 // comes up.
 function endShot(B, tr) {
-  const { T, W, H, data, stage, cfg, WIDE } = B;
+  const { T, W, H, stage, cfg, WIDE } = B;
   B.shot({
     id: "end", t0: T.END, trans: "cut", t1: T.OUT,
     render(t) {
@@ -84,9 +84,7 @@ function endShot(B, tr) {
           1.3);
       darken(ctx, W, H, 0.55 * smooth(t / 0.5));
       vignette(ctx, W, H, 0.9 * smooth(t / 0.5));
-      const facts = `${data.sources.length} public data sources · every number traceable`;
-      endCard(ctx, W, H, cfg, { facts, fallback: cfg.cta }, smooth((t - 0.1) / 0.5),
-        clamp01((t - 0.15) / 0.6));
+      endCard(ctx, W, H, cfg, smooth((t - 0.1) / 0.5), clamp01((t - 0.15) / 0.6));
     },
   });
 }
