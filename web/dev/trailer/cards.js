@@ -4,7 +4,7 @@ import { drawIcon, hasIcon } from "../../js/icons.js";
 import { easeOut, smooth } from "./ease.js";
 import {
   GOLD, GOLD_HI, INK, INK_DIM, SANS, SERIF, bottomShade, emblem, goldText, ornament, plainText,
-      spacing,
+      setShadow, spacing,
 } from "./paint.js";
 
 /** k: 0..1 reveal progress (the title's tracking eases in). */
@@ -105,10 +105,9 @@ export function chip(ctx, x, y, c, alpha, { size = 1 } = {}) {
   g.addColorStop(0, "rgba(36,54,74,.94)");
   g.addColorStop(1, "rgba(17,26,37,.94)");
   ctx.fillStyle = g;
-  ctx.shadowColor = "rgba(0,0,0,.6)";
-  ctx.shadowBlur = 18;
+  setShadow(ctx, "rgba(0,0,0,.6)", 18);
   ctx.fill();
-  ctx.shadowBlur = 0;
+  setShadow(ctx, "transparent", 0);
   ctx.lineWidth = 2;
   ctx.strokeStyle = GOLD;
   ctx.stroke();
@@ -145,8 +144,7 @@ export function pulseRing(ctx, x, y, r, alpha, t) {
     ctx.arc(x, y, r * (0.75 + 0.6 * p), 0, Math.PI * 2);
     ctx.lineWidth = 5 * (1 - p) + 1.5;
     ctx.strokeStyle = GOLD_HI;
-    ctx.shadowColor = "rgba(255,210,120,.9)";
-    ctx.shadowBlur = 18;
+    setShadow(ctx, "rgba(255,210,120,.9)", 18);
     ctx.stroke();
   }
   ctx.restore();

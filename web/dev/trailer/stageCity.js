@@ -28,16 +28,23 @@ export function cityViews(app, data, cvLayer) {
   };
 }
 
-// The City View border animation runs on performance.now() from set(); here it follows trailer time
-// instead: the layer is re-opened every frame with its clock started view.cityAnimMs ago (default:
-// long settled).
-export function openCity(cvLayer, cv, view) {
+// The City View border animation runs on performance.now(); here it follows trailer time instead.
+// The layer is re-opened every frame with its clock started view.cityAnimMs ago (default: long
+// settled), then drawn by draw() with the clock held still, so that how long a frame takes to
+// draw (a lot longer at 4K) never moves the animation.
+export function runCity(cvLayer, cv, view, draw) {
   cvLayer.set(null);
   if (!cv) {
-    return;
+    return draw();
   }
   const realNow = performance.now;
-  const t0 = realNow.call(performance) - (view.cityAnimMs ?? 1e7);
-  performance.now = () => t0;
-  try { cvLayer.set(cv.model); } finally { performance.now = realNow; }
+  const now = realNow.call(performance);
+  try {
+    performance.now = () => now - (view.cityAnimMs ?? 1e7);
+    cvLayer.set(cv.model);
+    performance.now = () => now;
+    return draw();
+  } finally {
+    performance.now = realNow;
+  }
 }

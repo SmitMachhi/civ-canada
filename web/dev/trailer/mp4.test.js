@@ -2,6 +2,7 @@
 // Run from the trailer page ("Self-test" button) or the console:
 //   (await import("./trailer/mp4.test.js")).runMp4SelfTest()
 import { muxMp4, parseBoxes, findBox, tracksOf } from "./mp4.js";
+import { checkUhd60 } from "./mp4.test4k.js";
 
 const avcC = Uint8Array.of(1, 0x64, 0, 0x28, 0xff, 0xe1, 0, 4, 0x67, 0x64, 0, 0x28, 1, 0, 4, 0x68,
     0xee,
@@ -183,6 +184,6 @@ export function runMp4SelfTest() {
     }
   };
   const samples = videoSamples();
-  const checks = checkVideo(eq, samples) + checkAudio(eq, samples);
+  const checks = checkVideo(eq, samples) + checkAudio(eq, samples) + checkUhd60(eq);
   return { ok: fails.length === 0, fails, checks };
 }

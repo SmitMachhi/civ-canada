@@ -1,7 +1,7 @@
 // The trailer's lens legend, top-right: the lens name, its unit and colour ramp with end values.
 import { drawIcon, hasIcon } from "../../js/icons.js";
 import { smooth } from "./ease.js";
-import { GOLD, GOLD_HI, INK, INK_DIM, SANS, SERIF, spacing } from "./paint.js";
+import { GOLD, GOLD_HI, INK, INK_DIM, SANS, SERIF, setShadow, spacing } from "./paint.js";
 
 function legendBox(ctx, x, y, wdt, h) {
   ctx.beginPath();
@@ -10,10 +10,9 @@ function legendBox(ctx, x, y, wdt, h) {
   g.addColorStop(0, "rgba(36,54,74,.95)");
   g.addColorStop(1, "rgba(15,23,33,.95)");
   ctx.fillStyle = g;
-  ctx.shadowColor = "rgba(0,0,0,.6)";
-  ctx.shadowBlur = 24;
+  setShadow(ctx, "rgba(0,0,0,.6)", 24);
   ctx.fill();
-  ctx.shadowBlur = 0;
+  setShadow(ctx, "transparent", 0);
   ctx.lineWidth = 2;
   ctx.strokeStyle = GOLD;
   ctx.stroke();

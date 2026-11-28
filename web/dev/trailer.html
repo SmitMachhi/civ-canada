@@ -53,6 +53,14 @@
     <button id="btn-render" disabled>Render</button>
     <button id="btn-download" disabled>Download MP4</button>
     <button id="btn-test">Self-test muxer</button>
+    <label>Size <select id="opt-size">
+      <option value="1920x1080" selected>1920×1080</option>
+      <option value="3840x2160">3840×2160 (4K)</option>
+    </select></label>
+    <label>Frame rate <select id="opt-fps">
+      <option value="30" selected>30 fps</option>
+      <option value="60">60 fps</option>
+    </select></label>
     <label><input type="checkbox" id="opt-ss" checked> 2× supersampling</label>
     <label><input type="checkbox" id="opt-sound" checked> Sound</label>
     <a href="art.html">Art gallery</a>
@@ -64,11 +72,12 @@
       <span id="time">0.00 s</span>
     </div>
     <div id="status">Loading data…</div>
-    <p class="note">Renders the 30-second announcement trailer frame by frame (1920×1080, 30 fps,
-      H.264) with the app's own renderer and data, entirely in this tab (WebCodecs + a small MP4
-      writer, no installs). With Sound on, the score (<code>dev/trailer/score.js</code>,
-      synthesised in code and timed to the storyboard) is mixed in as AAC. Rendering is not real
-      time; leave the tab open until it finishes. The title and tagline are set at the top of
+    <p class="note">Renders the 30-second announcement trailer frame by frame
+      (1920×1080 or 3840×2160, 30 or 60 fps, H.264) with the app's own renderer and data, entirely
+      in this tab (WebCodecs + a small MP4 writer, no installs). With Sound on, the score
+      (<code>dev/trailer/score.js</code>, synthesised in code and timed to the
+      storyboard) is mixed in as AAC. Rendering is not real time; leave the tab open until it
+      finishes. The title and tagline are set at the top of
       <code>dev/trailer/storyboard.js</code>; the end card prints the site address from
       <code>SITE_URL</code> in <code>js/app/shareImage.js</code> (empty until there is one).</p>
   </main>

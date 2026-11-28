@@ -1,4 +1,5 @@
 // Trade routes in the trailer: glowing goods moving along them and a glowing stroke along one.
+import { setShadow } from "./paint.js";
 
 function along(pts, len, t) {
   let goal = len * t;
@@ -74,10 +75,9 @@ export function routeGlow(ctx, rt, toScreen, sec, alpha, widthPx = 8) {
   ctx.globalAlpha = alpha * 0.5 * pulse;
   ctx.strokeStyle = "rgba(255,190,90,1)";
   ctx.lineWidth = widthPx * 3;
-  ctx.shadowColor = "rgba(255,200,110,1)";
-  ctx.shadowBlur = widthPx * 3;
+  setShadow(ctx, "rgba(255,200,110,1)", widthPx * 3);
   ctx.stroke();
-  ctx.shadowBlur = 0;
+  setShadow(ctx, "transparent", 0);
   ctx.globalAlpha = alpha * pulse;
   ctx.strokeStyle = "rgba(255,244,214,1)";
   ctx.lineWidth = widthPx;

@@ -1,35 +1,56 @@
 // The trailer's video: every frame rendered (frames.js) and encoded as H.264 with WebCodecs, then
 // muxed with the sound track into an MP4 (mp4.js) and read back as a check.
 //
-//   pickConfig(sb) → VideoEncoderConfig
+//   pickConfig(sb, px) → VideoEncoderConfig  (px: output pixels per logical pixel, see frames.js)
 //   encodeVideo(F, config, onFrame(i, canvas), say) → {samples, description, colorSpace}
-//   muxInput(sb, video, audio) → muxMp4 input;  muxAndCheck(sb, muxIn) → bytes
+//   muxInput(sb, video, audio, px) → muxMp4 input;  muxAndCheck(sb, muxIn) → bytes
 import { W, H } from "./storyboard.js";
 import { muxMp4, parseBoxes, findBox, tracksOf } from "./mp4.js";
 import { renderFrame } from "./frames.js";
 import { bytesOf } from "./audio.js";
 
-// target (variable bitrate); ~6 Mbps keeps 30 s under ~25 MB for easy tweeting
-const BITRATE = 5.6e6;
-const KEY_EVERY = 60; // frames (2 s)
+// Target (variable bitrate): 5.6 Mbps at 1920x1080 and 30 fps (about 21 MB for 30 s, easy to
+// tweet), scaled by the pixels and the frame rate: 11.2 Mbps at 1080p60, 22.4 at 4K30, 44.8 at
+// 4K60 (about 168 MB).
+const BASE_BITRATE = 5.6e6;
+const KEY_EVERY_S = 2; // seconds between keyframes
+export const bitrateFor = (px, fps) => Math.round(BASE_BITRATE * px * px * (fps / 30));
+export const keyEvery = (fps) => Math.round(KEY_EVERY_S * fps);
 
-export async function pickConfig(sb) {
+// H.264 levels: the most macroblocks (16×16) per second each allows, and its level_idc in hex. The
+// frame size limit (8192 macroblocks at 4.0, 36864 from 5.1) holds for 1080p and 4K here.
+const LEVELS = [[245760, "28"], [522240, "2a"], [983040, "33"], [2073600, "34"]];
+export function levelFor(w, h, fps) {
+  const rate = Math.ceil(w / 16) * Math.ceil(h / 16) * fps;
+  return (LEVELS.find(([max]) => rate <= max) || LEVELS[LEVELS.length - 1])[1];
+}
+
+/** The first supported H.264 configuration (High, then Main, then Baseline; hardware, then
+ *  software) at the level the size and frame rate need (4.0 for 1080p30, 4.2 for 1080p60, 5.1
+ *  for 4K30, 5.2 for 4K60). Throws with every answer isConfigSupported gave. */
+export async function pickConfig(sb, px) {
+  const width = W * px, height = H * px, tried = [];
   const base = {
-    width: W, height: H, bitrate: BITRATE, framerate: sb.fps, avc: { format: "avc" },
+    width, height, bitrate: bitrateFor(px, sb.fps), framerate: sb.fps, avc: { format: "avc" },
     latencyMode: "quality", bitrateMode: "variable",
   };
-  for (const codec of ["avc1.640028", "avc1.4d0028", "avc1.42e028"]) {
+  const lvl = levelFor(width, height, sb.fps);
+  for (const codec of [`avc1.6400${lvl}`, `avc1.4d00${lvl}`, `avc1.42e0${lvl}`]) {
     for (const hw of ["no-preference", "prefer-software"]) {
       const c = { ...base, codec, hardwareAcceleration: hw };
       try {
         const s = await VideoEncoder.isConfigSupported(c);
+        tried.push(`${codec} ${hw}: ${s.supported}`);
         if (s.supported) {
           return s.config;
         }
-      } catch { /* try the next */ }
+      } catch (e) {
+        tried.push(`${codec} ${hw}: ${e.message}`);
+      }
     }
   }
-  throw new Error("no supported H.264 encoder configuration");
+  throw new Error(`no supported H.264 configuration at ${width}x${height} ${sb.fps} fps `
+    + `(${tried.join("; ")})`);
 }
 
 function makeEncoder(out) {
@@ -78,7 +99,7 @@ export async function encodeVideo(F, config, onFrame, say) {
     const cv = renderFrame(F, i);
     const vf = new VideoFrame(cv, { timestamp: Math.round(i * frameUs),
         duration: Math.round(frameUs) });
-    encoder.encode(vf, { keyFrame: i % KEY_EVERY === 0 });
+    encoder.encode(vf, { keyFrame: i % keyEvery(sb.fps) === 0 });
     vf.close();
     onFrame(i, cv);
     // backpressure + let the page breathe
@@ -100,9 +121,9 @@ export async function encodeVideo(F, config, onFrame, say) {
 }
 
 /** The MP4's input (kept for checks: re-muxing costs no re-render). */
-export function muxInput(sb, video, audio) {
+export function muxInput(sb, video, audio, px) {
   return {
-    width: W, height: H, timescale: sb.fps * 1000, avcC: video.description,
+    width: W * px, height: H * px, timescale: sb.fps * 1000, avcC: video.description,
     colorSpace: video.colorSpace,
     samples: video.samples.map((s) => ({ data: s.data, key: s.key, duration: 1000 })),
     audio: audio?.track,

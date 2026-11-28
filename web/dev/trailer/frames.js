@@ -1,32 +1,42 @@
-// The trailer's frame renderer: each frame is the active shots' map views (stage.render, drawn 2×
-// supersampled), their overlays, and the transition between shots, composed at 1920×1080.
+// The trailer's frame renderer: each frame is the active shots' map views (stage.render, drawn
+// supersampled), their overlays, and the transition between shots.
 //
-//   createFrames(stage, sb) → F;  renderFrame(F, i) → F.frameCv;  setSS(F, ss)
+// All layout lives in a logical 1920×1080 frame (W × H: caption positions, font sizes, the camera
+// framing in css px at stage.dpr). The output is that frame drawn at `px` times the pixels (1 for
+// 1920×1080, 2 for 3840×2160): every canvas context is scaled by px, and the map is rendered at
+// stage.dpr × px × ss. So a bigger output has the same composition with more detail, not more map.
+//
+//   createFrames(stage, sb, {px, ss}) → F;  renderFrame(F, i) → F.frameCv;  motion(F, a, b)
+//   releaseFrames(F) frees the canvases.
 import { activeShots, W, H } from "./storyboard.js";
 import { smooth, easeOut } from "./overlays.js";
 
 const mk = (w,
     h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
-export function createFrames(stage, sb) {
-  const SS = 2; // supersampling factor for the map render
-  const frameCv = mk(W, H);
-  return {
-    stage, sb, SS, hi: mk(W * SS, H * SS), bufs: [mk(W, H), mk(W, H), mk(W, H)], frameCv,
-    fctx: frameCv.getContext("2d"),
-  };
+/** px: output pixels per logical pixel; ss: supersampling of the map render (the map canvas is
+ *  px × ss times the logical frame and is scaled down into the frame). */
+export function createFrames(stage, sb, { px, ss }) {
+  const frameCv = mk(W * px, H * px);
+  const bufs = [0, 1, 2].map(() => mk(W * px, H * px));
+  return { stage, sb, px, SS: ss, hi: mk(W * px * ss, H * px * ss), bufs, frameCv,
+      fctx: frameCv.getContext("2d") };
 }
 
-export function setSS(F, ss) {
-  if (ss === F.SS) {
-    return;
+export function releaseFrames(F) {
+  for (const c of [F.frameCv, F.hi, ...F.bufs]) {
+    c.width = c.height = 0;
   }
-  F.SS = ss;
-  F.hi = mk(W * ss, H * ss);
 }
+
+// Every context is drawn in logical units: scaled by px.
+const toLogical = (ctx, px) => {
+  ctx.setTransform(px, 0, 0, px, 0, 0);
+  ctx.globalAlpha = 1;
+};
 
 function drawView(F, ctx, view, alpha) {
-  const cam = F.stage.render(F.hi, { ...view, dpr: F.stage.dpr * F.SS });
+  const cam = F.stage.render(F.hi, { ...view, dpr: F.stage.dpr * F.px * F.SS });
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.imageSmoothingEnabled = true;
@@ -38,8 +48,7 @@ function drawView(F, ctx, view, alpha) {
 
 function composeShot(F, shot, sec, buf) {
   const ctx = buf.getContext("2d");
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = 1;
+  toLogical(ctx, F.px);
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, W, H);
   let cam = null;
@@ -80,7 +89,7 @@ function dip(F, act, top) {
   const first = top.alpha < 0.5;
   const a = first ? old : top;
   composeShot(F, a.shot, a.sec, F.bufs[0]);
-  F.fctx.drawImage(F.bufs[0], 0, 0);
+  F.fctx.drawImage(F.bufs[0], 0, 0, W, H);
   // symmetric: as long out as in
   const dark = first ? smooth(top.alpha * 2) : 1 - smooth((top.alpha - 0.5) * 2);
   F.fctx.fillStyle = `rgba(4,7,12,${0.92 * dark})`;
@@ -103,8 +112,7 @@ function punch(F, act, top) {
 export function renderFrame(F, i) {
   const { fctx, sb } = F;
   const t = i / sb.fps;
-  fctx.setTransform(1, 0, 0, 1, 0, 0);
-  fctx.globalAlpha = 1;
+  toLogical(fctx, F.px);
   fctx.fillStyle = "#000";
   fctx.fillRect(0, 0, W, H);
   const act = activeShots(sb, t);
@@ -118,7 +126,7 @@ export function renderFrame(F, i) {
     act.forEach((a, k) => {
       composeShot(F, a.shot, a.sec, F.bufs[k]);
       fctx.globalAlpha = a.alpha;
-      fctx.drawImage(F.bufs[k], 0, 0);
+      fctx.drawImage(F.bufs[k], 0, 0, W, H);
     });
   }
   fctx.globalAlpha = 1;
@@ -132,18 +140,19 @@ export function renderFrame(F, i) {
 }
 
 /** Dev check for motion design: render frames a..b and return "i mean diff" per frame (luma
- *  sampled every 20 px, the same grid as the AVFoundation check), so jolts at shot boundaries show
- *  up without encoding. */
+ *  sampled every 20 logical px, the same grid as the AVFoundation check), so jolts at shot
+ *  boundaries show up without encoding. */
 export function motion(F, a, b) {
   let prev = null;
   const rows = [];
   for (let i = a; i <= b; i++) {
     renderFrame(F, i);
-    const px = F.fctx.getImageData(0, 0, W, H).data;
+    const { px: k } = F;
+    const px = F.fctx.getImageData(0, 0, W * k, H * k).data;
     const cur = [];
     for (let y = 10; y < H; y += 20) {
       for (let x = 10; x < W; x += 20) {
-        const o = (y * W + x) * 4;
+        const o = (y * k * W * k + x * k) * 4;
         cur.push(0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]);
       }
     }

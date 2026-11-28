@@ -2,27 +2,32 @@
 // (frames.js), encodes H.264 and AAC with WebCodecs (encode.js, audio.js) and writes an MP4 with
 // mp4.js. No installs, no server-side work.
 //
-// Console / automation API (window.__trailer):
-//   preview(i) draw frame i into the preview canvas render({save, sound}) render + encode the whole
-//   trailer; save=true also POSTs trailer.mp4, the
-//                           review stills and (with sound) trailer_audio.wav to a local receiver
-//                           (RECEIVER below), when one is running. sound defaults to the "Sound"
-//                           checkbox (on): the score from score.js, encoded as AAC
+// Console / automation API (window.__trailer). Output choices (options.js), all optional:
+//   size "1920x1080" (default) or "3840x2160"   the same composition at twice the pixels
+//   fps  30 (default) or 60                     the same moves and 30.000 s, twice the frames
+//   ss   supersampling of the map render (default 2 at 1920x1080, 1 at 3840x2160)
+//   setup({size, fps, ss})  make these the current choices (preview and the scrub slider use them)
+//   preview(i)              draw frame i (of the current fps) into the preview canvas; the frame
+//                           itself, at full size, is frames.frameCv
+//   previewAt(sec)          the same, by time in seconds
+//   render({save, sound, size, fps, ss})  render + encode the whole trailer; save=true also POSTs
+//                           trailer.mp4, the review stills and (with sound) trailer_audio.wav to a
+//                           local receiver (RECEIVER in receiver.js), when one is running. sound
+//                           defaults to the "Sound" checkbox (on): the score from score.js,
+//                           encoded as AAC. size and fps default to the page's selectors
 //   audio({save})           render only the score (no video): returns its stats; save=true POSTs
 //                           trailer_audio.wav
-//   progress, state         progress text and {phase, frame, frames, error, bytes, ms}
+//   progress, state         progress text and {phase, frame, frames, error, bytes, ms, ...}
 //   blob                    the last MP4 (Download MP4 saves it)
 import { loadStage } from "./stage.js";
-import { buildStoryboard, CONFIG } from "./storyboard.js";
+import { buildStoryboard, CONFIG, retime } from "./storyboard.js";
 import { muxMp4 } from "./mp4.js";
 import { runMp4SelfTest } from "./mp4.test.js";
 import { buildScore, toWav } from "./score.js";
-import { createFrames, motion, renderFrame, setSS } from "./frames.js";
-import { makeAudio } from "./audio.js";
-import { encodeVideo, muxAndCheck, muxInput, pickConfig } from "./encode.js";
+import { createFrames, motion, releaseFrames, renderFrame } from "./frames.js";
+import { resolveOptions } from "./options.js";
+import { renderAll } from "./run.js";
 import { jpeg, post } from "./receiver.js";
-
-const STILL_EVERY = 45; // frames (1.5 s) between review stills
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $("status");
@@ -42,15 +47,35 @@ try {
   T.state = { phase: "error", error: String(err.stack || err) };
   throw err;
 }
-const F = createFrames(stage, sb);
+let F = null; // the frames for the current choices
 const preview = $("preview");
-const showPreview = () => preview.getContext("2d").drawImage(F.frameCv, 0, 0);
+const showPreview = () => preview.getContext("2d")
+  .drawImage(F.frameCv, 0, 0, preview.width, preview.height);
+
+// Make size, fps and ss the current choices (a no-op when they already are).
+T.setup = (opts) => {
+  const o = resolveOptions(opts);
+  if (F && F.px === o.px && F.SS === o.ss && F.sb.fps === o.fps) {
+    return o;
+  }
+  if (F) {
+    releaseFrames(F);
+  }
+  T.sb = retime(sb, o.fps);
+  T.frames = F = createFrames(stage, T.sb, o);
+  T.options = o;
+  $("scrub").max = String(T.sb.frames - 1);
+  $("scrub").value = "0";
+  return o;
+};
 
 T.preview = (i) => {
-  renderFrame(F, Math.max(0, Math.min(sb.frames - 1, i | 0)));
+  i = Math.max(0, Math.min(F.sb.frames - 1, i | 0));
+  renderFrame(F, i);
   showPreview();
-  $("time").textContent = `${(i / sb.fps).toFixed(2)} s`;
+  $("time").textContent = `${(i / F.sb.fps).toFixed(2)} s`;
 };
+T.previewAt = (sec) => T.preview(Math.round(sec * F.sb.fps));
 
 /** Save a still of frame i to the receiver (for reviewing the look without encoding). */
 T.snap = async (i, name = `prev_${String(i).padStart(3, "0")}.jpg`) => {
@@ -58,20 +83,6 @@ T.snap = async (i, name = `prev_${String(i).padStart(3, "0")}.jpg`) => {
   await post(name, await jpeg(F.frameCv));
   return name;
 };
-
-// Frames saved as review stills: every 1.5 s plus the first and last frame of each shot.
-function stillFrames() {
-  const set = new Set();
-  for (let i = 0; i < sb.frames; i += STILL_EVERY) {
-    set.add(i);
-  }
-  for (const s of sb.shots) {
-    set.add(Math.min(sb.frames - 1, Math.round(s.t0 * sb.fps)));
-    set.add(Math.min(sb.frames - 1, Math.round(s.t1 * sb.fps) - 1));
-  }
-  set.add(sb.frames - 1);
-  return set;
-}
 
 T.audio = async ({ save = false } = {}) => {
   const { buffer, stats } = await buildScore(sb);
@@ -85,71 +96,19 @@ T.audio = async ({ save = false } = {}) => {
   return stats;
 };
 
-// Render and encode every frame, uploading the review stills on the way (with save).
-async function video(config, save, t0) {
-  const stills = save ? stillFrames() : new Set();
-  const uploads = [];
-  const v = await encodeVideo(F, config, (i, cv) => {
-    if (stills.has(i)) {
-      uploads.push(jpeg(cv).then((b) => post(`frame_${String(i).padStart(3, "0")}.jpg`, b)));
-    }
-    T.state.frame = i + 1;
-    if (i % 10 === 0) {
-      showPreview();
-      const s = ((performance.now() - t0) / 1000).toFixed(0);
-      say(`Rendering frame ${i + 1} / ${sb.frames} (${s} s)`);
-    }
-  }, say);
-  return { v, uploads };
-}
+const uiChoices = () => ({ size: $("opt-size").value, fps: +$("opt-fps").value });
 
-async function saveAll(audio, uploads) {
-  say("Saving trailer.mp4 and stills…");
-  await Promise.all(uploads);
-  if (audio) {
-    await post("trailer_audio.wav", toWav(audio.buffer));
-  }
-  await post("trailer.mp4", T.blob);
-  T.state.saved = true;
-}
-
-async function renderAll(save, sound, t0) {
-  const config = await pickConfig(sb);
-  T.state.codec = config.codec;
-  const { v, uploads } = await video(config, save, t0);
-  const audio = sound ? await makeAudio(sb, say) : null;
-  const muxIn = muxInput(sb, v, audio);
-  T.lastMux = muxIn; // kept for checks in the console (re-muxing costs no re-render)
-  const bytes = muxAndCheck(sb, muxIn);
-  if (audio) {
-    T.state.audio = audio.stats;
-  }
-  T.blob = new Blob([bytes], { type: "video/mp4" });
-  T.state = {
-    ...T.state, phase: "encoded", bytes: bytes.length,
-    keyframes: v.samples.filter((s) => s.key).length,
-    mbps: +((bytes.length * 8) / sb.duration / 1e6).toFixed(2), colorSpace: v.colorSpace,
-    ms: Math.round(performance.now() - t0),
-  };
-  if (save) {
-    await saveAll(audio, uploads);
-  }
-  T.state.phase = "done";
-  const snd = audio ? ` + AAC ${audio.stats.lufs} LUFS` : " (silent)";
-  say(`Done: ${(bytes.length / 1e6).toFixed(1)} MB, ${sb.frames} frames, ${config.codec}${snd}, `
-    + `${(T.state.ms / 1000).toFixed(0)} s${save ? " · saved to out/" : ""}`);
-}
-
-T.render = async ({ save = false, sound = $("opt-sound").checked } = {}) => {
+T.render = async ({ save = false, sound = $("opt-sound").checked, ...choices } = {}) => {
   if (T.state.phase === "rendering") {
     throw new Error("already rendering");
   }
+  const o = T.setup({ ...uiChoices(), ...choices });
   const t0 = performance.now();
-  T.state = { phase: "rendering", frame: 0, frames: sb.frames, ss: F.SS, sound };
+  T.state = { phase: "rendering", frame: 0, frames: F.sb.frames, ...o, sound };
   $("btn-render").disabled = true;
   $("btn-download").disabled = true;
   try {
-    await renderAll(save, sound, t0);
+    await renderAll({ F, T, say, save, sound, t0 });
     $("btn-download").disabled = false;
   } catch (err) {
     T.state = { ...T.state, phase: "error", error: String(err.stack || err) };
@@ -162,12 +121,26 @@ T.render = async ({ save = false, sound = $("opt-sound").checked } = {}) => {
 
 T.motion = (a, b) => motion(F, a, b);
 
+const ready = () => say(`Ready: ${F.sb.frames} frames at ${F.sb.fps} fps, `
+  + `${F.frameCv.width}×${F.frameCv.height}. Press Render.`);
+
 function wireUi() {
-  $("scrub").max = String(sb.frames - 1);
   $("scrub").addEventListener("input", (e) => T.preview(+e.target.value));
-  $("opt-ss").addEventListener("change", (e) => setSS(F, e.target.checked ? 2 : 1));
+  const change = () => {
+    // 2× supersampling follows the size: on at 1920x1080, off (already 3840×2160) at 3840x2160
+    $("opt-ss").checked = resolveOptions(uiChoices()).ss > 1;
+    T.setup({ ...uiChoices(), ss: $("opt-ss").checked ? 2 : 1 });
+    T.preview(0);
+    ready();
+  };
+  $("opt-size").addEventListener("change", change);
+  $("opt-fps").addEventListener("change", change);
+  $("opt-ss").addEventListener("change", () => {
+    T.setup({ ...uiChoices(), ss: $("opt-ss").checked ? 2 : 1 });
+  });
   $("btn-render").addEventListener("click", () => {
-    T.render({ save: new URLSearchParams(location.search).has("save") }).catch(() => {});
+    const save = new URLSearchParams(location.search).has("save");
+    T.render({ save, ss: $("opt-ss").checked ? 2 : 1 }).catch(() => {});
   });
   $("btn-download").addEventListener("click", () => {
     if (!T.blob) {
@@ -190,9 +163,8 @@ wireUi();
 T.selfTest = runMp4SelfTest;
 T.muxMp4 = muxMp4;
 T.stage = stage;
-T.sb = sb;
-T.frames = F;
+T.setup(uiChoices());
 T.state = { phase: "ready" };
 $("btn-render").disabled = false;
 T.preview(0);
-say(`Ready: ${sb.frames} frames at ${sb.fps} fps. Press Render.`);
+ready();
