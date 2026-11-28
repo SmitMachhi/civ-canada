@@ -5,8 +5,13 @@ import { caption, caravans, routeGlow, endCard, vignette, darken, win, smooth,
 import { camAt, camZoom, easeOutQ } from "./moves.js";
 import { int, money } from "./facts.js";
 
+// The routes run along the south of the land, so the camera looks a little south and west of them:
+// the arcs ride high and right in the frame, clear of the caption block, and the offset (screen px)
+// settles to nothing by the end card, where the whole-map framing is the same as ever.
+const LIFT = 280, SHIFT = 200, LIFT_AT = 2.3, LIFT_T = 0.5;
+
 function tradeCamera(B, topRt) {
-  const { F, T } = B;
+  const { F, T, stage } = B;
   const { land, homeRpx } = F;
   const mid = { x: (topRt.pts[0] + topRt.pts[topRt.pts.length - 2]) / 2,
     y: (topRt.pts[1] + topRt.pts[topRt.pts.length - 1]) / 2 };
@@ -16,7 +21,9 @@ function tradeCamera(B, topRt) {
   // (no stop at the cut): half anchored on the route, half straight to the centre
   return (t) => {
     const k = easeOutQ(t / (T.OUT - T.TRADE)), z = camZoom(a, b, k), l = camAt(a, b, k);
-    return { x: (z.x + l.x) / 2, y: (z.y + l.y) / 2, rpx: z.rpx };
+    const u = 1 - smooth((t - LIFT_AT) / LIFT_T), kmPx = 1 / (z.rpx / stage.R * stage.dpr);
+    return { x: (z.x + l.x) / 2 - SHIFT * u * kmPx, y: (z.y + l.y) / 2 + LIFT * u * kmPx,
+      rpx: z.rpx };
   };
 }
 
