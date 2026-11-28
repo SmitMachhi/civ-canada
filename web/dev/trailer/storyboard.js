@@ -21,6 +21,8 @@ export const CONFIG = {
   cta: "Open source", // shown on the end card while url is empty ("" hides the line)
 };
 
+// W × H is the logical frame all layout is written in (frames.js scales it to the output size);
+// FPS is the default frame rate (every move is a function of seconds: retime() changes it).
 export const FPS = 30;
 export const W = 1920, H = 1080;
 const FADE = 0.45; // crossfade between shots, s
@@ -57,6 +59,9 @@ export function buildStoryboard(stage, cfg = CONFIG) {
         panel,
   };
 }
+
+/** The same storyboard at another frame rate: only the frame count changes, never a time. */
+export const retime = (sb, fps) => ({ ...sb, fps, frames: Math.round(sb.duration * fps) });
 
 /** Shots visible at absolute time T, each with its transition progress `alpha` (0..1 over the
  * incoming shot's fade). A shot stays on screen until the next one is fully in (whatever its own t1

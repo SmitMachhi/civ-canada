@@ -3,7 +3,7 @@ import { drawIcon, hasIcon } from "../../js/icons.js";
 import { drawCitizen } from "../../js/render/art/people.js";
 import { districts } from "./cityDistricts.js";
 import { easeOut, smooth } from "./ease.js";
-import { GOLD, GOLD_HI, INK, INK_DIM, SANS, SERIF, goldText, spacing } from "./paint.js";
+import { GOLD, GOLD_HI, INK, INK_DIM, SANS, SERIF, goldText, setShadow, spacing } from "./paint.js";
 
 const rule = (ctx, px, cy, pw) => {
   ctx.fillStyle = "rgba(201,164,92,.5)";
@@ -17,10 +17,9 @@ function frame(ctx, x, y, pw, h) {
   g.addColorStop(0, "rgba(30,46,64,.96)");
   g.addColorStop(1, "rgba(12,19,28,.96)");
   ctx.fillStyle = g;
-  ctx.shadowColor = "rgba(0,0,0,.7)";
-  ctx.shadowBlur = 30;
+  setShadow(ctx, "rgba(0,0,0,.7)", 30);
   ctx.fill();
-  ctx.shadowBlur = 0;
+  setShadow(ctx, "transparent", 0);
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = GOLD;
   ctx.stroke();

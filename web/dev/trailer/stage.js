@@ -23,7 +23,7 @@ import { makeLayers } from "../../js/ext/layers/layers.js";
 import { badgeOf } from "../../js/ext/cityView/districts.js";
 import { createMapLayer } from "../../js/ext/cityView/mapLayer.js";
 import { formatLensTick } from "../../js/ui/lenses.js";
-import { cityViews, openCity } from "./stageCity.js";
+import { cityViews, runCity } from "./stageCity.js";
 
 const LAYER_KEYS = ["roads", "rail", "hubs", "military", "wonders", "trade"];
 const NAMES = ["world", "cities", "nation", "lenses", "sources", "resources", "provinces",
@@ -174,9 +174,8 @@ export async function loadStage(base = "../data/") {
         on[k] = !!view.layers?.[k];
       }
       const cv = view.city ? stage.cityView(view.city) : null;
-      openCity(cvLayer, cv, view);
       const S = { stage, w, cam, state, data, app, layers, overlays, R };
-      return draw(S, canvas, view, cv, lens).cam;
+      return runCity(cvLayer, cv, view, () => draw(S, canvas, view, cv, lens)).cam;
     },
   };
   return stage;

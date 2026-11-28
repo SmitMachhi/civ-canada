@@ -7,6 +7,15 @@ export const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, se
 export const SANS = '-apple-system, "Helvetica Neue", "Segoe UI", system-ui, sans-serif';
 export const GOLD = "#c9a45c", GOLD_HI = "#ecd08e", INK = "#efe4c6", INK_DIM = "#b9ab88";
 
+/** A drop shadow in logical px (shadowBlur and the offset ignore the context's scale, so they
+ *  are multiplied by it here; setShadow(ctx, "transparent", 0) switches it off). */
+export function setShadow(ctx, color, blur, dy = 0) {
+  const k = ctx.getTransform().a;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur * k;
+  ctx.shadowOffsetY = dy * k;
+}
+
 export function spacing(ctx, px) {
   if ("letterSpacing" in ctx) {
     ctx.letterSpacing = `${px}px`;
@@ -82,11 +91,9 @@ export function goldText(ctx, text, x, y, px, { track = 0.12, align = "center",
   ctx.textBaseline = "alphabetic";
   // drop shadow
   ctx.fillStyle = "rgba(0,0,0,.75)";
-  ctx.shadowColor = "rgba(0,0,0,.8)";
-  ctx.shadowBlur = px * 0.25;
+  setShadow(ctx, "rgba(0,0,0,.8)", px * 0.25);
   ctx.fillText(text, x, y + px * 0.04);
-  ctx.shadowBlur = 0;
-  ctx.shadowColor = "transparent";
+  setShadow(ctx, "transparent", 0);
   const g = ctx.createLinearGradient(0, y - px * 0.8, 0, y + px * 0.1);
   g.addColorStop(0, "#fff0c4");
   g.addColorStop(0.45, "#ecd08e");
@@ -108,9 +115,7 @@ export function plainText(ctx, text, x, y, font, color, { align = "center", trac
   ctx.textAlign = align;
   ctx.textBaseline = "alphabetic";
   if (shadow) {
-    ctx.shadowColor = "rgba(0,0,0,.85)";
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 2;
+    setShadow(ctx, "rgba(0,0,0,.85)", 10, 2);
   }
   ctx.fillStyle = color;
   ctx.fillText(text, x, y);

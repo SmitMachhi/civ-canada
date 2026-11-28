@@ -68,7 +68,8 @@ members, veterans, Defence civilians, value added and the largest Defence proper
 - **Sharing.** Every view has a link (the URL hash holds it). Share images are rendered off-screen.
   Search with `/`; press `?` for keyboard help. It works on phones.
 - **Art gallery** at `/dev/art.html`: every terrain, city, icon, banner and map-layer specimen with
-  Canadian data. The trailer maker at `/dev/trailer.html` renders a 30-second video of Canada.
+  Canadian data. The trailer maker at `/dev/trailer.html` renders a 30-second video of Canada, at
+  1920x1080 or 3840x2160 and 30 or 60 frames per second.
 
 ## Quick start
 

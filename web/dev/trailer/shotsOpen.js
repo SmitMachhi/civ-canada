@@ -54,11 +54,12 @@ function citiesShot(B) {
   // a slow westward drift (km/s) under the whole move, so the camera never parks before the
   // pull-out
   const DRIFT = -10;
-  // the position settles early (the city is in place before its caption), the zoom keeps pushing
+  // position and zoom share one ease (a long settle, the city is in place before its caption);
+  // the drift keeps the camera moving through the settle
   const cam = (t) => {
-    const k = easeOutQ(t / CITY_T), z = easeOutQ(t / CITY_T);
+    const k = easeOutQ(t / CITY_T);
     return { x: lerp(start.x, end.x, k) + DRIFT * (t - CITY_T), y: lerp(start.y, end.y, k),
-      rpx: Math.exp(lerp(Math.log(28), Math.log(end.rpx), z)) };
+      rpx: Math.exp(lerp(Math.log(28), Math.log(end.rpx), k)) };
   };
   const capA = (t) => win(t, 1.3, CITY_T - 0.05, 0.5, 0.4);
   // while the caption is up, the banners of cities whose tiles lie under it (output px) are held
