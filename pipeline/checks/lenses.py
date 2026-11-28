@@ -94,6 +94,9 @@ def check_values(r: Report, what: str, lens: dict, ctx: dict) -> None:
 def check_lenses(r: Report, doc, ctx: dict | None, source_ids: set | None) -> None:
     if not need_keys(r, "lenses.json", doc, ["vintage", "groups", "lenses"]):
         return
+    if not isinstance(doc.get("no_value"), str) or not doc["no_value"]:
+        r.fail("lenses.json no_value: the legend's label for a hex with no value must be a "
+               "non-empty string")
     fails_before = r.count("FAIL")
     groups = {g.get("id") for g in doc["groups"] if isinstance(g, dict) and "name" in g}
     if len(groups) != len(doc["groups"]):

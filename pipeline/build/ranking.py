@@ -13,6 +13,15 @@ RULE = ("Ranks: 1 = the highest value among the areas that have one. Equal value
         "and the next rank skips (standard competition ranking: 1, 2, 2, 4). Census counts are "
         "randomly rounded to a multiple of 5, so ties are common.")
 
+UNRANKED = "not ranked: estimate"
+ESTIMATE_RULE = (
+    "Estimates are not ranked: a value flagged as an estimate (a city's GDP outside the metro "
+    "areas Statistics Canada publishes, and every measure derived from it; a census division "
+    "figure converted from health regions; any field or row carrying an estimate mark) is shown "
+    "with its mark but has no rank "
+    f"(\"{UNRANKED}\"), takes no medal and tops no list; in a table sorted by it, it comes "
+    "after the ranked rows.")
+
 
 def competition(values: dict) -> dict:
     """{key: rank} for every key whose value is not None (1 = highest, ties share a rank)."""

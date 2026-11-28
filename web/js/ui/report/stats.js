@@ -77,11 +77,23 @@ export function statDefs(nation) {
   ];
 }
 
+// Icons of the GDP-by-industry rows (Table 36-10-0487 codes), here and in the Economy advisor.
+export const GDP_ICON = { BS210: "i-mining", BS220: "i-utilities", BS3A0: "i-manufacturing",
+  BS410: "i-wholesale", BS4A0: "i-retail", BS4B0: "i-transportation", BS510: "i-information",
+  BS5B0: "i-finance", BS540: "i-professional", BS560: "i-admin", BS620: "i-health",
+  GS620: "i-health", BS720: "i-accommodation", BS810: "i-other", GS911: "i-public_admin",
+  GS912: "i-public_admin", GS913: "i-public_admin", GS914: "i-public_admin" };
+
+/** An industry's name: k is a census sector key, or with gdp a Table 36-10-0487 row code
+ *  (nation.json gdp_industries is a list of {code, name, sector}). */
 export const industryLabel = (nation, k, gdp = false) => {
-  const full = (gdp ? nation.gdp_industries?.[k] : null) || nation.industries?.[k]
-    || (k === "government" ? "Government" : k);
+  const row = gdp ? (nation.gdp_industries || []).find((i) => i.code === k) : null;
+  const full = row?.name || nation.industries?.[k] || (k === "government" ? "Government" : k);
   return { label: full.replace(/\s*\(.*\)\s*$/, ""), full };
 };
 
 export const industryIcon = (k) => (hasIcon(`i-${k}`) ? `i-${k}`
   : k === "government" && hasIcon("i-public_admin") ? "i-public_admin" : null);
+
+export const gdpIcon = (code) => (GDP_ICON[code] && hasIcon(GDP_ICON[code])
+  ? GDP_ICON[code] : null);

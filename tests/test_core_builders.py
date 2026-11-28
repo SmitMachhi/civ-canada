@@ -152,9 +152,12 @@ class PlacementTest(unittest.TestCase):
     def test_banner_cells_and_footprints(self):
         grid = HexGrid(25, 4, 1)
         owner = [WATER, 0, 0, 1]
-        big = {"name": "Big", "x": grid.center(0, 0)[0], "y": 0.0, "provinces": ["10"]}
-        small = {"name": "Small", "x": grid.center(1, 0)[0], "y": 0.0, "provinces": ["10"]}
-        log = placement.banner_cells(grid, owner, [big, small], lambda c: (0, {0}))
+        division = [-1, 0, 0, 1]
+        big = {"id": "001", "name": "Big", "x": grid.center(0, 0)[0], "y": 0.0,
+               "provinces": ["10"]}
+        small = {"id": "011", "name": "Small", "x": grid.center(1, 0)[0], "y": 0.0,
+                 "provinces": ["10"]}
+        log = placement.banner_cells(grid, owner, division, [big, small], lambda c: (0, 0), {})
         self.assertEqual((big["cell"], small["cell"]), (1, 2))  # snapped off water, then moved
         self.assertEqual(log["snapped"], ["Big"])
         self.assertEqual(log["moved"], ["Small"])
