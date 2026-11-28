@@ -82,6 +82,7 @@ def cities():
 GDP_CODES = ["BS210", "GS620"]
 def gdp_ind():
     return {"gdp_by_industry": {"BS210": 30.0, "GS620": 70.0}, "gdp_industry_total": 100.0,
+            "gdp_industry_share": {"BS210": 0.3, "GS620": 0.7},
             "gdp_industry_year": 2023}
 
 
@@ -334,6 +335,7 @@ CASES = {
     "industry parts not the total": setp([P, 0, "gdp_by_industry"], "GS620", 80.0),
     "industry code missing": lambda w: w[NAT]["nation"]["gdp_by_industry"].pop("BS210"),
     "industry sector unknown": setp([NAT, "gdp_industries", 0], "sector", "mines"),
+    "share over another total": setp([NAT, "nation", "gdp_industry_share"], "BS210", 0.29),
     "no sector without reason": setp([NAT, "gdp_industries", 1], "no_sector", None),
     "city with gdp by industry": setp([C, 0], "gdp_by_industry", {"BS210": 1.0}),
     # sources.json
