@@ -4,7 +4,7 @@ import { icon } from "../ui/icon.js";
 import { initSearch } from "../app/search.js";
 import { createUi } from "../app/api.js";
 import { initYieldReports } from "../ui/yieldReport.js";
-import { onDocksChanged } from "./framing.js";
+import { onDocksChanged, flyToVisible } from "./framing.js";
 import { setLens } from "./lens.js";
 import { selectCity, selectProvince } from "./selection.js";
 
@@ -14,6 +14,18 @@ function setBtn(id, html) {
     b.innerHTML = html;
   }
   return b;
+}
+
+/** A searched landmark: a signature selects its city; a site flies to the hex it stands on. */
+function pickLandmark(c, r) {
+  if (r.city) {
+    selectCity(c, r.city, { fly: true });
+    return;
+  }
+  const g = c.w.grid, cell = r.site.cell;
+  const x = Number.isInteger(cell) ? g.cx(cell) : r.site.x;
+  const y = Number.isInteger(cell) ? g.cy(cell) : r.site.y;
+  flyToVisible(c, x, y, Math.min(c.cam.maxScale, Math.max(c.cam.scale, 1.6)));
 }
 
 export function initTopbar(c) {
@@ -29,12 +41,15 @@ export function initTopbar(c) {
   c.search = initSearch({
     cities: c.cities,
     provinces: c.w.raw.provinces.map((s, i) => ({
-      name: c.provinces?.[i]?.name || s.name, abbr: s.abbr, postal: s.postal,
+      name: c.provinces?.[i]?.name || s.name, abbr: s.abbr, postal: s.postal, pruid: s.pruid,
       population: c.provinces?.[i]?.population, territory: !!c.provinces?.[i]?.territory,
     })),
+    landmarks: c.landmarks,
     onPick(r) {
       if (r.kind === "city") {
         selectCity(c, r.city, { fly: true });
+      } else if (r.kind === "landmark") {
+        pickLandmark(c, r);
       } else {
         selectProvince(c, r.index, { fly: true });
       }

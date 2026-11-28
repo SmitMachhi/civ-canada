@@ -1,7 +1,7 @@
 // Parliament Hill on the capital's tile: the lawn running to the street and the river bluff
 // behind (hillGrounds.js), the Library of Parliament, the Centre Block and the Peace Tower.
 import { drawCentreBlock } from "./centreBlock.js";
-import { hillGroundItems } from "./hillGrounds.js";
+import { hillGroundItems, paintHillGround } from "./hillGrounds.js";
 import { iso } from "./iso.js";
 import { drawLibrary } from "./parliamentLibrary.js";
 import { drawPeaceTower } from "./peaceTower.js";
@@ -39,3 +39,9 @@ export function hillItems(p, C) {
   items.push({ y: ty, draw: () => drawPeaceTower(p, tx, ty, q) });
   return items;
 }
+
+/** The signature piece (city/signature.js): a low skyline round the hill. */
+export const parliamentHill = {
+  extent: hillExtent, reserved: reservedByHill, ground: paintHillGround, items: hillItems,
+  skyline: 0.24,
+};

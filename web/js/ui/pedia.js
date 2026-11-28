@@ -1,7 +1,9 @@
 // The Almanac: what every number means and exactly where it comes from. The pages are in
 // pedia/basics.js and pedia/lists.js; this module is the dialog around them.
 import { esc } from "../format.js";
-import { aboutPage, yieldsPage, provincesPage, terrainPage } from "./pedia/basics.js";
+import {
+  aboutPage, yieldsPage, provincesPage, terrainPage, h2, ruleParas,
+} from "./pedia/basics.js";
 import { lensesPage, resourcesPage, sourcesPage } from "./pedia/lists.js";
 
 const PAGES = {
@@ -12,7 +14,22 @@ const PAGES = {
   Lenses: lensesPage,
   Resources: resourcesPage,
   Sources: sourcesPage,
+  "Iconic landmarks": landmarksPage,
 };
+
+// The landmark page needs the landmarks.json file; without it there is nothing to show.
+function landmarksPage(data) {
+  if (!data.landmarks) {
+    return "";
+  }
+  return `${h2("w-landmark", "📍", "Iconic landmarks")}
+      <p>${esc(data.landmarks.editorial)}</p>
+      ${ruleParas(data.landmarks.rules)}`;
+}
+
+// The tabs to show; the landmark page needs its data file to appear.
+const pages = (data) =>
+  Object.keys(PAGES).filter((p) => p !== "Iconic landmarks" || !!data?.landmarks);
 
 // Keep Tab inside the dialog.
 function trapTab(modal, card) {
@@ -38,7 +55,7 @@ function trapTab(modal, card) {
 
 // Page `name` (or the first page) in the body, its tab marked current.
 function showPage(data, nav, body, name) {
-  if (!PAGES[name]) {
+  if (!PAGES[name] || (name === "Iconic landmarks" && !data?.landmarks)) {
     name = "About this map";
   }
   body.innerHTML = PAGES[name](data);
@@ -51,8 +68,8 @@ function showPage(data, nav, body, name) {
 }
 
 // One tab per page; a click shows its page.
-function fillNav(nav, show) {
-  const buttons = Object.keys(PAGES).map((p) => `<button data-page="${esc(p)}">${esc(p)}</button>`);
+function fillNav(nav, show, data) {
+  const buttons = pages(data).map((p) => `<button data-page="${esc(p)}">${esc(p)}</button>`);
   nav.innerHTML = `<div class="hd">Almanac</div>` + buttons.join("");
   nav.onclick = (e) => {
     const b = e.target.closest("button[data-page]");
@@ -75,7 +92,7 @@ export function initPedia(data) {
   let restoreFocus = null;
 
   const show = (name) => showPage(data, nav, body, name);
-  fillNav(nav, show);
+  fillNav(nav, show, data);
   const close = () => {
     if (modal.hidden) {
       return;

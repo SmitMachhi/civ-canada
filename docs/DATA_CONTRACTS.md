@@ -1376,6 +1376,68 @@ About 40 kB.
 * Not ported: R1 and medical-school flags, total R&D (no Canadian source), the merged National Mall, curated
   landmarks, `state_note`.
 
+### landmarks.json (core, optional)
+
+The ten iconic landmarks on the map. The pool of candidates is the one hand-made list in the project
+(`pipeline/landmark_list.py`); the map draws the `top` (ten) candidates whose English Wikipedia articles had the
+most page views in `views_year` (Wikimedia Pageviews REST API, per article, monthly, all access, agent `user`,
+summed; the article is the item's `enwiki` sitelink), ties broken by pool order, passing over a candidate that
+cannot be drawn (`build/landmark_rank.py`). A candidate whose Wikidata item is a human settlement (an `instance
+of` label in `landmark_rank.SETTLEMENT_KINDS`), or with no English article or no page-view count, is not ranked
+and is listed in `unranked` with the reason. `wikis` (Wikipedia language editions) is stored, not ranked by. Everything else about each landmark (its name on Wikidata,
+its position, its kind, that count) comes from Wikidata (CC0) through `sources/wikidata_landmarks.py`; the art is
+drawn in code. Built by `pipeline/build/landmarks.py` (helpers `landmark_place.py`, `landmark_rank.py`,
+`landmark_check.py`) from `wikidata_landmarks`, `cities.json`, `wonders.json` and `infrastructure.json`. The browser
+loads it with the core files (so the city tiles know their signature on the first frame) and treats a missing file as
+no landmarks. The national capital keeps Parliament Hill on its tile whether or not it ranks (city/signature.js).
+
+```jsonc
+{
+  "version": 1,
+  "editorial": "The pool of candidate landmarks is an editorial selection…",
+  "pool": 90, "top": 10, "views_year": 2025, "views_retrieved": "2026-11-28",
+  "source": "wikidata_landmarks",
+  "retrieved": "2026-11-28",
+  "vintage": "Wikidata, retrieved 2026-11-28",
+  "rules": {"choice": "…", "placement": "…", "merge": "…", "signature": "…"},   // plain-word sentences, shown in the app
+  "signatures": [{"id": "sig-535", "city": "535", "qid": "Q134883", "name": "CN Tower", "rank": 2,
+                  "views": 536328, "wikis": 79, "pool": 1, "label": "CN Tower", "description": "…", "kinds": ["…"], "art": "cnTower",
+                  "lon": …, "lat": …}],                          // drawn on the city's own tile, one per city
+  "sites": [{"id": "lm-q120306", "qid": "Q120306", "name": "Mount Logan", "rank": 5, "views": 167339, "pool": …,
+             "label": "Mount Logan", "description": "…", "kinds": ["…"], "art": "mountLogan", "province": "60", "lon": …, "lat": …,
+             "x": …, "y": …, "cell": …, "snap_km": …, "moved_by": … | null, "division": "3526"}],
+  "wonder_art": [{"wonder": "park-100014", "qid": "Q…", "name": "…", "label": "…", "art": "…",
+                  "why": "named in the list" | "same name"}],
+  "left_out": [{"qid": "Q…", "name": "…", "art": "…", "list": "signature" | "site", "reason": "…"}],
+  "unranked": [{"qid": "Q…", "name": "…", "art": "…", "list": "…", "pool": 0, "reason": "…"}]
+}
+```
+
+* `signatures` are the `SIGNATURES` rows: one per city, drawn on the city's own tile. A signature is kept when
+  Wikidata's point lies on one of the city's `footprint` hexes or within two rings of the city's `cell`; else it is
+  left out with the distance in km from the city's hex centre. A city id missing from `cities.json` is left out too.
+* `sites` are the `SITES` rows, placed exactly like ports (reusing `infra_ports.city_hexes`, `shore`, `place`): a
+  site stands on the hex holding its Wikidata point when that is a free shore hex of its listed province or territory
+  (its land, or water beside its land) and holds no city marker, wonder or port; else on that province's or
+  territory's nearest free shore hex, at most 75 km from the point. `x`, `y` are the site's true projected point
+  (rounded 0.1 km), `cell` the hex it is drawn on, `snap_km` the distance moved (0.1 km, 0 when not moved), `moved_by`
+  null or the qid/name of the earlier site, "a city", "a wonder" or "a port" that held the hex at the point. A site
+  whose point lies on another province's or territory's land is left out (this catches a wrong item); a point on water
+  or outside the grid is fine. The app draws the site on `cell` and moves nothing.
+* `wonder_art` merges a site into a wonder by identity only, never by a shared hex: a site whose list row names a
+  wonder id (an optional fifth element of the row), or whose Wikidata label equals a wonder's `name` or `short` after
+  folding accents and case, is not drawn twice — the wonder keeps its data and takes the site's art. The first such
+  site gives a wonder its art; a later one is in `left_out`, naming the wonder and the site that gave it art.
+* An item with no Wikidata coordinate (`P625`), or missing from the fetched file, is in `left_out` with the reason.
+* `signatures`, `sites` and `wonder_art` hold only the ten, each with `rank` (1-10), `views`, `wikis`, `article` and `pool`
+  (its index in the pool); `left_out` holds the candidates ranked above the tenth that could not be drawn.
+* `landmarks.py` defines `check(web_dir)`: site cells are ints within the grid and shore hexes of the stated province;
+  no two sites share a cell; no site's cell holds a city marker, wonder or port; `snap_km` ≤ 75; every `wonder_art`
+  wonder id exists in `wonders.json` and has one row; every signature city exists in `cities.json` and has one row;
+  qids match `^Q[0-9]+$` and art ids match `^[a-z][A-Za-z0-9]*$`; `editorial` is not empty; exactly ten are drawn,
+  ranked 1-10 by `views` (most first), ties by `pool`, and every left-out candidate ranks above the tenth. A NOTE
+  lists the left-out names with reasons; a missing file is a NOTE (optional), never a FAIL.
+
 ### disasters.json (lazy)
 
 Disasters and serious incidents from the Canadian Disaster Database (`cdd`, Public Safety Canada), events from 1900

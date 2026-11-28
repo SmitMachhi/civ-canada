@@ -17,6 +17,7 @@ import { Camera } from "../../js/camera.js";
 import { prepareWorld, applyLens } from "../../js/world.js";
 import { renderToCanvas } from "../../js/render/snapshot.js";
 import { OCEAN_BG } from "../../js/render/map.js";
+import { setCitySignatures } from "../../js/render/art/city.js";
 import { createModel } from "../../js/ext/layers/model.js";
 import { makeLayers } from "../../js/ext/layers/layers.js";
 import { badgeOf } from "../../js/ext/cityView/districts.js";
@@ -26,7 +27,7 @@ import { cityViews, openCity } from "./stageCity.js";
 
 const LAYER_KEYS = ["roads", "rail", "hubs", "military", "wonders", "trade"];
 const NAMES = ["world", "cities", "nation", "lenses", "sources", "resources", "provinces",
-  "infrastructure", "military", "wonders", "trade", "districts", "citizens"];
+  "infrastructure", "military", "wonders", "trade", "districts", "citizens", "landmarks"];
 
 async function json(base, name) {
   const r = await fetch(`${base}${name}.json`);
@@ -120,6 +121,7 @@ export async function loadStage(base = "../data/") {
   const vals = await Promise.all(NAMES.map((n) => json(base, n)));
   const data = Object.fromEntries(NAMES.map((n, i) => [n, vals[i]]));
   await lensValues(base, data.lenses.lenses);
+  setCitySignatures(data.landmarks.signatures);
   const w = prepareWorld(data.world, data.cities, { resources: data.resources });
   // Map-art layers, exactly as ext/layers/index.js builds them; `on` is read live at draw time.
   const model = createModel(w);

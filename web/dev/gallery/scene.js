@@ -95,6 +95,7 @@ export function sceneWorld() {
   ];
   const cities = [...CITY_CELLS].map(([cell, population], k) => ({
     id: `9000${k}`, name: CITY_NAMES[k], cell, population, capital: k === 2,
+    signature: k === 2 ? "parliamentHill" : null,
   }));
   const w = prepareWorld(world, cities);
   applyLens(w, null);

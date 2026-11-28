@@ -28,13 +28,16 @@ import { installPointer } from "./main/pointer.js";
 import { installKeyboard } from "./main/keyboard.js";
 import { installExtensionApi } from "./main/extensionApi.js";
 import { initEstimates } from "./ui/estimate.js";
+import { setCitySignatures } from "./render/art/city.js";
 import { initWhy } from "./ui/whyMark.js";
 
 // render/snapshot.js draws a whole view into any canvas; optional, with a local fallback.
 const snapshotModule = import("./render/snapshot.js").catch(() => null);
 
 function createContext(data) {
-  const [world, cities, nation, lenses, sources, provincesData, resources, estimates] = data;
+  const [world, cities, nation, lenses, sources, provincesData, resources, estimates,
+    landmarks] = data;
+  setCitySignatures(landmarks?.signatures);
   const lensFile = lenses && Array.isArray(lenses.lenses)
     ? lenses : { vintage: "", groups: [], lenses: [] };
   const w = prepareWorld(world, cities, { resources });
@@ -46,7 +49,7 @@ function createContext(data) {
     resourceFilter: null, // {types?: Set<typeId>, minValue?: number}
   };
   return {
-    world, cities, nation, lensFile, sources, resources, estimates, w, state,
+    world, cities, nation, lensFile, sources, resources, estimates, w, state, landmarks,
     provinces: Array.isArray(provincesData) ? provincesData : null,
     lensById: new Map(lensFile.lenses.map((l) => [l.id, l])),
     cityById: new Map(cities.map((x) => [x.id, x])),
@@ -89,7 +92,7 @@ function initView(c) {
   });
   c.pedia = initPedia({
     world: c.world, nation: c.nation, lenses: c.lensFile, sources: c.sources || [], w: c.w,
-    resources: c.resources, provinces: c.provinces,
+    resources: c.resources, provinces: c.provinces, landmarks: c.landmarks,
   });
   c.help = initHelp();
   Object.assign(c, createMapCache());

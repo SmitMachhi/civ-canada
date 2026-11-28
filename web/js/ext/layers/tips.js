@@ -3,32 +3,11 @@
 // CFAF covers three modes and understates air; the trade arc is a drawing aid).
 import { esc, compact, int } from "../../format.js";
 import { missingText } from "./airportMissing.js";
+import { cad, sign } from "./tipsFormat.js";
+import { landmarkTip } from "./tipsLandmark.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
 const num = (n, d = 1) => (n == null || !Number.isFinite(n) ? "–" : compact(n));
-function sign(x) {
-  if (x > 0) {
-    return "+";
-  }
-  if (x < 0) {
-    return "−";
-  }
-  return "±";
-}
-
-function cad(n) {
-  if (n == null || !Number.isFinite(n)) {
-    return "–";
-  }
-  const a = Math.abs(n);
-  if (a >= 1e9) {
-    return `$${(n / 1e9).toFixed(a >= 1e10 ? 1 : 2)} billion`;
-  }
-  if (a >= 1e6) {
-    return `$${(n / 1e6).toFixed(1)} million`;
-  }
-  return `$${int(n)}`;
-}
 
 const num2 = (n) => (n >= 10 ? int(n) : Number(n).toFixed(2));
 const abbrOf = (m, pruid) => m.w.raw.provinces.find((p) => p.pruid === pruid)?.abbr || "";
@@ -176,8 +155,14 @@ export const tips = {
     if (rule?.text) {
       lines.push(muted(esc(rule.text)));
     }
+    const art = m.wonderArt?.get(x.id);
+    if (art) {
+      const note = m.data.landmarks?.editorial || "";
+      lines.push(muted(`Drawn as ${esc(art.name)}. ${esc(note)}`));
+    }
     return lines.join("<br>");
   },
+  landmark: landmarkTip,
   route(rt, m) {
     const r = rt.route;
     const t = m.data.trade || {};

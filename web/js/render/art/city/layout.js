@@ -1,28 +1,27 @@
 // The street-grid layout of a town or bigger: blocks, their types, the fringe outside the pad.
 import { hash01 } from "../../../hex.js";
-import { hillExtent, reservedByHill } from "./parliamentHill.js";
 import { foot, hexRho, iso } from "./iso.js";
 import { LOT_MIN_PX } from "./size.js";
 
 /**
  * Blocks of the tile: {L (pitch), sw (street width), bh (block half size), lots: [{x, y, u, v, c,
- * id, type}], fringe: [{x, y, id}]} (km).
+ * id, type}], fringe: [{x, y, id}]} (km). `sig` is the city's signature piece and `capR` its
+ * extent (city/signature.js), or both null: the blocks it covers are reserved.
  */
-export function gridLayout(cls, seed, R, Rpx, capital) {
+export function gridLayout(cls, seed, R, Rpx, sig, capR) {
   const L = Math.max(cls.lot * R, (LOT_MIN_PX / Rpx) * R);
   const sw = Math.max(L * 0.19, (1.3 / Rpx) * R);
   const half = L / 2, bh = half - sw / 2;
   const n = Math.ceil((R * 1.2) / L) + 1;
   const lots = [], fringe = [];
   const H = (id, salt) => hash01(seed * 7919 + id, salt);
-  const capR = capital ? hillExtent(R, Rpx) : null;
   for (let u = -n; u <= n; u++) {
     for (let v = -n; v <= n; v++) {
       const [x, y] = iso(u * L, v * L);
       const id = (u + 64) * 131 + (v + 64);
       const rho = Math.max(...foot(x, y, half, half).map((q) => hexRho(q[0], q[1], R)));
       const rc = hexRho(x, y, R);
-      const reserved = capR && reservedByHill(u * L, v * L, L, capR);
+      const reserved = !!sig && sig.reserved(u * L, v * L, L, capR);
       const cut = !reserved && rc > cls.extent * 0.68 && H(id, 10) < cls.ragged;
       if (rho <= cls.extent && !cut) {
         const c = Math.max(0, Math.min(1, 1 - rc / cls.extent + (H(id, 11) - 0.5) * 0.16));
@@ -32,12 +31,15 @@ export function gridLayout(cls, seed, R, Rpx, capital) {
       }
     }
   }
-  assignTypes(cls, lots, H, capital);
+  assignTypes(cls, lots, H, !!sig);
   return { L, sw, half, bh, lots, fringe };
 }
 
-/** Lot types: towers in the core, mid-rise around it, houses at the edge; park, plaza, civic. */
-function assignTypes(cls, lots, H, capital) {
+/**
+ * Lot types: towers in the core, mid-rise around it, houses at the edge; park, plaza, and a civic
+ * church unless the tile has a signature landmark.
+ */
+function assignTypes(cls, lots, H, signed) {
   // Types: towers in the core, mid-rise around it, houses at the edge; a park, a plaza, a civic
   // building.
   const free = lots.filter((l) => !l.type);
@@ -67,7 +69,7 @@ function assignTypes(cls, lots, H, capital) {
       plaza.type = "plaza";
     }
   }
-  if (cls.civic && free.length >= 8 && !capital) {
+  if (cls.civic && free.length >= 8 && !signed) {
     const civ = best((l) => l.c > 0.3 && l.c < 0.75, 16);
     if (civ) {
       civ.type = "civic";

@@ -13,6 +13,7 @@ import { renderBanners } from "./gallery/banners.js";
 import { renderCitizens } from "./gallery/citizens.js";
 import { renderCities } from "./gallery/cities.js";
 import { renderIcons } from "./gallery/icons.js";
+import { renderLandmarks } from "./gallery/landmarks.js";
 import { renderLayers } from "./gallery/layers.js";
 import { renderScene } from "./gallery/scene.js";
 import { renderSites } from "./gallery/sites.js";
@@ -21,8 +22,8 @@ import { DPR, opts } from "./gallery/ui.js";
 import { renderWater } from "./gallery/water.js";
 
 const STEPS = [
-  renderTerrain, renderScene, renderCities, renderWater, renderLayers, renderSites, renderCitizens,
-  renderIcons, renderBanners,
+  renderLandmarks, renderTerrain, renderScene, renderCities, renderWater, renderLayers,
+  renderSites, renderCitizens, renderIcons, renderBanners,
 ];
 
 async function renderAll() {

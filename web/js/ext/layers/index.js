@@ -33,14 +33,15 @@ const TOGGLES = [
   { id: "wonders", label: "Wonders", icon: "w-landmark", def: true,
     layers: ["protected", "wonders", "plates"],
     title: "The most-visited national parks and Parks Canada places, and the universities with "
-      + "the most federal research awards; each picked by a rule shown in its tooltip" },
+      + "the most federal research awards; each picked by a rule shown in its tooltip, and an "
+      + "editorial selection of iconic landmarks" },
   { id: "trade", label: "Trade routes", icon: "t-trade", def: false, layers: ["trade"],
     title: "The 30 largest 2017 freight flows between census metropolitan area and "
       + "whole-province zones at least 150 km apart (air, rail and for-hire truck only, "
       + "Statistics Canada CFAF). Flows with a rest-of-province zone are not drawn; route "
       + "tooltips name them." },
 ];
-const DATA = ["infrastructure", "military", "wonders", "trade"];
+const DATA = ["infrastructure", "military", "wonders", "trade", "landmarks"];
 
 export function install(app) {
   const model = createModel(app.w);

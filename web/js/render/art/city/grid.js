@@ -1,17 +1,19 @@
 // A town-or-bigger tile: lawn base, paved street grid and block surfaces, then the standing items.
 import { hash01 } from "../../../hex.js";
 import { css, mix, shade } from "../../../color.js";
-import { paintHillGround } from "./hillGrounds.js";
-import { hillExtent, hillItems } from "./parliamentHill.js";
 import { fringeItems, lotItems } from "./gridItems.js";
 import { P, foot, hexPath, iso, poly } from "./iso.js";
 import { gridLayout } from "./layout.js";
 import { CITY_CLASSES } from "./size.js";
 
-/** Town and bigger: lawn base, paved street grid, block fills; returns the standing items. */
-export function paintGrid(p, cls, seed, Rpx, capital) {
+/**
+ * Town and bigger: lawn base, paved street grid, block fills; returns the standing items. `sig` is
+ * the city's signature piece (city/signature.js) or null.
+ */
+export function paintGrid(p, cls, seed, Rpx, sig) {
   const R = p.R;
-  const lay = gridLayout(cls, seed, R, Rpx, capital);
+  const C = sig ? sig.extent(R, Rpx) : null;
+  const lay = gridLayout(cls, seed, R, Rpx, sig, C);
   const ci = CITY_CLASSES.indexOf(cls);
   gridLawn(p, cls, seed);
   const pad = gridPad(p, lay, ci);
@@ -20,18 +22,17 @@ export function paintGrid(p, cls, seed, Rpx, capital) {
   if (p.detail >= 2 && ci >= 2) {
     gridAvenues(p, lay.L, pad);
   }
-  const C = capital ? hillExtent(R, Rpx) : null;
-  if (C) {
-    paintHillGround(p, C);
+  if (sig) {
+    sig.ground(p, C);
   }
   // 5. Everything that stands up.
   const r0 = (id, salt) => hash01(seed * 7919 + id, salt);
-  const hMax = R * (capital ? Math.min(cls.height, 0.24) : cls.height);
+  const hMax = R * (sig?.skyline != null ? Math.min(cls.height, sig.skyline) : cls.height);
   const items = lotItems(p, lay, ci, hMax, r0);
   // Fringe: houses and trees on the lawn outside the pad.
   items.push(...fringeItems(p, lay, r0));
-  if (C) {
-    items.push(...hillItems(p, C));
+  if (sig) {
+    items.push(...sig.items(p, C));
   }
   return items;
 }

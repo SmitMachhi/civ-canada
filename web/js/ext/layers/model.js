@@ -17,35 +17,12 @@ import {
   prepareNetwork, prepareRoutes, airportTier,
 } from "../../render/art/improvements.js";
 import { prepareCellSet } from "../../render/art/sites.js";
+import { landmarkItems } from "./landmarks.js";
 import { place, towards, waterAngle } from "./placement.js";
+import { SITE_RULES } from "./siteRules.js";
 import { wonderMotif } from "./wonderMotif.js";
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
-const FORT_MIN_RPX = new Map([["major", 8], ["base", 22]]); // any other tier: 40
-const FORT_SCALE = new Map([["major", 1.0], ["base", 0.8]]); // any other tier: 0.62
-
-// Zoom rules (hex radius in css px) and sizes (css px), per site kind. Exported for the gallery and
-// the docs. Airports are drawn from the hex radius infrastructure.json `zoom` gives their class.
-export const SITE_RULES = {
-  port: {
-    // one size and one zoom for every port (infrastructure.json `port_zoom`): no source ranks them
-    size: (Rpx) => clamp(Rpx * 0.86, 13, 58),
-  },
-  airport: {
-    size: (tier, Rpx) => clamp(Rpx * [1.0, 0.86, 0.72, 0.62, 0.62][tier], 12,
-      [62, 54, 46, 40, 40][tier]),
-  },
-  fort: {
-    minRpx: (f) => FORT_MIN_RPX.get(f.tier) ?? 40,
-    size: (tier, Rpx) => clamp(Rpx * (FORT_SCALE.get(tier) ?? 0.62), 12,
-      tier === "major" ? 66 : 52),
-  },
-  wonder: {
-    minRpx: () => 2.4,
-    size: (rank, Rpx) => clamp(Rpx * 1.3, rank <= 5 ? 15 : 13, 88),
-  },
-};
+export { SITE_RULES }; // sizes and zoom rules per site kind (siteRules.js)
 
 function setInfrastructure(m, w, data) {
   m.net = data ? prepareNetwork(w, data) : null;
@@ -76,16 +53,24 @@ function setWonders(m, w, data) {
   m.wonders = (data?.wonders || []).filter(okCell(w)).map((x, k) => ({
     kind: "wonder", data: x, cell: x.cell, wkind: ART_KIND[x.kind] || "landmark",
     prio: (x.rank || 99) * 4 + k * 0.01, minRpx: SITE_RULES.wonder.minRpx(),
-    pref: 90, motif: wonderMotif(w, x),
+    pref: 90, motif: m.wonderArt.get(x.id)?.art || wonderMotif(w, x),
   }));
   m.parks = (data?.wonders || []).filter((x) => x.rule === "national_park" && x.cells?.length > 1)
     .map((x) => ({ wonder: x, ...prepareCellSet(w, x.cells) }));
+}
+
+function setLandmarks(m, w, data) {
+  Object.assign(m, landmarkItems(data, SITE_RULES.landmark.minRpx()));
+  if (m.data.wonders) {
+    setWonders(m, w, m.data.wonders);
+  }
 }
 
 export function createModel(w) {
   const m = {
     w, version: 0, data: {},
     net: null, ports: [], airports: [], installations: [], ranges: [], parks: [], wonders: [],
+    landmarks: [], wonderArt: new Map(),
     routes: [],
     rangeById: new Map(),
     _vis: new Map(),
@@ -98,6 +83,8 @@ export function createModel(w) {
       setMilitary(m, w, data);
     } else if (name === "wonders") {
       setWonders(m, w, data);
+    } else if (name === "landmarks") {
+      setLandmarks(m, w, data);
     } else if (name === "trade") {
       m.routes = data ? prepareRoutes(w, data) : [];
     }
@@ -123,6 +110,9 @@ export function siteSize(it, Rpx) {
   }
   if (it.kind === "fort") {
     return k * SITE_RULES.fort.size(it.tier, Rpx);
+  }
+  if (it.kind === "landmark") {
+    return k * SITE_RULES.landmark.size(Rpx);
   }
   return k * SITE_RULES.wonder.size(it.data.rank || 99, Rpx);
 }

@@ -20,3 +20,4 @@ export { drawFort } from "./sites/forts.js";
 export { drawProtected, drawRestricted, prepareCellSet } from "./sites/land.js";
 export { drawPlaque } from "./sites/plaque.js";
 export { MOTIF_LABELS, WONDER_KINDS, WONDER_MOTIFS, drawWonder } from "./sites/wonders.js";
+export { LANDMARK_ART, hasLandmarkArt } from "./sites/landmarks.js";

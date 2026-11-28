@@ -21,7 +21,8 @@ export function renderCities() {
     label: `${cityClass(p).id} · ${fmtPop(p)}`,
   }));
   specs.push({
-    id: "cap", name: "Capital", population: 1.5e6, capital: true, label: "Parliament · 1.5M",
+    id: "cap", name: "Capital", population: 1.5e6, capital: true, signature: "parliamentHill",
+    label: "Parliament · 1.5M",
   });
   for (const Rpx of TIERS) {
     drawTier(sec, specs, Rpx);

@@ -3,15 +3,17 @@ import { css, shade } from "../../../color.js";
 import { paintGrid } from "./grid.js";
 import { hexPath } from "./iso.js";
 import { Painter } from "./painter.js";
+import { SIGNATURES } from "./signature.js";
 import { cityClass } from "./size.js";
 import { paintVillage } from "./village.js";
 
-export function paintTile(g, city, R, Rpx, dev, detail, col, seed, capital) {
+/** `sigId`: the city's signature landmark (city/signature.js), or null. */
+export function paintTile(g, city, R, Rpx, dev, detail, col, seed, sigId) {
   const cls = cityClass(city.population);
   const sCss = Rpx / R;
   const p = new Painter(g, R, sCss, dev, detail, col);
   const items = cls.village ? paintVillage(p, seed, col, Rpx)
-    : paintGrid(p, cls, seed, Rpx, capital);
+    : paintGrid(p, cls, seed, Rpx, SIGNATURES[sigId] || null);
   items.sort((a, b) => a.y - b.y);
 
   // All cast shadows first, as one fill so overlapping shadows don't darken twice, then the
