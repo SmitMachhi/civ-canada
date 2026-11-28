@@ -10,19 +10,23 @@
 // figures says why, never drawn as zeros.
 import { esc, pct } from "../../format.js";
 import { compact } from "./fmt.js";
-import { categoryColor, figureCopy } from "./figures.js";
-import { ROWS, SHORT, sentence } from "./citizenText.js";
+import { categoryColor } from "./figures.js";
+import { ROWS, SHORT } from "./citizenText.js";
 
 /** Largest-remainder rounding of counts into n figures (the pipeline's method). */
 export function largestRemainder(counts, keys, n) {
   const tot = keys.reduce((a, k) => a + (counts[k] || 0), 0);
-  if (!(tot > 0)) return null;
+  if (!(tot > 0)) {
+    return null;
+  }
   const raw = keys.map((k) => ((counts[k] || 0) / tot) * n);
   const out = raw.map(Math.floor);
   const left = n - out.reduce((a, v) => a + v, 0);
   const order = raw.map((v, j) => [v - Math.floor(v), j])
     .sort((a, b) => b[0] - a[0] || a[1] - b[1]);
-  for (let k = 0; k < left; k++) out[order[k][1]]++;
+  for (let k = 0; k < left; k++) {
+    out[order[k][1]]++;
+  }
   return Object.fromEntries(keys.map((k, j) => [k, out[j]]));
 }
 
@@ -30,7 +34,9 @@ const color = (k) => esc(categoryColor(k));
 const short = (k) => SHORT[k] || k;
 
 function chip(v, nat, fmt, lbl, tip) {
-  if (v == null) return "";
+  if (v == null) {
+    return "";
+  }
   return `<div class="cv-cz-chip" title="${esc(tip)}"><b>${fmt(v)}</b><span>${esc(lbl)}</span>`
     + `${nat != null ? `<small>Canada ${fmt(nat)}</small>` : ""}</div>`;
 }
@@ -61,7 +67,9 @@ function legend(rd, keys, row, natRow, figs, specs) {
 }
 
 function natBar(keys, natRow) {
-  if (!natRow?.shares) return "";
+  if (!natRow?.shares) {
+    return "";
+  }
   const parts = keys.map((k) => {
     const s = natRow.shares[k] || 0;
     return s > 0 ? `<i style="flex:${s};background:${color(k)}" title="${esc(short(k))}: `
@@ -73,7 +81,9 @@ function natBar(keys, natRow) {
 
 function rowHtml(rd, row0, data, cityId) {
   const row = row0[rd.id], natRow = data.national[rd.id];
-  if (!row) return missingRow(rd, whyMissing(data, rd.id, cityId));
+  if (!row) {
+    return missingRow(rd, whyMissing(data, rd.id, cityId));
+  }
   const keys = data.groups[rd.id].map((g) => g.key);
   const n = data.figures[rd.id] ?? rd.n;
   const figs = row.figures || largestRemainder(row.counts, keys, n);
@@ -105,7 +115,9 @@ function rowHtml(rd, row0, data, cityId) {
 function standout(row0, data) {
   const top = (row0.specialists || []).find((s) => s.ratio >= data.rule.specialist_high);
   const rd = ROWS.find((r) => r.id === top?.row);
-  if (!rd) return "";
+  if (!rd) {
+    return "";
+  }
   const lbl = data.groups[top.row].find((g) => g.key === top.key)?.label || top.key;
   return `<div class="cv-great" style="--fc:${color(top.key)}"><span class="cv-great-fig" `
     + `data-great="${esc(top.key)}" aria-hidden="true"></span><div><small>Standout citizens`
@@ -117,8 +129,12 @@ function standout(row0, data) {
 /** The Citizens rows. data = citizens.json (or null / undefined while loading). */
 export function citizensHtml(m, data) {
   const c = m.city;
-  if (data === undefined) return `<p class="muted cv-note">Loading the citizen mix…</p>`;
-  if (!data) return `<p class="muted cv-note">The citizen mix is not available.</p>`;
+  if (data === undefined) {
+    return `<p class="muted cv-note">Loading the citizen mix…</p>`;
+  }
+  if (!data) {
+    return `<p class="muted cv-note">The citizen mix is not available.</p>`;
+  }
   const row0 = data.cities[c.id];
   if (!row0) {
     return `<p class="muted cv-note">These ${esc(data.vintage)} tables cover census metropolitan `
@@ -142,51 +158,4 @@ export function citizensHtml(m, data) {
       98-10-0457, 98-10-0384 and 98-10-0302 and the Census Profile. Figures are rounded (largest
       remainder) so each row adds up; hover or tap a figure for its share. ▲▼ = at least 1.5× or
       at most 0.67× Canada's share. Commute counts workers, not all residents.</p>`;
-}
-
-function wireRow(rowEl, row, natRow, m, rd) {
-  const out = rowEl.querySelector(".cv-cz-out");
-  const show = (k) => {
-    rowEl.querySelectorAll("[data-k]").forEach((el) => {
-      el.classList.toggle("lit", el.dataset.k === k);
-    });
-    rowEl.classList.toggle("focus", !!k);
-    out.classList.toggle("on", !!k);
-    if (!k) {
-      out.textContent = out.dataset.default;
-      return;
-    }
-    const sh = row.shares[k], nat = natRow?.shares?.[k];
-    out.innerHTML = `${esc(sentence(k, sh, nat, m.city.name, rd.noun))}<small>${pct(sh, 1)} here`
-      + `${nat != null ? ` · ${pct(nat, 1)} in Canada` : ""}`
-      + ` · ≈${compact(row.counts[k])} people</small>`;
-  };
-  let pinned = null;
-  const keyOf = (e) => e.target.closest("[data-k]")?.dataset.k;
-  rowEl.addEventListener("pointerover", (e) => { if (keyOf(e)) show(keyOf(e)); });
-  rowEl.addEventListener("pointerleave", () => show(pinned));
-  rowEl.addEventListener("focusin", (e) => { if (keyOf(e)) show(keyOf(e)); });
-  rowEl.addEventListener("focusout", () => show(pinned));
-  // A tap pins the category (phones have no hover); another tap on it lets go.
-  rowEl.addEventListener("click", (e) => {
-    if (!keyOf(e)) return;
-    pinned = pinned === keyOf(e) ? null : keyOf(e);
-    show(pinned);
-  });
-}
-
-/** Paint the figure canvases and wire the read-outs. */
-export function mountCitizens(host, m, data) {
-  const row0 = data?.cities?.[m.city.id];
-  if (!host || !row0) return;
-  const dpr = Math.min(3, Math.max(1, Math.round((devicePixelRatio || 1) * 2) / 2));
-  host.querySelectorAll(".cv-fig").forEach((el) => {
-    el.replaceChildren(figureCopy(el.dataset.k, 36, dpr));
-  });
-  const g = host.querySelector("[data-great]");
-  if (g) g.replaceChildren(figureCopy(g.dataset.great, 36, dpr));
-  host.querySelectorAll(".cv-cz-row[data-row]:not(.missing)").forEach((rowEl) => {
-    const rd = ROWS.find((r) => r.id === rowEl.dataset.row);
-    wireRow(rowEl, row0[rd.id], data.national[rd.id], m, rd);
-  });
 }

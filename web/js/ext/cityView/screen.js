@@ -8,7 +8,8 @@ import { header } from "./header.js";
 import { citizensSection, divisionsTable } from "./cityStats.js";
 import { economySection, workforceSection } from "./economy.js";
 import { compareSection, compareTable, footer, resourcesSection } from "./peers.js";
-import { citizensHtml, mountCitizens } from "./citizens.js";
+import { citizensHtml } from "./citizens.js";
+import { mountCitizens } from "./citizensMount.js";
 import { badgeHtml, cityDistricts, districtsHtml } from "./districts.js";
 
 function districtsSection(m) {
