@@ -719,7 +719,7 @@ Loaded with the core files (the first frame draws it). About 170 kB.
   "vintage": {"plants": "NACEI 2017 release (reference periods 2000 to 2017-08)",
               "wind": "Canadian Wind Turbine Database, saved 2026-02-05", "mines": "75th edition, 2025"},
   "sources": ["nacei_plants", "wind_turbines", "nrcan_900a"],
-  "rules": {"plants": "…", "wind": "…", "solar": "…", "mines": "…", "fields": "…", "placement": "…"},  // quoted in the app
+  "rules": {"plants": "…", "wind": "…", "solar": "…", "mines": "…", "fields": "…", "capacity": "…", "placement": "…"},  // quoted in the app
   "inputs": {"mines": 183, "fields": 275},     // Map 900A rows; check FAILs unless every one is an item
   "types": [{"id": "nuclear", "name": "Nuclear plant", "category": "energy|mineral", "emoji": "☢️",
              "icon": "r-nuclear", "color": "#e8d44d", "unit": "MW" | null, "description": "…", "source": "nacei_plants"}],
@@ -1279,7 +1279,8 @@ About 40 kB.
             {"id": "research_university", "kind": "university", "kinds": ["university"], "count": 20,
              "text": "…"},          // names the three councils' years, says they are not one
                             // common year, and the programs left out
-            {"id": "placement", "text": "…"}, {"id": "names", "text": "…"}],
+            {"id": "placement", "kind": null, "kinds": [], "count": null, "text": "…"},
+            {"id": "names", "kind": null, "kinds": [], "count": null, "text": "…"}],   // text-only rules
   "wonders": [{"id": "park-100014", "name": "Banff National Park", "short": "Banff",
                "kind": "natural|monument|coastal|university", "rule": "national_park", "rank": 1,
                "metrics": {"visits": 4558171, "year": "2025-26", "area_km2": 6641.0, "type": "National Park"},
@@ -1416,7 +1417,7 @@ each further licence a source's files come under (an https link each; `[]` for m
 uses yet is not listed). `attribution` is the exact credit text the licence asks for (see "11.
 Licences and attribution"); `check` FAILs when it is empty. `landcover_2020`'s file is a byte range: its manifest entry
 has a `partial` note and `sha256`/`bytes` of the saved block.
-`files` lists only files the latest `process()` used (`_files`), or every manifest entry if the source didn't say.
+`files` lists only files the latest `process()` used (`_files`), or every manifest entry if the source didn't say. The Census Profile sources also cite `CL_CHARACTERISTIC.xml` once it is cached (see "Census interims"); `check` WARNs for one that does not.
 
 ## Browser module boundaries (web/js)
 
