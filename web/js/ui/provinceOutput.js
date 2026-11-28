@@ -10,7 +10,8 @@ const cad = (v, st) => (v == null ? `<span class="muted">${STATUS[st] || "no fig
 const rowHtml = (label, html) => `<div class="stat-row"><span>${label}</span><span>${html}</span>`
   + "</div>";
 const row = (label, html) => rowHtml(esc(label), html);
-const bpd = (v) => (v == null ? "–" : `${Math.round(v).toLocaleString("en-CA")} b/d`);
+// a non-breaking space keeps "b/d" with its number on a phone
+const bpd = (v) => (v == null ? "–" : `${Math.round(v).toLocaleString("en-CA")} b/d`);
 const cap = (s) => String(s || "").replace(/^./, (c) => c.toUpperCase());
 
 /** The commodities and the group remainders in one list, biggest first (no figure last). A
