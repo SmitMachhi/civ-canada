@@ -22,7 +22,9 @@ const LENS_FOR = {
  */
 export function buildReport(key, { nation, provinces, cities, lenses, lensVintage } = {}) {
   const def = statDefs(nation).find((d) => d.key === key);
-  if (!def) return null;
+  if (!def) {
+    return null;
+  }
   const n = nation.nation || {};
   const { st, metros } = areas(provinces, cities);
   const scope = provinceScope(n, st);
@@ -41,10 +43,15 @@ export function buildReport(key, { nation, provinces, cities, lenses, lensVintag
     rep.lens = { id: lens.id, name: lens.name || lens.id, unit: lens.unit || "", vintage };
   }
 
-  if (key === "population") reportPopulation(rep, n, st, metros);
-  else if (key === "unemployment") reportUnemployment(rep, n, st, metros);
-  else if (def.unit === "cad") reportGold(rep, nation, n, st, metros);
-  else reportJobs(rep, def, nation, n, st, metros);
+  if (key === "population") {
+    reportPopulation(rep, n, st, metros);
+  } else if (key === "unemployment") {
+    reportUnemployment(rep, n, st, metros);
+  } else if (def.unit === "cad") {
+    reportGold(rep, nation, n, st, metros);
+  } else {
+    reportJobs(rep, def, nation, n, st, metros);
+  }
   return rep;
 }
 
@@ -63,7 +70,9 @@ function growthGroups(n, st, metros) {
     groups.push({ rows: [ca] });
   }
   const extremes = (list, what) => {
-    if (list.length < 2) return;
+    if (list.length < 2) {
+      return;
+    }
     const k = Math.min(3, Math.floor(list.length / 2));
     const top = list.slice(0, k), bottom = list.slice(-k).reverse();
     groups.push({ title: `Fastest-growing ${what}`, rows: top.map((x) => row(x)) });
@@ -85,7 +94,9 @@ function reportPopulation(rep, n, st, metros) {
     rep.context.push(`${signedPct(n.growth)}${since} (census counts)`);
   }
   const emp = ratio(n.employed, n.population);
-  if (emp != null) rep.context.push(`${compact(n.employed)} employed, ${pct(emp)} of residents`);
+  if (emp != null) {
+    rep.context.push(`${compact(n.employed)} employed, ${pct(emp)} of residents`);
+  }
 
   const g = (o) => o.growth;
   const groups = growthGroups(n, st, metros);
@@ -135,11 +146,15 @@ function reportUnemployment(rep, n, st, metros) {
     groups.push({ rows: [ca] });
   }
   const sRows = spread(ss), mRows = spread(sorted(metros, u, BIG_METRO_MIN));
-  if (sRows.length) groups.push({ title: rep.scope.label, rows: sRows });
+  if (sRows.length) {
+    groups.push({ title: rep.scope.label, rows: sRows });
+  }
   if (mRows.length) {
     groups.push({ title: `Large CMAs (${compact(BIG_METRO_MIN)}+)`, rows: mRows });
   }
-  if (groups.length) rep.breakdown = { title: "Spread", note: rep.scope.note, groups };
+  if (groups.length) {
+    rep.breakdown = { title: "Spread", note: rep.scope.note, groups };
+  }
 
   const hint = `CMAs of ${compact(BIG_METRO_MIN)}+ people.`;
   const o = { fmt: pct, exact: (v) => pct(v, 2) };

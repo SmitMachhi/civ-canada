@@ -68,7 +68,9 @@ export function openProvincePanel(idx, ctx) {
       panel.querySelectorAll("[data-city]").forEach((b) => {
         b.onclick = () => {
           const c = ctx.cities.find((x) => x.id === b.dataset.city);
-          if (c) ctx.onCity(c);
+          if (c) {
+            ctx.onCity(c);
+          }
         };
       });
     },

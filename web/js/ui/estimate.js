@@ -16,22 +16,32 @@ export function initEstimates(doc, sources) {
   publisher = new Map((sources || []).map((s) => [s.id, s.publisher || s.title]));
   document.addEventListener("pointerover", (e) => {
     const m = e.target.closest?.(".est");
-    if (m && e.pointerType === "mouse") showFor(m);
+    if (m && e.pointerType === "mouse") {
+      showFor(m);
+    }
   });
   document.addEventListener("pointerout", (e) => {
-    if (e.target.closest?.(".est") && e.pointerType === "mouse") hideTooltip();
+    if (e.target.closest?.(".est") && e.pointerType === "mouse") {
+      hideTooltip();
+    }
   });
   document.addEventListener("focusin", (e) => {
-    if (e.target.classList?.contains("est")) showFor(e.target);
+    if (e.target.classList?.contains("est")) {
+      showFor(e.target);
+    }
   });
   document.addEventListener("focusout", (e) => {
-    if (e.target.classList?.contains("est")) hideTooltip();
+    if (e.target.classList?.contains("est")) {
+      hideTooltip();
+    }
   });
   // A tap (touch or pen) shows it; the click stops here so a row or button under it stays put.
   document.addEventListener("click", (e) => {
     const m = e.target.closest?.(".est");
     if (!m) {
-      if (open) hideTooltip();
+      if (open) {
+        hideTooltip();
+      }
       open = null;
       return;
     }
@@ -74,7 +84,9 @@ export const estLabel = (ids) => (ids == null ? [] : list(ids)).map((id) => meth
 
 /** The mark's icon on a canvas, centred at (x, y), in the mark's colour; false for no ids. */
 export function drawEstIcon(ctx, ids, x, y, size = 12) {
-  if (!estLabel(ids)) return false;
+  if (!estLabel(ids)) {
+    return false;
+  }
   return drawIcon(ctx, "estimate", x, y, size, { medallion: false, shadow: false,
     color: "#b9a6e8" });
 }
@@ -85,7 +97,9 @@ export function drawEstIcon(ctx, ids, x, y, size = 12) {
  */
 export function estMark(ids, size = 12) {
   const ok = ids == null ? [] : list(ids);
-  if (!ok.length) return "";
+  if (!ok.length) {
+    return "";
+  }
   const label = estLabel(ok);
   return `<span class="est" tabindex="0" role="img" data-est="${esc(ok.join(" "))}" `
     + `aria-label="${esc(`Estimate: ${label}`)}">${svgIcon("estimate", { size })}</span>`;

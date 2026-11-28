@@ -27,7 +27,9 @@ function commodityRows(m) {
 }
 
 export function mineralSection(m) {
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const when = `${esc(m.year)}${m.preliminary ? ", preliminary" : ""}`;
   const head = m.total_cad == null ? `total ${STATUS[m.total_status] || "withheld"}`
     : money(m.total_cad);
@@ -45,7 +47,9 @@ export function mineralSection(m) {
 }
 
 export function oilSection(o) {
-  if (!o) return null;
+  if (!o) {
+    return null;
+  }
   const rows = Object.entries(o.by_type).map(([t, v]) => row(t, `<b>${bpd(v)}</b>`)).join("");
   return {
     title: `Crude oil · ${bpd(o.total_bpd)} (${esc(o.year)})`,

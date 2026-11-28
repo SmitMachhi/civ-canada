@@ -10,7 +10,9 @@ const QUANT = 80;
 export const same = (p, q) => (p === q) || (p && q && p[0] === q[0] && p[1] === q[1]);
 
 export function setBand(D, b) {
-  if (same(b, D.band)) return;
+  if (same(b, D.band)) {
+    return;
+  }
   D.band = b;
   showBand(D);
   D.opts.onBand(b);
@@ -22,7 +24,9 @@ function showCategoricalBand(D) {
   let picked = -1;
   legend.querySelectorAll(".lg-cat").forEach((b) => {
     const on = !!band && same(catBand(l, +b.dataset.k), band);
-    if (on) picked = +b.dataset.k;
+    if (on) {
+      picked = +b.dataset.k;
+    }
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   });
@@ -36,11 +40,15 @@ function showCategoricalBand(D) {
 
 export function showBand(D) {
   const { legend, active, band } = D;
-  if (isCategorical(active)) return showCategoricalBand(D);
+  if (isCategorical(active)) {
+    return showCategoricalBand(D);
+  }
   const mark = legend.querySelector(".band-mark");
   const hint = legend.querySelector(".lg-hint");
   const scale = legend.querySelector(".lg-scale");
-  if (!mark || !active) return;
+  if (!mark || !active) {
+    return;
+  }
   if (!band) {
     mark.hidden = true;
     hint.textContent = "Hover or drag the scale to show only that range";
@@ -67,7 +75,9 @@ function normBand(t0, t1) {
   let a = Math.min(t0, t1), b = Math.max(t0, t1);
   a = Math.round(a * QUANT) / QUANT;
   b = Math.round(b * QUANT) / QUANT;
-  if (b - a < 1 / QUANT) b = a + 1 / QUANT;
+  if (b - a < 1 / QUANT) {
+    b = a + 1 / QUANT;
+  }
   return [a <= 0 ? -Infinity : a, b >= 1 ? Infinity : b];
 }
 
@@ -88,25 +98,37 @@ export function wireScale(D, el) {
     const t = tAt(e);
     S.center = t;
     if (S.dragFrom != null) {
-      if (Math.abs(t - S.dragFrom) > 0.01) setBand(D, normBand(S.dragFrom, t));
+      if (Math.abs(t - S.dragFrom) > 0.01) {
+        setBand(D, normBand(S.dragFrom, t));
+      }
     } else if (e.pointerType === "mouse") {
       // Near either end the band runs off the ramp, so "the top" includes values above the domain.
       let a = t - HOVER_HALF, b = t + HOVER_HALF;
-      if (b > 0.96) b = 1;
-      if (a < 0.04) a = 0;
+      if (b > 0.96) {
+        b = 1;
+      }
+      if (a < 0.04) {
+        a = 0;
+      }
       setBand(D, normBand(a, b));
     }
   });
   el.addEventListener("pointerup", (e) => {
-    if (S.dragFrom == null) return;
+    if (S.dragFrom == null) {
+      return;
+    }
     const wasTap = Math.abs(tAt(e) - S.dragFrom) <= 0.01;
     S.dragFrom = null;
     // Touch: a tap with no drag clears the highlight; a drag keeps it until the next tap.
-    if (e.pointerType !== "mouse" && wasTap) setBand(D, null);
+    if (e.pointerType !== "mouse" && wasTap) {
+      setBand(D, null);
+    }
   });
   el.addEventListener("pointercancel", () => (S.dragFrom = null));
   el.addEventListener("pointerleave", (e) => {
-    if (e.pointerType === "mouse" && S.dragFrom == null) setBand(D, null);
+    if (e.pointerType === "mouse" && S.dragFrom == null) {
+      setBand(D, null);
+    }
   });
   wireScaleKeys(D, el, S);
 }

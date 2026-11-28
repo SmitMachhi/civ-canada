@@ -17,8 +17,12 @@ export function reportGold(rep, nation, n, st, metros) {
   const same = "gdp_per_capita" in n;
   const pp = same ? n.gdp_per_capita : ratio(rep.total, n.population);
   const ppYears = same ? `${n.gdp_year} GDP ÷ July 1, ${n.gdp_year} population estimate` : years;
-  if (pp != null) rep.context.push(`${money(pp)} per person (${ppYears})`);
-  if (n.gdp_year) rep.context.push(`Year ${n.gdp_year}, current Canadian dollars`);
+  if (pp != null) {
+    rep.context.push(`${money(pp)} per person (${ppYears})`);
+  }
+  if (n.gdp_year) {
+    rep.context.push(`Year ${n.gdp_year}, current Canadian dollars`);
+  }
 
   const rows = Object.entries(n.gdp_by_industry || {})
     .filter(([, v]) => fin(v))
@@ -60,7 +64,9 @@ function jobsContext(rep, inds, nation, n) {
     rep.context.push(`${pct(nShare)} of the ${compact(lf)} in the labour force with an industry`);
   }
   const per1k = ratio(rep.total, n.population);
-  if (per1k != null) rep.context.push(`${Math.round(per1k * 1000)} per 1,000 residents`);
+  if (per1k != null) {
+    rep.context.push(`${Math.round(per1k * 1000)} per 1,000 residents`);
+  }
   const gdpOf = inds.map((k) => n.gdp_by_industry?.[k]);
   if (inds.length && gdpOf.every(fin) && fin(n.gdp)) {
     const sum = gdpOf.reduce((a, b) => a + b, 0);
@@ -81,7 +87,9 @@ function jobRows(inds, nation, n) {
   return inds
     .map((k) => {
       const v = n.jobs?.[k];
-      if (!fin(v)) return null;
+      if (!fin(v)) {
+        return null;
+      }
       const { label, full } = industryLabel(nation, k);
       const s = ratio(v, labourForce(n));
       const g = n.gdp_by_industry?.[k];

@@ -52,7 +52,9 @@ export class Minimap {
   draw() {
     const v = this.cam.view();
     const sig = `${v.x0},${v.y0},${v.x1},${v.y1}`;
-    if (sig === this.sig) return;
+    if (sig === this.sig) {
+      return;
+    }
     this.sig = sig;
     const ctx = this.canvas.getContext("2d");
     ctx.setTransform(1, 0, 0, 1, 0, 0);
