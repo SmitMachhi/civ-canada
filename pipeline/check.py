@@ -26,7 +26,7 @@ from .checks.cities import check_cities
 from .checks.city_hex import check_city_hexes
 from .checks.econ import YIELD_KEYS, check_growth, check_nation
 from .checks.gdp_industry import check_gdp_industry
-from .checks.lenses import check_lenses
+from .checks.lenses import check_division_rule, check_lenses
 from .checks.provinces import check_provinces
 from .checks.report import Report
 from .checks.sources import check_file_sources, check_sources
@@ -114,6 +114,8 @@ def contracts(r: Report, docs: dict):
         check_provinces(r, docs["provinces.json"], ctx, yield_keys)
     if docs["lenses.json"] is not None:
         check_lenses(r, docs["lenses.json"], ctx, source_ids)
+        if docs["world.json"] is not None:
+            check_division_rule(r, docs["lenses.json"], docs["world.json"])
     check_growth(r, docs)
     check_gdp_industry(r, docs)
     return ctx

@@ -89,6 +89,13 @@ def per_capita(gdp: float | None, series: dict | None, year: int) -> int | None:
     return round(gdp / pop) if gdp is not None and pop else None
 
 
+def per_capita_reason(name: str, year: int) -> str:
+    """Why a city with GDP has no GDP per person: Table 17-10-0148 has no estimate for its
+    GDP's own year."""
+    return (f"No GDP per person: Table 17-10-0148 has no {year} population estimate "
+            f"for {name}.")
+
+
 def ratio(num, den) -> float | None:
     return round(num / den, 4) if num is not None and den else None
 

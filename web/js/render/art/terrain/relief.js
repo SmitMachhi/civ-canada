@@ -21,7 +21,7 @@ export function planMountains(c) {
   const style = mtnStyle(c);
   const jx = (h(1) - 0.5) * 0.5, jy = (h(2) - 0.5) * 0.22;
   up("mtn", style, vary(4, NV_MTN), jx, 0.26 + jy, (0.8 + h(5) * 0.3) * hf);
-  const extra = lod === "far" ? 0 : h(8) < 0.3 ? 0 : h(8) < 0.78 ? 1 : 2;
+  const extra = extraMounds(lod, h(8), 0.3, 0.78);
   const side = h(9) < 0.5 ? -1 : 1;
   for (let k = 0; k < extra; k++) {
     const sd = k ? -side : side;
@@ -44,11 +44,30 @@ export function planMountains(c) {
   planFoothills(c);
 }
 
+/** Extra mounds beside the first: none when far; else 0, 1 or 2 by the roll against two cuts. */
+function extraMounds(lod, roll, none, one) {
+  if (lod === "far") {
+    return 0;
+  }
+  if (roll < none) {
+    return 0;
+  }
+  return roll < one ? 1 : 2;
+}
+
+/** Foothill clump kind: snowy ground gets snowy conifers, deciduous cover mixed woods. */
+function foothillKind(snowy, cv) {
+  if (snowy) {
+    return "conifsnow";
+  }
+  return cv === COVER.DECIDUOUS ? "mixed" : "conif";
+}
+
 /** Foothills: a stand of trees, shrubs, or scree boulders at the foot of the range. */
 function planFoothills({ h, vary, up, cv, barren, isForest, snowy }) {
   const foot = (k) => [(h(40 + k) - 0.5) * 1.2, 0.6 + h(42 + k) * 0.14];
   if (isForest) {
-    const kind = snowy ? "conifsnow" : cv === COVER.DECIDUOUS ? "mixed" : "conif";
+    const kind = foothillKind(snowy, cv);
     for (let k = 0, n = 1 + (h(44) < 0.5); k < n; k++) {
       up("clump", kind, vary(45 + k, 8), ...foot(k), 0.5 + h(47 + k) * 0.15);
     }
@@ -96,7 +115,7 @@ export function planHills(c) {
   };
   const jx = (h(1) - 0.5) * 0.5, jy = (h(2) - 0.5) * 0.22;
   mound(vary(4, NV_HILL), jx, 0.22 + jy, 0.85 + h(5) * 0.3);
-  const extra = lod === "far" ? 0 : h(8) < 0.35 ? 0 : h(8) < 0.8 ? 1 : 2;
+  const extra = extraMounds(lod, h(8), 0.35, 0.8);
   const side = h(9) < 0.5 ? -1 : 1;
   for (let k = 0; k < extra; k++) {
     const sd = k ? -side : side;

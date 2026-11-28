@@ -55,9 +55,16 @@ function paintAirport(g, upx, tier) {
   }
 }
 
+function runwayLength(tier) {
+  if (tier <= 1) {
+    return 1.12;
+  }
+  return tier <= 3 ? 0.95 : 0.88;
+}
+
 /** The runway with its centre line and threshold marks; a second runway for the top tiers. */
 function runways(g, upx, tier) {
-  const len = tier <= 1 ? 1.12 : tier <= 3 ? 0.95 : 0.88, wid = tier <= 1 ? 0.2 : 0.15;
+  const len = runwayLength(tier), wid = tier <= 1 ? 0.2 : 0.15;
   g.save();
   g.translate(0, 0.25);
   g.rotate(-0.42);
@@ -93,9 +100,16 @@ function runways(g, upx, tier) {
   g.restore();
 }
 
+function terminalWidth(tier) {
+  if (tier === 0) {
+    return 0.95;
+  }
+  return tier === 1 ? 0.75 : 0.5;
+}
+
 /** A terminal block with blue glazing and a control tower. */
 function terminal(g, upx, tier) {
-  const tw = tier === 0 ? 0.95 : tier === 1 ? 0.75 : 0.5;
+  const tw = terminalWidth(tier);
   g.fillStyle = "#e7e2d6";
   g.beginPath();
   g.rect(-0.95, -0.55, tw, 0.34);

@@ -11,6 +11,7 @@ import { esc, int, pct } from "../../format.js";
 import { compact } from "./fmt.js";
 import { icon } from "../../ui/icon.js";
 import { hasIcon } from "../../icons.js";
+import { lqClass } from "./economy.js";
 
 const SHORT = {
   campus: "Campus", commercial_hub: "Commerce", industrial_zone: "Industry", harbor: "Harbour",
@@ -83,7 +84,7 @@ function lqTag(lq, tip) {
   if (lq == null) {
     return "";
   }
-  const cls = lq >= 1.25 ? "hi" : lq <= 0.75 ? "lo" : "mid";
+  const cls = lqClass(lq);
   const t = tip || `Location quotient: ${lq.toFixed(2)}× Canada's share of employed residents`;
   return `<span class="cv-lq ${cls}" title="${esc(t)}">×${lq.toFixed(1)}</span>`;
 }
@@ -92,11 +93,31 @@ function campHtml(camp, mil) {
   const names = new Map((mil?.installations || []).map((i) => [i.id, i.name]));
   const props = camp.properties.map((p) => names.get(p)).filter(Boolean).slice(0, 5);
   const more = camp.property_count - props.length;
+  let inst = "";
+  if (props.length) {
+    const extra = more > 0 ? `<small>+${more} more</small>` : "";
+    inst = `<p class="cv-dc-inst">${props.map((n) => `<span>${esc(n)}</span>`).join("")}`
+      + `${extra}</p>`;
+  }
   return `<div class="cv-dc-mil"><p><b>${esc(TIER[camp.tier])}</b>: ${int(camp.serving)} `
     + `residents currently serving in the Canadian Armed Forces, ${pct(camp.serving_share, 1)} of `
-    + `people 17 and over.</p>${props.length ? `<p class="cv-dc-inst">${props.map((n) =>
-      `<span>${esc(n)}</span>`).join("")}${more > 0 ? `<small>+${more} more</small>` : ""}</p>`
-      : ""}</div>`;
+    + `people 17 and over.</p>${inst}</div>`;
+}
+
+// The line under a district's name: why its speciality counts, and what it adds.
+function specLine(d) {
+  if (!d.subName) {
+    return "";
+  }
+  const viaSpecialty = d.via === "specialty";
+  const how = viaSpecialty ? "Qualifies through" : "Strongest speciality";
+  let extra = "";
+  if (viaSpecialty) {
+    extra = `<br><small>The district's industries as a whole are ${d.lq.toFixed(2)}× Canada's `
+      + "share; this speciality alone passes the rule.</small>";
+  }
+  return `<p class="cv-dc-sub">${how}: <b>${esc(d.subName)}</b> ${lqTag(d.sub_lq)}`
+    + ` <small>${compact(d.sub_emp)} workers</small>${extra}</p>`;
 }
 
 function districtCard(d, mil) {
@@ -106,11 +127,7 @@ function districtCard(d, mil) {
     + `<div title="Employed residents above the national norm: count − count ÷ LQ (how `
     + `districts are ranked)"><span>Above norm</span><b>${compact(Math.max(0, d.strength))}</b>`
     + "<small>employed</small></div></div>";
-  const spec = !d.subName ? "" : `<p class="cv-dc-sub">${d.via === "specialty"
-    ? "Qualifies through" : "Strongest speciality"}: <b>${esc(d.subName)}</b> ${lqTag(d.sub_lq)}`
-    + ` <small>${compact(d.sub_emp)} workers</small>${d.via === "specialty" ? `<br><small>The `
-    + `district's industries as a whole are ${d.lq.toFixed(2)}× Canada's share; this speciality `
-    + "alone passes the rule.</small>" : ""}</p>`;
+  const spec = specLine(d);
   const title = d.camp ? `${esc(d.name)} · ${esc(TIER[d.camp.tier])}` : esc(d.name);
   return `<div class="cv-dc" style="--dc:${esc(d.color)}" title="${esc(c.description)}">
     <div class="cv-dc-h"><span class="cv-dc-hex">${icon(d.icon, "•", { size: 18 })}</span>
@@ -160,9 +177,13 @@ export function districtsHtml(m, dd, mil) {
   }
   const row = dd.cities[m.city.id];
   const list = cityDistricts(dd, m.city.id);
-  const cards = list.length ? `<div class="cv-dcs">${list.map((d) => districtCard(d, mil))
-    .join("")}</div>` : row ? `<p class="muted cv-note">No district passes the rule here: the `
-    + "city's workers are spread like Canada's.</p>" : "";
+  let cards = "";
+  if (list.length) {
+    cards = `<div class="cv-dcs">${list.map((d) => districtCard(d, mil)).join("")}</div>`;
+  } else if (row) {
+    cards = `<p class="muted cv-note">No district passes the rule here: the `
+      + "city's workers are spread like Canada's.</p>";
+  }
   const camp = list.some((d) => d.camp) ? `<p><b>Encampment tier</b>: ${esc(dd.rule.encampment)}`
     + "</p>" : "";
   return `${lead(m, row, badgeOf(dd, m.city.id), dd)}${cards}${topTable(row, dd)}

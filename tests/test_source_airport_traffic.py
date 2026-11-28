@@ -100,6 +100,40 @@ class AirportTrafficTest(unittest.TestCase):
         self.assertEqual(self.out["provinces"]["Yukon"], {"enplaned": 9.0, "cargo_t": None})
         self.assertEqual(self.out["provinces"]["Canada"]["enplaned"], 80.0)
 
+    def test_curly_and_straight_apostrophes_fold_the_same(self):
+        self.assertEqual(airport_traffic.words("d'Anticosti"),
+                         airport_traffic.words("d\u2019Anticosti"))
+
+    def test_danticosti_splits_into_d_and_anticosti(self):
+        self.assertEqual(airport_traffic.words("d'Anticosti", drop=set()), {"d", "anticosti"})
+        self.assertIn("anticosti", airport_traffic.words("d'Anticosti"))
+
+    def test_en_dash_equals_hyphen(self):
+        self.assertEqual(airport_traffic.words("Montr\u00e9al\u2013Trudeau"),
+                         airport_traffic.words("Montr\u00e9al-Trudeau"))
+
+    def test_pax_only_and_cargo_only_with_equal_folded_names_merge(self):
+        pax = HEAD + line(2025, "Foo Airport, Ontario", "Passengers enplaned", 10)
+        cargo = HEAD + line(2025, "Foo\u2013Airport, Ontario", "Total, cargo loaded and unloaded",
+                            5)
+        _, p = airport_traffic.table(pax, "Air passenger traffic")
+        _, c = airport_traffic.table(cargo, "Air passenger traffic")
+        out = airport_traffic.airports(p, c, AERODROMES)
+        rows = out["airports"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["names"], ["Foo Airport", "Foo\u2013Airport"])
+        self.assertEqual(rows[0]["name"], "Foo Airport")
+
+    def test_two_geos_in_the_same_table_never_merge(self):
+        pax = HEAD + "".join([
+            line(2025, "Foo Airport, Ontario", "Passengers enplaned", 10),
+            line(2025, "Foo\u2013Airport, Ontario", "Passengers enplaned", 20),
+        ])
+        _, p = airport_traffic.table(pax, "Air passenger traffic")
+        out = airport_traffic.airports(p, {}, AERODROMES)
+        names = {r["name"] for r in out["airports"] + out["unplaced"]}
+        self.assertEqual(names, {"Foo Airport", "Foo\u2013Airport"})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -47,13 +47,22 @@ function cityValues(data, valueOf) {
   return values;
 }
 
+/** Each hex's province growth (null where no province owns the hex). */
+function provinceGrowthValues(data, rows) {
+  return Array.from(data.app.w.raw.owner, (o) => {
+    if (o >= 0) {
+      return rows[o]?.v.growth ?? null;
+    }
+    return null;
+  });
+}
+
 /** Population growth 2016 to 2021 per hex: by city (other hexes grey) or by province. */
 export function growthLens(data, by = "cities") {
   return memo(data, `growth-${by}`, () => {
     const yrs = (data.nat.growth_years || []).join("–");
     const rows = data.levels[by].rows;
-    const values = by === "provinces"
-      ? Array.from(data.app.w.raw.owner, (o) => (o >= 0 ? rows[o]?.v.growth ?? null : null))
+    const values = by === "provinces" ? provinceGrowthValues(data, rows)
       : cityValues(data, (c) => c.growth);
     return lens({ id: `csl-growth-${by}`, name: by === "provinces" ? "Growth by province"
       : "Growth by city", icon: "l-people", unit: "population change", format: "pct",

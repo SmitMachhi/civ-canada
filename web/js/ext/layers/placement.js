@@ -84,6 +84,22 @@ function ringSlot(grid, it, cell, t) {
   return best >= 0 ? best : t.size % 6;
 }
 
+// The glyph scale of a site that shares its hex with others.
+function sharedScale(n) {
+  if (n >= 3) {
+    return 0.6;
+  }
+  return n === 2 ? 0.74 : 1;
+}
+
+// The centre slot (-1) sits on the hex's middle; the others on the city ring or the plain ring.
+function slotOffset(slot, isCity) {
+  if (slot < 0) {
+    return [0, 0];
+  }
+  return (isCity ? CITY_RING : RING)[slot];
+}
+
 /**
  * Assign each site a hex (off city tiles) and a slot in it (highest priority first). Ports keep
  * the hex infrastructure.json gives them (the builder's placement rule): they are never moved,
@@ -115,7 +131,7 @@ export function place(m) {
     // sites sharing a hex are drawn smaller so each keeps its own slot
     const n = load.get(cell);
     const isCity = m.w.cityByCell.has(cell);
-    it.k = Math.min(isCity ? 0.72 : 1, n >= 3 ? 0.6 : n === 2 ? 0.74 : 1);
+    it.k = Math.min(isCity ? 0.72 : 1, sharedScale(n));
     let t = taken.get(cell);
     if (!t) {
       taken.set(cell, (t = new Set()));
@@ -126,7 +142,7 @@ export function place(m) {
       slot = ringSlot(grid, it, cell, t);
     }
     t.add(slot);
-    const [ox, oy] = slot < 0 ? [0, 0] : (isCity ? CITY_RING : RING)[slot];
+    const [ox, oy] = slotOffset(slot, isCity);
     it.x = grid.cx(cell) + ox * R;
     it.y = grid.cy(cell) + oy * R;
     it.slot = slot;

@@ -87,6 +87,19 @@ function gridPad(p, { L, half, lots }, ci) {
   return pad;
 }
 
+function lotKind(type) {
+  if (type === "res") {
+    return "lawn";
+  }
+  if (type === "park") {
+    return "park";
+  }
+  if (type === "plaza") {
+    return "plaza";
+  }
+  return "paved";
+}
+
 /** 3. Blocks: a sidewalk, then the block's own surface. */
 function gridBlocks(p, { L, bh, lots }) {
   const g = p.g;
@@ -101,8 +114,7 @@ function gridBlocks(p, { L, bh, lots }) {
       continue;
     }
     poly(paths.walk, foot(l.x, l.y, bh, bh));
-    const kind = l.type === "res" ? "lawn" : l.type === "park" ? "park"
-      : l.type === "plaza" ? "plaza" : "paved";
+    const kind = lotKind(l.type);
     const F = foot(l.x, l.y, bh - swk, bh - swk);
     poly(paths[kind], F);
     if (l.type === "park" && p.detail >= 1) {

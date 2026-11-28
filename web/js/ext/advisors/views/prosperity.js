@@ -32,6 +32,17 @@ function rent(H) {
   barList(body, { ...o, rows: mk(lo), max, ariaLabel: "Lightest rent burden" });
 }
 
+/** Unemployment tone against the national rate: more than 3% above is bad, 3% below good. */
+function toneVs(v, ca) {
+  if (v > ca * 1.03) {
+    return "bad";
+  }
+  if (v < ca * 0.97) {
+    return "good";
+  }
+  return null;
+}
+
 function drawUnemployment(H, host, level) {
   host.innerHTML = "";
   const lv = H.data.levels[level], ca = H.data.nat.unemployment;
@@ -40,7 +51,7 @@ function drawUnemployment(H, host, level) {
   const low = topBy(lv.rows, (r) => r.v.unemployment, { n: 8, min, asc: true });
   const mk = (list) => list.map((x) => ({ key: x.r.key, label: x.r.name,
     sub: level === "cities" ? x.r.sub : "", value: x.v, text: pct(x.v), row: x.r,
-    tone: x.v > ca * 1.03 ? "bad" : x.v < ca * 0.97 ? "good" : null }));
+    tone: toneVs(x.v, ca) }));
   const o = { max: Math.max(...high.map((x) => x.v)), onClick: (r) => lv.focus(r.row),
     onHover: (r) => H.link.hover(r ? rowsHighlight(lv, [r.row]) : null) };
   host.insertAdjacentHTML("beforeend", h4("Highest"));

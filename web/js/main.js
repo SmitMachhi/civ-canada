@@ -29,6 +29,7 @@ import { installKeyboard } from "./main/keyboard.js";
 import { installExtensionApi } from "./main/extensionApi.js";
 import { initEstimates } from "./ui/estimate.js";
 import { setCitySignatures } from "./render/art/city.js";
+import { initWhy } from "./ui/whyMark.js";
 
 // render/snapshot.js draws a whole view into any canvas; optional, with a local fallback.
 const snapshotModule = import("./render/snapshot.js").catch(() => null);
@@ -102,6 +103,7 @@ function initView(c) {
 async function main() {
   const c = createContext(await loadCoreData());
   initEstimates(c.estimates, c.sources);
+  initWhy();
   c.requestDraw = () => requestDraw(c);
   c.modes = createModes(c.app);
   c.events.on("mode", () => hideTooltip()); // a stale tooltip must not float over a mode's panels

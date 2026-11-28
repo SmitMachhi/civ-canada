@@ -22,8 +22,15 @@ export const setOn = (t, on) => {
     console.error(`map toggle "${t.id}" set() failed`, err);
   }
 };
-const glyph = (ic, size) => (ic ? (hasIcon(ic) ? icon(ic, "•", { size })
-  : `<span class="emoji" aria-hidden="true">${esc(ic)}</span>`) : "");
+function glyph(ic, size) {
+  if (!ic) {
+    return "";
+  }
+  if (hasIcon(ic)) {
+    return icon(ic, "•", { size });
+  }
+  return `<span class="emoji" aria-hidden="true">${esc(ic)}</span>`;
+}
 
 function makeButton(T) {
   const { dock, after } = T;

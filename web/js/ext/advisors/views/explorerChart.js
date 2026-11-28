@@ -34,6 +34,16 @@ function axis(X, a) {
 const pointEst = (r, a) => (r.est ? { x: r.est[a.x], y: r.est[a.y], s: a.s && r.est[a.s],
   c: a.c && r.est[a.c] } : null);
 
+/** The note on rows left out of the plot; `anyLog` adds the log-axis hint. */
+function droppedNote(X, lv, out, anyLog) {
+  let logHint = "";
+  if (anyLog) {
+    logHint = " (or none above 0 on a log axis)";
+  }
+  return `${int(out)} of ${int(X.shown.length)} ${esc(lv.label.toLowerCase())} have no data `
+    + `for an axis${logHint} and are left out of the plot.`;
+}
+
 export function draw(X) {
   const lv = X.lv(), a = X.axes, lx = isLog(X, "x"), ly = isLog(X, "y");
   const ok = (v, log) => fin(v) && (!log || v > 0);
@@ -58,9 +68,7 @@ export function draw(X) {
   const estRow = rows.find(hollow);
   X.ringKey.innerHTML = estRow ? `Rings: estimated ${estMark(estRow.est.gdp)}` : "";
   const out = X.shown.length - rows.length;
-  X.dropped.innerHTML = out ? `${int(out)} of ${int(X.shown.length)} ${esc(lv.label
-    .toLowerCase())} have no data for an axis${lx || ly ? " (or none above 0 on a log axis)"
-    : ""} and are left out of the plot.` : "";
+  X.dropped.innerHTML = out ? droppedNote(X, lv, out, lx || ly) : "";
   lensRow(X);
   fieldInfo(X);
 }

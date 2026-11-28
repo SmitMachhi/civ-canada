@@ -25,7 +25,7 @@ export function paintVillage(p, seed, accent, Rpx) {
   const church = r() < 0.62;
   const lm = { u: cu + S * 1.1, v: v0 - side - hs * (church ? 0.5 : 0.2) };
   const free = spots.filter((sp) => Math.hypot(sp.u - lm.u, sp.v - lm.v) > hs * 3.2);
-  const houses = free.slice(0, Rpx < 34 ? 6 : Rpx < 56 ? 8 : 10);
+  const houses = free.slice(0, houseCap(Rpx));
   const items = [];
   for (const sp of houses) {
     const [x, y] = iso(sp.u, sp.v);
@@ -48,6 +48,13 @@ export function paintVillage(p, seed, accent, Rpx) {
   }
   villageRoads(V);
   return items;
+}
+
+function houseCap(Rpx) {
+  if (Rpx < 34) {
+    return 6;
+  }
+  return Rpx < 56 ? 8 : 10;
 }
 
 /** House spots along the roads, nearest the crossroads first (a compact cluster). */

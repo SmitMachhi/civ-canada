@@ -69,13 +69,30 @@ function resourceCells(w, r0, r1, c0, c1, overview, filter) {
   return cells;
 }
 
+/** How many icons one cell may show: one in the overview or when small, up to three zoomed in. */
+function iconsPerCell(overview, Rpx) {
+  if (overview || Rpx < 26) {
+    return 1;
+  }
+  return Rpx < 42 ? 2 : 3;
+}
+
+/** Icon slots (hex-radius offsets) for n icons in cell i: the centre alone in the overview. */
+function cellSlots(w, i, n, overview) {
+  if (overview) {
+    return [[0, 0]];
+  }
+  const where = w.cityByCell.has(i) ? "city" : "free";
+  return RES_SLOTS[where][n - 1];
+}
+
 // Where each icon goes (screen css px): zoomed out, icons keep clear of each other (fewer, more
 // important ones); zoomed in they may touch. Returns the draws and the "+n" badges.
 function placeResources(vp, w, cells, Rpx, overview) {
   const { grid } = w;
   const R = grid.R;
   const { norm } = w.resources;
-  const perCell = overview ? 1 : Rpx < 26 ? 1 : Rpx < 42 ? 2 : 3;
+  const perCell = iconsPerCell(overview, Rpx);
   const badges = !overview && Rpx >= 24;
   const toS = (x, y) => [(x - vp.x0) * vp.s, (y - vp.y0) * vp.s];
   const placed = []; // [x, y, r]
@@ -86,7 +103,7 @@ function placeResources(vp, w, cells, Rpx, overview) {
   const draws = [], extras = [];
   for (const [i, list] of cells) {
     const n = Math.min(perCell, list.length);
-    const slots = overview ? [[0, 0]] : RES_SLOTS[w.cityByCell.has(i) ? "city" : "free"][n - 1];
+    const slots = cellSlots(w, i, n, overview);
     let shown = 0, last = null;
     for (let k = 0; k < n; k++) {
       const it = list[k];

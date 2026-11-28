@@ -52,8 +52,8 @@
 // bounds the memory. Close-zoom tiles (over 220 device px of hex radius) have their own smaller
 // LRU; past 480 px they are painted directly.
 import { isCapital } from "../../world.js";
-import { lodFor } from "./lod.js";
-import { cityClass, cityIsDot } from "./city/size.js";
+import { detailOf, lodFor } from "./lod.js";
+import { cityClass, cityIsDot, dotFraction } from "./city/size.js";
 import {
   BIG_KEEP_MS, MAX_BIG_RPX, MAX_SPRITE_RPX, SX, SY0, SY1, bigSpriteCache, bucket, getSprite,
   spriteCache,
@@ -76,7 +76,7 @@ export function drawCityTile(ctx, city, x, y, R, opts = {}) {
     return;
   }
   const lod = opts.lod ?? lodFor(Rpx);
-  const detail = lod === "close" ? 2 : lod === "near" ? 1 : 0;
+  const detail = detailOf(lod);
   const sig = signatureId(city);
   const RpxB = bucket(Rpx, 4); // layout zoom bucket (css px)
   const m = ctx.getTransform ? ctx.getTransform() : null;
@@ -139,7 +139,7 @@ function offCanvas(cvs, m, x, y, R) {
  */
 export function drawCityDot(ctx, x, y, R, { Rpx, s, capital = false, population = 0 }) {
   const big = population >= 1.5e6;
-  const r = Math.max((big ? 2.8 : 2.1) / s, R * (Rpx < 9 ? (big ? 0.34 : 0.27) : 0.19));
+  const r = Math.max((big ? 2.8 : 2.1) / s, R * dotFraction(big, Rpx));
   ctx.beginPath();
   ctx.arc(x + 0.6 / s, y + 0.9 / s, r * 1.1, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(0,0,0,.38)";

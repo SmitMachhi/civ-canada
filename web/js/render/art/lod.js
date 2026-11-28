@@ -17,7 +17,35 @@ export const LOD_MIN_RPX = { far: 0, mid: 10, near: 22, close: 44 };
 
 /** The LOD tier for a hex radius in css px. */
 export function lodFor(Rpx) {
-  return Rpx < 10 ? LOD.FAR : Rpx < 22 ? LOD.MID : Rpx < 44 ? LOD.NEAR : LOD.CLOSE;
+  if (Rpx < 10) {
+    return LOD.FAR;
+  }
+  if (Rpx < 22) {
+    return LOD.MID;
+  }
+  if (Rpx < 44) {
+    return LOD.NEAR;
+  }
+  return LOD.CLOSE;
+}
+
+/** Pick a value by tier: one for "mid", one for "near", one for any other tier. */
+export function byLod(lod, mid, near, rest) {
+  if (lod === "mid") {
+    return mid;
+  }
+  return lod === "near" ? near : rest;
+}
+
+/** Extra-detail level of a tier: 2 close, 1 near, 0 otherwise. */
+export function detailOf(lod) {
+  if (lod === "close") {
+    return 2;
+  }
+  if (lod === "near") {
+    return 1;
+  }
+  return 0;
 }
 
 /** True when tier `lod` is at least `min` (e.g. atLeast(lod, "near")). */

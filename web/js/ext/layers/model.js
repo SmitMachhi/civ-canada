@@ -6,8 +6,8 @@
 //   on change) model fields: net, ports, airports, installations, ranges (cell sets), parks (cell
 //   sets), wonders, routes, data each site item: {kind, data, cell, x, y (km, where it is drawn),
 //   size(Rpx) → css px, minRpx, prio} visibleSites(model, layerId, Rpx) → items drawn at this zoom
-//   (decluttered, cached per zoom bucket) wonderMotif(w, wonder) → the sprite motif for a
-//   wonders.json row, from its kind and hex
+//   (decluttered, cached per zoom bucket); wonderMotif.js gives a wonders.json row's
+//   sprite motif
 //
 // Sites whose true hex is a city tile (or a big metro's spill tile, or the hexes its banner covers)
 // are drawn on the nearest free hex one ring out, leaning toward their true point (placement.js);
@@ -18,31 +18,11 @@ import {
 } from "../../render/art/improvements.js";
 import { prepareCellSet } from "../../render/art/sites.js";
 import { landmarkItems } from "./landmarks.js";
-import { hashStr, nearWater, place, towards, waterAngle } from "./placement.js";
+import { place, towards, waterAngle } from "./placement.js";
 import { SITE_RULES } from "./siteRules.js";
+import { wonderMotif } from "./wonderMotif.js";
 
 export { SITE_RULES }; // sizes and zoom rules per site kind (siteRules.js)
-
-const UNI_MOTIFS = ["hall", "redhall", "spire"];
-
-// The motif from what the data says the site is: its kind (wonders.json: natural, coastal,
-// monument = a national historic site, university) and, for a park, its hex's relief and water.
-// No hand-kept table of names.
-export function wonderMotif(w, x) {
-  if (x.kind === "university") {
-    return UNI_MOTIFS[hashStr(x.id) % 3];
-  }
-  if (x.kind === "coastal") {
-    return "coast";
-  }
-  if (x.kind !== "natural") {
-    return "historic";
-  }
-  if (w.raw.relief?.[x.cell] >= 2) {
-    return "peak";
-  }
-  return nearWater(w, x.cell) ? "coast" : "forest";
-}
 
 function setInfrastructure(m, w, data) {
   m.net = data ? prepareNetwork(w, data) : null;

@@ -1,6 +1,7 @@
 // Ground-cover planning for a land cell that is not forest: farmland, marsh, suburbs, ice, barren
 // rock, shrubland, grassland and tundra, then scattered trees.
 import { COVER } from "../../../terrain.js";
+import { byLod } from "../lod.js";
 
 /** Ground cover of a cell (mid zoom and closer). c: the cell traits of plan.js, with its spots. */
 export function planCover(c) {
@@ -73,11 +74,22 @@ function planCrop({ w, i, h, vary, up, flat, near, onHill, onTops }) {
   }
 }
 
+function shrubKind(t) {
+  if (t < 0.6) {
+    return "shrub";
+  }
+  return t < 0.9 ? "dwarfShrub" : "rocks";
+}
+
 // Barren: Arctic and alpine rock, frost-shattered ground and boulders (barren.js), never desert.
 function planBarren({ h, vary, up, flat, lod, near, close, onHill, onTops, spots }) {
   if (!onHill) {
     flat("fellfield", lod, vary(150, 6));
-    spots(near ? (close ? 4 : 3) : 1, 160).forEach(([px, py], k) => {
+    let nRocks = 1;
+    if (near) {
+      nRocks = close ? 4 : 3;
+    }
+    spots(nRocks, 160).forEach(([px, py], k) => {
       up("rocks", "", vary(170 + k, 6), px, py, 0.9 + h(180 + k) * 0.3);
     });
   } else {
@@ -102,10 +114,10 @@ function planScrub({ h, vary, up, flat, lod, near, close, onHill, onTops, spots 
   if (near) {
     flat("meadow", "n", vary(270, 6));
   }
-  const n = lod === "mid" ? 3 : lod === "near" ? 5 : 8;
+  const n = byLod(lod, 3, 5, 8);
   spots(n, 200).forEach(([px, py], k) => {
     const t = h(220 + k);
-    const kind = t < 0.6 ? "shrub" : t < 0.9 ? "dwarfShrub" : "rocks";
+    const kind = shrubKind(t);
     up(kind, "", vary(240 + k, 6), px, py, 0.85 + h(260 + k) * 0.3);
   });
 }
@@ -122,7 +134,7 @@ function planTundra({ h, vary, up, flat, lod, near, close, onHill, onTops, spots
     return;
   }
   flat("tundra", lod, vary(530, 8));
-  const n = lod === "mid" ? 2 : lod === "near" ? 4 : 7;
+  const n = byLod(lod, 2, 4, 7);
   spots(n, 540).forEach(([px, py], k) => {
     const kind = close && k === 0 && h(560) < 0.5 ? "rocks" : "dwarfShrub";
     up(kind, "", vary(570 + k, 6), px, py, 0.85 + h(580 + k) * 0.3);
@@ -145,7 +157,7 @@ function planGrass({ h, vary, up, flat, lod, near, close, onHill, onTops, spots 
   if (near) {
     flat("meadow", close ? "c" : "n", vary(270, 6));
   }
-  const groups = lod === "mid" ? 2 : lod === "near" ? 3 : 5;
+  const groups = byLod(lod, 2, 3, 5);
   spots(groups, 280).forEach(([px, py], k) => {
     const m = lod === "mid" ? 1 : 1 + (h(310 + k) < 0.6) + (close && h(312 + k) < 0.5);
     for (let q = 0; q < m; q++) {

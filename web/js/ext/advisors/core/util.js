@@ -59,10 +59,43 @@ export function robustDomain(vals, q = 0.02, positive = false) {
   return [lo, hi];
 }
 
+/** The value transform of an axis: log10 (null for non-positive values) or none. */
+function axisTransform(log) {
+  if (log) {
+    return (v) => (v > 0 ? Math.log10(v) : null);
+  }
+  return (v) => v;
+}
+
+/** The "nice" multiplier (1, 2, 5 or 10) for a step whose mantissa is err (1 to 10). */
+function niceMultiplier(err) {
+  if (err >= 7.5) {
+    return 10;
+  }
+  if (err >= 3.5) {
+    return 5;
+  }
+  if (err >= 1.5) {
+    return 2;
+  }
+  return 1;
+}
+
+/** The log-tick multipliers: 1, 2, 5 on a short range, 1, 3 on a medium one, else 1. */
+function logMultipliers(decades) {
+  if (decades <= 2) {
+    return [1, 2, 5];
+  }
+  if (decades <= 4) {
+    return [1, 3];
+  }
+  return [1];
+}
+
 /** Maps a domain value to [r0, r1]; `log` uses log10 (non-positive values map to null). */
 export function scale(domain, range, { log = false, clampOut = false } = {}) {
   const [r0, r1] = range;
-  const t = log ? (v) => (v > 0 ? Math.log10(v) : null) : (v) => v;
+  const t = axisTransform(log);
   const a = t(domain[0]), b = t(domain[1]);
   const f = (v) => {
     const tv = fin(v) ? t(v) : null;
@@ -93,7 +126,7 @@ export function ticks(d0, d1, n = 5) {
   const step0 = (d1 - d0) / Math.max(1, n);
   const mag = 10 ** Math.floor(Math.log10(step0));
   const err = step0 / mag;
-  const step = mag * (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1);
+  const step = mag * niceMultiplier(err);
   const out = [];
   for (let v = Math.ceil(d0 / step) * step; v <= d1 + step * 1e-9; v += step) {
     out.push(Math.abs(v) < step * 1e-9 ? 0 : +v.toPrecision(12));
@@ -107,7 +140,7 @@ export function logTicks(d0, d1) {
     return [d0];
   }
   const e0 = Math.floor(Math.log10(d0)), e1 = Math.ceil(Math.log10(d1));
-  const mult = e1 - e0 <= 2 ? [1, 2, 5] : e1 - e0 <= 4 ? [1, 3] : [1];
+  const mult = logMultipliers(e1 - e0);
   const out = [];
   for (let e = e0; e <= e1; e++) {
     for (const m of mult) {

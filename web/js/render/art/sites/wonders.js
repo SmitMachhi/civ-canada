@@ -15,7 +15,7 @@ export const WONDER_KINDS = {
 
 /**
  * Wonder motifs: what stands on the plinth, chosen from the wonder's own data
- * (ext/layers/model.js wonderMotif): a park by its hex's relief and water, a marine area as coast,
+ * (ext/layers/wonderMotif.js): a park by its hex's relief and water, a marine area as coast,
  * a historic site as a stone tower, a university as one of three halls.
  */
 export const WONDER_MOTIFS = {

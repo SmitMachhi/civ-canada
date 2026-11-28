@@ -6,11 +6,12 @@ import unittest
 from pathlib import Path
 
 from pipeline.build import disaster_check, disasters
-from pipeline.core.geo import MapProjection
+from pipeline.core.geo import MapProjection, ShapeIndex
 from pipeline.core.hexgrid import HexGrid
 
 PROJ = MapProjection(min_x=0, max_y=0, margin=50, lat1=50, lat2=70, lat0=40, lon0=-96)
 GRID = HexGrid(25, 6, 6)
+INDEX = ShapeIndex([], cell_km=100)
 
 
 def raw(eid, group="Natural", provinces=("24",), point=(-96.0, 40.0), dead=None,
@@ -23,7 +24,7 @@ def raw(eid, group="Natural", provinces=("24",), point=(-96.0, 40.0), dead=None,
 
 class BuildTest(unittest.TestCase):
     def test_point_in_frame_and_published_costs_only(self):
-        e = disasters.event_row(raw(1), PROJ, GRID)
+        e = disasters.event_row(raw(1), PROJ, GRID, INDEX)
         self.assertEqual(e["cell"], GRID.cell_at(*PROJ(-96.0, 40.0)))
         self.assertEqual(e["costs"], {"total_cost": 5.0})
         self.assertEqual(e["evacuated"], 0)
@@ -31,15 +32,16 @@ class BuildTest(unittest.TestCase):
     def test_total_cost_of_zero_is_not_reported(self):
         r = raw(1)
         r["costs"] = {"total_cost": 0.0, "fed_dfaa_payments": 0.0}
-        self.assertEqual(disasters.event_row(r, PROJ, GRID)["costs"], {"fed_dfaa_payments": 0.0})
+        self.assertEqual(disasters.event_row(r, PROJ, GRID, INDEX)["costs"],
+                         {"fed_dfaa_payments": 0.0})
 
     def test_area_or_far_events_are_not_drawn(self):
         for point in (None, (-60.0, 80.0)):
-            e = disasters.event_row(raw(2, point=point), PROJ, GRID)
+            e = disasters.event_row(raw(2, point=point), PROJ, GRID, INDEX)
             self.assertEqual((e["x"], e["y"], e["cell"]), (None, None, None))
 
     def test_multi_province_event_counts_in_each(self):
-        events = [disasters.event_row(r, PROJ, GRID) for r in
+        events = [disasters.event_row(r, PROJ, GRID, INDEX) for r in
                   (raw(1, provinces=("24", "35"), dead=3), raw(2, group="Conflict", dead=0,
                                                              start="1999-01-01"))]
         rows = disasters.by_province(events, ["24", "35"])
@@ -48,7 +50,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(rows["24"]["by_group"], {"Natural": 1, "Technology": 0, "Conflict": 1})
 
     def test_dead_unknown_counts_single_province_null_deaths(self):
-        events = [disasters.event_row(r, PROJ, GRID) for r in
+        events = [disasters.event_row(r, PROJ, GRID, INDEX) for r in
                   (raw(1, provinces=("24", "35")), raw(2, provinces=("24",)),
                    raw(3, provinces=("24",), dead=2))]
         rows = disasters.by_province(events, ["24", "35"])
@@ -58,15 +60,18 @@ class BuildTest(unittest.TestCase):
 
 
 def dataset(edit=None, rows=None):
-    ev = disasters.event_row(raw(1), PROJ, GRID)
+    ev = disasters.event_row(raw(1), PROJ, GRID, INDEX)
     provs = rows or disasters.by_province([ev], ["24", "35"])
     ev.update(edit or {})
     unknown = sum(row.get("dead_unknown", 0) for row in provs.values())
+    abroad = int(ev["abroad"])
     notes = {**disasters.NOTES, "end": "ends 2013-06-19",
-             "provinces": disasters.NOTES["provinces"].format(unknown=unknown)}
+             "provinces": disasters.NOTES["provinces"].format(unknown=unknown),
+             "abroad": disasters.NOTES["abroad"].format(abroad=abroad)}
     doc = {"version": 1, "vintage": "v", "sources": ["cdd"], "last_event": "2013-06-19",
            "labels": disasters.LABELS, "notes": notes, "groups": [{"id": "Natural"}],
-           "events": [ev], "provinces": provs, "national": {"dead_unknown": unknown}}
+           "events": [ev], "provinces": provs,
+           "national": {"dead_unknown": unknown, "abroad": abroad}}
     w = {"owner": [0] * 36, "provinces": [{"pruid": "24"}, {"pruid": "35"}]}
     return {"disasters.json": doc, "world.json": w}
 

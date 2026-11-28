@@ -364,7 +364,10 @@ published ones; the browser never sums cities into them. An estimated GDP is sho
   },
   "provinces": [{"pruid": "10", "abbr": "N.L.", "postal": "NL", "name": "Newfoundland and Labrador",
                  "territory": false}],  // 13; postal: pipeline/build/postal.py
-  "rules": {"postal": "…"},  // where the two-letter codes come from
+  "rules": {"postal": "…",    // where the two-letter codes come from
+            "province": "…",  // which province or territory owns a hex (ownership.OWNER_RULE)
+            "division": "…"}, // which division a hex shows (ownership.DIVISION_RULE); every
+                              // division lens description holds the same clause
   "divisions": [{"cduid": "1001", "name": "Division No.  1"}],   // 293, sorted by cduid
   "rivers":   [{"name": "Mackenzie" | null, "rank": 1, "pts": [x0, y0, x1, y1, ...]}]   // clipped to the map;
                      // name null where Natural Earth names no river (10 of 80); the app draws no name
@@ -435,7 +438,10 @@ A list of the 152 CMAs and CAs plus the fill cities ("5. Metro equivalent"), sor
   nation.json `descriptions.gdp_per_capita`. A province has no such field (no provincial rows in 17-10-0148), so
   its GDP per person stays GDP ÷ the 2021 Census count and says so. `check` FAILs on a city value that is not that
   quotient. The `gdp_per_capita` rank ranks this field. A field with no Canadian
-  source for an area is `null`, never `0`, and `check` accepts that null.
+  source for an area is `null`, never `0`, and `check` accepts that null. `missing` is an object on every city:
+  `{}` when nothing is missing; when `gdp` is present and `gdp_per_capita` is null it holds `"gdp_per_capita"` — a
+  short sentence built from the data (e.g. "No GDP per person: Table 17-10-0148 has no 2022 population estimate for
+  Iqaluit.") that the screens print where the value would be, never a bare dash.
 * **`total_income`** (`yields.total_income`), **`total_income_year`** (2020): every city's total income of people
   aged 15+ in private households = Census Profile 127 (number of total income recipients) × 128 (their average total
   income), from `income_metros` (CMA or CA, or Iqaluit's CSD), 25% sample. Plain arithmetic on two published cells,
@@ -1041,8 +1047,10 @@ country test). About 200 kB.
                 "passengers": … | null, "cargo_t": … | null, "year": 2025, "cargo_year": 2025,
                 "x": …, "y": …, "cell": …, "province": "35", "division": "3521", "cma": "535" | null,
                 "placed_by": "exact name|name words|name part",
+                "names": ["Toronto/Lester B Pearson International"],
                 "missing": {"cargo_t": {"status": "no row", "last_year": 2024 | null}}}],  // by enplaned, desc; ids unique
   "unplaced": [{"name": "Fort MacKay/Firebag", "province": "48", "reason": "0 aerodromes match its name", "enplaned": 127448 | null,
+                "names": ["Fort MacKay/Firebag"],
                 "missing": {"enplaned": {"status": "x", "last_year": null}}}]
 }
 ```
@@ -1088,7 +1096,10 @@ country test). About 200 kB.
   second step: each part of its name split at "/" is matched the same way; among several aerodromes the one whose
   name has exactly those words wins, else the one of the highest CanVec policy class (National Airports System, Regional-Local, Arctic; other and
   small airports are never ranked against each other) if it is alone, and it is taken only
-  if no other unmatched airport wants the same aerodrome. `placed_by` names the step. No hand-typed table.
+  if no other unmatched airport wants the same aerodrome. `placed_by` names the step. No hand-typed table. A
+  passenger-only and a cargo-only row whose names match after the source's folding (accents, apostrophe, dash and
+  slash variants, dropped airport generics) in one province are one airport; `names` lists the source spellings it
+  was built from — one, or two when merged, the passenger spelling first.
   Anything still unmatched is in `unplaced` with its reason and is never drawn. `enplaned` (passengers enplaned: those
   boarding at the airport, as Statistics Canada counts them), `passengers` (enplaned + deplaned) and `cargo_t` (tonnes loaded + unloaded) are
   StatCan's newest year (`enplaned_prev` the year before); `0` is a published zero. A count with no published figure
@@ -1435,20 +1446,21 @@ map switch is first turned on.
   "version": 1, "vintage": "Canadian Disaster Database extract, events to 2022-12-22", "sources": ["cdd"],
   "last_event": "2022-12-22",
   "notes": {"end": "The database ends in December 2022 …", "costs": "Costs are in dollars as published …",
-            "map": "…", "provinces": "…"},                     // quoted in the app
+            "map": "…", "provinces": "…", "abroad": "…"},   // quoted in the app
   "groups": [{"id": "Natural", "subgroups": ["Meteorological - Hydrological", "…"]}, {"id": "Technology"},
              {"id": "Conflict"}],                            // as published, in this order
   "events": [{"id": 1, "category": "Disaster|Incident", "group": "Natural", "subgroup": "…", "type": "FL",
               "type_name": "Flood", "start": "2013-06-19", "end": "2013-07-12" | null, "place": "…",
               "dead": 5 | null, "injured": … | null, "evacuated": … | null,
               "costs": {"total_cost": 6.0e9, "insurance_payments": …},   // only the columns the file fills
-              "provinces": ["48"], "international": false,
+              "provinces": ["48"], "international": false, "abroad": false,
               "x": … | null, "y": … | null, "cell": … | null}],   // the published point, in the map frame
   "provinces": {"48": {"events": 123, "disasters": 99, "by_group": {"Natural": 90, "Technology": 30, "Conflict": 3},
                        "dead": 400, "dead_unknown": 9, "since_2000": 40}},  // all 13; events listing the province
   "labels": {"dead": "dead in events naming it alone, a lower bound",       // quoted in the app next to `dead`
-             "end_before_start": "dates as published: …"},  // tags an event whose end date is before its start
-  "national": {"events": 1489, "mapped": 1330, "by_group": {…}, "international": 19, "no_province": 16,
+             "end_before_start": "dates as published: …",  // tags an event whose end date is before its start
+             "abroad": "outside Canada"},                  // shown beside an abroad event's place
+  "national": {"events": 1489, "mapped": 1321, "by_group": {…}, "international": 19, "no_province": 16, "abroad": 16,
                "dead_unknown": 122}
 }
 ```
@@ -1466,6 +1478,10 @@ map switch is first turned on.
   the point, land or water). Events published as a polygon or with no geometry have no point and are not drawn;
   nothing is placed by guess. disasters.json assigns no event to a census division: the Disasters lens does that
   by its own rule ("Division lenses (L6)").
+* **Abroad**: an event is `abroad` when it has a published point inside no 2021 province or territory boundary
+  (`statcan_boundaries`) and names no province (e.g. Port-au-Prince 2010); one that names a province keeps it and is
+  never abroad. Abroad events are counted once in `national.abroad`, stay out of `provinces`, and the app prints
+  `labels.abroad` beside their place; `notes.abroad` states the rule.
 * **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
   counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
   `dead` = the published deaths of the events that name **only** that province (an epidemic naming all 13 publishes

@@ -19,8 +19,12 @@ function bars(host, A, list, value, text, label) {
 export function resourceOutput(A) {
   const ps = A.app.data.provinces;
   const m = ps.find((p) => p.minerals)?.minerals;
-  const body = section(A.el, { title: "Mineral shipments by province", kicker: m
-    ? `${m.year}${m.preliminary ? ", preliminary" : ""}` : "", note: esc(m?.note || "") });
+  let kicker = "";
+  if (m) {
+    kicker = m.preliminary ? `${m.year}, preliminary` : `${m.year}`;
+  }
+  const body = section(A.el, { title: "Mineral shipments by province", kicker,
+    note: esc(m?.note || "") });
   bars(body, A, ps, (p) => p.minerals?.total_cad, (p) => money(p.minerals.total_cad),
     "Mineral shipments by province");
   const out = (st) => ps.filter((p) => p.minerals && p.minerals.total_cad == null

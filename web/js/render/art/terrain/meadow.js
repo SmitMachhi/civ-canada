@@ -2,6 +2,22 @@
 import { rng } from "../sprites.js";
 import { TAU, blobPath, hexClip, softShadow } from "./paint.js";
 
+// Wildflower patches, drawn only on the closest zoom ("c").
+function flowerPatches(g, px, r) {
+  const flowers = ["#f4dc5c", "#fbf6ea", "#c79ade", "#f0a04a", "#e86a5a"];
+  for (let p = 0; p < 3; p++) {
+    const cx = (r() - 0.5) * 1.1, cy = (r() - 0.5) * 1.2;
+    const col = flowers[Math.floor(r() * flowers.length)];
+    for (let k = 0; k < 9; k++) {
+      const fx = cx + (r() - 0.5) * 0.2, fy = cy + (r() - 0.5) * 0.12;
+      g.fillStyle = col;
+      g.beginPath();
+      g.arc(fx, fy, Math.max(px * 1.2, 0.01), 0, TAU);
+      g.fill();
+    }
+  }
+}
+
 /**
  * Meadow underlay for grassland up close: dense grass strokes in mixed greens and straw,
  * wildflower patches ("c" = close zoom only) and a few stones. Hex-clipped; strokes are short so
@@ -31,18 +47,7 @@ export function paintMeadow(g, upx, v, kind) {
     g.stroke();
   }
   if (kind === "c") {
-    const flowers = ["#f4dc5c", "#fbf6ea", "#c79ade", "#f0a04a", "#e86a5a"];
-    for (let p = 0; p < 3; p++) {
-      const cx = (r() - 0.5) * 1.1, cy = (r() - 0.5) * 1.2;
-      const col = flowers[Math.floor(r() * flowers.length)];
-      for (let k = 0; k < 9; k++) {
-        const fx = cx + (r() - 0.5) * 0.2, fy = cy + (r() - 0.5) * 0.12;
-        g.fillStyle = col;
-        g.beginPath();
-        g.arc(fx, fy, Math.max(px * 1.2, 0.01), 0, TAU);
-        g.fill();
-      }
-    }
+    flowerPatches(g, px, r);
   }
   for (let k = 0, m = 1 + Math.floor(r() * 3); k < m; k++) {
     const x = (r() - 0.5) * 1.1, y = (r() - 0.5) * 1.2, br = 0.02 + r() * 0.015;

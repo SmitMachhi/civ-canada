@@ -137,13 +137,7 @@ export function drawStatic(ctx, vp, w, opts) {
   lap("glyphs");
   // 5. Rivers and borders, clipped to the world rectangle.
   upTo(Z.RIVERS_BORDERS);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, f.W, f.H);
-  ctx.clip();
-  drawRivers(ctx, w, { s, Rpx, lod, lens: !!opts.lens });
-  drawBorders(ctx, w, s, Rpx, !!opts.lens);
-  ctx.restore();
+  drawRiversAndBorders(ctx, w, opts, f);
   // 6. City tiles.
   lap("rivers+borders");
   upTo(Z.CITIES);
@@ -156,6 +150,17 @@ export function drawStatic(ctx, vp, w, opts) {
   }
   lap("fog");
   drawScreenSpace(ctx, vp, w, opts, f);
+}
+
+// Rivers and borders, clipped to the world rectangle.
+function drawRiversAndBorders(ctx, w, opts, f) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, f.W, f.H);
+  ctx.clip();
+  drawRivers(ctx, w, { s: f.s, Rpx: f.Rpx, lod: f.lod, lens: !!opts.lens });
+  drawBorders(ctx, w, f.s, f.Rpx, !!opts.lens);
+  ctx.restore();
 }
 
 // 8. Screen-space bits: resources, then the big province names.

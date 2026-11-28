@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections import Counter
 
 from ..core.geo import Shape, ShapeIndex
-from ..sources.airport_traffic import NOT_AIRPORTS, words
+from ..sources.airport_traffic import GENERIC, NOT_AIRPORTS, exactly, words
 from ..sources.airport_traffic import place as match_names
 from .placement import nearest_land
 from .resource_place import fold
@@ -28,10 +28,13 @@ ZOOM = {"nas": 10, "regional": 15, "arctic": 22, "other": 36}  # drawn from this
 ZOOM_RULE = ("Airports are drawn from a hex radius of " + ", ".join(
     f"{px} px ({CLASSES[k].lower()})" for k, px in ZOOM.items())
     + ", so small fields appear only close in.")
-RULE = ("Every airport of Statistics Canada's passenger and cargo tables, placed on a CanVec 1:1M "
-        "aerodrome by name: each aerodrome takes the province or territory whose 2021 boundary "
-        "holds it, and an airport matches only aerodromes of its own province (same words once "
-        "'airport' is dropped, else all of its distinctive words in the aerodrome's name and "
+RULE = ("Every airport of Statistics Canada's passenger and cargo tables (a passenger row and "
+        "a cargo row whose names match once folded, in one province, are one airport), placed "
+        "on a CanVec 1:1M aerodrome by name, compared after folding accents and apostrophe, "
+        "dash and slash variants: each aerodrome takes the province or territory whose 2021 "
+        "boundary holds it, and an airport matches only aerodromes of its own province (same "
+        "words once 'airport', 'aéroport', 'regional', 'municipal' and 'aerodrome' are dropped, "
+        "else all of its distinctive words in the aerodrome's name and "
         "community, and no other airport claiming it). Failing that, each part of its name split "
         "at '/' is tried the same way; among several aerodromes the one named exactly so wins, "
         "else the one of the highest CanVec policy class (National Airports System, regional, "
@@ -101,7 +104,7 @@ def by_parts(name: str, local: list[dict], claimed: set) -> dict | None:
         w = words(part)
         found += [a for a in land if w and w <= words(a["name"] + " " + (a["community"] or ""))]
     found = list({key(a): a for a in found}.values())
-    exact = [a for a in found if any(words(a["name"]) == words(p) for p in name.split("/"))]
+    exact = exactly(found, lambda a: a["name"], name.split("/"), GENERIC)
     top = min((RANK.get(a["cls"], 9) for a in found), default=9)
     ranked = [a for a in found if top < 9 and RANK.get(a["cls"]) == top]
     best = found if len(found) == 1 else exact or ranked
@@ -111,7 +114,8 @@ def by_parts(name: str, local: list[dict], claimed: set) -> dict | None:
 def site(a: dict, hit: dict, at: tuple, pruid: str, years: tuple) -> dict:
     x, y, cell = at
     num = (lambda v: None if v is None else round(v))
-    return {"id": hit["icao"] or hit["name"], "name": a["name"], "aerodrome": hit["name"],
+    return {"id": hit["icao"] or hit["name"], "name": a["name"], "names": a["names"],
+            "aerodrome": hit["name"],
             "city": hit["community"], "class": CLASS_CODE.get(hit["cls"], "other"),
             "enplaned": num(a["enplaned"]), "enplaned_prev": num(a["enplaned_prev"]),
             "passengers": num(a["passengers"]), "cargo_t": num(a["cargo_t"]),
@@ -131,7 +135,8 @@ def build_airports(traffic, aeros, aero_prov, pruid_of, locate) -> tuple[list, l
         at = None if isinstance(hit, str) else locate(hit["lon"], hit["lat"])
         if at is None:
             reason = hit if isinstance(hit, str) else "its aerodrome is off Canadian land"
-            unplaced.append({"name": a["name"], "province": pruid, "reason": reason,
+            unplaced.append({"name": a["name"], "names": a["names"], "province": pruid,
+                             "reason": reason,
                              "enplaned": None if a["enplaned"] is None else round(a["enplaned"]),
                              "missing": {k: v for k, v in a["missing"].items()
                                          if k == "enplaned"}})

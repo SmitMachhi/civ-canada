@@ -49,18 +49,45 @@ export function markHot(root, key, cls = "hot") {
   return nodes[0] || null;
 }
 
+/** The bar's width in percent: the full track, or half of it when bars diverge. */
+function barWidth(r, opts, max) {
+  if (!fin(r.value)) {
+    return 0;
+  }
+  const track = opts.diverging ? 50 : 100;
+  return clamp(Math.abs(r.value) / max, 0, 1) * track;
+}
+
+/** The side a diverging bar grows from; nothing for a plain bar. */
+function barSide(opts, neg) {
+  if (!opts.diverging) {
+    return "";
+  }
+  if (neg) {
+    return "right:50%;";
+  }
+  return "left:50%;";
+}
+
+/** The opening tag: a plain list item when there is nothing to click, else a button. */
+function barOpen(r, opts) {
+  if (r.plain) {
+    return `<div role="listitem" class="csl-bar plain"`;
+  }
+  const sel = r.key === opts.selected ? " sel" : "";
+  return `<button type="button" role="listitem" class="csl-bar${sel}"`;
+}
+
 function barRow(r, i, opts, max) {
-  const wv = fin(r.value) ? clamp(Math.abs(r.value) / max, 0, 1) * (opts.diverging ? 50 : 100) : 0;
+  const wv = barWidth(r, opts, max);
   const neg = fin(r.value) && r.value < 0;
-  const pos = opts.diverging ? `${neg ? "right:50%" : "left:50%"};` : "";
-  const style = `${pos}width:${wv.toFixed(2)}%;${r.color ? `background:${esc(r.color)}` : ""}`;
+  const bg = r.color ? `background:${esc(r.color)}` : "";
+  const style = `${barSide(opts, neg)}width:${wv.toFixed(2)}%;${bg}`;
   const title = [r.full || r.label, r.sub, r.text].filter(Boolean).join(" · ");
   const tone = r.tone ? ` ${r.tone}` : "";
   // A row with nothing to click (r.plain: the reason) is a plain list item, not a button.
   const tag = r.plain ? "div" : "button";
-  const open = r.plain ? `<div role="listitem" class="csl-bar plain"`
-    : `<button type="button" role="listitem" class="csl-bar${r.key === opts.selected
-      ? " sel" : ""}"`;
+  const open = barOpen(r, opts);
   return `${open} data-key="${esc(r.key)}" title="${esc(r.plain ? `${title}. ${r.plain}`
     : title)}">
     ${opts.rank ? `<span class="rk">${i + 1}</span>` : ""}

@@ -2,10 +2,21 @@
 // ready-made HTML after the label (an estimate mark).
 import { esc } from "./util.js";
 
+/** The middle tick value: the one given, else the geometric middle of a log domain, else none. */
+function midValue(mid, log, domain) {
+  if (mid != null) {
+    return mid;
+  }
+  if (log) {
+    return Math.sqrt(domain[0] * domain[1]);
+  }
+  return null;
+}
+
 export function rampLegend({ ramp, domain, fmt = String, label = "", log = false, mid = null,
   mark = "" }) {
   const stops = ramp.map((c, i) => `${c} ${((i / (ramp.length - 1)) * 100).toFixed(1)}%`).join(",");
-  const m = mid != null ? mid : log ? Math.sqrt(domain[0] * domain[1]) : null;
+  const m = midValue(mid, log, domain);
   const midTxt = m != null ? `<span class="mid">${esc(fmt(m))}</span>` : "";
   return `<div class="csl-legend ramp">${label ? `<span class="t">${esc(label)}${mark}</span>`
     : ""}

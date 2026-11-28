@@ -95,25 +95,7 @@ export function wireScale(D, el) {
     S.dragFrom = tAt(e);
     setBand(D, normBand(S.dragFrom - HOVER_HALF / 2, S.dragFrom + HOVER_HALF / 2));
   });
-  el.addEventListener("pointermove", (e) => {
-    const t = tAt(e);
-    S.center = t;
-    if (S.dragFrom != null) {
-      if (Math.abs(t - S.dragFrom) > 0.01) {
-        setBand(D, normBand(S.dragFrom, t));
-      }
-    } else if (e.pointerType === "mouse") {
-      // Near either end the band runs off the ramp, so "the top" includes values above the domain.
-      let a = t - HOVER_HALF, b = t + HOVER_HALF;
-      if (b > 0.96) {
-        b = 1;
-      }
-      if (a < 0.04) {
-        a = 0;
-      }
-      setBand(D, normBand(a, b));
-    }
-  });
+  el.addEventListener("pointermove", (e) => moveBand(D, S, tAt, e));
   el.addEventListener("pointerup", (e) => {
     if (S.dragFrom == null) {
       return;
@@ -132,6 +114,28 @@ export function wireScale(D, el) {
     }
   });
   wireScaleKeys(D, el, S);
+}
+
+// Hover or drag on the ramp: a drag updates the band between the press and the pointer; a mouse
+// hover shows the band around the pointer.
+function moveBand(D, S, tAt, e) {
+  const t = tAt(e);
+  S.center = t;
+  if (S.dragFrom != null) {
+    if (Math.abs(t - S.dragFrom) > 0.01) {
+      setBand(D, normBand(S.dragFrom, t));
+    }
+  } else if (e.pointerType === "mouse") {
+    // Near either end the band runs off the ramp, so "the top" includes values above the domain.
+    let a = t - HOVER_HALF, b = t + HOVER_HALF;
+    if (b > 0.96) {
+      b = 1;
+    }
+    if (a < 0.04) {
+      a = 0;
+    }
+    setBand(D, normBand(a, b));
+  }
 }
 
 function wireScaleKeys(D, el, S) {

@@ -71,10 +71,11 @@ function yearDetail(chart, years) {
   return p;
 }
 
-function costliest(C, body, events) {
+function costliest(C, body, events, labels) {
   const top = events.filter(hasTotal).sort((a, b) => totalOf(b) - totalOf(a)).slice(0, 10);
   body.insertAdjacentHTML("beforeend", `${h4("The costliest")}<ol class="csl-olist">${top
-    .map((e, i) => `<li data-i="${i}"><b>${esc(e.type_name)}, ${esc(e.place)}</b> <span
+    .map((e, i) => `<li data-i="${i}"><b>${esc(e.type_name)}, ${esc(e.place)}${e.abroad
+      && labels?.abroad ? ` · ${esc(labels.abroad)}` : ""}</b> <span
       class="sub">${esc(e.start.slice(0, 4))} · ${money(totalOf(e))} as published${fin(e.dead)
       && e.dead > 0 ? ` · ${int(e.dead)} dead` : ""}</span></li>`).join("")}</ol>`);
   const list = body.lastElementChild;
@@ -106,5 +107,5 @@ export function costs(C, dis) {
     .some((v) => v > 0)).length;
   body.insertAdjacentHTML("beforeend", `<p class="csl-note">${int(k)} events report a total `
     + `cost; ${int(p)} more publish payments but no total; the rest report none.</p>`);
-  costliest(C, body, events);
+  costliest(C, body, events, dis.labels);
 }

@@ -2,6 +2,9 @@
 // the docs. Airports are drawn from the hex radius infrastructure.json `zoom` gives their class.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+const FORT_MIN_RPX = new Map([["major", 8], ["base", 22]]); // any other tier: 40
+const FORT_SCALE = new Map([["major", 1.0], ["base", 0.8]]); // any other tier: 0.62
+
 export const SITE_RULES = {
   port: {
     // one size and one zoom for every port (infrastructure.json `port_zoom`): no source ranks them
@@ -12,8 +15,8 @@ export const SITE_RULES = {
       [62, 54, 46, 40, 40][tier]),
   },
   fort: {
-    minRpx: (f) => (f.tier === "major" ? 8 : f.tier === "base" ? 22 : 40),
-    size: (tier, Rpx) => clamp(Rpx * (tier === "major" ? 1.0 : tier === "base" ? 0.8 : 0.62), 12,
+    minRpx: (f) => FORT_MIN_RPX.get(f.tier) ?? 40,
+    size: (tier, Rpx) => clamp(Rpx * (FORT_SCALE.get(tier) ?? 0.62), 12,
       tier === "major" ? 66 : 52),
   },
   wonder: {

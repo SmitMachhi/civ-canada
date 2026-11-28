@@ -13,11 +13,21 @@ import { modeMix } from "./commerceModes.js";
 
 const MCAD = 1e6;
 
-/** Each mode's value: "$X", "withheld" (a suppressed cell) or "none in the table" (no row). */
+/** One mode's value: "$X", "withheld" (a suppressed cell) or "none in the table" (no row). */
+function modeValue(r, wm, id) {
+  if (fin(r.mode_mcad?.[id])) {
+    return cad(r.mode_mcad[id]);
+  }
+  if (wm.has(id)) {
+    return "withheld";
+  }
+  return "none in the table";
+}
+
+/** Each mode's value, joined. */
 function modeText(t, r) {
   const wm = new Set(r.withheld_modes || []);
-  return (t.modes || []).map((m) => `${esc(m.name)} ${fin(r.mode_mcad?.[m.id])
-    ? cad(r.mode_mcad[m.id]) : wm.has(m.id) ? "withheld" : "none in the table"}`).join(" · ");
+  return (t.modes || []).map((m) => `${esc(m.name)} ${modeValue(r, wm, m.id)}`).join(" · ");
 }
 
 function routeDetail(T, r) {

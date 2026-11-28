@@ -27,8 +27,20 @@ function columns(T, mode) {
     bar: m === mode ? { max, color: AIR_COLOR } : null });
   return [{ key: "name", label: "Airport", align: "l", width: "minmax(0,1.8fr)",
     value: (a) => a.name,
-    html: (a) => `${esc(a.name)} <span class="sub">${esc(cls[a.class] || "")}</span>` },
+    html: (a) => `${esc(a.name)} <span class="sub">${esc(a.abbr)} · ${esc(cls[a.class] || "")}`
+      + "</span>" },
   col("pax"), col("cargo"), changeColumn(T)];
+}
+
+/** The change cell: the signed change, else why it is missing, else blank. */
+function changeText(a, change) {
+  if (fin(change)) {
+    return signedPct(change);
+  }
+  if (fin(a.enplaned) && !fin(a.enplaned_prev)) {
+    return missingText(a, "enplaned_prev", false);
+  }
+  return "";
 }
 
 /** Passengers enplaned against the year before (upstream's change on the year). With no
@@ -38,9 +50,7 @@ function changeColumn(T) {
   const ch = (a) => (fin(a.enplaned) && fin(a.enplaned_prev) && a.enplaned_prev > 0
     ? a.enplaned / a.enplaned_prev - 1 : null);
   return { key: "chg", label: `vs ${prev}`, value: ch,
-    text: (a) => (fin(ch(a)) ? signedPct(ch(a)) : fin(a.enplaned) && !fin(a.enplaned_prev)
-      ? missingText(a, "enplaned_prev", false) : ""),
-    title: `Passengers enplaned, change on ${prev}` };
+    text: (a) => changeText(a, ch(a)), title: `Passengers enplaned, change on ${prev}` };
 }
 
 /** Airport circles sized by the rank-by metric; a count with no published figure draws none. */
@@ -70,11 +80,14 @@ export function airports(T) {
   const body = section(T.el, { title: "Airports", kicker: infra.vintage?.airports,
     note: `${esc(infra.rules?.airports || "")} A count with no published figure says why `
       + "and draws no circle." });
-  T.air = (infra.airports || []).map((a) => ({ ...a, key: a.id }));
+  // each row carries its province's abbreviation (world.json provinces): two Charlottetowns
+  const abbr = new Map(T.app.data.provinces.map((p) => [p.pruid, p.abbr]));
+  T.air = (infra.airports || []).map((a) => ({ ...a, key: a.id,
+    abbr: abbr.get(a.province) || "" }));
   T.airMode = "pax";
   T.airShow = "both";
   T.airCircles = T.bubbles("airports", { rMax: 16, alpha: 0.5,
-    tip: (b) => `<b>${esc(b.it.id)} · ${esc(b.it.name)}</b><br>`
+    tip: (b) => `<b>${esc(b.it.id)} · ${esc(b.it.name)} (${esc(b.it.abbr)})</b><br>`
       + `${METRIC[T.airMode].fmt(b.value)} ${esc(METRIC[T.airMode].unit)}`,
     onHover: (b) => T.airTable?.setHot(b ? b.key : null),
     onClick: (b) => focusPoint(T.app, b.it.x, b.it.y, siteScale(T.app, 3)) });
@@ -87,7 +100,7 @@ export function airports(T) {
   } });
   T.airTable = createTable(body, { caption: "Airports", rank: true, maxHeight: 300, rows: T.air,
     search: "Search airports", sort: { key: "enplaned", dir: "desc" },
-    searchText: (a) => `${a.name} ${a.city || ""} ${a.id}`, columns: columns(T, "pax"),
+    searchText: (a) => `${a.name} ${a.city || ""} ${a.id} ${a.abbr}`, columns: columns(T, "pax"),
     onHover: (a) => T.link.hover(a ? { cells: new Set([a.cell]), label: a.name } : null),
     onClick: (a) => focusPoint(T.app, a.x, a.y, siteScale(T.app, 3)) });
   showOnMap(T, body);

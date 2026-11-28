@@ -46,6 +46,23 @@ function ribbon(P, p, halfWidth) {
   P.closePath();
 }
 
+// The centre line starts some way down, where the river has some width.
+function traceCentre(centre, rv, taper) {
+  const p = rv.pts;
+  let started = false;
+  for (let k = 0; k < p.length; k += 2) {
+    if (rv.cum[k / 2] < rv.len * 0.3 * taper) {
+      continue;
+    }
+    if (!started) {
+      centre.moveTo(p[k], p[k + 1]);
+      started = true;
+    } else {
+      centre.lineTo(p[k], p[k + 1]);
+    }
+  }
+}
+
 /**
  * Each river gets its own ribbons: one path for all of them would cancel where two ribbons of
  * opposite winding overlap (confluences). Banks first, then the water, then the centre lines.
@@ -69,20 +86,7 @@ export function riverRibbons(ctx, rivers, s, Rpx, lod, mouthPx, visible) {
     bodies.push(body);
     banks.push(bank);
     if (showCentre && Wm >= 2.2) {
-      // The centre line starts some way down, where the river has some width.
-      const p = rv.pts;
-      let started = false;
-      for (let k = 0; k < p.length; k += 2) {
-        if (rv.cum[k / 2] < rv.len * 0.3 * taper) {
-          continue;
-        }
-        if (!started) {
-          centre.moveTo(p[k], p[k + 1]);
-          started = true;
-        } else {
-          centre.lineTo(p[k], p[k + 1]);
-        }
-      }
+      traceCentre(centre, rv, taper);
       nCentre++;
     }
   }

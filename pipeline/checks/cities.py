@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+from .city_missing import check_missing
 from .econ import ECON_KEYS, GDP_RANK_KEYS, YIELD_KEYS, check_econ
 from .ranks import competition_errors
 from .report import Report, is_int, is_num, sample
@@ -12,7 +13,7 @@ from .report import Report, is_int, is_num, sample
 CITY_RANK_BASE = ["population", "gdp", "gdp_per_capita", "growth"]
 PEERS = 5
 KEYS = ["id", "name", "full", "provinces", "metro", "capital", "principal", "x", "y", "cell",
-        "csds", "footprint", "gdp_per_capita", "pop_status"] + ECON_KEYS
+        "csds", "footprint", "gdp_per_capita", "pop_status", "missing"] + ECON_KEYS
 
 
 def check_place(r: Report, what: str, c: dict, ctx: dict | None) -> None:
@@ -56,6 +57,7 @@ def check_city_view(r: Report, what: str, c: dict, ctx: dict | None, ids: set) -
         if owner and any(not 0 <= v < ctx["n"] or owner[v] < 0 for v in fp):
             r.fail(f"{what}: footprint has cells that are not Canadian land")
     check_series(r, what, c)
+    check_missing(r, what, c)
     ti = c.get("total_income")
     if (ti is not None and not (is_int(ti) and ti > 0)) or (
             "total_income" in c and not is_int(c.get("total_income_year"))):

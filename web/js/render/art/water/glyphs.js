@@ -3,7 +3,7 @@ import { hash01 } from "../../../hex.js";
 import { atLeast, lodFor } from "../lod.js";
 import { bucketPx, deviceScale, drawSprite, getSprite } from "../sprites.js";
 import { LAKE_CSS, WATER_COAST, WATER_LAKE } from "./ids.js";
-import { patterns } from "./ocean.js";
+import { patterns, zoomAlpha } from "./ocean.js";
 import { shoreInfo } from "./depth.js";
 import { addCrests, addGlint, addLake, addShelf } from "./waterShapes.js";
 
@@ -99,7 +99,7 @@ function paintLakes(ctx, lakes, Rpx) {
   ctx.globalAlpha = 0.7;
   ctx.fillStyle = patterns.mottle;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  ctx.globalAlpha = Rpx < 6 ? 0.35 : Rpx < 10 ? 0.45 : 0.6;
+  ctx.globalAlpha = zoomAlpha(Rpx, 0.35, 0.45, 0.6);
   ctx.fillStyle = patterns.waves;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.setTransform(m);

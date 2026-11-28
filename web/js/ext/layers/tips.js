@@ -3,25 +3,11 @@
 // CFAF covers three modes and understates air; the trade arc is a drawing aid).
 import { esc, compact, int } from "../../format.js";
 import { missingText } from "./airportMissing.js";
+import { cad, sign } from "./tipsFormat.js";
 import { landmarkTip } from "./tipsLandmark.js";
 
 const muted = (s) => `<span class="muted">${s}</span>`;
 const num = (n, d = 1) => (n == null || !Number.isFinite(n) ? "–" : compact(n));
-const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "±");
-
-function cad(n) {
-  if (n == null || !Number.isFinite(n)) {
-    return "–";
-  }
-  const a = Math.abs(n);
-  if (a >= 1e9) {
-    return `$${(n / 1e9).toFixed(a >= 1e10 ? 1 : 2)} billion`;
-  }
-  if (a >= 1e6) {
-    return `$${(n / 1e6).toFixed(1)} million`;
-  }
-  return `$${int(n)}`;
-}
 
 const num2 = (n) => (n >= 10 ? int(n) : Number(n).toFixed(2));
 const abbrOf = (m, pruid) => m.w.raw.provinces.find((p) => p.pruid === pruid)?.abbr || "";
@@ -73,7 +59,12 @@ function routeValue(r, t) {
   const modeValue = ([k, v]) => {
     // null: withheld only for a mode with a suppressed cell; else the table has no row for it
     const held = (r.withheld_modes || []).includes(k);
-    const amount = v != null ? cad(v * 1e6) : held ? "withheld" : "no row in the table";
+    let amount = "no row in the table";
+    if (v != null) {
+      amount = cad(v * 1e6);
+    } else if (held) {
+      amount = "withheld";
+    }
     return `${esc(name[k] || k)} ${amount}`;
   };
   const parts = Object.entries(r.mode_mcad || {}).map(modeValue).join(" · ");
