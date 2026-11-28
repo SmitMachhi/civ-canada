@@ -6,9 +6,15 @@ import { LAYOUTS, POINTER, TAB_H } from "./style.js";
 const GAP_X = 5, GAP_Y = 4; // collision margin on each side: placed plates stay 10px / 8px apart
 const EDGE = 8; // plates of on-screen cities stay this far inside the screen edges
 
+const hits = (list, r) => list.some((p) => r.x < p.x + p.w && p.x < r.x + r.w
+  && r.y < p.y + p.h && p.y < r.y + r.h);
+
+// Taken: a placed plate, or a place a bigger city's left-out banner tried (F.reserved), so a
+// smaller city never stands where a bigger one was refused. A one-line try records itself in
+// F.tried for that.
 function blocked(F, r) {
-  return F.placed.some((p) => r.x < p.x + p.w && p.x < r.x + r.w && r.y < p.y + p.h
-    && p.y < r.y + r.h);
+  F.tried?.push(r);
+  return hits(F.placed, r) || hits(F.reserved, r);
 }
 
 /** The plate's box for a city at screen (sx, sy), slid `shift` px sideways and `lift` px up. */
@@ -38,20 +44,29 @@ function plateBox(F, city, sx, sy, m, tiered, badge0, shift = 0, lift = 0) {
   return { width, height, x, y, rect, ptr, tab, tiered, lift, sx, sy };
 }
 
-/** A free place for the city's plate (dropping the yield tier if need be), or null. */
+/**
+ * A free place for the city's plate (dropping the yield tier if need be), or null. A city left
+ * out reserves every one-line place it tried (F.reserved): cities come biggest first, so a
+ * smaller city's plate can never take a place a bigger city was refused.
+ */
 export function placeBanner(F, city, sx, sy, m, tiered, badge0) {
+  F.tried = null;
   let p = plateBox(F, city, sx, sy, m, tiered, badge0);
-  if (blocked(F, p.rect) && p.tiered) {
+  if (p.tiered && blocked(F, p.rect)) {
     // no room for the yield row: try the one-line plate
     p = plateBox(F, city, sx, sy, m, false, badge0);
   }
+  F.tried = [];
   // a blocked plate slides half its width either way, the pointer still on the city
   for (const f of blocked(F, p.rect) ? [-0.5, 0.5] : []) {
     if (blocked(F, p.rect)) {
       p = plateBox(F, city, sx, sy, m, p.tiered, badge0, f * p.width);
     }
   }
-  return blocked(F, p.rect) ? lifted(F, city, sx, sy, m, badge0, p) : p;
+  const out = blocked(F, p.rect) ? lifted(F, city, sx, sy, m, badge0, p) : p;
+  if (!out) F.reserved.push(...F.tried);
+  F.tried = null;
+  return out;
 }
 
 // Zoomed out (no yield rows yet): a plate with no room beside its city may rise up to

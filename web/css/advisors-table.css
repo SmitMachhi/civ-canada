@@ -116,4 +116,9 @@
 @media (max-width: 700px) {
   .csl-cols-pop { width: min(300px, calc(100vw - 40px)); }
   .csl-sources .v { white-space: normal; }
+  /* a name's .sub (province, class) takes its own short line instead of being cut off */
+  .csl-tr .td.l { line-height: 1.15; }
+  .csl-tr .td.l .sub {
+    display: block; margin-left: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.1;
+  }
 }

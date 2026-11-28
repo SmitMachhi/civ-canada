@@ -51,7 +51,8 @@ class MineralsTest(unittest.TestCase):
 
     def test_counts_caption_and_published_top(self):
         self.assertEqual((self.m["withheld"], self.m["not_available"]), (2, 2))
-        self.assertEqual(self.m["top_caption"], "Largest published commodities")
+        # a remainder line is listed with the commodities, so the caption names both
+        self.assertEqual(self.m["top_caption"], pm.REST_CAPTION)
         self.assertEqual([t["id"] for t in self.m["top"]], ["nickel", "rock", "granite",
                                                             "brick"])  # no zero, no null
         full = pm.minerals(DATA, "12")

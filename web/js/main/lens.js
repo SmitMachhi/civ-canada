@@ -10,7 +10,7 @@ export function initLens(c) {
     lenses: c.lensFile, sources: c.sources || [], w: c.w,
     onPick: (lens) => setLens(c, lens),
     onBand: (band) => setBand(c, band),
-    onPedia: () => c.pedia?.open?.("Lenses"),
+    onPedia: (at) => c.pedia?.open?.("Lenses", at),
   });
   c.minimapQueued = false;
   // Values loaded by anyone (app.loadData("lenses/<id>"), the eager list) join their lens.

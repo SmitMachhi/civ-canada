@@ -54,7 +54,8 @@ function resourceLines(resources, res) {
     const t = resources.typeById.get(it.type);
     const v = it.value;
     const num = v == null ? "" : Math.abs(v) < 1e6 ? int(v) : compact(v);
-    const val = num ? ` · ${num}${t.unit ? " " + esc(t.unit) : ""}` : "";
+    // no size figure (null) says so, as the City View's site list does: never a blank
+    const val = num ? ` · ${num}${t.unit ? " " + esc(t.unit) : ""}` : " · size not reported";
     const kind = it.name && it.name !== t.name ? ` ${muted(`· ${esc(t.name)}${val}`)}` : muted(val);
     const color = esc(t.color || "#efe4c6");
     const name = esc(it.name || t.name);

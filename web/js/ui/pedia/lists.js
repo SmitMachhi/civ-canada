@@ -56,7 +56,8 @@ export const lensesPage = (data) => `
       divisions in a hex, weighted by their people in it. Each legend states its lens's caveat.</p>
       ${HOVER}
       ${(data.lenses.groups || [{ id: null, name: "" }]).map((g) => lensGroup(data, g)).join("")}
-      ${(data.lenses.omitted || []).length ? `<h3 class="grp">Not available for Canada</h3>
+      ${(data.lenses.omitted || []).length ? `<h3 class="grp" id="lens-omitted">Not available for
+        Canada</h3>
         ${data.lenses.omitted.map((o) => `<p><b>${esc(o.name)}</b>: ${esc(o.reason)}</p>`)
           .join("")}` : ""}`;
 

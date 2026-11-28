@@ -13,7 +13,8 @@
 // De-cluttering: the selected city and the national capital go first, then the most populous
 // cities in view, down to a rank that grows with zoom (nation.json banners) and a count budget that
 // scales with the screen area. A plate that would touch a placed one first slides sideways, then
-// (zoomed out) rises a few rows on a leader line (banners.lifts), else it is dropped. Only the
+// (zoomed out) rises a few rows on a leader line (banners.lifts), else it is dropped, and the
+// places it tried stay closed to smaller cities (none stands where it could not). Only the
 // biggest few cities in view (plus the selected and hovered ones) get the yield tier, and with it
 // the city-type tab from state.cityBadges (filled by the City View extension). state.bannerFocus
 // fades the rest.
@@ -91,7 +92,8 @@ function bannerFrame(ctx, cam, w, state, yields, nation) {
     bx0: state.bannerBounds?.x0 ?? 0, bx1: state.bannerBounds?.x1 ?? cam.w,
     // Map id → {label, color}: the city-type tab on tiered banners
     badges: state.cityBadges || null,
-    placed: [], shown: 0, tiers: 0, ranked: 0,
+    // placed plates; places tried by left-out cities (banner/place.js); its scratch list
+    placed: [], reserved: [], tried: null, shown: 0, tiers: 0, ranked: 0,
   };
 }
 

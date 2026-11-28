@@ -31,7 +31,7 @@ const yearTitle = (y) => `${y.year}: ${int(y.events)} event${y.events === 1 ? ""
 
 function column(y, i, bw, max) {
   const h = (y.events / max) * (H - M.t - M.b), x = M.l + i * bw;
-  return `<g class="bin"><rect class="hit" x="${x.toFixed(2)}" y="${M.t}"
+  return `<g class="bin" data-i="${i}"><rect class="hit" x="${x.toFixed(2)}" y="${M.t}"
     width="${bw.toFixed(2)}" height="${H - M.t - M.b}"/><rect class="bar"
     x="${(x + 0.2).toFixed(2)}" y="${(H - M.b - h).toFixed(2)}"
     width="${Math.max(0.5, bw - 0.4).toFixed(2)}" height="${h.toFixed(2)}"
@@ -54,6 +54,21 @@ function columnChart(years) {
   return div;
 }
 
+/** The chosen year's line under the chart: a hover or a tap (phones have no hover) sets it. */
+function yearDetail(chart, years) {
+  const p = document.createElement("p");
+  p.className = "csl-note";
+  p.setAttribute("aria-live", "polite");
+  p.textContent = "Hover or tap a year for its events and reported costs.";
+  const show = (ev) => {
+    const g = ev.target.closest?.(".bin");
+    if (g) p.textContent = yearTitle(years[+g.dataset.i]);
+  };
+  chart.addEventListener("pointerover", show);
+  chart.addEventListener("click", show);
+  return p;
+}
+
 function costliest(C, body, events) {
   const top = events.filter(hasTotal).sort((a, b) => totalOf(b) - totalOf(a)).slice(0, 10);
   body.insertAdjacentHTML("beforeend", `${h4("The costliest")}<ol class="csl-olist">${top
@@ -67,7 +82,9 @@ function costliest(C, body, events) {
       label: `${e.type_name}, ${e.start.slice(0, 4)}` } : null);
   };
   list.addEventListener("pointerover", (ev) => hover(ev.target.closest("li")));
-  list.addEventListener("pointerleave", () => hover(null));
+  // a tap lights the event and keeps it lit (a touch's pointerleave would clear it at once)
+  list.addEventListener("click", (ev) => hover(ev.target.closest("li")));
+  list.addEventListener("pointerleave", (ev) => ev.pointerType !== "touch" && hover(null));
 }
 
 export function costs(C, dis) {
@@ -78,12 +95,12 @@ export function costs(C, dis) {
   const years = byYear(events, dis.last_event);
   body.insertAdjacentHTML("beforeend", h4(`Events per year, ${years[0].year}–`
     + `${years.at(-1).year}`));
-  body.appendChild(columnChart(years));
+  const chart = body.appendChild(columnChart(years));
+  body.appendChild(yearDetail(chart, years));
   const k = events.filter(hasTotal).length;
   const p = events.filter((e) => !hasTotal(e) && Object.values(e.costs || {})
     .some((v) => v > 0)).length;
   body.insertAdjacentHTML("beforeend", `<p class="csl-note">${int(k)} events report a total `
-    + `cost; ${int(p)} more publish payments but no total; the rest report none. Hover a year `
-    + "for its events and reported costs.</p>");
+    + `cost; ${int(p)} more publish payments but no total; the rest report none.</p>`);
   costliest(C, body, events);
 }
