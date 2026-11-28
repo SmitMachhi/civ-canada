@@ -26,6 +26,8 @@ GROUPS = [{"id": "people", "name": "People"}, {"id": "prosperity", "name": "Pros
           {"id": "land", "name": "Land"}]
 DOMAIN_NOTE = (" Colours span the 2nd–98th percentile of hexes; values beyond are drawn at the end "
                "colours.")
+# The legend's label for hexes with no value.
+NO_VALUE = "not available"
 LAND_LENSES = {  # id -> (world pct keys, metadata)
     "forest": (["forest"], {
         "name": "Forest", "icon": "l-forest", "emoji": "🌲",
@@ -117,7 +119,7 @@ def build() -> None:
         lens["domain"] = percentile_domain(lens["values"], lens["scale"] == "log")
         lens["description"] += DOMAIN_NOTE
     files = lensfiles.split({"vintage": pop_payload["vintage"], "groups": GROUPS,
-                             "lenses": lenses, "omitted": omitted})
+                             "lenses": lenses, "omitted": omitted, "no_value": NO_VALUE})
     (WEB_DATA / lensfiles.DIR).mkdir(exist_ok=True)
     for old in (WEB_DATA / lensfiles.DIR).glob("*.json"):
         if f"{lensfiles.DIR}/{old.name}" not in files:

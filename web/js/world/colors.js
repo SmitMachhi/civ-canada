@@ -76,7 +76,8 @@ export function terrainColors(w) {
   return rgb;
 }
 
-const NO_DATA = parseHex("#55534d");
+export const NO_DATA_CSS = "#55534d";
+const NO_DATA = parseHex(NO_DATA_CSS);
 const DIM_RGB = [36, 42, 52];
 
 export function lensScale(lens) {

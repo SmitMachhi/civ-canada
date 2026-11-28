@@ -12,7 +12,7 @@ import { computeProvinceLabels } from "./world/labels.js";
 import { prepareResources } from "./world/resources.js";
 
 export { WATER, FOREIGN } from "./world/owner.js";
-export { applyLens, lensScale, terrainColors } from "./world/colors.js";
+export { applyLens, lensScale, terrainColors, NO_DATA_CSS } from "./world/colors.js";
 export { LABEL_FONT, LABEL_SPACING } from "./world/labels.js";
 export { RESOURCE_CATEGORY_RANK } from "./world/resources.js";
 export { provinceIndex, provinceOutline } from "./world/outline.js";

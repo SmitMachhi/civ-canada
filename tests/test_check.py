@@ -115,7 +115,7 @@ def lenses():
                "unit": "people / km²", "format": "float", "scale": "log", "domain": [0.01, 2000],
                "source": "census_population", "values": dens}
     groups = [{"id": "people", "name": "People"}, {"id": "land", "name": "Land"}]
-    return {"vintage": "2021 Census", "groups": groups,
+    return {"vintage": "2021 Census", "groups": groups, "no_value": "not available",
             "lenses": [density]
             + [{**base, "id": i, "name": i, "values": list(land)}
                for i in ("forest", "farmland", "developed")]
@@ -250,6 +250,7 @@ CASES = {
     "core lens missing": lambda w: w[L]["lenses"].pop(),
     "pct lens as percent": setp([L, "lenses", 1, "values"], 0, 50.0),
     "lens format usd": setp([L, "lenses", 1], "format", "usd"),
+    "lens no_value empty": setp([L], "no_value", ""),
     # cities.json
     "cities unsorted": lambda w: w[C].reverse(),
     "duplicate city id": setp([C, 1], "id", "001"),
