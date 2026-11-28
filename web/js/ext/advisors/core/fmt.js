@@ -106,7 +106,7 @@ export function fmtShort(format, v) {
     return money(v);
   }
   if (format === "pct") {
-    return `${+(v * 100).toFixed(Math.abs(v) < 0.1 && v !== 0 ? 1 : 0)}%`;
+    return pct(v, Math.abs(v) < 0.1 && v !== 0 ? 1 : 0).replace(/\.0%$/, "%");
   }
   if (format === "signed") {
     return `${v > 0 ? "+" : v < 0 ? "−" : ""}${+Math.abs(v * 100).toFixed(1)}%`;

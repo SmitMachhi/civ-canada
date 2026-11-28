@@ -40,7 +40,8 @@ BANNER_RULE = (
                                           in BANNERS["ranks"])
     + ", and every city closer in, within a count budget that grows with the screen. A banner "
     f"with no room beside its city may rise up to {BANNERS['lifts']} rows on a leader line "
-    "while the yield rows are hidden; otherwise it is left out.")
+    "while the yield rows are hidden; otherwise it is left out. A banner left out keeps the "
+    "places it tried, so no smaller city's banner stands where a bigger city's could not.")
 POP_STATUS = (
     "A year marked preliminary is Statistics Canada's preliminary postcensal estimate: published, "
     "to be revised, not an estimate made here. Table 17-10-0148, note: \"{note}\"")
