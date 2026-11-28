@@ -6,9 +6,11 @@ lens text comes from describe(). Rule (`where`): an event counts when (1) the da
 as a POINT, not an area; (2) the point falls inside a division's 2021 boundary; (3) its PLACE text
 names a CGNDB populated place (city, town, village, municipality, hamlet or unincorporated area;
 accents and case folded, whole words) whose official point is within NEAR_KM of the published
-point. Test (3) leaves out the database's regional points ("Prairie Provinces" at 105°W 50°N,
-"Canada" in Toronto): their place names no place near them. Nothing is moved or guessed: an event
-that fails a test is not counted. An event naming several places counts once, at its one point.
+point; (4) the PLACE is not just the name of a province or territory (`sgc_2021`: "Quebec" would
+pass (3) at Québec City). Tests (3) and (4) leave out the database's regional points ("Prairie
+Provinces" at 105°W 50°N, "Canada" in Toronto). Nothing is moved or guessed: an event that fails
+a test is not counted, even a port whose point lies just off the outline ("shore"). An event
+naming several places counts once, at its one point.
 """
 
 from __future__ import annotations
@@ -22,10 +24,16 @@ from ..core.geo import CANADA_ALBERS, Albers, Shape, ShapeIndex
 from .ownership import HEX_RADIUS_KM
 
 NEAR_KM = HEX_RADIUS_KM
-REASONS = {"area": "published as an area", "outside": "whose point lies in no 2021 census "
-           "division (abroad, offshore or on water)", "unnamed": "whose place names no populated "
-           f"place within {NEAR_KM:g} km of its point (regional points such as one for the "
-           "Prairie Provinces)"}
+REASONS = {
+    "area": "published as an area",
+    "outside": "whose point lies in no 2021 census division and whose place names no populated "
+    f"place within {NEAR_KM:g} km (abroad, offshore or on lakes and rivers)",
+    "shore": "whose place is named within that distance but whose point lies just off every "
+    "2021 division outline (shore towns and ports; points are not moved)",
+    "province": "whose place is only the name of a province or territory",
+    "unnamed": "whose place names no populated place within that distance of its point "
+    "(regional points such as one for the Prairie Provinces, rivers, mines and other features)",
+}
 
 
 def fold(text: str) -> list[str]:
@@ -49,26 +57,34 @@ def named_near(place: str, pt: tuple[float, float], names: dict, longest: int) -
     return any(math.dist(q, pt) <= NEAR_KM for run in runs for q in names.get(run, ()))
 
 
-def where(e: dict, idx: ShapeIndex, names: dict, longest: int, proj) -> int | str:
-    """The index of the division the event counts in, or the REASONS key it does not."""
+def where(e: dict, g: dict) -> int | str:
+    """The index of the division the event counts in, or the REASONS key it does not.
+    g = {proj, idx (division outlines), names, longest (gazetteer), regions (folded names of
+    the provinces and territories)}."""
     if e["point"] is None:
         return "area"
-    pt = proj(*e["point"])
-    k = idx.locate(*pt)
+    if " ".join(fold(e["place"])) in g["regions"]:
+        return "province"
+    pt = g["proj"](*e["point"])
+    k, named = g["idx"].locate(*pt), named_near(e["place"], pt, g["names"], g["longest"])
     if k < 0:
-        return "outside"
-    return k if named_near(e["place"], pt, names, longest) else "unnamed"
+        return "shore" if named else "outside"
+    return k if named else "unnamed"
 
 
-def counts(events: list[dict], places: list[dict], rings_of: dict, cduids: list[str]):
-    """({cduid: events counted there}, the summary describe() states)."""
+def counts(events: list[dict], places: list[dict], rings_of: dict, cduids: list[str],
+           regions: list[str]):
+    """({cduid: events counted there}, the summary describe() states). regions = the names of
+    the provinces and territories."""
     proj = Albers(**CANADA_ALBERS)
-    idx = ShapeIndex([Shape([[proj(*p) for p in r] for r in rings_of[c]]) for c in cduids], 60)
     names = gazetteer(places, proj)
-    longest = max(len(n.split()) for n in names)
+    g = {"proj": proj, "names": names, "longest": max(len(n.split()) for n in names),
+         "idx": ShapeIndex([Shape([[proj(*p) for p in r] for r in rings_of[c]])
+                            for c in cduids], 60),
+         "regions": {" ".join(fold(r)) for r in regions}}
     out, left, kept = dict.fromkeys(cduids, 0), Counter(), []
     for e in events:
-        k = where(e, idx, names, longest, proj)
+        k = where(e, g)
         if isinstance(k, str):
             left[k] += 1
         else:
@@ -93,6 +109,6 @@ def describe(s: dict) -> tuple[str, str]:
             f"once, at that one point. {s['counted']:,} of the {s['events']:,} events are "
             f"counted. Not counted: {left}. A 0 means no event located in the division. A count "
             "of published events, not an estimate.")
-    note = (f"Located events only ({s['counted']:,} of {s['events']:,}); the database ends in "
-            f"{s['last'][:4]}.")
+    note = (f"Located events only ({s['counted']:,} of {s['events']:,}), counted, not per person "
+            f"or per area; the database ends in {s['last'][:4]}.")
     return desc, note

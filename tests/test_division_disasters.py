@@ -8,7 +8,8 @@ from pipeline.build import division_disasters as dd
 RINGS = {"1001": [[[-80, 45], [-79, 45], [-79, 46], [-80, 46]]],
          "1002": [[[-79, 45], [-78, 45], [-78, 46], [-79, 46]]]}
 PLACES = [{"name": "Saint-Élie", "lon": -79.5, "lat": 45.5},
-          {"name": "Big Town", "lon": -78.5, "lat": 45.5}]
+          {"name": "Big Town", "lon": -78.5, "lat": 45.5},
+          {"name": "Edge Cove", "lon": -77.95, "lat": 45.5}]  # a shore town just off 1002
 
 
 def event(place, point, start="1990-05-01"):
@@ -17,8 +18,8 @@ def event(place, point, start="1990-05-01"):
 
 
 class CountTest(unittest.TestCase):
-    def run_counts(self, events):
-        return dd.counts(events, PLACES, RINGS, ["1001", "1002"])
+    def run_counts(self, events, regions=("Ontario",)):
+        return dd.counts(events, PLACES, RINGS, ["1001", "1002"], list(regions))
 
     def test_a_named_place_at_its_point_counts_where_the_point_is(self):
         out, s = self.run_counts([event("St-Elie QC", [-79.5, 45.5]),
@@ -31,11 +32,17 @@ class CountTest(unittest.TestCase):
 
     def test_regional_area_and_offshore_points_are_left_out(self):
         out, s = self.run_counts([event("Southern Ontario", [-79.5, 45.5]),
-                                  event("Big Town", [-79.5, 45.5]),  # Big Town is ~78 km away
-                                  event("Big Town", None),
-                                  event("Big Town", [-60.0, 40.0])])
+                                  event("Saint-Élie", [-81.0, 45.5]),  # off the map, 117 km
+                                  event("Saint-Élie", None),
+                                  event("Saint-Élie", [-60.0, 40.0]),
+                                  event("Saint-Élie", [-80.1, 45.5]),  # off the map, 47 km
+                                  event("Edge Cove", [-77.9, 45.5])])  # off the outline, 4 km
         self.assertEqual(out, {"1001": 0, "1002": 0})
-        self.assertEqual(s["left"], {"unnamed": 2, "area": 1, "outside": 1})
+        self.assertEqual(s["left"], {"unnamed": 1, "area": 1, "outside": 3, "shore": 1})
+
+    def test_a_place_that_is_only_a_province_name_is_left_out(self):
+        out, s = self.run_counts([event("Big Town", [-78.5, 45.5])], ["Big Town"])
+        self.assertEqual((out["1002"], s["left"]), (0, {"province": 1}))
 
     def test_describe_states_every_reason_and_the_window(self):
         _, s = self.run_counts([event("Big Town", [-78.5, 45.5]), event("x", None)])

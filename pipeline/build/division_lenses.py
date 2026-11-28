@@ -21,7 +21,8 @@ from .division_provider import figures as provider_figures
 from .resource_check import load
 
 SOURCES = ["profile_divisions", "education_divisions", "commute_divisions", "census_religion",
-           "cchs_health", "health_regions_2023", "broadband", "health_provider", "cdd", "cgndb"]
+           "cchs_health", "health_regions_2023", "broadband", "health_provider", "cdd", "cgndb",
+           "sgc_2021"]
 
 
 def division_metrics(cduids: list[str], rings_of: dict) -> tuple[dict, dict, list]:
@@ -35,7 +36,7 @@ def division_metrics(cduids: list[str], rings_of: dict) -> tuple[dict, dict, lis
     faith = faith_figures(src["census_religion"], cduids)
     provider = provider_figures(src["health_provider"], src["health_regions_2023"], cduids)
     hazards, summary = disaster_counts(src["cdd"]["events"], src["cgndb"]["places"], rings_of,
-                                       cduids)
+                                       cduids, [p["name"] for p in src["sgc_2021"]["provinces"]])
     for c in cduids:
         figs[c].update({**health[c], **faith[c], "wellbeing": index[c], "provider": provider[c],
                         "disasters": hazards[c]})

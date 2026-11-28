@@ -653,9 +653,11 @@ keep the `even_spread` estimate.
   the 2021 division holding the POINT the database publishes for it (`GEOG_OBJ`), when (1) it is a point, not an
   area; (2) it falls inside a division outline (point in polygon on the division rings, not the hex's division);
   (3) the event's `PLACE` text names a `cgndb` populated place (accents and case folded, whole words) within 25 km
-  (one hex radius) of that point. Test (3) is what makes the point the place: the database also publishes regional
-  points ("Prairie Provinces" at 105°W 50°N, "Canada" in Toronto, "Southern Ontario" in Halton), which name no place
-  near them and are left out; nothing is moved or snapped. An event naming several places counts once, at its one
+  (one hex radius) of that point; (4) the place is not just the name of a province or territory (`sgc_2021` names:
+  "Quebec" would pass (3) at Québec City). Tests (3) and (4) are what make the point the place: the database also
+  publishes regional points ("Prairie Provinces" at 105°W 50°N, "Canada" in Toronto, "Southern Ontario" in Halton),
+  which are left out; nothing is moved or snapped, so a port whose point lies just off the generalised outline
+  (Saint John, Dartmouth, Prince Rupert; 32 events in 2022's file) is not counted and the description says so. An event naming several places counts once, at its one
   point. A 0 is no located event. The description states the year window and how many events each test leaves out,
   from the data; a count of published events is not an estimate, so no flag.
 * Groups in order: people, prosperity, knowledge, life, faith, hazards, land. Icons (`l-income`,
