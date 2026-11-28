@@ -40,7 +40,9 @@ def check(cities, totals):
     with tempfile.TemporaryDirectory() as tmp:
         wd = Path(tmp)
         docs = {"sources.json": [{"id": "metro_gdp"}], "cities.json": cities,
-                "estimates.json": {"version": 1, "methods": {gdp_shares.METHOD: method}}}
+                "estimates.json": {"version": 1, "methods": {gdp_shares.METHOD: method},
+                                   "ranks": {"unranked": estimates.UNRANKED,
+                                             "rule": estimates.ESTIMATE_RULE}}}
         for name, doc in docs.items():
             (wd / name).write_text(json.dumps(doc), encoding="utf-8")
         return [m for lvl, m in estimates.check(wd) if lvl == "FAIL"]

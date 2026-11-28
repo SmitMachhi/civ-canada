@@ -7,12 +7,14 @@ import { drawIcon, svgIcon } from "../icons.js";
 import { hideTooltip, showTooltipAt } from "./tooltip.js";
 
 let methods = {};
+let unranked = "";
 let publisher = new Map();
 let open = null; // the mark whose tooltip a tap opened, so a tap elsewhere closes it
 
 /** Set the method table (estimates.json) and the sources (sources.json); wire the tooltips once. */
 export function initEstimates(doc, sources) {
   methods = doc?.methods || {};
+  unranked = doc?.ranks?.unranked || "";
   publisher = new Map((sources || []).map((s) => [s.id, s.publisher || s.title]));
   document.addEventListener("pointerover", (e) => {
     const m = e.target.closest?.(".est");
@@ -49,6 +51,11 @@ export function initEstimates(doc, sources) {
     e.preventDefault();
     showFor(m);
   }, true);
+}
+
+/** estimates.json ranks.unranked: what an estimate's rank cell says. */
+export function unrankedLabel() {
+  return unranked;
 }
 
 const list = (ids) => (Array.isArray(ids) ? ids : [ids]).filter((id) => methods[id]);

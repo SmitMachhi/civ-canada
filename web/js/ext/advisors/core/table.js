@@ -5,7 +5,8 @@
 //   {max, color}, title?, tip?(row), short?, hideBelow?: px, rankless?: true}], rows,
 //   rowKey(row) = row.key, sort: {key, dir}, maxHeight = 340, rowH = 28, search (placeholder),
 //   searchText(row), rank, unranked (the # cell's tip for a row whose sort value is an
-//   estimate: nation.json gdp_ranks.unranked), onHover(row|null), onClick(row), caption, empty
+//   estimate, by row or column flag; default estimates.json ranks.unranked), onHover(row|null),
+//   onClick(row), caption, empty
 import { esc } from "./util.js";
 import { onWidth, rafThrottle } from "./dom.js";
 import { compute, renderHead, renderRows, setHotKey } from "./tableView.js";
