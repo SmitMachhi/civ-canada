@@ -151,10 +151,16 @@ export function makeLayers(model, on, { tips = {}, app = null } = {}) {
   const m = model;
   // A site moved off its city tile says so under its tooltip (the numbers are always the true
   // site's).
+  // A hex can lie in one city's area (its footprint) and hold another city's banner (London's
+  // area, Ingersoll's banner): a site of that area's city names its own city first.
   const moved = (it, html) => {
     if (!html || !it.nudged || typeof html !== "string") return html;
     const city = m.w.cityByCell.get(it.cell);
-    const where = city ? `${esc(city.name)}'s city hex` : "a city hex";
+    const own = app?.cityById?.get(it.data?.cma);
+    const inOwn = own && own !== city && own.footprint?.includes(it.cell);
+    const where = inOwn ? `${esc(own.name)}'s city area, on the hex of `
+      + `${esc(city?.name || "another city")}'s banner`
+      : city ? `${esc(city.name)}'s city hex` : "a city hex";
     return `${html}<br><span class="muted">Drawn on the next hex so it stays visible; its true `
       + `location falls in ${where}.</span>`;
   };
