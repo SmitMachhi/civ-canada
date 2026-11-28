@@ -9,6 +9,7 @@ from pipeline.build.landmark_check import check_landmarks
 from pipeline.build.landmark_place import (
     SNAP_MAX_KM, assemble, out_row, place_site, wonder_for, wrong_province,
 )
+from pipeline.build.landmark_rank import TOP, choose, ranked
 from pipeline.core.geo import MapProjection
 from pipeline.core.hexgrid import HexGrid
 from pipeline.landmark_list import EDITORIAL, SITES, SIGNATURES
@@ -191,23 +192,27 @@ class PlacementTest(unittest.TestCase):
         self.assertEqual(left[0]["reason"], NO_COORD)
 
 
+TEN = [{"wonder": f"w{k}", "qid": f"Q{k + 1}", "name": f"N{k}", "label": f"N{k}",
+        "art": f"art{k}", "why": "same name", "wikis": 50 - k * 2, "rank": k + 1, "pool": k}
+       for k in range(TOP)]
+
+
 def base_doc():
-    left = [out_row(qid, name, art, "signature", NO_COORD)
-            for _, qid, name, art in SIGNATURES]
-    left += [out_row(qid, name, art, "site", NO_COORD)
-             for _, qid, name, art, *_ in SITES]
     return {"version": 1, "editorial": EDITORIAL, "source": "wikidata_landmarks",
             "retrieved": "2026-11-28", "vintage": "Wikidata, retrieved 2026-11-28",
-            "rules": {"placement": "placed like ports", "merge": "merged by identity",
-                      "signature": "one per city"},
-            "signatures": [], "sites": [], "wonder_art": [], "left_out": left}
+            "pool": len(SIGNATURES) + len(SITES), "top": TOP,
+            "rules": {"choice": "the ten", "placement": "placed like ports",
+                      "merge": "merged by identity", "signature": "one per city"},
+            "signatures": [], "sites": [], "wonder_art": [dict(r) for r in TEN],
+            "left_out": []}
 
 
 def check_files(doc):
+    wonders = [{"id": f"w{k}", "cell": 40 + k} for k in range(TOP)]
     files = {"landmarks.json": doc,
              "world.json": {"grid": GRID, "owner": OWNER,
                             "provinces": [{"pruid": "24"}, {"pruid": "35"}]},
-             "cities.json": [], "wonders.json": {"version": 1, "wonders": []},
+             "cities.json": [], "wonders.json": {"version": 1, "wonders": wonders},
              "infrastructure.json": {"ports": []}}
     with tempfile.TemporaryDirectory() as d:
         for name, content in files.items():
@@ -219,15 +224,39 @@ class CheckTest(unittest.TestCase):
     def test_valid_passes(self):
         self.assertNotIn("FAIL", check_files(base_doc()))
 
-    def test_missing_row_fails(self):
+    def test_nine_fails(self):
         doc = base_doc()
-        doc["left_out"].pop()
+        doc["wonder_art"].pop()
+        self.assertIn("FAIL", check_files(doc))
+
+    def test_out_of_order_fails(self):
+        doc = base_doc()
+        doc["wonder_art"][3]["wikis"] = 99
         self.assertIn("FAIL", check_files(doc))
 
     def test_duplicate_site_cells_fail(self):
         doc = base_doc()
         doc["sites"] = [site("Q1", "One", "artone"), site("Q2", "Two", "arttwo")]
         self.assertIn("FAIL", check_files(doc))
+
+
+class RankTest(unittest.TestCase):
+    def test_most_editions_first_ties_by_pool(self):
+        items = {"Q1": {"wikis": 5}, "Q2": {"wikis": 9}, "Q3": {"wikis": 5}}
+        order = ranked([("c", "Q1", "A", "a")], [("24", "Q2", "B", "b"),
+                                                  ("24", "Q3", "C", "c")], items)
+        self.assertEqual([r[1][1] for r in order], ["Q2", "Q1", "Q3"])
+
+    def test_choose_passes_over_undrawable(self):
+        items = {f"Q{k}": {"wikis": 100 - k} for k in range(1, 13)}
+        rows = [("24", f"Q{k}", f"N{k}", f"a{k}") for k in range(1, 13)]
+        order = ranked([], rows, items)
+        sites = [{"qid": f"Q{k}"} for k in range(2, 13)]
+        left = [{"qid": "Q1", "list": "site", "reason": "x"}]
+        _, kept, _, passed = choose(order, [], sites, [], left)
+        self.assertEqual([s["qid"] for s in kept], [f"Q{k}" for k in range(2, 12)])
+        self.assertEqual([s["rank"] for s in kept], list(range(1, 11)))
+        self.assertEqual([p["qid"] for p in passed], ["Q1"])
 
 
 if __name__ == "__main__":

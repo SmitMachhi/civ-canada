@@ -14,10 +14,11 @@ from ..checks.report import is_int, is_num
 from ..core.hexgrid import HexGrid
 from ..landmark_list import SIGNATURES, SITES
 from .infra_ports import city_hexes, shore
+from .landmark_rank import TOP
 
 QID = re.compile(r"^Q[0-9]+$")
 ART = re.compile(r"^[a-z][A-Za-z0-9]*$")
-KEYS = {"version", "editorial", "source", "retrieved", "vintage", "rules",
+KEYS = {"version", "editorial", "source", "retrieved", "vintage", "pool", "top", "rules",
         "signatures", "sites", "wonder_art", "left_out"}
 
 
@@ -80,9 +81,6 @@ def signature_errors(doc, cities, city_ids) -> list[str]:
             out.append(f"city {cid} has {n} signatures")
         if cid not in city_ids:
             out.append(f"signature city {cid} is not in cities.json")
-    cap = capital_id(cities)
-    if cap is not None and cap in {row[0] for row in SIGNATURES} and cap not in present:
-        out.append(f"the national capital {cap} has no signature")
     return out
 
 
@@ -97,22 +95,28 @@ def shape_errors(doc) -> list[str]:
     return out
 
 
-def accounting_errors(doc) -> list[str]:
-    counts = Counter()
-    for s in doc["signatures"]:
-        counts[("signature", s["qid"])] += 1
-    for s in doc["sites"]:
-        counts[("site", s["qid"])] += 1
-    for s in doc["wonder_art"]:
-        counts[("site", s["qid"])] += 1
-    for s in doc["left_out"]:
-        counts[(s["list"], s["qid"])] += 1
-    expected = [("signature", row[1]) for row in SIGNATURES]
-    expected += [("site", row[1]) for row in SITES]
+def ranking_errors(doc) -> list[str]:
+    """The drawn landmarks are the TOP of the pool: ranks 1..n, most Wikipedia editions first,
+    ties by pool order; n is TOP unless the pool ran out."""
+    rows = doc["signatures"] + doc["sites"] + doc["wonder_art"]
+    if not all(is_int(r.get(k)) for r in rows for k in ("rank", "wikis", "pool")):
+        return ["every landmark needs an integer rank, wikis and pool"]
+    rows.sort(key=lambda r: r["rank"])
+    pool = len(SIGNATURES) + len(SITES)
     out = []
-    for key in expected:
-        if counts.get(key, 0) != 1:
-            out.append(f"{key[0]} {key[1]} is not counted exactly once")
+    if doc["pool"] != pool or doc["top"] != TOP:
+        out.append(f"pool/top must be {pool}/{TOP}")
+    if len(rows) != min(TOP, pool):
+        out.append(f"{len(rows)} landmarks drawn, not {TOP}")
+    if [r["rank"] for r in rows] != list(range(1, len(rows) + 1)):
+        out.append("ranks are not 1..n")
+    for a, b in zip(rows, rows[1:]):
+        if (-a["wikis"], a["pool"]) >= (-b["wikis"], b["pool"]):
+            out.append(f"{a['qid']} and {b['qid']} are out of order")
+    last = (-rows[-1]["wikis"], rows[-1]["pool"]) if rows else None
+    for r in doc["left_out"]:
+        if last is None or (-r["wikis"], r["pool"]) > last:
+            out.append(f"left-out {r['qid']} ranks below the last one drawn")
     return out
 
 
@@ -152,5 +156,5 @@ def check_landmarks(web_dir) -> list[tuple[str, str]]:
     out += [("FAIL", f"landmarks.json: {e}") for e in wonder_errors(doc, wonder_ids)]
     out += [("FAIL", f"landmarks.json: {e}") for e in signature_errors(doc, cities, city_ids)]
     out += [("FAIL", f"landmarks.json: {e}") for e in shape_errors(doc)]
-    out += [("FAIL", f"landmarks.json: {e}") for e in accounting_errors(doc)]
+    out += [("FAIL", f"landmarks.json: {e}") for e in ranking_errors(doc)]
     return out + summary_lines(doc)

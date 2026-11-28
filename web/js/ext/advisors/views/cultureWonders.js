@@ -7,7 +7,6 @@ import { segmented } from "../core/controls.js";
 import { section } from "../core/view.js";
 import { el } from "../core/dom.js";
 import { focusPoint, frameBox, siteScale } from "../core/frame.js";
-import { hasLandmarkArt } from "../../../render/art/sites.js";
 
 const KIND = {
   natural: { label: "Nature", color: "#6aa84f" },
@@ -25,19 +24,22 @@ const ruleLabel = (id) => RULES.find((r) => r.value === id)?.label || id;
 const measure = (w) => (w.kind === "university" ? money(w.metrics?.awards_cad)
   : `${count3(w.metrics?.visits)} visits`);
 
-const drawnSites = (C) => (C.app.data.landmarks?.sites || []).filter((s) => hasLandmarkArt(s.art));
-const drawnArt = (C) =>
-  (C.app.data.landmarks?.wonder_art || []).filter((a) => hasLandmarkArt(a.art));
+/** Where a landmark of the ten stands: its site, its city, or the wonder that took its art. */
+function landmarkPlace(C, r) {
+  if (r.city) {
+    const c = C.app.cityById.get(r.city);
+    return c && { name: c.name, x: c.x, y: c.y, cell: c.cell };
+  }
+  return r.wonder ? C.won.wonders.find((x) => x.id === r.wonder) : r;
+}
 
-/** Flat display rows, sites then art, in list order (no ranking). */
+/** The ten, by rank: Wikipedia language editions (landmarks.json). */
 function landmarkRows(C) {
-  const sites = drawnSites(C).map((s) => ({ key: s.id, label: s.name,
-    text: (s.kinds || [])[0] || "", value: 1, color: "#c8402e", w: s }));
-  const art = drawnArt(C).map((a) => {
-    const w = C.won.wonders.find((x) => x.id === a.wonder);
-    return { key: "art:" + a.wonder, label: a.name, text: "", value: 1, color: "#c8402e", w };
-  });
-  return [...sites, ...art];
+  const d = C.app.data.landmarks;
+  const all = [...(d?.signatures || []), ...(d?.sites || []), ...(d?.wonder_art || [])];
+  return all.sort((a, b) => a.rank - b.rank).map((r) => ({ key: `lm:${r.qid}`, label: r.name,
+    value: r.wikis, text: `${r.wikis} languages`, color: "#c8402e", w: landmarkPlace(C, r) }))
+    .filter((r) => r.w);
 }
 
 /** Fly to a wonder: frame its outline when it has one, else zoom to its point. */
@@ -57,10 +59,10 @@ export function flyTo(C, w) {
 function drawLandmarks(C, host) {
   host.innerHTML = "";
   host.insertAdjacentHTML("beforeend",
-    `<p class="csl-note">${esc(C.app.data.landmarks.editorial)}</p>`);
+    `<p class="csl-note">${esc(C.app.data.landmarks.rules?.choice || "")}</p>`);
   const rows = landmarkRows(C);
-  C.wonderBars = barList(host, { ariaLabel: "Iconic landmarks", rows: rows.map((r) => ({
-    key: r.key, label: r.label, value: 1, text: r.text, color: r.color, w: r.w })),
+  C.wonderBars = barList(host, { rank: true, ariaLabel: "Iconic landmarks", rows: rows.map((r) => ({
+    key: r.key, label: r.label, value: r.value, text: r.text, color: r.color, w: r.w })),
   onHover: (x) => {
     C.link.hover(x ? { cells: new Set(x.w.cells || [x.w.cell]), label: x.w.name } : null);
     C.wonderDots.setHot(x ? x.key : null);

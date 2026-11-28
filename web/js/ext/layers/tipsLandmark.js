@@ -18,7 +18,9 @@ export function landmarkTip(x, m) {
   const doc = m.data.landmarks || {};
   const abbr = m.w.raw.provinces.find((p) => p.pruid === x.province)?.abbr || "";
   const lines = [`<b>${esc(x.name)}</b> ${muted(esc(abbr))}`,
-    `Wikidata: ${esc(x.label)} · ${esc((x.kinds || []).join(", "))}`];
+    `Wikidata: ${esc(x.label)} · ${esc((x.kinds || []).join(", "))}`,
+    `#${esc(x.rank)} of ${esc(doc.pool)} candidates: Wikipedia articles in `
+      + `<b>${esc(x.wikis)}</b> languages`];
   if (x.snap_km > 0) {
     lines.push(movedNote(x));
   }

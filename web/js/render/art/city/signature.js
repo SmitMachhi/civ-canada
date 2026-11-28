@@ -28,8 +28,12 @@ export function setCitySignatures(rows) {
   }
 }
 
-/** The art id of a city's signature, or null. */
+/**
+ * The art id of a city's signature, or null. The national capital keeps Parliament Hill, drawn
+ * on its tile before the landmark list existed, whether or not it ranks among the ten.
+ */
 export function signatureId(city) {
-  const id = city.signature ?? byCity.get(String(city.id));
+  const id = city.signature ?? byCity.get(String(city.id))
+    ?? (city.capital ? "parliamentHill" : null);
   return SIGNATURES[id] ? id : null;
 }

@@ -1367,26 +1367,30 @@ About 40 kB.
 
 ### landmarks.json (core, optional)
 
-The editorial landmark list: the one hand-made list in the project (`pipeline/landmark_list.py`). Everything else
-about each landmark (its name on Wikidata, its position, what kind of thing it is) comes from Wikidata (CC0) through
-`sources/wikidata_landmarks.py`; the art is drawn in code. Built by `pipeline/build/landmarks.py` (helpers
-`landmark_place.py`, `landmark_check.py`) from `wikidata_landmarks`, `cities.json`, `wonders.json` and
-`infrastructure.json`. About 5 kB. The browser loads it with the core files (so the city tiles know their signature
-on the first frame) and treats a missing file as no landmarks.
+The ten iconic landmarks on the map. The pool of candidates is the one hand-made list in the project
+(`pipeline/landmark_list.py`); the map draws the `top` (ten) candidates with the most Wikipedia language editions
+(Wikidata sitelinks ending in `wiki`, other Wikimedia projects excluded), ties broken by pool order, passing over a
+candidate that cannot be drawn (`build/landmark_rank.py`). Everything else about each landmark (its name on Wikidata,
+its position, its kind, that count) comes from Wikidata (CC0) through `sources/wikidata_landmarks.py`; the art is
+drawn in code. Built by `pipeline/build/landmarks.py` (helpers `landmark_place.py`, `landmark_rank.py`,
+`landmark_check.py`) from `wikidata_landmarks`, `cities.json`, `wonders.json` and `infrastructure.json`. The browser
+loads it with the core files (so the city tiles know their signature on the first frame) and treats a missing file as
+no landmarks. The national capital keeps Parliament Hill on its tile whether or not it ranks (city/signature.js).
 
 ```jsonc
 {
   "version": 1,
-  "editorial": "These landmarks are an editorial selection made by hand for this map, not chosen by data…",
+  "editorial": "The pool of candidate landmarks is an editorial selection…",
+  "pool": 90, "top": 10,
   "source": "wikidata_landmarks",
   "retrieved": "2026-11-28",
   "vintage": "Wikidata, retrieved 2026-11-28",
-  "rules": {"placement": "…", "merge": "…", "signature": "…"},   // plain-word sentences, shown in the app
-  "signatures": [{"id": "sig-505", "city": "505", "qid": "Q1144287", "name": "Parliament Hill",
-                  "label": "Parliament Hill", "description": "…", "kinds": ["…"], "art": "parliamentHill",
+  "rules": {"choice": "…", "placement": "…", "merge": "…", "signature": "…"},   // plain-word sentences, shown in the app
+  "signatures": [{"id": "sig-535", "city": "535", "qid": "Q134883", "name": "CN Tower", "rank": 1,
+                  "wikis": 79, "pool": 1, "label": "CN Tower", "description": "…", "kinds": ["…"], "art": "cnTower",
                   "lon": …, "lat": …}],                          // drawn on the city's own tile, one per city
-  "sites": [{"id": "lm-q4152", "qid": "Q4152", "name": "Niagara Falls", "label": "Niagara Falls",
-             "description": "…", "kinds": ["…"], "art": "niagaraFalls", "province": "35", "lon": …, "lat": …,
+  "sites": [{"id": "lm-q120306", "qid": "Q120306", "name": "Mount Logan", "rank": 2, "wikis": 74, "pool": …,
+             "label": "Mount Logan", "description": "…", "kinds": ["…"], "art": "mountLogan", "province": "60", "lon": …, "lat": …,
              "x": …, "y": …, "cell": …, "snap_km": …, "moved_by": … | null, "division": "3526"}],
   "wonder_art": [{"wonder": "park-100014", "qid": "Q…", "name": "…", "label": "…", "art": "…",
                   "why": "named in the list" | "same name"}],
@@ -1410,13 +1414,14 @@ on the first frame) and treats a missing file as no landmarks.
   folding accents and case, is not drawn twice — the wonder keeps its data and takes the site's art. The first such
   site gives a wonder its art; a later one is in `left_out`, naming the wonder and the site that gave it art.
 * An item with no Wikidata coordinate (`P625`), or missing from the fetched file, is in `left_out` with the reason.
+* `signatures`, `sites` and `wonder_art` hold only the ten, each with `rank` (1-10), `wikis` (the count) and `pool`
+  (its index in the pool); `left_out` holds the candidates ranked above the tenth that could not be drawn.
 * `landmarks.py` defines `check(web_dir)`: site cells are ints within the grid and shore hexes of the stated province;
-  no two sites share a cell; no site's cell holds a city marker, wonder or port; `snap_km` ≤ 75; the national
-  capital's signature (the city with `capital` true) is present when the list names it; every `wonder_art` wonder id
-  exists in `wonders.json` and has one row; every signature city exists in `cities.json` and has one row; qids match
-  `^Q[0-9]+$` and art ids match `^[a-z][A-Za-z0-9]*$`; `editorial` is not empty; and the accounting holds that every
-  `SIGNATURES` and `SITES` (list, qid) appears exactly once across `signatures`, `sites`, `wonder_art` and `left_out`.
-  A NOTE lists the left-out names with reasons; a missing file is a NOTE (optional), never a FAIL.
+  no two sites share a cell; no site's cell holds a city marker, wonder or port; `snap_km` ≤ 75; every `wonder_art`
+  wonder id exists in `wonders.json` and has one row; every signature city exists in `cities.json` and has one row;
+  qids match `^Q[0-9]+$` and art ids match `^[a-z][A-Za-z0-9]*$`; `editorial` is not empty; exactly ten are drawn,
+  ranked 1-10 by `wikis` (most first), ties by `pool`, and every left-out candidate ranks above the tenth. A NOTE
+  lists the left-out names with reasons; a missing file is a NOTE (optional), never a FAIL.
 
 ### disasters.json (lazy)
 

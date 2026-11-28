@@ -4,11 +4,12 @@ import unittest
 
 from pipeline import landmark_list
 from pipeline.sources import wikidata_landmarks as wl
+from pipeline.sources.wikidata_claims import GLOBE
 
 OTHER_GLOBE = "http://www.wikidata.org/entity/Q999"
 
 
-def p625(rank, lat, lon, globe=wl.GLOBE):
+def p625(rank, lat, lon, globe=GLOBE):
     return {"rank": rank,
             "mainsnak": {"datavalue": {"value": {"latitude": lat, "longitude": lon,
                                                  "globe": globe}}}}
@@ -55,7 +56,7 @@ class ParseEntitiesTest(unittest.TestCase):
         self.assertEqual(list(out.keys()), ["Q1", "Q9"])
         self.assertEqual(out["Q1"]["label"], "One")
         self.assertEqual(out["Q9"], {"label": None, "description": None,
-                                     "lat": None, "lon": None, "kinds": []})
+                                     "lat": None, "lon": None, "kinds": [], "wikis": 0})
 
 
 class NewestDateTest(unittest.TestCase):

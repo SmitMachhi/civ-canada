@@ -13,24 +13,17 @@ import time
 from ..core.fetch import read_manifest
 from ..core.source import Source, SourceInfo
 from ..landmark_list import SITES, SIGNATURES
+from .wikidata_claims import coordinate, kind_ids, wiki_count
 
 PAUSE_S = 5  # Wikidata's API asked for about a minute's wait (HTTP 429) after a burst, 2026-11
 BATCH = 40
 
 API = "https://www.wikidata.org/w/api.php"
-GLOBE = "http://www.wikidata.org/entity/Q2"
 
 
 def qids():
     """Every qid of SIGNATURES then SITES, in list order, de-duplicated."""
-    seen = set()
-    out = []
-    for row in SIGNATURES + SITES:
-        qid = row[1]
-        if qid not in seen:
-            seen.add(qid)
-            out.append(qid)
-    return out
+    return list(dict.fromkeys(row[1] for row in SIGNATURES + SITES))
 
 
 def batches(values):
@@ -38,48 +31,20 @@ def batches(values):
 
 
 def file_name(kind, ids):
-    digest = hashlib.sha1("|".join(ids).encode()).hexdigest()[:10]
+    """Named by the ids asked for (v2: entity files carry sitelinks)."""
+    digest = hashlib.sha1(("v2|" + "|".join(ids)).encode()).hexdigest()[:10]
     return f"{kind}-{digest}.json"
 
 
 def entity_url(ids):
     joined = "|".join(ids)
     return (f"{API}?action=wbgetentities&ids={joined}"
-            "&props=labels|descriptions|claims&languages=en&format=json")
+            "&props=labels|descriptions|claims|sitelinks&languages=en&format=json")
 
 
 def class_url(ids):
     joined = "|".join(ids)
     return f"{API}?action=wbgetentities&ids={joined}&props=labels&languages=en&format=json"
-
-
-def coordinate(entity):
-    """(lat, lon) rounded to 5 decimals, or None when no usable P625."""
-    preferred = None
-    first_normal = None
-    for claim in entity.get("claims", {}).get("P625", []):
-        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value")
-        if not value or value.get("globe") != GLOBE:
-            continue
-        point = (round(value["latitude"], 5), round(value["longitude"], 5))
-        if claim.get("rank") == "preferred":
-            preferred = point
-            break
-        if claim.get("rank") == "normal" and first_normal is None:
-            first_normal = point
-    return preferred if preferred is not None else first_normal
-
-
-def kind_ids(entity):
-    """P31 value ids in statement order, skipping deprecated."""
-    out = []
-    for claim in entity.get("claims", {}).get("P31", []):
-        if claim.get("rank") == "deprecated":
-            continue
-        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
-        if "id" in value:
-            out.append(value["id"])
-    return out
 
 
 def kinds(entity, classes):
@@ -102,7 +67,7 @@ def parse_entities(doc, wanted, classes):
         entity = doc.get("entities", {}).get(qid)
         if not entity or "missing" in entity:
             out[qid] = {"label": None, "description": None,
-                        "lat": None, "lon": None, "kinds": []}
+                        "lat": None, "lon": None, "kinds": [], "wikis": 0}
             continue
         point = coordinate(entity)
         out[qid] = {
@@ -111,6 +76,7 @@ def parse_entities(doc, wanted, classes):
             "lat": point[0] if point else None,
             "lon": point[1] if point else None,
             "kinds": kinds(entity, classes),
+            "wikis": wiki_count(entity),
         }
     return out
 
@@ -144,9 +110,9 @@ class WikidataLandmarks(Source):
         license="CC0 1.0",
         license_url="https://creativecommons.org/publicdomain/zero/1.0/",
         attribution="Wikidata (CC0).",
-        description="Names, coordinates (P625) and kinds (P31) of the landmarks on the map's "
-        "editorial list.",
-        used_for=["Landmarks: names, positions and kinds"],
+        description="Names, coordinates (P625), kinds (P31) and Wikipedia language editions "
+        "(sitelinks) of the landmarks in the map's editorial pool.",
+        used_for=["Landmarks: names, positions, kinds and popularity"],
     )
 
     def fetch(self, force=False):

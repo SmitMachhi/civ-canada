@@ -1,6 +1,7 @@
-"""The owner's list of iconic Canadian landmarks: the one hand-made list in the project.
+"""The owner's pool of iconic Canadian landmarks: the one hand-made list in the project.
 
-Which landmarks are drawn is an editorial choice by the project owner, not a ranking or a rule.
+Which landmarks are candidates is an editorial choice by the project owner; the map draws the ten
+with the most Wikipedia language editions (build/landmark_rank.py).
 Everything else about each one (its name on Wikidata, its position, what kind of thing it is)
 comes from Wikidata (CC0) through sources/wikidata_landmarks.py; the art is drawn in code
 (web/js/render/art). Here each row holds only the Wikidata item, the owner's short display name
@@ -14,9 +15,10 @@ on their own hex. Order is priority: when two want the same hex, the earlier one
 element names the wonders.json wonder that is the same place: the wonder takes the art.
 """
 
-EDITORIAL = ("These landmarks are an editorial selection made by hand for this map, not chosen "
-             "by data. Their names, positions and kinds come from Wikidata; the art is drawn "
-             "for the map.")
+EDITORIAL = ("The pool of candidate landmarks is an editorial selection made by hand for this "
+             "map; the ten drawn are the candidates with articles in the most Wikipedia "
+             "languages. Names, positions, kinds and that count come from Wikidata; the art is "
+             "drawn for the map.")
 
 SIGNATURES = [
     ("505", "Q1589289", "Parliament Hill", "parliamentHill"),

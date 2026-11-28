@@ -1,13 +1,12 @@
 # Drawing a landmark
 
-Which landmarks exist is `pipeline/landmark_list.py` (the owner's editorial list); each row has an
-art id. Canvas 2D code only: deterministic, no images or SVG files; photos for shape only. The
-five first pieces (CN Tower, Château Frontenac, Niagara Falls, Lake Louise, Peggy's Cove)
-are drafts that show the structure; the three sites are drawn front-on and must be redrawn in the
-angled view below.
+The map draws ten landmarks (`web/data/landmarks.json`, the top ten of the pool in
+`pipeline/landmark_list.py`); each has an art id. Canvas 2D code only: deterministic, no images
+or SVG files; photos for shape only. CN Tower and Château Frontenac are first drafts of city
+signatures; no site has art yet (each shows as a named placeholder in the gallery).
 
 ## Two kinds of piece
-| | Site (own hex, e.g. `niagaraFalls`) | City signature (city tile, e.g. `cnTower`) |
+| | Site (own hex, e.g. `mountLogan`) | City signature (city tile, e.g. `cnTower`) |
 |---|---|---|
 | File | `web/js/render/art/sites/<artId>.js` exporting `paint<Name>(g, upx)` | `web/js/render/art/city/<artId>.js` exporting an object |
 | Register | add to `LANDMARK_ART` in `sites/landmarks.js` | add to `SIGNATURES` in `city/signature.js` |
@@ -52,9 +51,8 @@ heights go straight up the screen.
 
 ## Shared helpers
 `sites/paint.js`: `ink`, `fillInk`, `poly`, `water`, `roundTree`, `groundShadow`.
-`sites/parks.js`: `pine`. `sites/landmarkParts.js`: `plinthIso`, `plinthFoot`, `fallingWater`,
-`streaks`, `mist`, `lighthouse`, `boulder`, `boat`, `rockPeak` (add a shape here only when a
-second landmark needs it). `city/turret.js`: `turret`. `city/gothic.js`: `hipRoof`, `onFace`.
+`sites/parks.js`: `pine`. `sites/landmarkParts.js`: `plinthIso`, `plinthFoot` (add a shared
+shape there, e.g. a peak or a lighthouse, only when a second landmark needs it). `city/turret.js`: `turret`. `city/gothic.js`: `hipRoof`, `onFace`.
 
 ## Look at it and export it
 `uv run python -m pipeline serve --port <port>`, open `/dev/art.html#landmarks`: every finished
@@ -76,5 +74,6 @@ for i, u in enumerate(urls):
 ## Mistakes made on the first pieces
 1. The CN Tower vanished into Toronto's towers at map size: fixed with css-px width floors,
    a dark halo round the shaft and `skyline: 0.3`.
-2. Niagara's river had an arched far edge and a glassy gradient: it read as a glass dome.
-3. The three sites were drawn front-on, flat on the plinth: use `plinthIso` instead.
+2. A first (since removed) Niagara draft had an arched far edge and a glassy gradient: it read
+   as a glass dome. Keep horizons straight.
+3. The removed site drafts were drawn front-on, flat on the plinth: use `plinthIso` instead.
