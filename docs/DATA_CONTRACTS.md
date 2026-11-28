@@ -1374,20 +1374,21 @@ map switch is first turned on.
   "version": 1, "vintage": "Canadian Disaster Database extract, events to 2022-12-22", "sources": ["cdd"],
   "last_event": "2022-12-22",
   "notes": {"end": "The database ends in December 2022 …", "costs": "Costs are in dollars as published …",
-            "map": "…", "provinces": "…"},                     // quoted in the app
+            "map": "…", "provinces": "…", "abroad": "…"},   // quoted in the app
   "groups": [{"id": "Natural", "subgroups": ["Meteorological - Hydrological", "…"]}, {"id": "Technology"},
              {"id": "Conflict"}],                            // as published, in this order
   "events": [{"id": 1, "category": "Disaster|Incident", "group": "Natural", "subgroup": "…", "type": "FL",
               "type_name": "Flood", "start": "2013-06-19", "end": "2013-07-12" | null, "place": "…",
               "dead": 5 | null, "injured": … | null, "evacuated": … | null,
               "costs": {"total_cost": 6.0e9, "insurance_payments": …},   // only the columns the file fills
-              "provinces": ["48"], "international": false,
+              "provinces": ["48"], "international": false, "abroad": false,
               "x": … | null, "y": … | null, "cell": … | null}],   // the published point, in the map frame
   "provinces": {"48": {"events": 123, "disasters": 99, "by_group": {"Natural": 90, "Technology": 30, "Conflict": 3},
                        "dead": 400, "dead_unknown": 9, "since_2000": 40}},  // all 13; events listing the province
   "labels": {"dead": "dead in events naming it alone, a lower bound",       // quoted in the app next to `dead`
-             "end_before_start": "dates as published: …"},  // tags an event whose end date is before its start
-  "national": {"events": 1489, "mapped": 1330, "by_group": {…}, "international": 19, "no_province": 16,
+             "end_before_start": "dates as published: …",  // tags an event whose end date is before its start
+             "abroad": "outside Canada"},                  // shown beside an abroad event's place
+  "national": {"events": 1489, "mapped": 1321, "by_group": {…}, "international": 19, "no_province": 16, "abroad": 16,
                "dead_unknown": 122}
 }
 ```
@@ -1408,6 +1409,10 @@ map switch is first turned on.
 * **Provinces**: for each province or territory, the events whose province list names it (a multi-province event
   counts once in each, so the 13 rows do not add up to the national count), `disasters` = category "Disaster",
   `dead` = the published deaths of the events that name **only** that province (an epidemic naming all 13 publishes
+* **Abroad**: an event is `abroad` when it has a published point inside no 2021 province or territory boundary
+  (`statcan_boundaries`) and names no province (e.g. Port-au-Prince 2010); one that names a province keeps it and is
+  never abroad. Abroad events are counted once in `national.abroad`, stay out of `provinces`, and the app prints
+  `labels.abroad` beside their place; `notes.abroad` states the rule.
   one national toll, which is never given to each; nulls skipped, a lower bound), `dead_unknown` = those
   single-province events that publish no death count, `since_2000` = events starting in 2000 or later.
   `national.dead_unknown` is their sum and `notes.provinces` states it; `labels.dead` is the qualifier every view

@@ -14,8 +14,8 @@ KEYS = {"version", "vintage", "sources", "last_event", "notes", "groups", "event
         "national", "labels"}
 EVENT_KEYS = {"id", "category", "group", "subgroup", "type", "type_name", "start", "end",
               "place", "dead", "injured", "evacuated", "costs", "provinces", "international",
-              "x", "y", "cell"}
-NOTE_KEYS = {"end", "costs", "map", "provinces"}
+              "abroad", "x", "y", "cell"}
+NOTE_KEYS = {"end", "costs", "map", "provinces", "abroad"}
 
 
 def event_error(e, groups: set, pruids: set, n_cells: int) -> str | None:
@@ -23,6 +23,10 @@ def event_error(e, groups: set, pruids: set, n_cells: int) -> str | None:
         return "keys"
     if e["group"] not in groups or not set(e["provinces"]) <= pruids:
         return "group or province"
+    if not isinstance(e["abroad"], bool):
+        return "abroad must be a bool"
+    if e["abroad"] and e["provinces"]:
+        return "abroad event names a province"
     if not all(v is None or (is_int(v) and v >= 0) for v in (e["dead"], e["injured"],
                                                             e["evacuated"])):
         return "counts must be whole numbers or null"
@@ -66,7 +70,8 @@ def check_disasters(web_dir) -> list[tuple[str, str]]:
     if doc is None:
         return [("NOTE", "disasters.json not built")]
     if not isinstance(doc, dict) or set(doc) != KEYS or set(doc["notes"]) != NOTE_KEYS:
-        return [("FAIL", f"disasters.json: keys must be {sorted(KEYS)}, notes {sorted(NOTE_KEYS)}")]
+        return [("FAIL", f"disasters.json: keys must be {sorted(KEYS)}, notes "
+                         f"{sorted(NOTE_KEYS)}")]
     world = load(web_dir, "world.json") or {"owner": [], "provinces": []}
     pruids = [p["pruid"] for p in world["provinces"]]
     groups = {g["id"] for g in doc["groups"]}
@@ -78,6 +83,14 @@ def check_disasters(web_dir) -> list[tuple[str, str]]:
     if not isinstance(labels, dict) or not isinstance(labels.get("dead"), str) \
             or not labels["dead"].strip():
         out.append(("FAIL", "disasters.json: labels.dead must be a non-empty string"))
+    if not isinstance(labels.get("abroad"), str) or not labels["abroad"].strip():
+        out.append(("FAIL", "disasters.json: labels.abroad must be a non-empty string"))
+    abroad = sum(e["abroad"] for e in events)
+    if doc["national"].get("abroad") != abroad:
+        out.append(("FAIL", f"disasters.json: national.abroad "
+                            f"{doc['national'].get('abroad')} but {abroad} abroad events"))
+    if str(abroad) not in doc["notes"]["abroad"]:
+        out.append(("FAIL", "disasters.json: abroad note must state the abroad count"))
     out += [("FAIL", f"disasters.json: {e}") for e in province_errors(doc, pruids)]
     if not all(doc["notes"].values()) or doc["last_event"] not in doc["notes"]["end"]:
         out.append(("FAIL", "disasters.json: notes must state the end date and the cost caveat"))

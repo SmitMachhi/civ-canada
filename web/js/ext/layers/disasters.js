@@ -21,7 +21,8 @@ function tooltip(e, doc) {
   const people = [count(e.dead, "dead"), count(e.injured, "injured"),
     count(e.evacuated, "evacuated")].filter(Boolean).join(" · ");
   const lines = [`<b>${esc(e.type_name || e.subgroup)}</b> ${muted(esc(when))}${tag}`,
-    `${esc(e.place)}`, `${esc(e.category)} · ${esc(e.group)} · ${esc(e.subgroup)}`];
+    `${esc(e.place)}${e.abroad && doc.labels?.abroad ? ` · ${esc(doc.labels.abroad)}` : ""}`,
+    `${esc(e.category)} · ${esc(e.group)} · ${esc(e.subgroup)}`];
   if (people) {
     lines.push(esc(people));
   }
